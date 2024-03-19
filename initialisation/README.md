@@ -11,3 +11,5 @@ or
 By default the results is saved in NetCDF format. If you want to save the results in HDF5 format you have to specify an '.h5' extension for the output file name as for instance:
 `python init_distribution.py -i <YAMLinputFileName> -o GyselaX_restart_00000.h5`
 
+You can activate the generation of graphs by adding the option "-p" when calling init_distribution.py
+`python init_distribution.py -i <YAMLinputFileName> -o GyselaX_restart_00000.h5 -p`
