@@ -20,9 +20,27 @@ from argparse import ArgumentParser
 from pathlib import Path
 from yaml.loader import SafeLoader
 
+import sys
+import os
+
+# getting the name of the directory
+# where the this file is present.
+current = os.path.dirname(os.path.realpath(__file__))
+
+# Getting the parent directory name
+# where the current directory is present.
+parent = os.path.dirname(current)
+
+# adding the parent directory to
+# the sys.path.
+sys.path.append(parent)
+
 import utils.function_utils as fut
 import utils.plot_utils as put
 import utils.math_utils as mut
+import culham_equilibrium_generation as culham
+import matplotlib.pyplot as plt
+import matplotlib.cm as cm
 
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of the distribution function for GyselaX")
@@ -38,19 +56,23 @@ if __name__ == '__main__':
                         default=Path('GyselaX_restart_00000.nc'),
                         type=Path,
                         help='output NetCDF or HDF5 file (default: GyselaX_restart_00000.nc)')
+    parser.add_argument('-p','--plots',
+                        action='store_true',
+                        help='Activate plots')
     args = parser.parse_args()
 
-    start = time.time()
+    plot_bool = args.plots
+
+    start_time = time.time()
 
     # Open the input YAML file and load the file
     input_file = args.input_file
     input_filename = input_file.name
-    print('Input file={}'.format(input_filename))
+
     output_file = args.output_file
 
     with open(input_file) as f:
         d_params = yaml.load(f, Loader=SafeLoader)
-    print(d_params)
 
     time_saved = 0.
     ncell_tor1 = d_params['Mesh']['ncell_tor1']
@@ -79,29 +101,97 @@ if __name__ == '__main__':
 #VG##VG#print("grid_tor2=",grid_tor2)
 #VG##VG#print("grid_grev_tor2=",grid_grev_tor2)
 
+    # Inputs for geometry parameters
+    R0    = d_params['Geometry']['aspect_ratio'] # major radius / minor radius
+    kappa = d_params['Geometry']['kappa']        # Elongation
+    delta = d_params['Geometry']['delta']        # Triangularity
+    q0    = d_params['Geometry']['q0']           # safety factor on the magnetic axis (parabolic profile)
+    qa    = d_params['Geometry']['qa']           # safety factor at the edge (parabolic profile)
+    beta  = d_params['Geometry']['beta']         # Value of beta
+
     # species caracteristics (filled with dummy values now)
     nspecies = len(d_params['SpeciesInfo'])
     As = np.ones(nspecies)
     Zs = np.ones(nspecies)
+    Ns_min = np.ones(nspecies)
+    Ts_min = np.ones(nspecies)
     species_name = [];
     ispecies = np.arange(nspecies);
     for ispec in range(nspecies):
       species_name.append(d_params['SpeciesInfo'][ispec]['name'])
-      As[ispec] = d_params['SpeciesInfo'][ispec]['mass']
-      Zs[ispec] = d_params['SpeciesInfo'][ispec]['charge']
+      As[ispec]     = d_params['SpeciesInfo'][ispec]['mass']
+      Zs[ispec]     = d_params['SpeciesInfo'][ispec]['charge']
+      Ns_min[ispec] = d_params['SpeciesInfo'][ispec]['N_min']
+      Ts_min[ispec] = d_params['SpeciesInfo'][ispec]['T_min']
 
-    # Construct the density, mean parallel velocity and temperature profiles in 1D, 
-    #  assuming a parabolic radial dependance:
-    N_vec    = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    Upar_vec = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    T_vec    = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
 
-    N_min = 0.5  #In normalized units, N_max=N_ref is on the axis
-    T_min = 0.2  #In normalized units, T_max=T_ref is on the axis
-    
+    # Construct the safety factor, density, mean parallel velocity and temperature profiles in 1D
+    # assuming parabolic profiles. Should be ultimately replaced by more advanced analytical \
+    # profiles or profiles coming from another file:
+
+    q_vec     = np.zeros(ncell_tor1, dtype=float)
+    p_vec     = np.zeros(ncell_tor1, dtype=float)
+    Ns_vec    = np.zeros((nspecies, ncell_tor2, ncell_tor1), dtype=float)
+    Upars_vec = np.zeros((nspecies, ncell_tor2, ncell_tor1), dtype=float)
+    Ts_vec    = np.zeros((nspecies, ncell_tor2, ncell_tor1), dtype=float)
+
+
     for ir in range(ncell_tor1):
-      N_vec[:, ir] = 1.0  - (1.0 - N_min) * grid_tor1[ir]**2
-      T_vec[:, ir] = 1.0  - (1.0 - T_min) * grid_tor1[ir]**2
+        q_vec[ir] =  fut.parabolic_prof( q0, qa, grid_tor1[ir] )
+        p_loc = 0
+        for ispec in range(nspecies):
+            Ns_vec[ispec, :, ir] = fut.parabolic_prof( 1.0, Ns_min[ispec], grid_tor1[ir] )
+            Ts_vec[ispec, :, ir] = fut.parabolic_prof( 1.0, Ts_min[ispec], grid_tor1[ir] )
+            p_loc += np.average(Ns_vec[ispec, :, ir] * Ts_vec[ispec, :, ir])
+
+        p_vec[ir] = p_loc
+
+    profile_construction_time = time.time()
+    print('time to generate profiles is : {} s'.format(profile_construction_time-start_time))
+
+    # From the pressure and safety factor profiles + geometry parameters, construct the metric
+    f_vec, g_vec, Delta_vec, Delta_prime_vec, E_vec, T_vec, E_prime_vec, T_prime_vec = culham.Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta)
+
+
+    R_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+    Z_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+    normB_matrix = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+    Covariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+    Contravariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+
+    dr = 1.0/ncell_tor1
+    dtheta = 2.0 * np.pi / ncell_tor2
+
+    for ir in range(ncell_tor1):
+        rr = ir*dr 
+        for itheta in range(ncell_tor2):
+            theta = itheta*dtheta
+
+            R_matrix[itheta, ir] = culham.R(rr, theta, R0, E_vec, T_vec, Delta_vec)
+            Z_matrix[itheta, ir] = culham.Z(rr, theta, R0, E_vec, T_vec, Delta_vec)
+            
+            cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients \
+                (rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
+            Covariant_matrix[0, 0, itheta, ir] = cov_r2
+            Covariant_matrix[1, 1, itheta, ir] = cov_theta2
+            Covariant_matrix[0, 1, itheta, ir] = cov_rtheta
+            Covariant_matrix[1, 0, itheta, ir] = cov_rtheta
+            Covariant_matrix[2, 2, itheta, ir] = R_matrix[itheta, ir]**2
+
+            contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients \
+                (rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
+            Contravariant_matrix[0, 0, itheta, ir] = contra_r2
+            Contravariant_matrix[1, 1, itheta, ir] = contra_theta2
+            Contravariant_matrix[0, 1, itheta, ir] = contra_rtheta
+            Contravariant_matrix[1, 0, itheta, ir] = contra_rtheta
+            Contravariant_matrix[2, 2, itheta, ir] = 1 / (R_matrix[itheta, ir]**2)
+
+            vec_B = culham.compute_magnetic_field_contra(R0, f_vec[ir], g_vec[ir], Contravariant_matrix[:, :, itheta, ir])
+            norm_B = culham.compute_norm(vec_B, Covariant_matrix[:, :, itheta, ir])
+            normB_matrix[itheta, ir] = norm_B
+
+    metric_construction_time = time.time()
+    print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
 
     # Construction of the 5D distribution function
     F_distribution_5D = np.zeros( (nspecies, ncell_tor3, ncell_tor2, 
@@ -111,67 +201,170 @@ if __name__ == '__main__':
       As_loc = As[ispec]
       for ir in range(ncell_tor1):
           for itheta in range(ncell_tor2):
-              N_loc    = N_vec[itheta, ir]
-              Upar_loc = Upar_vec[itheta, ir]
-              T_loc    = T_vec[itheta, ir]
+              N_loc    = Ns_vec[ispec, itheta, ir]
+              Upar_loc = Upars_vec[ispec, itheta, ir]
+              T_loc    = Ts_vec[ispec, itheta, ir]
+              B_loc    = normB_matrix[itheta, ir]
 
-              Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, 1.0, grid_vpar, grid_mu)
+              Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, grid_vpar, grid_mu)
 
               for iphi in range(ncell_tor3):
                   F_distribution_5D[ispec, iphi, itheta, ir, :, :] = Maxwellian_loc
 
-    # Create the associated xarray
-    ds_gysela = xr.Dataset(
-        data_vars=dict(
-        grid_tor1=(['tor1'], grid_tor1),
-        grid_tor2=(['tor2'], grid_tor2),
-        grid_tor3=(['tor3'], grid_tor3),
-        grid_vpar=(['vpar'], grid_vpar),
-        grid_mu=(['mu'], grid_mu),
-        densityTorCS=(['tor2', 'tor1'], N_vec),
-        UparTorCS=(['tor2', 'tor1'], Upar_vec),
-        temperatureTorCS=(['tor2', 'tor1'], T_vec),
-        species_name=(['species'], species_name),
-        masses=(['species'], As),
-        charges=(['species'], Zs),
-        fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_5D )
-        ),
-        coords=dict(
-          tor1=grid_tor1,
-          tor2=grid_tor2,
-          tor3=grid_tor3,
-          vpar=grid_vpar,
-          mu=grid_mu,
-          species=ispecies,
-          time_saved=time_saved
-        ),
-        attrs=dict(description="Mesh and initial profiles of GyselaX"),
-    )
+    distribution_construction_time = time.time()
+    print('time to generate the distribution function is : {} s'.format(distribution_construction_time-metric_construction_time))
+    
 
     if output_file.suffix == '.nc':
-      #--> Saving in NetCDF file 
-      print('--> Save NetCDF file {}'.format(output_file.name))
-      ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
-      ds_gysela.close();
+        # Create the associated xarray
+        ds_gysela = xr.Dataset(
+            data_vars=dict(
+                grid_tor1=(['tor1'], grid_tor1),
+                grid_tor2=(['tor2'], grid_tor2),
+                grid_tor3=(['tor3'], grid_tor3),
+                grid_vpar=(['vpar'], grid_vpar),
+                grid_mu=(['mu'], grid_mu),
+                densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
+                UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
+                temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
+                species_name=(['species'], species_name),
+                masses=(['species'], As),
+                charges=(['species'], Zs),
+                fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_5D )
+            ),
+            coords=dict(
+                tor1=grid_tor1,
+                tor2=grid_tor2,
+                tor3=grid_tor3,
+                vpar=grid_vpar,
+                mu=grid_mu,
+                species=ispecies,
+                time_saved=time_saved
+            ),
+            metric=dict(
+                R_matrix=(['R_matrix'], R_matrix),
+                Z_matrix=(['Z_matrix'], Z_matrix),
+                normB_matrix=(['normB_matrix'], normB_matrix),
+                Covariant_matrix=(['Covariant_matrix'], Covariant_matrix),
+                Contravariant_matrix=(['Contravariant_matrix'], Contravariant_matrix)
+            ),
+            attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
+        )
+
+        #--> Saving in NetCDF file
+        print('--> Save NetCDF file {}'.format(output_file.name))
+        ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
+        ds_gysela.close();
     elif output_file.suffix == '.h5':
-      #--> Saving in HDF5 files
-      print('--> Save HDF5 file {}'.format(output_file.name))
-      with h5.File(output_file.name, 'w') as h5file:
-        h5file.create_dataset('grid_tor1', data=grid_tor1)
-        h5file.create_dataset('grid_tor2', data=grid_tor2)
-        h5file.create_dataset('grid_tor3', data=grid_tor3)
-        h5file.create_dataset('grid_vpar', data=grid_vpar)
-        h5file.create_dataset('grid_mu', data=grid_mu)
-        h5file.create_dataset('species', data=ispecies)
-        h5file.create_dataset('masses', data=As)
-        h5file.create_dataset('charges', data=Zs)
-        h5file.create_dataset('species_name', data=species_name)
-        h5file.create_dataset('time_saved', data=time_saved)
-        h5file.create_dataset('densityTorCS', data=N_vec)
-        h5file.create_dataset('UparTorCS', data=Upar_vec)
-        h5file.create_dataset('temperatureTorCS', data=T_vec)
-        h5file.create_dataset('fdistribu', data=F_distribution_5D)
+        #--> Saving in HDF5 files
+        print('--> Save HDF5 file {}'.format(output_file.name))
 
-    end = time.time()
-    print('The time of execution of above program is : {} s'.format(end-start))
+#        utf8_type = h5.string_dtype('utf-8', 30)
+        with h5.File(output_file.name, 'w') as h5file:
+            h5file.create_dataset('grid_tor1', data=grid_tor1)
+            h5file.create_dataset('grid_tor2', data=grid_tor2)
+            h5file.create_dataset('grid_tor3', data=grid_tor3)
+            h5file.create_dataset('grid_vpar', data=grid_vpar)
+            h5file.create_dataset('grid_mu', data=grid_mu)
+            h5file.create_dataset('species', data=ispecies)
+            h5file.create_dataset('masses', data=As)
+            h5file.create_dataset('charges', data=Zs)
+#            h5file.create_dataset('species_name', data=species_name, dtype=utf8_type)
+            h5file.create_dataset('time_saved', data=time_saved)
+            h5file.create_dataset('densityTorCS', data=Ns_vec)
+            h5file.create_dataset('UparTorCS', data=Upars_vec)
+            h5file.create_dataset('temperatureTorCS', data=Ts_vec)
+            h5file.create_dataset('fdistribu', data=F_distribution_5D)
+            h5file.create_dataset('R_matrix', data=R_matrix)
+            h5file.create_dataset('Z_matrix', data=Z_matrix)
+            h5file.create_dataset('normB_matrix', data=normB_matrix)
+            h5file.create_dataset('Covariant_matrix', data=Covariant_matrix)
+            h5file.create_dataset('Contravariant_matrix', data=Contravariant_matrix)
+        end_time = time.time()
+        print('time to write datas is : {} s'.format(end_time-distribution_construction_time))
+        print('The time of execution of above program is : {} s'.format(end_time-start_time))
 
+
+if (plot_bool):
+    # Plot of the geometry
+    N_surf = 10 #Number of surfaces to be plotted
+    delta_Nr = int(ncell_tor1 / N_surf)
+    R_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
+    Z_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
+    colors = np.zeros((N_surf), dtype=float)
+    Bnorm_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
+    for i_surf in range(N_surf):
+        R_vec[:,i_surf] = R_matrix[:,(i_surf+1)*delta_Nr]
+        Z_vec[:,i_surf] = Z_matrix[:,(i_surf+1)*delta_Nr]
+        colors[i_surf] = (i_surf+1)*delta_Nr/ncell_tor1
+        Bnorm_vec[:,i_surf] = normB_matrix[:,(i_surf+1)*delta_Nr]
+
+
+    fig0 = plt.figure(num=0, figsize=(10, 10))
+    ax0 = fig0.add_subplot(111)
+    ax0.scatter(R_vec, Z_vec, c=cm.plasma(colors))
+    ax0.axis('scaled')
+    ax0.set_xlabel("$R/a$")
+    ax0.set_ylabel("$Z/a$")
+    ax0.set_title('Geometry')
+
+    #Plot of the profiles used
+    list_rad = range(ncell_tor1)
+    radius = [x*dr for x in list_rad]
+
+    fig1 = plt.figure(num=1, figsize=(10, 10))
+
+    # Safety factor
+    ax11 = fig1.add_subplot(221)
+    ax11.plot(radius,q_vec)
+    ax11.set_xlabel("$r/a$")
+    ax11.set_ylabel("$q$")
+
+    # Densities
+    ax12 = fig1.add_subplot(222)
+    for ispec in range(nspecies):
+        ax12.plot(radius,np.average(Ns_vec[ispec, :, :], axis=0), label=species_name[ispec])
+    ax12.set_xlabel("$r/a$")
+    ax12.set_ylabel("$<N_s>_\\theta$")
+    ax12.legend()
+
+    # Parallel velocity
+    ax13 = fig1.add_subplot(223)
+    for ispec in range(nspecies):
+        ax13.plot(radius,np.average(Upars_vec[ispec, :, :], axis=0), label=species_name[ispec])
+    ax13.set_xlabel("$r/a$")
+    ax13.set_ylabel("$<U_{\parallel,s}>_\\theta$")
+    ax13.legend()
+
+    # Temperature
+    ax14 = fig1.add_subplot(224)
+    for ispec in range(nspecies):
+        ax14.plot(radius,np.average(Ts_vec[ispec, :, :], axis=0), label=species_name[ispec])
+    ax14.set_xlabel("$r/a$")
+    ax14.set_ylabel("$<T_{s}>_\\theta$")
+    ax14.legend()
+
+    # Plot the norm of the magnetic field
+    # Just for nice plotting, we handle manually the theta periodicity
+
+    R_theta0 = R_matrix[0,:]
+    R_matrix = np.insert(R_matrix, ncell_tor2-1, [R_theta0] , axis=0)
+    Z_theta0 = Z_matrix[0,:]
+    Z_matrix = np.insert(Z_matrix, ncell_tor2-1, [Z_theta0] , axis=0)
+    normB_theta0 = normB_matrix[0,:]
+    normB_matrix = np.insert(normB_matrix, ncell_tor2-1, [normB_theta0] , axis=0)
+
+    np.reshape(R_matrix, np.size(R_matrix))
+    np.reshape(Z_matrix, np.size(Z_matrix))
+    np.reshape(normB_matrix, np.size(normB_matrix))
+
+    fig2 = plt.figure(num=2, figsize=(10, 10))
+    ax2 = fig2.add_subplot(111)
+    c = ax2.pcolormesh(R_matrix, Z_matrix, normB_matrix)
+    ax2.axis('scaled')
+    ax2.set_xlabel("$R/a$")
+    ax2.set_ylabel("$Z/a$")
+    ax2.set_title("$\|B\|/B_0$")
+    fig2.colorbar(c)
+
+    plt.show()
