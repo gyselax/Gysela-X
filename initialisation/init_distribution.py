@@ -291,28 +291,30 @@ if (plot_bool):
     delta_Nr = int(ncell_tor1 / N_surf)
     R_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
     Z_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
-    colors = np.zeros((N_surf), dtype=float)
+    colors = np.zeros((ncell_tor2,N_surf), dtype=float)
     Bnorm_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
     for i_surf in range(N_surf):
         R_vec[:,i_surf] = R_matrix[:,(i_surf+1)*delta_Nr]
         Z_vec[:,i_surf] = Z_matrix[:,(i_surf+1)*delta_Nr]
-        colors[i_surf] = (i_surf+1)*delta_Nr/ncell_tor1
+        colors[:,i_surf] = (i_surf+1)*delta_Nr/ncell_tor1
         Bnorm_vec[:,i_surf] = normB_matrix[:,(i_surf+1)*delta_Nr]
 
 
     fig0 = plt.figure(num=0, figsize=(10, 10))
     ax0 = fig0.add_subplot(111)
-    ax0.scatter(R_vec, Z_vec, c=cm.plasma(colors))
+    print("shape R_vec=",np.shape(R_vec))
+    ax0.scatter(R_vec.flatten(), Z_vec.flatten(), c=cm.plasma(colors.flatten()))
     ax0.axis('scaled')
     ax0.set_xlabel("$R/a$")
     ax0.set_ylabel("$Z/a$")
     ax0.set_title('Geometry')
+    plt.savefig('fig0_essai.png')
 
     #Plot of the profiles used
+    fig1 = plt.figure(num=1, figsize=(10, 10))
+
     list_rad = range(ncell_tor1)
     radius = [x*dr for x in list_rad]
-
-    fig1 = plt.figure(num=1, figsize=(10, 10))
 
     # Safety factor
     ax11 = fig1.add_subplot(221)
@@ -343,6 +345,7 @@ if (plot_bool):
     ax14.set_xlabel("$r/a$")
     ax14.set_ylabel("$<T_{s}>_\\theta$")
     ax14.legend()
+    plt.savefig('fig1_essai.png')
 
     # Plot the norm of the magnetic field
     # Just for nice plotting, we handle manually the theta periodicity
@@ -367,4 +370,5 @@ if (plot_bool):
     ax2.set_title("$\|B\|/B_0$")
     fig2.colorbar(c)
 
+    plt.savefig('fig2_essai.png')
     plt.show()
