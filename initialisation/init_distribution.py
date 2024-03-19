@@ -47,7 +47,7 @@ if __name__ == '__main__':
     parser.add_argument('-i','--input_file',
                         action='store',
                         nargs='?',
-                        default=Path('input_params_ref.yaml'),
+                        default=Path('input_examples/input_params_ref.yaml'),
                         type=Path,
                         help='input YAML file (default: input_params_ref.yaml)')
     parser.add_argument('-o','--output_file',
@@ -224,6 +224,11 @@ if __name__ == '__main__':
                 grid_tor3=(['tor3'], grid_tor3),
                 grid_vpar=(['vpar'], grid_vpar),
                 grid_mu=(['mu'], grid_mu),
+                R_matrix=(['tor2','tor1'], R_matrix),
+                Z_matrix=(['tor2','tor1'], Z_matrix),
+                normB_matrix=(['tor2','tor1'], normB_matrix),
+                Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
+                Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
                 densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
                 UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
                 temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
@@ -233,20 +238,15 @@ if __name__ == '__main__':
                 fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_5D )
             ),
             coords=dict(
-                tor1=grid_tor1,
-                tor2=grid_tor2,
+                time_saved=time_saved,
+                species=ispecies,
                 tor3=grid_tor3,
+                tor2=grid_tor2,
+                tor1=grid_tor1,
                 vpar=grid_vpar,
                 mu=grid_mu,
-                species=ispecies,
-                time_saved=time_saved
-            ),
-            metric=dict(
-                R_matrix=(['R_matrix'], R_matrix),
-                Z_matrix=(['Z_matrix'], Z_matrix),
-                normB_matrix=(['normB_matrix'], normB_matrix),
-                Covariant_matrix=(['Covariant_matrix'], Covariant_matrix),
-                Contravariant_matrix=(['Contravariant_matrix'], Contravariant_matrix)
+                metric2=[0,1,2],
+                metric1=[0,1,2]
             ),
             attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
         )

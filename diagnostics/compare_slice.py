@@ -96,6 +96,7 @@ if __name__ == '__main__':
 
     data1_select = ds_gysela1[dataset_name].isel(dict_select)
     data2_select = ds_gysela2[dataset_name].isel(dict_select)
+
     diff_select = data1_select - data2_select
     nb_dim_select = len(diff_select.dims)
     str_dim_select = ''
@@ -114,7 +115,13 @@ if __name__ == '__main__':
     if nb_dim_select==0 or nb_dim_select>2:
       print('--> no plot for {}D slice is saved'.format(nb_dim_select))
     else:
-      ax = plt.axes()
+      fig = plt.figure(figsize=(12,4))
+      ax1 = fig.add_subplot(1,3,1)
+      data1_select.plot()
+      ax2 = fig.add_subplot(1,3,2)
+      data2_select.plot()
+      ax3 = fig.add_subplot(1,3,3)
       diff_select.plot()
+
       print('--> Figure saved in: {}'.format(figname))
       plt.savefig(figname)

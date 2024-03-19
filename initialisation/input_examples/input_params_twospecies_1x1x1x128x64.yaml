@@ -16,8 +16,8 @@ Mesh:
 
 Geometry:
   aspect_ratio : 4.0  # major radius / minor radius
-  Ea : 0.0            # E(a) for Culham equilibrium
-  Ta : 0.0            # T(a) for Culham equilibrium
+  kappa : 0.0         # Elongation
+  delta : 0.0         # Triangularity
   q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
   qa : 2.0            # safety factor at the edge (parabolic profile)
   beta : 0.001        # beta = p*mu0 / B**2
