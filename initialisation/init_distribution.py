@@ -150,48 +150,57 @@ if __name__ == '__main__':
     print('time to generate profiles is : {} s'.format(profile_construction_time-start_time))
 
     # From the pressure and safety factor profiles + geometry parameters, construct the metric
-    f_vec, g_vec, Delta_vec, Delta_prime_vec, E_vec, T_vec, E_prime_vec, T_prime_vec = culham.Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta)
+    if (ncell_tor1==1):
+        R_matrix = R0
+        Z_matrix = 0.0
+        normB_matrix = 1.0
+        Covariant_matrix = 1.0
+        Contravariant_matrix = 1.0
+    else:
+        f_vec, g_vec, Delta_vec, Delta_prime_vec, E_vec, T_vec, E_prime_vec, T_prime_vec = culham.Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta)
 
 
-    R_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    Z_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    normB_matrix = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    Covariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
-    Contravariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+        R_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+        Z_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+        normB_matrix = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+        Covariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+        Contravariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
 
-    dr = 1.0/ncell_tor1
-    dtheta = 2.0 * np.pi / ncell_tor2
 
-    for ir in range(ncell_tor1):
-        rr = ir*dr 
-        for itheta in range(ncell_tor2):
-            theta = itheta*dtheta
 
-            R_matrix[itheta, ir] = culham.R(rr, theta, R0, E_vec, T_vec, Delta_vec)
-            Z_matrix[itheta, ir] = culham.Z(rr, theta, R0, E_vec, T_vec, Delta_vec)
+        dr = 1.0/ncell_tor1
+        dtheta = 2.0 * np.pi / ncell_tor2
+
+        for ir in range(ncell_tor1):
+            rr = ir*dr 
+            for itheta in range(ncell_tor2):
+                theta = itheta*dtheta
+
+                R_matrix[itheta, ir] = culham.R(rr, theta, R0, E_vec, T_vec, Delta_vec)
+                Z_matrix[itheta, ir] = culham.Z(rr, theta, R0, E_vec, T_vec, Delta_vec)
             
-            cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients \
-                (rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
-            Covariant_matrix[0, 0, itheta, ir] = cov_r2
-            Covariant_matrix[1, 1, itheta, ir] = cov_theta2
-            Covariant_matrix[0, 1, itheta, ir] = cov_rtheta
-            Covariant_matrix[1, 0, itheta, ir] = cov_rtheta
-            Covariant_matrix[2, 2, itheta, ir] = R_matrix[itheta, ir]**2
+                cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients \
+                                                 (rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
+                Covariant_matrix[0, 0, itheta, ir] = cov_r2
+                Covariant_matrix[1, 1, itheta, ir] = cov_theta2
+                Covariant_matrix[0, 1, itheta, ir] = cov_rtheta
+                Covariant_matrix[1, 0, itheta, ir] = cov_rtheta
+                Covariant_matrix[2, 2, itheta, ir] = R_matrix[itheta, ir]**2
 
-            contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients \
-                (rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
-            Contravariant_matrix[0, 0, itheta, ir] = contra_r2
-            Contravariant_matrix[1, 1, itheta, ir] = contra_theta2
-            Contravariant_matrix[0, 1, itheta, ir] = contra_rtheta
-            Contravariant_matrix[1, 0, itheta, ir] = contra_rtheta
-            Contravariant_matrix[2, 2, itheta, ir] = 1 / (R_matrix[itheta, ir]**2)
+                contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients \
+                                                          (rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
+                Contravariant_matrix[0, 0, itheta, ir] = contra_r2
+                Contravariant_matrix[1, 1, itheta, ir] = contra_theta2
+                Contravariant_matrix[0, 1, itheta, ir] = contra_rtheta
+                Contravariant_matrix[1, 0, itheta, ir] = contra_rtheta
+                Contravariant_matrix[2, 2, itheta, ir] = 1 / (R_matrix[itheta, ir]**2)
 
-            vec_B = culham.compute_magnetic_field_contra(R0, f_vec[ir], g_vec[ir], Contravariant_matrix[:, :, itheta, ir])
-            norm_B = culham.compute_norm(vec_B, Covariant_matrix[:, :, itheta, ir])
-            normB_matrix[itheta, ir] = norm_B
+                vec_B = culham.compute_magnetic_field_contra(R0, f_vec[ir], g_vec[ir], Contravariant_matrix[:, :, itheta, ir])
+                norm_B = culham.compute_norm(vec_B, Covariant_matrix[:, :, itheta, ir])
+                normB_matrix[itheta, ir] = norm_B
 
-    metric_construction_time = time.time()
-    print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
+                metric_construction_time = time.time()
+                print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
 
     # Construction of the 5D distribution function
     F_distribution_5D = np.zeros( (nspecies, ncell_tor3, ncell_tor2, 
@@ -204,7 +213,10 @@ if __name__ == '__main__':
               N_loc    = Ns_vec[ispec, itheta, ir]
               Upar_loc = Upars_vec[ispec, itheta, ir]
               T_loc    = Ts_vec[ispec, itheta, ir]
-              B_loc    = normB_matrix[itheta, ir]
+              if (ncell_tor1==1):
+                  B_loc =1
+              else:
+                  B_loc    = normB_matrix[itheta, ir]
 
               Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, grid_vpar, grid_mu)
 
@@ -212,7 +224,11 @@ if __name__ == '__main__':
                   F_distribution_5D[ispec, iphi, itheta, ir, :, :] = Maxwellian_loc
 
     distribution_construction_time = time.time()
-    print('time to generate the distribution function is : {} s'.format(distribution_construction_time-metric_construction_time))
+
+    if (ncell_tor1==1):
+        print('tprofile_construction time to generate the distribution function is : {} s'.format(distribution_construction_time-profile_construction_time))
+    else:
+        print('time to generate the distribution function is : {} s'.format(distribution_construction_time-metric_construction_time))
     
 
     if output_file.suffix == '.nc':
@@ -285,7 +301,7 @@ if __name__ == '__main__':
         print('The time of execution of above program is : {} s'.format(end_time-start_time))
 
 
-if (plot_bool):
+if (plot_bool and ncell_tor1>1):
     # Plot of the geometry
     N_surf = 10 #Number of surfaces to be plotted
     delta_Nr = int(ncell_tor1 / N_surf)
