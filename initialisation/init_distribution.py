@@ -149,24 +149,21 @@ if __name__ == '__main__':
     profile_construction_time = time.time()
     print('time to generate profiles is : {} s'.format(profile_construction_time-start_time))
 
+    R_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+    Z_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+    normB_matrix = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
+    Covariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+    Contravariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+
     # From the pressure and safety factor profiles + geometry parameters, construct the metric
     if (ncell_tor1==1):
-        R_matrix = R0
-        Z_matrix = 0.0
-        normB_matrix = 1.0
-        Covariant_matrix = 1.0
-        Contravariant_matrix = 1.0
+        R_matrix = R0*np.ones((ncell_tor2, ncell_tor1), dtype=float)
+        Z_matrix = 0.0*np.ones((ncell_tor2, ncell_tor1), dtype=float)
+        normB_matrix = 1.0*np.ones((ncell_tor2, ncell_tor1), dtype=float)
+        Covariant_matrix[0:3,0:3,:,:] = np.identity(3, dtype=float)[:,:,None,None]
+        Contravariant_matrix[0:3,0:3,:,:] = np.identity(3, dtype=float)[:,:,None,None] 
     else:
         f_vec, g_vec, Delta_vec, Delta_prime_vec, E_vec, T_vec, E_prime_vec, T_prime_vec = culham.Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta)
-
-
-        R_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-        Z_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-        normB_matrix = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-        Covariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
-        Contravariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
-
-
 
         dr = 1.0/ncell_tor1
         dtheta = 2.0 * np.pi / ncell_tor2
@@ -199,8 +196,8 @@ if __name__ == '__main__':
                 norm_B = culham.compute_norm(vec_B, Covariant_matrix[:, :, itheta, ir])
                 normB_matrix[itheta, ir] = norm_B
 
-                metric_construction_time = time.time()
-                print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
+    metric_construction_time = time.time()
+    print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
 
     # Construction of the 5D distribution function
     F_distribution_5D = np.zeros( (nspecies, ncell_tor3, ncell_tor2, 
@@ -216,7 +213,7 @@ if __name__ == '__main__':
               if (ncell_tor1==1):
                   B_loc =1
               else:
-                  B_loc    = normB_matrix[itheta, ir]
+                  B_loc = normB_matrix[itheta, ir]
 
               Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, grid_vpar, grid_mu)
 
