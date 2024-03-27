@@ -62,9 +62,9 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
           species_name[i]=species_name[i].decode('utf-8')
       ds_gysela = xr.Dataset(
           data_vars=dict(
-          densityTorCS=(['tor2','tor1'], h5f['densityTorCS'][()]),
-          UparTorCS=(['tor2','tor1'], h5f['UparTorCS'][()]),
-          temperatureTorCS=(['tor2','tor1'], h5f['temperatureTorCS'][()]),
+          densityTorCS=(['species','tor2','tor1'], h5f['densityTorCS'][()]),
+          UparTorCS=(['species','tor2','tor1'], h5f['UparTorCS'][()]),
+          temperatureTorCS=(['species','tor2','tor1'], h5f['temperatureTorCS'][()]),
           fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], h5f['fdistribu'][()] )
           ),
           coords=dict(
