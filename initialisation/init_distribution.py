@@ -77,7 +77,10 @@ if __name__ == '__main__':
     time_saved = 0.
     ncell_tor1 = d_params['Mesh']['ncell_tor1']
     ncell_tor2 = d_params['Mesh']['ncell_tor2']
-    ncell_tor3 = d_params['Mesh']['ncell_tor3']
+    if 'ncell_tor3' in d_params['Mesh']:
+        ncell_tor3 = d_params['Mesh']['ncell_tor3']
+    else:
+        ncell_tor3 = 0
     ncell_vpar = d_params['Mesh']['ncell_vpar']
     ncell_mu = d_params['Mesh']['ncell_mu']
     
@@ -85,14 +88,16 @@ if __name__ == '__main__':
     max_tor1 = d_params['Mesh']['max_tor1']
     min_tor2 = d_params['Mesh']['min_tor2']
     max_tor2 = d_params['Mesh']['max_tor2']
-    min_tor3 = d_params['Mesh']['min_tor3']
-    max_tor3 = d_params['Mesh']['max_tor3']
+    if ncell_tor3 > 0:
+        min_tor3 = d_params['Mesh']['min_tor3']
+        max_tor3 = d_params['Mesh']['max_tor3']
     max_vpar = d_params['Mesh']['max_vpar']
     max_mu = d_params['Mesh']['max_mu']
 
     grid_tor1 = np.linspace( min_tor1, max_tor1, ncell_tor1 )
     grid_tor2 = np.linspace( min_tor2, max_tor2, ncell_tor2, endpoint = False )
-    grid_tor3 = np.linspace( min_tor3, max_tor3, ncell_tor3, endpoint = False )
+    if ncell_tor3 > 0:
+        grid_tor3 = np.linspace( min_tor3, max_tor3, ncell_tor3, endpoint = False )
     grid_vpar = np.linspace( -max_vpar, max_vpar, ncell_vpar )
     grid_mu   = np.linspace( 0.0, max_mu, ncell_mu )
 
@@ -200,8 +205,12 @@ if __name__ == '__main__':
     print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
 
     # Construction of the 5D distribution function
-    F_distribution_5D = np.zeros( (nspecies, ncell_tor3, ncell_tor2, 
-      ncell_tor1, ncell_vpar, ncell_mu), dtype=float )
+    if ncell_tor3 > 0:
+        F_distribution_5D = np.zeros( (nspecies, ncell_tor3, ncell_tor2,
+        ncell_tor1, ncell_vpar, ncell_mu), dtype=float )
+    else:
+        F_distribution_4D = np.zeros( (nspecies, ncell_tor2,
+        ncell_tor1, ncell_vpar, ncell_mu), dtype=float )
 
     for ispec in range(nspecies):
       As_loc = As[ispec]
@@ -211,14 +220,16 @@ if __name__ == '__main__':
               Upar_loc = Upars_vec[ispec, itheta, ir]
               T_loc    = Ts_vec[ispec, itheta, ir]
               if (ncell_tor1==1):
-                  B_loc =1
+                  B_loc = 1
               else:
                   B_loc = normB_matrix[itheta, ir]
 
               Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, grid_vpar, grid_mu)
-
-              for iphi in range(ncell_tor3):
-                  F_distribution_5D[ispec, iphi, itheta, ir, :, :] = Maxwellian_loc
+              if ncell_tor3 > 0:
+                  for iphi in range(ncell_tor3):
+                      F_distribution_5D[ispec, iphi, itheta, ir, :, :] = Maxwellian_loc
+              else:
+                      F_distribution_4D[ispec, itheta, ir, :, :] = Maxwellian_loc
 
     distribution_construction_time = time.time()
 
@@ -230,39 +241,73 @@ if __name__ == '__main__':
 
     if output_file.suffix == '.nc':
         # Create the associated xarray
-        ds_gysela = xr.Dataset(
-            data_vars=dict(
-                grid_tor1=(['tor1'], grid_tor1),
-                grid_tor2=(['tor2'], grid_tor2),
-                grid_tor3=(['tor3'], grid_tor3),
-                grid_vpar=(['vpar'], grid_vpar),
-                grid_mu=(['mu'], grid_mu),
-                R_matrix=(['tor2','tor1'], R_matrix),
-                Z_matrix=(['tor2','tor1'], Z_matrix),
-                normB_matrix=(['tor2','tor1'], normB_matrix),
-                Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
-                Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
-                densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
-                UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
-                temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
-                species_name=(['species'], species_name),
-                masses=(['species'], As),
-                charges=(['species'], Zs),
-                fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_5D )
-            ),
-            coords=dict(
-                time_saved=time_saved,
-                species=ispecies,
-                tor3=grid_tor3,
-                tor2=grid_tor2,
-                tor1=grid_tor1,
-                vpar=grid_vpar,
-                mu=grid_mu,
-                metric2=[0,1,2],
-                metric1=[0,1,2]
-            ),
-            attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
-        )
+        if ncell_tor3 > 0:
+            ds_gysela = xr.Dataset(
+                data_vars=dict(
+                    grid_tor1=(['tor1'], grid_tor1),
+                    grid_tor2=(['tor2'], grid_tor2),
+                    grid_tor3=(['tor3'], grid_tor3),
+                    grid_vpar=(['vpar'], grid_vpar),
+                    grid_mu=(['mu'], grid_mu),
+                    R_matrix=(['tor2','tor1'], R_matrix),
+                    Z_matrix=(['tor2','tor1'], Z_matrix),
+                    normB_matrix=(['tor2','tor1'], normB_matrix),
+                    Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
+                    Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
+                    densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
+                    UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
+                    temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
+                    species_name=(['species'], species_name),
+                    masses=(['species'], As),
+                    charges=(['species'], Zs),
+                    fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_5D )
+                ),
+                coords=dict(
+                    time_saved=time_saved,
+                    species=ispecies,
+                    tor3=grid_tor3,
+                    tor2=grid_tor2,
+                    tor1=grid_tor1,
+                    vpar=grid_vpar,
+                    mu=grid_mu,
+                    metric2=[0,1,2],
+                    metric1=[0,1,2]
+                ),
+                attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
+            )
+        else:
+            ds_gysela = xr.Dataset(
+                data_vars=dict(
+                    grid_tor1=(['tor1'], grid_tor1),
+                    grid_tor2=(['tor2'], grid_tor2),
+                    grid_vpar=(['vpar'], grid_vpar),
+                    grid_mu=(['mu'], grid_mu),
+                    R_matrix=(['tor2','tor1'], R_matrix),
+                    Z_matrix=(['tor2','tor1'], Z_matrix),
+                    normB_matrix=(['tor2','tor1'], normB_matrix),
+                    Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
+                    Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
+                    densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
+                    UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
+                    temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
+                    species_name=(['species'], species_name),
+                    masses=(['species'], As),
+                    charges=(['species'], Zs),
+                    fdistribu=(['species', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_4D )
+                ),
+                coords=dict(
+                    time_saved=time_saved,
+                    species=ispecies,
+                    tor2=grid_tor2,
+                    tor1=grid_tor1,
+                    vpar=grid_vpar,
+                    mu=grid_mu,
+                    metric2=[0,1,2],
+                    metric1=[0,1,2]
+                ),
+                attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
+            )
+
 
         #--> Saving in NetCDF file
         print('--> Save NetCDF file {}'.format(output_file.name))
@@ -276,7 +321,8 @@ if __name__ == '__main__':
         with h5.File(output_file.name, 'w') as h5file:
             h5file.create_dataset('grid_tor1', data=grid_tor1)
             h5file.create_dataset('grid_tor2', data=grid_tor2)
-            h5file.create_dataset('grid_tor3', data=grid_tor3)
+            if ncell_tor3 > 0:
+                h5file.create_dataset('grid_tor3', data=grid_tor3)
             h5file.create_dataset('grid_vpar', data=grid_vpar)
             h5file.create_dataset('grid_mu', data=grid_mu)
             h5file.create_dataset('species', data=ispecies)
@@ -287,7 +333,10 @@ if __name__ == '__main__':
             h5file.create_dataset('densityTorCS', data=Ns_vec)
             h5file.create_dataset('UparTorCS', data=Upars_vec)
             h5file.create_dataset('temperatureTorCS', data=Ts_vec)
-            h5file.create_dataset('fdistribu', data=F_distribution_5D)
+            if ncell_tor3 > 0:
+                h5file.create_dataset('fdistribu', data=F_distribution_5D)
+            else:
+                h5file.create_dataset('fdistribu', data=F_distribution_4D)
             h5file.create_dataset('R_matrix', data=R_matrix)
             h5file.create_dataset('Z_matrix', data=Z_matrix)
             h5file.create_dataset('normB_matrix', data=normB_matrix)
