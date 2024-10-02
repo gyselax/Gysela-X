@@ -17,3 +17,8 @@ def get_greville_points(breaks, periodic = False, spline_degree = 3):
         greville_pts = np.sort(greville_pts)
 
     return greville_pts
+
+def get_n_break_points(n_grid_points : int, boundary_conditions : str):
+    bc_greville = boundary_conditions == 'GREVILLE'
+    periodic = boundary_conditions == 'HERMITE'
+    return n_grid_points + int(periodic) - int(bc_greville) * ((spline_degree+1)//2)

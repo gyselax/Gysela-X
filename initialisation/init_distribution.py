@@ -47,15 +47,15 @@ if __name__ == '__main__':
     parser.add_argument('-i','--input_file',
                         action='store',
                         nargs='?',
-                        default=Path('input_examples/input_params_ref.yaml'),
+                        default=Path('input_examples/input_params_ref5D.yaml'),
                         type=Path,
-                        help='input YAML file (default: input_params_ref.yaml)')
+                        help='input YAML file (default: input_params_ref5D.yaml)')
     parser.add_argument('-o','--output_file',
                         action='store',
                         nargs='?',
-                        default=Path('GyselaX_restart_00000.nc'),
+                        default=Path('GyselaX_restart5D_00000.h5'),
                         type=Path,
-                        help='output NetCDF or HDF5 file (default: GyselaX_restart_00000.nc)')
+                        help='output NetCDF or HDF5 file (default: GyselaX_restart5D_00000.h5)')
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
@@ -75,36 +75,52 @@ if __name__ == '__main__':
         d_params = yaml.load(f, Loader=SafeLoader)
 
     time_saved = 0.
-    ncell_tor1 = d_params['Mesh']['ncell_tor1']
-    ncell_tor2 = d_params['Mesh']['ncell_tor2']
-    if 'ncell_tor3' in d_params['Mesh']:
-        ncell_tor3 = d_params['Mesh']['ncell_tor3']
+    nb_bkpoints_tor1 = d_params['Mesh']['ncell_bkpoints_tor1'] + 1
+    nb_bkpoints_tor2 = d_params['Mesh']['ncell_bkpoints_tor2'] + 1
+    if 'ncell_bkpoints_tor3' in d_params['Mesh']:
+        nb_bkpoints_tor3 = d_params['Mesh']['ncell_bkpoints_tor3'] + 1
     else:
-        ncell_tor3 = 0
-    ncell_vpar = d_params['Mesh']['ncell_vpar']
-    ncell_mu = d_params['Mesh']['ncell_mu']
+        nb_bkpoints_tor3 = 0
+    nb_bkpoints_vpar = d_params['Mesh']['ncell_bkpoints_vpar'] + 1
+    nb_bkpoints_mu = d_params['Mesh']['ncell_bkpoints_mu'] + 1
     
     min_tor1 = d_params['Mesh']['min_tor1']
     max_tor1 = d_params['Mesh']['max_tor1']
     min_tor2 = d_params['Mesh']['min_tor2']
     max_tor2 = d_params['Mesh']['max_tor2']
-    if ncell_tor3 > 0:
+    if nb_bkpoints_tor3 > 0:
         min_tor3 = d_params['Mesh']['min_tor3']
         max_tor3 = d_params['Mesh']['max_tor3']
     max_vpar = d_params['Mesh']['max_vpar']
     max_mu = d_params['Mesh']['max_mu']
 
-    grid_tor1 = np.linspace( min_tor1, max_tor1, ncell_tor1 )
-    grid_tor2 = np.linspace( min_tor2, max_tor2, ncell_tor2, endpoint = False )
-    if ncell_tor3 > 0:
-        grid_tor3 = np.linspace( min_tor3, max_tor3, ncell_tor3, endpoint = False )
-    grid_vpar = np.linspace( -max_vpar, max_vpar, ncell_vpar )
-    grid_mu   = np.linspace( 0.0, max_mu, ncell_mu )
+    # For Greville or periodic boundary conditions
+    #   n_break_points = n_grid_points + int(periodic) - int(bc_greville) * ((spline_degree+1)//2)
 
-#VG##VG#grid_grev_tor1 = mut.get_greville_points(grid_tor1, periodic= False, spline_degree = 3)
-#VG##VG#grid_grev_tor2 = mut.get_greville_points(grid_tor2, periodic= True, spline_degree = 3)
-#VG##VG#print("grid_tor2=",grid_tor2)
-#VG##VG#print("grid_grev_tor2=",grid_grev_tor2)
+    # Definition of the breakpoints
+    breakpoints_tor1 = np.linspace( min_tor1, max_tor1, nb_bkpoints_tor1 )
+    breakpoints_tor2 = np.linspace( min_tor2, max_tor2, nb_bkpoints_tor2, endpoint = True )
+    if nb_bkpoints_tor3 > 0:
+        breakpoints_tor3 = np.linspace( min_tor3, max_tor3, nb_bkpoints_tor3, endpoint = True )
+    breakpoints_vpar = np.linspace( -max_vpar, max_vpar, nb_bkpoints_vpar )
+    breakpoints_mu = np.linspace( 0.0, max_mu, nb_bkpoints_mu + 1)
+
+    # The grid points are defined as Greville points
+    grid_tor1 = mut.get_greville_points(breakpoints_tor1, periodic= False, spline_degree = 3)
+    nb_grid_tor1 = len(grid_tor1)
+    grid_tor2 = mut.get_greville_points(breakpoints_tor2, periodic= True, spline_degree = 3)
+    grid_tor2 = grid_tor2 - 0.698131700797732 # ATTENTION VG
+    grid_tor2[0] = 0. # ATTENTION VG
+    nb_grid_tor2 = len(grid_tor2)
+    if nb_bkpoints_tor3 > 0:
+        grid_tor3 = mut.get_greville_points(breakpoints_tor3, periodic= True, spline_degree = 3)
+        nb_grid_tor3 = len(grid_tor3)
+    else:
+        nb_grid_tor3 = 0
+    grid_vpar = mut.get_greville_points(breakpoints_vpar, periodic= False, spline_degree = 3)
+    nb_grid_vpar = len(grid_vpar)
+    grid_mu = mut.get_greville_points(breakpoints_mu, periodic= False, spline_degree = 3)
+    nb_grid_mu = len(grid_mu)
 
     # Inputs for geometry parameters
     R0    = d_params['Geometry']['aspect_ratio'] # major radius / minor radius
@@ -129,19 +145,16 @@ if __name__ == '__main__':
       Ns_min[ispec] = d_params['SpeciesInfo'][ispec]['N_min']
       Ts_min[ispec] = d_params['SpeciesInfo'][ispec]['T_min']
 
-
     # Construct the safety factor, density, mean parallel velocity and temperature profiles in 1D
     # assuming parabolic profiles. Should be ultimately replaced by more advanced analytical \
     # profiles or profiles coming from another file:
+    q_vec     = np.zeros(nb_grid_tor1, dtype=float)
+    p_vec     = np.zeros(nb_grid_tor1, dtype=float)
+    Ns_vec    = np.zeros((nspecies, nb_grid_tor2, nb_grid_tor1), dtype=float)
+    Upars_vec = np.zeros((nspecies, nb_grid_tor2, nb_grid_tor1), dtype=float)
+    Ts_vec    = np.zeros((nspecies, nb_grid_tor2, nb_grid_tor1), dtype=float)
 
-    q_vec     = np.zeros(ncell_tor1, dtype=float)
-    p_vec     = np.zeros(ncell_tor1, dtype=float)
-    Ns_vec    = np.zeros((nspecies, ncell_tor2, ncell_tor1), dtype=float)
-    Upars_vec = np.zeros((nspecies, ncell_tor2, ncell_tor1), dtype=float)
-    Ts_vec    = np.zeros((nspecies, ncell_tor2, ncell_tor1), dtype=float)
-
-
-    for ir in range(ncell_tor1):
+    for ir in range(nb_grid_tor1):
         q_vec[ir] =  fut.parabolic_prof( q0, qa, grid_tor1[ir] )
         p_loc = 0
         for ispec in range(nspecies):
@@ -154,28 +167,28 @@ if __name__ == '__main__':
     profile_construction_time = time.time()
     print('time to generate profiles is : {} s'.format(profile_construction_time-start_time))
 
-    R_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    Z_matrix     = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    normB_matrix = np.zeros((ncell_tor2, ncell_tor1), dtype=float)
-    Covariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
-    Contravariant_matrix = np.zeros((3, 3, ncell_tor2, ncell_tor1), dtype=float)
+    R_matrix     = np.zeros((nb_grid_tor2, nb_grid_tor1), dtype=float)
+    Z_matrix     = np.zeros((nb_grid_tor2, nb_grid_tor1), dtype=float)
+    normB_matrix = np.zeros((nb_grid_tor2, nb_grid_tor1), dtype=float)
+    Covariant_matrix = np.zeros((3, 3, nb_grid_tor2, nb_grid_tor1), dtype=float)
+    Contravariant_matrix = np.zeros((3, 3, nb_grid_tor2, nb_grid_tor1), dtype=float)
 
     # From the pressure and safety factor profiles + geometry parameters, construct the metric
-    if (ncell_tor1==1):
-        R_matrix = R0*np.ones((ncell_tor2, ncell_tor1), dtype=float)
-        Z_matrix = 0.0*np.ones((ncell_tor2, ncell_tor1), dtype=float)
-        normB_matrix = 1.0*np.ones((ncell_tor2, ncell_tor1), dtype=float)
+    if (nb_grid_tor1==1):
+        R_matrix = R0*np.ones((nb_grid_tor2, nb_grid_tor1), dtype=float)
+        Z_matrix = 0.0*np.ones((nb_grid_tor2, nb_grid_tor1), dtype=float)
+        normB_matrix = 1.0*np.ones((nb_grid_tor2, nb_grid_tor1), dtype=float)
         Covariant_matrix[0:3,0:3,:,:] = np.identity(3, dtype=float)[:,:,None,None]
         Contravariant_matrix[0:3,0:3,:,:] = np.identity(3, dtype=float)[:,:,None,None] 
     else:
         f_vec, g_vec, Delta_vec, Delta_prime_vec, E_vec, T_vec, E_prime_vec, T_prime_vec = culham.Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta)
 
-        dr = 1.0/ncell_tor1
-        dtheta = 2.0 * np.pi / ncell_tor2
+        dr = 1.0/nb_grid_tor1
+        dtheta = 2.0 * np.pi / nb_grid_tor2
 
-        for ir in range(ncell_tor1):
+        for ir in range(nb_grid_tor1):
             rr = ir*dr 
-            for itheta in range(ncell_tor2):
+            for itheta in range(nb_grid_tor2):
                 theta = itheta*dtheta
 
                 R_matrix[itheta, ir] = culham.R(rr, theta, R0, E_vec, T_vec, Delta_vec)
@@ -205,35 +218,35 @@ if __name__ == '__main__':
     print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
 
     # Construction of the 5D distribution function
-    if ncell_tor3 > 0:
-        F_distribution_5D = np.zeros( (nspecies, ncell_tor3, ncell_tor2,
-        ncell_tor1, ncell_vpar, ncell_mu), dtype=float )
+    if nb_grid_tor3 > 0:
+        F_distribution_5D = np.zeros( (nspecies, nb_grid_tor3, nb_grid_tor2,
+        nb_grid_tor1, nb_grid_vpar, nb_grid_mu), dtype=float )
     else:
-        F_distribution_4D = np.zeros( (nspecies, ncell_tor2,
-        ncell_tor1, ncell_vpar, ncell_mu), dtype=float )
+        F_distribution_4D = np.zeros( (nspecies, nb_grid_tor2,
+        nb_grid_tor1, nb_grid_vpar, nb_grid_mu), dtype=float )
 
     for ispec in range(nspecies):
       As_loc = As[ispec]
-      for ir in range(ncell_tor1):
-          for itheta in range(ncell_tor2):
+      for ir in range(nb_grid_tor1):
+          for itheta in range(nb_grid_tor2):
               N_loc    = Ns_vec[ispec, itheta, ir]
               Upar_loc = Upars_vec[ispec, itheta, ir]
               T_loc    = Ts_vec[ispec, itheta, ir]
-              if (ncell_tor1==1):
+              if (nb_grid_tor1==1):
                   B_loc = 1
               else:
                   B_loc = normB_matrix[itheta, ir]
 
               Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, grid_vpar, grid_mu)
-              if ncell_tor3 > 0:
-                  for iphi in range(ncell_tor3):
+              if nb_grid_tor3 > 0:
+                  for iphi in range(nb_grid_tor3):
                       F_distribution_5D[ispec, iphi, itheta, ir, :, :] = Maxwellian_loc
               else:
                       F_distribution_4D[ispec, itheta, ir, :, :] = Maxwellian_loc
 
     distribution_construction_time = time.time()
 
-    if (ncell_tor1==1):
+    if (nb_grid_tor1==1):
         print('tprofile_construction time to generate the distribution function is : {} s'.format(distribution_construction_time-profile_construction_time))
     else:
         print('time to generate the distribution function is : {} s'.format(distribution_construction_time-metric_construction_time))
@@ -241,7 +254,7 @@ if __name__ == '__main__':
 
     if output_file.suffix == '.nc':
         # Create the associated xarray
-        if ncell_tor3 > 0:
+        if nb_grid_tor3 > 0:
             ds_gysela = xr.Dataset(
                 data_vars=dict(
                     grid_tor1=(['tor1'], grid_tor1),
@@ -278,8 +291,10 @@ if __name__ == '__main__':
         else:
             ds_gysela = xr.Dataset(
                 data_vars=dict(
-                    grid_tor1=(['tor1'], grid_tor1),
-                    grid_tor2=(['tor2'], grid_tor2),
+                    grid_tor1=(['grid_tor1'], grid_tor1),
+                    grid_tor2=(['grid_tor2'], grid_tor2),
+                    grid_grev_tor1=(['grev_tor1'], grid_grev_tor1),
+                    grid_grev_tor2=(['grev_tor2'], grid_grev_tor2),
                     grid_vpar=(['vpar'], grid_vpar),
                     grid_mu=(['mu'], grid_mu),
                     R_matrix=(['tor2','tor1'], R_matrix),
@@ -319,11 +334,16 @@ if __name__ == '__main__':
 
 #        utf8_type = h5.string_dtype('utf-8', 30)
         with h5.File(output_file.name, 'w') as h5file:
+            h5file.create_dataset('breakpoints_tor1', data=breakpoints_tor1)
             h5file.create_dataset('grid_tor1', data=grid_tor1)
+            h5file.create_dataset('breakpoints_tor2', data=breakpoints_tor2)
             h5file.create_dataset('grid_tor2', data=grid_tor2)
-            if ncell_tor3 > 0:
+            if nb_grid_tor3 > 0:
+                h5file.create_dataset('breakpoints_tor3', data=breakpoints_tor3)
                 h5file.create_dataset('grid_tor3', data=grid_tor3)
+            h5file.create_dataset('breakpoints_vpar', data=breakpoints_vpar)
             h5file.create_dataset('grid_vpar', data=grid_vpar)
+            h5file.create_dataset('breakpoints_mu', data=breakpoints_mu)
             h5file.create_dataset('grid_mu', data=grid_mu)
             h5file.create_dataset('species', data=ispecies)
             h5file.create_dataset('masses', data=As)
@@ -333,7 +353,7 @@ if __name__ == '__main__':
             h5file.create_dataset('densityTorCS', data=Ns_vec)
             h5file.create_dataset('UparTorCS', data=Upars_vec)
             h5file.create_dataset('temperatureTorCS', data=Ts_vec)
-            if ncell_tor3 > 0:
+            if nb_grid_tor3 > 0:
                 h5file.create_dataset('fdistribu', data=F_distribution_5D)
             else:
                 h5file.create_dataset('fdistribu', data=F_distribution_4D)
@@ -347,18 +367,18 @@ if __name__ == '__main__':
         print('The time of execution of above program is : {} s'.format(end_time-start_time))
 
 
-if (plot_bool and ncell_tor1>1):
+if (plot_bool and nb_grid_tor1>1):
     # Plot of the geometry
     N_surf = 10 #Number of surfaces to be plotted
-    delta_Nr = int(ncell_tor1 / N_surf)
-    R_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
-    Z_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
-    colors = np.zeros((ncell_tor2,N_surf), dtype=float)
-    Bnorm_vec = np.zeros((ncell_tor2,N_surf), dtype=float)
+    delta_Nr = int(nb_grid_tor1 / N_surf)
+    R_vec = np.zeros((nb_grid_tor2,N_surf), dtype=float)
+    Z_vec = np.zeros((nb_grid_tor2,N_surf), dtype=float)
+    colors = np.zeros((nb_grid_tor2,N_surf), dtype=float)
+    Bnorm_vec = np.zeros((nb_grid_tor2,N_surf), dtype=float)
     for i_surf in range(N_surf):
         R_vec[:,i_surf] = R_matrix[:,(i_surf+1)*delta_Nr]
         Z_vec[:,i_surf] = Z_matrix[:,(i_surf+1)*delta_Nr]
-        colors[:,i_surf] = (i_surf+1)*delta_Nr/ncell_tor1
+        colors[:,i_surf] = (i_surf+1)*delta_Nr/nb_grid_tor1
         Bnorm_vec[:,i_surf] = normB_matrix[:,(i_surf+1)*delta_Nr]
 
 
@@ -375,7 +395,7 @@ if (plot_bool and ncell_tor1>1):
     #Plot of the profiles used
     fig1 = plt.figure(num=1, figsize=(10, 10))
 
-    list_rad = range(ncell_tor1)
+    list_rad = range(nb_grid_tor1)
     radius = [x*dr for x in list_rad]
 
     # Safety factor
@@ -413,11 +433,11 @@ if (plot_bool and ncell_tor1>1):
     # Just for nice plotting, we handle manually the theta periodicity
 
     R_theta0 = R_matrix[0,:]
-    R_matrix = np.insert(R_matrix, ncell_tor2-1, [R_theta0] , axis=0)
+    R_matrix = np.insert(R_matrix, nb_grid_tor2-1, [R_theta0] , axis=0)
     Z_theta0 = Z_matrix[0,:]
-    Z_matrix = np.insert(Z_matrix, ncell_tor2-1, [Z_theta0] , axis=0)
+    Z_matrix = np.insert(Z_matrix, nb_grid_tor2-1, [Z_theta0] , axis=0)
     normB_theta0 = normB_matrix[0,:]
-    normB_matrix = np.insert(normB_matrix, ncell_tor2-1, [normB_theta0] , axis=0)
+    normB_matrix = np.insert(normB_matrix, nb_grid_tor2-1, [normB_theta0] , axis=0)
 
     np.reshape(R_matrix, np.size(R_matrix))
     np.reshape(Z_matrix, np.size(Z_matrix))
