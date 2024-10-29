@@ -77,10 +77,6 @@ if __name__ == '__main__':
     time_saved = 0.
     nb_bkpoints_tor1 = d_params['Mesh']['ncell_bkpoints_tor1'] + 1
     nb_bkpoints_tor2 = d_params['Mesh']['ncell_bkpoints_tor2'] + 1
-    if 'ncell_bkpoints_tor3' in d_params['Mesh']:
-        nb_bkpoints_tor3 = d_params['Mesh']['ncell_bkpoints_tor3'] + 1
-    else:
-        nb_bkpoints_tor3 = 0
     nb_bkpoints_vpar = d_params['Mesh']['ncell_bkpoints_vpar'] + 1
     nb_bkpoints_mu = d_params['Mesh']['ncell_bkpoints_mu'] + 1
     
@@ -88,9 +84,6 @@ if __name__ == '__main__':
     max_tor1 = d_params['Mesh']['max_tor1']
     min_tor2 = d_params['Mesh']['min_tor2']
     max_tor2 = d_params['Mesh']['max_tor2']
-    if nb_bkpoints_tor3 > 0:
-        min_tor3 = d_params['Mesh']['min_tor3']
-        max_tor3 = d_params['Mesh']['max_tor3']
     max_vpar = d_params['Mesh']['max_vpar']
     max_mu = d_params['Mesh']['max_mu']
 
@@ -100,8 +93,6 @@ if __name__ == '__main__':
     # Definition of the breakpoints
     breakpoints_tor1 = np.linspace( min_tor1, max_tor1, nb_bkpoints_tor1 )
     breakpoints_tor2 = np.linspace( min_tor2, max_tor2, nb_bkpoints_tor2, endpoint = True )
-    if nb_bkpoints_tor3 > 0:
-        breakpoints_tor3 = np.linspace( min_tor3, max_tor3, nb_bkpoints_tor3, endpoint = True )
     breakpoints_vpar = np.linspace( -max_vpar, max_vpar, nb_bkpoints_vpar )
     breakpoints_mu = np.linspace( 0.0, max_mu, nb_bkpoints_mu + 1)
 
@@ -112,11 +103,6 @@ if __name__ == '__main__':
     grid_tor2 = grid_tor2 - 0.698131700797732 # ATTENTION VG
     grid_tor2[0] = 0. # ATTENTION VG
     nb_grid_tor2 = len(grid_tor2)
-    if nb_bkpoints_tor3 > 0:
-        grid_tor3 = mut.get_greville_points(breakpoints_tor3, periodic= True, spline_degree = 3)
-        nb_grid_tor3 = len(grid_tor3)
-    else:
-        nb_grid_tor3 = 0
     grid_vpar = mut.get_greville_points(breakpoints_vpar, periodic= False, spline_degree = 3)
     nb_grid_vpar = len(grid_vpar)
     grid_mu = mut.get_greville_points(breakpoints_mu, periodic= False, spline_degree = 3)
@@ -217,12 +203,8 @@ if __name__ == '__main__':
     metric_construction_time = time.time()
     print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
 
-    # Construction of the 5D distribution function
-    if nb_grid_tor3 > 0:
-        F_distribution_5D = np.zeros( (nspecies, nb_grid_tor3, nb_grid_tor2,
-        nb_grid_tor1, nb_grid_vpar, nb_grid_mu), dtype=float )
-    else:
-        F_distribution_4D = np.zeros( (nspecies, nb_grid_tor2,
+    # Construction of the 4D distribution function
+    F_distribution_4D = np.zeros( (nspecies, nb_grid_tor2,
         nb_grid_tor1, nb_grid_vpar, nb_grid_mu), dtype=float )
 
     for ispec in range(nspecies):
@@ -238,11 +220,7 @@ if __name__ == '__main__':
                   B_loc = normB_matrix[itheta, ir]
 
               Maxwellian_loc = fut.Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, grid_vpar, grid_mu)
-              if nb_grid_tor3 > 0:
-                  for iphi in range(nb_grid_tor3):
-                      F_distribution_5D[ispec, iphi, itheta, ir, :, :] = Maxwellian_loc
-              else:
-                      F_distribution_4D[ispec, itheta, ir, :, :] = Maxwellian_loc
+              F_distribution_4D[ispec, itheta, ir, :, :] = Maxwellian_loc
 
     distribution_construction_time = time.time()
 
@@ -254,74 +232,40 @@ if __name__ == '__main__':
 
     if output_file.suffix == '.nc':
         # Create the associated xarray
-        if nb_grid_tor3 > 0:
-            ds_gysela = xr.Dataset(
-                data_vars=dict(
-                    grid_tor1=(['tor1'], grid_tor1),
-                    grid_tor2=(['tor2'], grid_tor2),
-                    grid_tor3=(['tor3'], grid_tor3),
-                    grid_vpar=(['vpar'], grid_vpar),
-                    grid_mu=(['mu'], grid_mu),
-                    R_matrix=(['tor2','tor1'], R_matrix),
-                    Z_matrix=(['tor2','tor1'], Z_matrix),
-                    normB_matrix=(['tor2','tor1'], normB_matrix),
-                    Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
-                    Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
-                    densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
-                    UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
-                    temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
-                    species_name=(['species'], species_name),
-                    masses=(['species'], As),
-                    charges=(['species'], Zs),
-                    fdistribu=(['species', 'tor3', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_5D )
-                ),
-                coords=dict(
-                    time_saved=time_saved,
-                    species=ispecies,
-                    tor3=grid_tor3,
-                    tor2=grid_tor2,
-                    tor1=grid_tor1,
-                    vpar=grid_vpar,
-                    mu=grid_mu,
-                    metric2=[0,1,2],
-                    metric1=[0,1,2]
-                ),
-                attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
-            )
-        else:
-            ds_gysela = xr.Dataset(
-                data_vars=dict(
-                    grid_tor1=(['grid_tor1'], grid_tor1),
-                    grid_tor2=(['grid_tor2'], grid_tor2),
-                    grid_grev_tor1=(['grev_tor1'], grid_grev_tor1),
-                    grid_grev_tor2=(['grev_tor2'], grid_grev_tor2),
-                    grid_vpar=(['vpar'], grid_vpar),
-                    grid_mu=(['mu'], grid_mu),
-                    R_matrix=(['tor2','tor1'], R_matrix),
-                    Z_matrix=(['tor2','tor1'], Z_matrix),
-                    normB_matrix=(['tor2','tor1'], normB_matrix),
-                    Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
-                    Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
-                    densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
-                    UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
-                    temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
-                    species_name=(['species'], species_name),
-                    masses=(['species'], As),
-                    charges=(['species'], Zs),
-                    fdistribu=(['species', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_4D )
-                ),
-                coords=dict(
-                    time_saved=time_saved,
-                    species=ispecies,
-                    tor2=grid_tor2,
-                    tor1=grid_tor1,
-                    vpar=grid_vpar,
-                    mu=grid_mu,
-                    metric2=[0,1,2],
-                    metric1=[0,1,2]
-                ),
-                attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
-            )
+        ds_gysela = xr.Dataset(
+            data_vars=dict(
+                grid_tor1=(['grid_tor1'], grid_tor1),
+                grid_tor2=(['grid_tor2'], grid_tor2),
+                grid_grev_tor1=(['grev_tor1'], grid_grev_tor1),
+                grid_grev_tor2=(['grev_tor2'], grid_grev_tor2),
+                grid_vpar=(['vpar'], grid_vpar),
+                grid_mu=(['mu'], grid_mu),
+                R_matrix=(['tor2','tor1'], R_matrix),
+                Z_matrix=(['tor2','tor1'], Z_matrix),
+                normB_matrix=(['tor2','tor1'], normB_matrix),
+                Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
+                Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
+                safety_factor=(['tor1'], q_vec), 
+                densityTorCS=(['species','tor2', 'tor1'], Ns_vec),
+                UparTorCS=(['species','tor2', 'tor1'], Upars_vec),
+                temperatureTorCS=(['species','tor2', 'tor1'], Ts_vec),
+                species_name=(['species'], species_name),
+                masses=(['species'], As),
+                charges=(['species'], Zs),
+                fdistribu=(['species', 'tor2', 'tor1', 'vpar', 'mu'], F_distribution_4D )
+            ),
+            coords=dict(
+                time_saved=time_saved,
+                species=ispecies,
+                tor2=grid_tor2,
+                tor1=grid_tor1,
+                vpar=grid_vpar,
+                mu=grid_mu,
+                metric2=[0,1,2],
+                metric1=[0,1,2]
+            ),
+            attrs=dict(description="Mesh, metric and initial profiles of GyselaX"),
+        )
 
 
         #--> Saving in NetCDF file
@@ -338,9 +282,6 @@ if __name__ == '__main__':
             h5file.create_dataset('grid_tor1', data=grid_tor1)
             h5file.create_dataset('breakpoints_tor2', data=breakpoints_tor2)
             h5file.create_dataset('grid_tor2', data=grid_tor2)
-            if nb_grid_tor3 > 0:
-                h5file.create_dataset('breakpoints_tor3', data=breakpoints_tor3)
-                h5file.create_dataset('grid_tor3', data=grid_tor3)
             h5file.create_dataset('breakpoints_vpar', data=breakpoints_vpar)
             h5file.create_dataset('grid_vpar', data=grid_vpar)
             h5file.create_dataset('breakpoints_mu', data=breakpoints_mu)
@@ -350,13 +291,11 @@ if __name__ == '__main__':
             h5file.create_dataset('charges', data=Zs)
 #            h5file.create_dataset('species_name', data=species_name, dtype=utf8_type)
             h5file.create_dataset('time_saved', data=time_saved)
+            h5file.create_dataset('safety_factor', data=q_vec)
             h5file.create_dataset('densityTorCS', data=Ns_vec)
             h5file.create_dataset('UparTorCS', data=Upars_vec)
             h5file.create_dataset('temperatureTorCS', data=Ts_vec)
-            if nb_grid_tor3 > 0:
-                h5file.create_dataset('fdistribu', data=F_distribution_5D)
-            else:
-                h5file.create_dataset('fdistribu', data=F_distribution_4D)
+            h5file.create_dataset('fdistribu', data=F_distribution_4D)
             h5file.create_dataset('R_matrix', data=R_matrix)
             h5file.create_dataset('Z_matrix', data=Z_matrix)
             h5file.create_dataset('normB_matrix', data=normB_matrix)
