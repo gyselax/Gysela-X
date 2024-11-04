@@ -19,6 +19,7 @@ def get_greville_points(breaks, periodic = False, spline_degree = 3):
     return greville_pts
 
 def get_n_break_points(n_grid_points : int, boundary_conditions : str):
+    assert boundary_conditions in ('PERIODIC', 'GREVILLE', 'HERMITE')
     bc_greville = boundary_conditions == 'GREVILLE'
-    periodic = boundary_conditions == 'HERMITE'
-    return n_grid_points + int(periodic) - int(bc_greville) * ((spline_degree+1)//2)
+    periodic = boundary_conditions == 'PERIODIC'
+    return n_grid_points + int(periodic) - int(bc_greville) * (spline_degree-1)
