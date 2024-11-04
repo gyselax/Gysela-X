@@ -12,7 +12,10 @@ def get_greville_points(breaks, periodic = False, spline_degree = 3):
     greville_pts = np.convolve(knots[1:-1], np.ones(spline_degree), 'valid') / spline_degree
 
     if periodic:
-        greville_pts = greville_pts[:len(breaks)-1]
+        idx = np.searchsorted(greville_pts, breaks[0])
+        if abs(greville_pts[idx]-breaks[0]) > spline_degree * sys.float_info.epsilon:
+            idx += 1
+        greville_pts = greville_pts[idx:idx+len(breaks)-1]
         greville_pts = ((greville_pts - breaks[0]) % (length)) + breaks[0]
         greville_pts = np.sort(greville_pts)
 

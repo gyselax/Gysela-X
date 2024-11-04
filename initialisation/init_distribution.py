@@ -100,8 +100,6 @@ if __name__ == '__main__':
     grid_tor1 = mut.get_greville_points(breakpoints_tor1, periodic= False, spline_degree = 3)
     nb_grid_tor1 = len(grid_tor1)
     grid_tor2 = mut.get_greville_points(breakpoints_tor2, periodic= True, spline_degree = 3)
-    grid_tor2 = grid_tor2 - 0.698131700797732 # ATTENTION VG
-    grid_tor2[0] = 0. # ATTENTION VG
     nb_grid_tor2 = len(grid_tor2)
     grid_vpar = mut.get_greville_points(breakpoints_vpar, periodic= False, spline_degree = 3)
     nb_grid_vpar = len(grid_vpar)
