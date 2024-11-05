@@ -103,7 +103,7 @@ if __name__ == '__main__':
     nb_grid_tor2 = len(grid_tor2)
     grid_vpar = mut.get_greville_points(breakpoints_vpar, 'HERMITE', spline_degree = 3)
     nb_grid_vpar = len(grid_vpar)
-    grid_mu = mut.get_greville_points(breakpoints_mu, 'GREVILLE', spline_degree = 3)
+    grid_mu = mut.get_greville_points(breakpoints_mu, 'HERMITE', spline_degree = 3)
     nb_grid_mu = len(grid_mu)
 
     # Inputs for geometry parameters
