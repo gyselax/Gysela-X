@@ -4,7 +4,7 @@
 Created on 2023-11-17
 
  This python script initialise the distribution function that
- will be read by GYSELA
+ will be read by Gysela-X++ for the TokamAxi geometry.
 
 @author: P. Donnel & V. Grandgirard
 """
@@ -47,15 +47,15 @@ if __name__ == '__main__':
     parser.add_argument('-i','--input_file',
                         action='store',
                         nargs='?',
-                        default=Path('input_examples/input_params_ref5D.yaml'),
+                        default=Path('input_examples/input_params_forTokamAxi.yaml'),
                         type=Path,
-                        help='input YAML file (default: input_params_ref5D.yaml)')
+                        help='input YAML file (default: input_params_forTokamAxi.yaml)')
     parser.add_argument('-o','--output_file',
                         action='store',
                         nargs='?',
-                        default=Path('GyselaX_restart5D_00000.h5'),
+                        default=Path('GyselaX_restart5D_00000.nc'),
                         type=Path,
-                        help='output NetCDF or HDF5 file (default: GyselaX_restart5D_00000.h5)')
+                        help='output NetCDF or HDF5 file (default: GyselaX_restart5D_00000.nc)')
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
