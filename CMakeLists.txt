@@ -15,6 +15,15 @@ list(INSERT CMAKE_MODULE_PATH 0 "${CMAKE_SOURCE_DIR}/cmake")
 set(CMAKE_CXX_STANDARD 17 CACHE INTERNAL "The C++ standard whose features are requested to build this project.")
 
 ## Set default Gyselalib++ options when included in Gysela-X++
+option(GYSELAX_BUILD_BENCHMARKS "Build the benchmarks." OFF)
+option(GYSELAX_BUILD_DOCUMENTATION "Build the documentation." OFF)
+option(GYSELAX_BUILD_SIMULATIONS "Build the simulations." OFF)
+option(GYSELAX_BUILD_TESTING "Build the tests." OFF)
+option(GYSELAX_COMPILE_SOURCE "Enable compilation of the source code (this should be set to off to build documentation without the C++ dependencies)" ON)
+set(GYSELAX_DEFAULT_CXX_FLAGS "-O1" CACHE STRING "Default flags for C++ specific to Voice++")
+option(ACTIVATE_RESTART_TESTS "Activate tests which check that a simulation gives the same results after restart." OFF)
+
+## Set default Gyselalib++ options when included in Gysela-X++
 option(GYSELALIBXX_BUILD_BENCHMARKS "Build the benchmarks." OFF)
 option(GYSELALIBXX_BUILD_DOCUMENTATION "Build the documentation." OFF)
 option(GYSELALIBXX_BUILD_SIMULATIONS "Build the simulations." OFF)
@@ -111,22 +120,22 @@ if("${GYSELAX_BUILD_BENCHMARKS}")
     endif()
 endif()
 
-## Use mdspan from `vendor/`
-set(GYSELAX_mdspan_DEPENDENCY_POLICY "AUTO" CACHE STRING "Policy to find the `mdspan` package. Options: ${GYSELAX_DEPENDENCY_POLICIES}")
-set_property(CACHE GYSELAX_mdspan_DEPENDENCY_POLICY PROPERTY STRINGS ${GYSELAX_DEPENDENCY_POLICIES})
-
-if("${GYSELAX_mdspan_DEPENDENCY_POLICY}" STREQUAL "AUTO")
-  find_package(mdspan "0.3" QUIET)
-  if(NOT "${mdspan_FOUND}")
-    set(MDSPAN_CXX_STANDARD "${CMAKE_CXX_STANDARD}" CACHE STRING "Override the default CXX_STANDARD to compile with" FORCE)
-    add_subdirectory("vendor/mdspan/" "mdspan") # SYSTEM)
-  endif()
-elseif("${GYSELAX_mdspan_DEPENDENCY_POLICY}" STREQUAL "EMBEDDED")
-  set(MDSPAN_CXX_STANDARD "${CMAKE_CXX_STANDARD}" CACHE STRING "Override the default CXX_STANDARD to compile with" FORCE)
-  add_subdirectory("vendor/mdspan/" "mdspan") # SYSTEM)
-elseif("${GYSELAX_mdspan_DEPENDENCY_POLICY}" STREQUAL "INSTALLED")
-  find_package(mdspan "0.3" REQUIRED)
-endif()
+#VG### Use mdspan from `vendor/`
+#VG#set(GYSELAX_mdspan_DEPENDENCY_POLICY "AUTO" CACHE STRING "Policy to find the `mdspan` package. Options: ${GYSELAX_DEPENDENCY_POLICIES}")
+#VG#set_property(CACHE GYSELAX_mdspan_DEPENDENCY_POLICY PROPERTY STRINGS ${GYSELAX_DEPENDENCY_POLICIES})
+#VG#
+#VG#if("${GYSELAX_mdspan_DEPENDENCY_POLICY}" STREQUAL "AUTO")
+#VG#  find_package(mdspan "0.3" QUIET)
+#VG#  if(NOT "${mdspan_FOUND}")
+#VG#    set(MDSPAN_CXX_STANDARD "${CMAKE_CXX_STANDARD}" CACHE STRING "Override the default CXX_STANDARD to compile with" FORCE)
+#VG#    add_subdirectory("vendor/mdspan/" "mdspan") # SYSTEM)
+#VG#  endif()
+#VG#elseif("${GYSELAX_mdspan_DEPENDENCY_POLICY}" STREQUAL "EMBEDDED")
+#VG#  set(MDSPAN_CXX_STANDARD "${CMAKE_CXX_STANDARD}" CACHE STRING "Override the default CXX_STANDARD to compile with" FORCE)
+#VG#  add_subdirectory("vendor/mdspan/" "mdspan") # SYSTEM)
+#VG#elseif("${GYSELAX_mdspan_DEPENDENCY_POLICY}" STREQUAL "INSTALLED")
+#VG#  find_package(mdspan "0.3" REQUIRED)
+#VG#endif()
 
 ## Use Kokkos from `vendor/`
 if("${Kokkos_ENABLE_CUDA}")
@@ -174,7 +183,7 @@ set(BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS_DUMP}")
 set(CMAKE_CXX_FLAGS "${GYSELAX_DEFAULT_CXX_FLAGS} ${CMAKE_CXX_FLAGS}")
 
 ## Get the main code in `src/`
-add_subdirectory(src/)
+#VG#add_subdirectory(src/)
 
 ## Build the simulations (applications mains) in `simulations/`
 if("${GYSELAX_BUILD_SIMULATIONS}")
