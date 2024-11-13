@@ -4,7 +4,7 @@
 Created on 2023-11-17
 
  This python script initialise the distribution function that
- will be read by GYSELA
+ will be read by Gysela-X++ for the TokamAxi geometry.
 
 @author: P. Donnel & V. Grandgirard
 """
@@ -47,15 +47,15 @@ if __name__ == '__main__':
     parser.add_argument('-i','--input_file',
                         action='store',
                         nargs='?',
-                        default=Path('input_examples/input_params_ref5D.yaml'),
+                        default=Path('input_examples/input_params_forTokamAxi.yaml'),
                         type=Path,
-                        help='input YAML file (default: input_params_ref5D.yaml)')
+                        help='input YAML file (default: input_params_forTokamAxi.yaml)')
     parser.add_argument('-o','--output_file',
                         action='store',
                         nargs='?',
-                        default=Path('GyselaX_restart5D_00000.h5'),
+                        default=Path('GyselaX_TokamAxi_00000.nc'),
                         type=Path,
-                        help='output NetCDF or HDF5 file (default: GyselaX_restart5D_00000.h5)')
+                        help='output NetCDF or HDF5 file (default: GyselaX_TokamAxi_00000.nc)')
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
@@ -234,10 +234,12 @@ if __name__ == '__main__':
             data_vars=dict(
                 grid_tor1=(['grid_tor1'], grid_tor1),
                 grid_tor2=(['grid_tor2'], grid_tor2),
-                grid_grev_tor1=(['grev_tor1'], grid_grev_tor1),
-                grid_grev_tor2=(['grev_tor2'], grid_grev_tor2),
-                grid_vpar=(['vpar'], grid_vpar),
-                grid_mu=(['mu'], grid_mu),
+                grid_vpar=(['grid_vpar'], grid_vpar),
+                grid_mu=(['grid_mu'], grid_mu),
+                breakpoints_tor1=(['breakpoints_tor1'], breakpoints_tor1),
+                breakpoints_tor2=(['breakpoints_tor2'], breakpoints_tor2),
+                breakpoints_vpar=(['breakpoints_vpar'], breakpoints_vpar),
+                breakpoints_mu=(['breakpoints_mu'], breakpoints_mu),
                 R_matrix=(['tor2','tor1'], R_matrix),
                 Z_matrix=(['tor2','tor1'], Z_matrix),
                 normB_matrix=(['tor2','tor1'], normB_matrix),
@@ -327,7 +329,7 @@ if (plot_bool and nb_grid_tor1>1):
     ax0.set_xlabel("$R/a$")
     ax0.set_ylabel("$Z/a$")
     ax0.set_title('Geometry')
-    plt.savefig('fig0_essai.png')
+    plt.savefig('fig_geometry.png')
 
     #Plot of the profiles used
     fig1 = plt.figure(num=1, figsize=(10, 10))
@@ -364,7 +366,7 @@ if (plot_bool and nb_grid_tor1>1):
     ax14.set_xlabel("$r/a$")
     ax14.set_ylabel("$<T_{s}>_\\theta$")
     ax14.legend()
-    plt.savefig('fig1_essai.png')
+    plt.savefig('fig_input_profiles.png')
 
     # Plot the norm of the magnetic field
     # Just for nice plotting, we handle manually the theta periodicity
@@ -389,5 +391,5 @@ if (plot_bool and nb_grid_tor1>1):
     ax2.set_title("$\|B\|/B_0$")
     fig2.colorbar(c)
 
-    plt.savefig('fig2_essai.png')
+    plt.savefig('fig_Bnorm.png')
     plt.show()
