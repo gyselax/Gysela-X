@@ -24,7 +24,7 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
-#include "test_collTokamAxi.yaml.hpp"
+#include "inputdefault_tokamaxi.yaml.hpp"
 
 using std::cerr;
 using std::cout;
