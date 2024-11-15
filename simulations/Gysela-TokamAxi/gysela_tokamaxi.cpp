@@ -81,8 +81,8 @@ int main(int argc, char** argv)
             NULL);
 
     // - Collisions Info
-    double const nustar0_rpeak = PCpp_double(conf_gyselax, ".Collisions.nustar0_rpeak");
     std::int8_t const collisions_interspecies = PCpp_bool(conf_gyselax, ".Collisions.interspecies");
+    double const nustar0_rpeak = PCpp_double(conf_gyselax, ".Collisions.nustar0_rpeak");
     double const rhopeak = PCpp_double(conf_gyselax, ".Collisions.rhopeak");
 
     // - Algorithm Info
