@@ -19,6 +19,11 @@ cmake --install build
 ## Running
 
 ```
+mkdir wk
+cd wk
+python ../processing/initialisation/init_forTokamAxi.py -i ../processing/initialisation/input_examples/input_params_forTokamAxi.yaml -o GyselaX_TokamAxi_00000.h5
+../build-cpu/simulations/Gysela-TokamAxi/Gysela-TokamAxi --dump-config input_GysAxi.yml
+../build-cpu/simulations/Gysela-TokamAxi/Gysela-TokamAxi input_GysAxi.yml
 ```
 
 ***
