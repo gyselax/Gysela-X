@@ -6,7 +6,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   DDC::PDI_Wrapper
   gslx::advection
   gslx::collisions
-  gslx::geometry_tokamaxi_tmp
+  gslx::geometry_tokamaxi
   gslx::interpolation
   gslx::io
   gslx::mpi_parallelisation
