@@ -6,7 +6,6 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   DDC::PDI_Wrapper
   gslx::advection
   gslx::collisions
-  gslx::geometry_tokamaxi
   gslx::interpolation
   gslx::io
   gslx::mpi_parallelisation
@@ -15,6 +14,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::speciesinfo
   gslx::timestepper
   gslx::utils
+  gyselax::geometry_tokamaxi
 
   PDI::pdi
   paraconf::paraconf

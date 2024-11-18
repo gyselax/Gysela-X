@@ -10,5 +10,5 @@ target_link_libraries("geometry_tokamaxi" INTERFACE
     gslx::speciesinfo
     gslx::mpi_parallelisation
 )
-add_library("gslx::geometry_tokamaxi" ALIAS "geometry_tokamaxi")
+add_library("gyselax::geometry_tokamaxi" ALIAS "geometry_tokamaxi")
 

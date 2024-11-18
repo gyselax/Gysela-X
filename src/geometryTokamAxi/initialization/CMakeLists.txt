@@ -12,7 +12,7 @@ target_link_libraries("initialization_tokamaxi"
     PUBLIC
         DDC::DDC
         gslx::speciesinfo
-        gslx::geometry_tokamaxi
+        gyselax::geometry_tokamaxi
 )
 
-add_library("gslx::initialization_tokamaxi" ALIAS "initialization_tokamaxi")
+add_library("gyselax::initialization_tokamaxi" ALIAS "initialization_tokamaxi")

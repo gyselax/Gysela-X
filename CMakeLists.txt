@@ -3,7 +3,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(Gysela-X C CXX)
 
-set_property(GLOBAL PROPERTY GLOBAL_DEPENDS_NO_CYCLES ON)
+## Use CTest for running tests
+include(CTest)
+
+find_package(GTest "1.12" QUIET)
 
 ## Look for a pre-installed paraconf
 find_package(paraconf REQUIRED COMPONENTS C)
@@ -23,7 +26,7 @@ add_subdirectory(gyselalibxx)
 # Our project code
 option(GYSELAX_BUILD_DOCUMENTATION "Build the documentation." OFF)
 option(GYSELAX_BUILD_SIMULATIONS "Build the simulations." ON)
-option(GYSELAX_BUILD_TESTING "Build the tests." OFF)
+option(GYSELAX_BUILD_TESTING "Build the tests." ON)
 
 ## if documentation is enabled, build it
 if("${GYSELAX_BUILD_DOCUMENTATION}")
