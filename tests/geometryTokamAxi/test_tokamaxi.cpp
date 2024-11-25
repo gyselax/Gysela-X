@@ -64,14 +64,13 @@ static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
             idxrange_spv2dtor2d(idxrange_kinsp, gridvpar, gridmu, gridr, gridtheta);
 
     return idxrange_spv2dtor2d;
-
 }
 
 
 static void InitFluidMoments(
         DFieldSpTor2D_host density_host,
         DFieldSpTor2D_host mean_velocity_host,
-        DFieldSpTor2D_host temperature_host )
+        DFieldSpTor2D_host temperature_host)
 {
     // Initialization of the density, mean velocity and temperature
     IdxRangeSp idxrange_kinsp(get_idx_range(density_host));
@@ -91,7 +90,7 @@ static void ComputeFluidMoments(
         DFieldSpTor2D mean_velocity_res,
         DFieldSpTor2D temperature_res,
         DFieldTor2D const magnetic_field,
-        DFieldSpV2DTor2D const allfdistribu )
+        DFieldSpV2DTor2D const allfdistribu)
 {
     IdxRangeSpV2DTor2D idxrange_spv2dtor2d(get_idx_range(allfdistribu));
     IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
@@ -207,7 +206,6 @@ static void ComputeMaxError(
                 });
         std::cout << "max_error = " << max_error_host(isp) << std::endl;
     });
-
 }
 
 static void TestMaxwellianTokamAxi()
@@ -217,10 +215,10 @@ static void TestMaxwellianTokamAxi()
      */
     IdxRangeSpV2DTor2D idxrange_spv2dtor2d = GetIdxRangeTokamAxi();
     IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_spv2dtor2d));
-    IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species,GridTheta,GridR>(idxrange_spv2dtor2d));
-    IdxRangeTor2D idxrange_tor2d(ddc::select<GridTheta,GridR>(idxrange_spv2dtor2d));
-    IdxRangeV2D idxrange_v2d(ddc::select<GridVpar,GridMu>(idxrange_spv2dtor2d));
-    
+    IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTheta, GridR>(idxrange_spv2dtor2d));
+    IdxRangeTor2D idxrange_tor2d(ddc::select<GridTheta, GridR>(idxrange_spv2dtor2d));
+    IdxRangeV2D idxrange_v2d(ddc::select<GridVpar, GridMu>(idxrange_spv2dtor2d));
+
     // Initialization of the density, mean velocity and temperature
     DFieldMemSpTor2D_host density_host_alloc("density_host", idxrange_sptor2d);
     DFieldSpTor2D_host density_host = get_field(density_host_alloc);
@@ -228,10 +226,7 @@ static void TestMaxwellianTokamAxi()
     DFieldSpTor2D_host mean_velocity_host = get_field(mean_velocity_host_alloc);
     DFieldMemSpTor2D_host temperature_host_alloc("temperature_host", idxrange_sptor2d);
     DFieldSpTor2D_host temperature_host = get_field(temperature_host_alloc);
-    InitFluidMoments( 
-        density_host,
-        mean_velocity_host,
-        temperature_host );
+    InitFluidMoments(density_host, mean_velocity_host, temperature_host);
 
     // Initialization of the magnetic field
     DFieldMemTor2D_host magnetic_field_host_alloc("magnetic_field_host", idxrange_tor2d);
@@ -260,11 +255,11 @@ static void TestMaxwellianTokamAxi()
     DFieldMemSpTor2D temperature_res_alloc(idxrange_sptor2d);
     DFieldSpTor2D temperature_res(temperature_res_alloc);
     ComputeFluidMoments(
-        density_res,
-        mean_velocity_res,
-        temperature_res,
-        magnetic_field,
-        allfequilibrium );
+            density_res,
+            mean_velocity_res,
+            temperature_res,
+            magnetic_field,
+            allfequilibrium);
 
     // Compute the maximum error for density calculation
     auto density_alloc
@@ -272,9 +267,7 @@ static void TestMaxwellianTokamAxi()
     DFieldSpTor2D density(density_alloc);
     DFieldMemSp_host max_error_density_host_alloc(idxrange_kinsp);
     DFieldSp_host max_error_density_host(max_error_density_host_alloc);
-    ComputeMaxError( max_error_density_host,
-        density,
-        density_res);
+    ComputeMaxError(max_error_density_host, density, density_res);
 
     // Compute the maximum error for mean velocity calculation
     auto mean_velocity_alloc
@@ -282,9 +275,7 @@ static void TestMaxwellianTokamAxi()
     DFieldSpTor2D mean_velocity(mean_velocity_alloc);
     DFieldMemSp_host max_error_mean_velocity_host_alloc(idxrange_kinsp);
     DFieldSp_host max_error_mean_velocity_host(max_error_mean_velocity_host_alloc);
-    ComputeMaxError( max_error_mean_velocity_host,
-        mean_velocity,
-        mean_velocity_res);
+    ComputeMaxError(max_error_mean_velocity_host, mean_velocity, mean_velocity_res);
 
     // Compute the maximum error for temperature calculation
     auto temperature_alloc
@@ -292,9 +283,7 @@ static void TestMaxwellianTokamAxi()
     DFieldSpTor2D temperature(temperature_alloc);
     DFieldMemSp_host max_error_temperature_host_alloc(idxrange_kinsp);
     DFieldSp_host max_error_temperature_host(max_error_temperature_host_alloc);
-    ComputeMaxError( max_error_temperature_host,
-        temperature,
-        temperature_res);
+    ComputeMaxError(max_error_temperature_host, temperature, temperature_res);
 
     ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
         EXPECT_LE(max_error_density_host(isp), 1e-3);
