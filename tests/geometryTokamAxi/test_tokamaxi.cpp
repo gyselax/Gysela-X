@@ -69,20 +69,12 @@ static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
 
 
 static void InitFluidMoments(
-        IdxRangeSpTor2D const idxrange_sptor2d, 
         DFieldSpTor2D_host density_host,
         DFieldSpTor2D_host mean_velocity_host,
         DFieldSpTor2D_host temperature_host )
 {
     // Initialization of the density, mean velocity and temperature
-    DFieldMemSpTor2D_host density_host_alloc(idxrange_sptor2d);
-    density_host = get_field(density_host_alloc);
-    DFieldMemSpTor2D_host mean_velocity_host_alloc(idxrange_sptor2d);
-    mean_velocity_host = get_field(mean_velocity_host_alloc);
-    DFieldMemSpTor2D_host temperature_host_alloc(idxrange_sptor2d);
-    temperature_host = get_field(temperature_host_alloc);
-
-    IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_sptor2d));
+    IdxRangeSp idxrange_kinsp(get_idx_range(density_host));
     IdxSp idx_sp1 = idxrange_kinsp.front();
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), density_host[idx_sp1], 1.);
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), mean_velocity_host[idx_sp1], 0.);
@@ -93,6 +85,132 @@ static void InitFluidMoments(
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), temperature_host[idx_sp2], 1.2);
 }
 
+
+static void ComputeFluidMoments(
+        DFieldSpTor2D density_res,
+        DFieldSpTor2D mean_velocity_res,
+        DFieldSpTor2D temperature_res,
+        DFieldTor2D const magnetic_field,
+        DFieldSpV2DTor2D const allfdistribu )
+{
+    IdxRangeSpV2DTor2D idxrange_spv2dtor2d(get_idx_range(allfdistribu));
+    IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
+    IdxRangeV2D idxrange_v2d(get_idx_range(allfdistribu));
+
+    // Initialization of the quadrature coefficients for integration in vpar, mu
+    DFieldMemV2D quadrature_coeffs_v2d_alloc(
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_v2d));
+    Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
+            get_const_field(quadrature_coeffs_v2d_alloc));
+
+    integrate_v2d(
+            Kokkos::DefaultExecutionSpace(),
+            density_res,
+            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
+                IdxSp const isp(ispv2dtor2d);
+                IdxTor2D const itor2d(ispv2dtor2d);
+                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
+                return jacobian_velocity * allfdistribu(ispv2dtor2d);
+            });
+
+    // Computation of the mean velocity Upar
+    // --> Computation of n*Upar =  \int fM vpar Jv dvpar dmu
+    integrate_v2d(
+            Kokkos::DefaultExecutionSpace(),
+            mean_velocity_res,
+            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
+                IdxSp const isp(ispv2dtor2d);
+                IdxVpar const ivpar(ispv2dtor2d);
+                IdxTor2D const itor2d(ispv2dtor2d);
+                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
+                return jacobian_velocity * ddc::coordinate(ivpar) * allfdistribu(ispv2dtor2d);
+            });
+    // --> Computation of Upar = n*Upar / n
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_sptor2d,
+            KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
+                mean_velocity_res(isptor2d) = mean_velocity_res(isptor2d) / density_res(isptor2d);
+            });
+
+    // Computation of the temperature that is deduced as
+    //    T = (Tpar + 2*Tperp)/3
+    //  with
+    //    Tpar = Ppar/n and Tperp = Pperp/ n (n being the density)
+    //  where
+    //    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
+    //    . Perp = \int fM mu B Jv dvpar dmu
+    integrate_v2d(
+            Kokkos::DefaultExecutionSpace(),
+            temperature_res,
+            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
+                IdxSp const isp(ispv2dtor2d);
+                IdxVpar const ivpar(ispv2dtor2d);
+                IdxMu const imu(ispv2dtor2d);
+                IdxTor2D const itor2d(ispv2dtor2d);
+                double const B = magnetic_field(itor2d);
+                double const vpar_minus_Upar
+                        = ddc::coordinate(ivpar) - mean_velocity_res(isp, itor2d);
+                double const mu = ddc::coordinate(imu);
+                double const jacobian_velocity = 2. * M_PI * B;
+                return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * B) / 3.
+                       * allfdistribu(ispv2dtor2d);
+            });
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_sptor2d,
+            KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
+                temperature_res(isptor2d) = temperature_res(isptor2d) / density_res(isptor2d);
+            });
+
+    // Print density, mean velocity and temperature for one (r,theta) value
+    IdxRangeSp idxrange_kinsp(get_idx_range(allfdistribu));
+    IdxRangeR idxrange_tor1_reduce(IdxR(2), IdxStepR(1));
+    IdxRangeTheta idxrange_tor2_reduce(IdxTheta(3), IdxStepTheta(1));
+    IdxRangeSpTor2D
+            idxrange_sptor2d_reduce(idxrange_kinsp, idxrange_tor1_reduce, idxrange_tor2_reduce);
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_sptor2d_reduce,
+            KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
+                IdxSp isp(isptor2d);
+                Kokkos::
+                        printf("density for sp %d = %e \n",
+                               (isp - idxrange_kinsp.front()).value(),
+                               density_res(isptor2d));
+                Kokkos::
+                        printf("mean_velocity for sp %d = %e \n",
+                               (isp - idxrange_kinsp.front()).value(),
+                               mean_velocity_res(isptor2d));
+                Kokkos::
+                        printf("temperature for sp %d = %e \n",
+                               (isp - idxrange_kinsp.front()).value(),
+                               temperature_res(isptor2d));
+            });
+}
+
+
+static void ComputeMaxError(
+        DFieldSp max_error,
+        DFieldSpTor2D const ref_value,
+        DFieldSpTor2D const computed_value)
+{
+    IdxRangeSp idxrange_kinsp(get_idx_range(ref_value));
+    IdxRangeTor2D idxrange_tor2d(get_idx_range(ref_value));
+
+    // Compute the maximum error between ref_value and computed_value
+    ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
+        max_error(isp) = ddc::parallel_transform_reduce(
+                idxrange_tor2d,
+                0.0,
+                ddc::reducer::max<double>(),
+                KOKKOS_LAMBDA(IdxTor2D const itor2d) {
+                    return Kokkos::fabs(ref_value(isp, itor2d) - computed_value(isp, itor2d));
+                });
+        std::cout << "max_error = " << max_error(isp) << std::endl;
+    });
+
+}
 
 static void TestMaxwellianTokamAxi()
 {
@@ -106,17 +224,20 @@ static void TestMaxwellianTokamAxi()
     IdxRangeV2D idxrange_v2d(ddc::select<GridVpar,GridMu>(idxrange_spv2dtor2d));
     
     // Initialization of the density, mean velocity and temperature
-    DFieldSpTor2D_host density_host;
-    DFieldSpTor2D_host mean_velocity_host;
-    DFieldSpTor2D_host temperature_host;
-    InitFluidMoments( idxrange_sptor2d, 
+    DFieldMemSpTor2D_host density_host_alloc("density_host", idxrange_sptor2d);
+    DFieldSpTor2D_host density_host = get_field(density_host_alloc);
+    DFieldMemSpTor2D_host mean_velocity_host_alloc("mean_velocity_host", idxrange_sptor2d);
+    DFieldSpTor2D_host mean_velocity_host = get_field(mean_velocity_host_alloc);
+    DFieldMemSpTor2D_host temperature_host_alloc("temperature_host", idxrange_sptor2d);
+    DFieldSpTor2D_host temperature_host = get_field(temperature_host_alloc);
+    InitFluidMoments( 
         density_host,
         mean_velocity_host,
         temperature_host );
 
     // Initialization of the magnetic field
-    host_t<DFieldMemTor2D> magnetic_field_host_alloc(idxrange_tor2d);
-    host_t<DFieldTor2D> magnetic_field_host = get_field(magnetic_field_host_alloc);
+    DFieldMemTor2D_host magnetic_field_host_alloc("magnetic_field_host", idxrange_tor2d);
+    DFieldTor2D_host magnetic_field_host = get_field(magnetic_field_host_alloc);
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), magnetic_field_host, 1.);
     auto magnetic_field_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -131,162 +252,57 @@ static void TestMaxwellianTokamAxi()
             temperature_host,
             mean_velocity_host,
             magnetic_field_host);
-    //VG//init_fequilibrium(allfequilibrium);
+    init_fequilibrium(allfequilibrium);
 
-    //VG//// Initialization of the quadrature coefficients for integration in vpar, mu
-    //VG//DFieldMemV2D quadrature_coeffs_v2d_alloc(
-    //VG//        trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_v2d));
-    //VG//Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
-    //VG//        get_const_field(quadrature_coeffs_v2d_alloc));
+    // Computation of the fluid moments of the Maxwellian
+    DFieldMemSpTor2D density_res_alloc(idxrange_sptor2d);
+    DFieldSpTor2D density_res(density_res_alloc);
+    DFieldMemSpTor2D mean_velocity_res_alloc(idxrange_sptor2d);
+    DFieldSpTor2D mean_velocity_res(mean_velocity_res_alloc);
+    DFieldMemSpTor2D temperature_res_alloc(idxrange_sptor2d);
+    DFieldSpTor2D temperature_res(temperature_res_alloc);
+    ComputeFluidMoments(
+        density_res,
+        mean_velocity_res,
+        temperature_res,
+        magnetic_field,
+        allfequilibrium );
 
-    //VG//// Computation of the density = \int fM Jv dvpar dmu with Jv the normalized velocity Jacobian Jv = 2pi*B
-    //VG//DFieldMemSpTor2D density_res_alloc(idxrange_sptor2d);
-    //VG//DFieldSpTor2D density_res = get_field(density_res_alloc);
-    //VG//integrate_v2d(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        density_res,
-    //VG//        KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-    //VG//            IdxSp const isp(ispv2dtor2d);
-    //VG//            IdxTor2D const itor2d(ispv2dtor2d);
-    //VG//            double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-    //VG//            return jacobian_velocity * allfequilibrium(ispv2dtor2d);
-    //VG//        });
+    // Compute the maximum error for density calculation
+    auto density_alloc
+            = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), density_host);
+    DFieldSpTor2D density(density_alloc);
+    DFieldMemSp max_error_density_alloc(idxrange_kinsp);
+    DFieldSp max_error_density(max_error_density_alloc);
+    ComputeMaxError( max_error_density,
+        density,
+        density_res);
 
-    //VG//// Computation of the mean velocity Upar
-    //VG//// --> Computation of n*Upar =  \int fM vpar Jv dvpar dmu
-    //VG//DFieldMemSpTor2D mean_velocity_res_alloc(idxrange_sptor2d);
-    //VG//DFieldSpTor2D mean_velocity_res = get_field(mean_velocity_res_alloc);
-    //VG//integrate_v2d(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        mean_velocity_res,
-    //VG//        KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-    //VG//            IdxSp const isp(ispv2dtor2d);
-    //VG//            IdxVpar const ivpar(ispv2dtor2d);
-    //VG//            IdxTor2D const itor2d(ispv2dtor2d);
-    //VG//            double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-    //VG//            return jacobian_velocity * ddc::coordinate(ivpar) * allfequilibrium(ispv2dtor2d);
-    //VG//        });
-    //VG//// --> Computation of Upar = n*Upar / n
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        idxrange_sptor2d,
-    //VG//        KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
-    //VG//            mean_velocity_res(isptor2d) = mean_velocity_res(isptor2d) / density_res(isptor2d);
-    //VG//        });
+    // Compute the maximum error for mean velocity calculation
+    auto mean_velocity_alloc
+            = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), mean_velocity_host);
+    DFieldSpTor2D mean_velocity(mean_velocity_alloc);
+    DFieldMemSp max_error_mean_velocity_alloc(idxrange_kinsp);
+    DFieldSp max_error_mean_velocity(max_error_mean_velocity_alloc);
+    ComputeMaxError( max_error_mean_velocity,
+        mean_velocity,
+        mean_velocity_res);
 
-    //VG//// Computation of the temperature that is deduced as
-    //VG////    T = (Tpar + 2*Tperp)/3
-    //VG////  with
-    //VG////    Tpar = Ppar/n and Tperp = Pperp/ n (n being the density)
-    //VG////  where
-    //VG////    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
-    //VG////    . Perp = \int fM mu B Jv dvpar dmu
-    //VG//DFieldMemSpTor2D temperature_res_alloc(idxrange_sptor2d);
-    //VG//DFieldSpTor2D temperature_res = get_field(temperature_res_alloc);
-    //VG//integrate_v2d(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        temperature_res,
-    //VG//        KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-    //VG//            IdxSp const isp(ispv2dtor2d);
-    //VG//            IdxVpar const ivpar(ispv2dtor2d);
-    //VG//            IdxMu const imu(ispv2dtor2d);
-    //VG//            IdxTor2D const itor2d(ispv2dtor2d);
-    //VG//            double const B = magnetic_field(itor2d);
-    //VG//            double const vpar_minus_Upar
-    //VG//                    = ddc::coordinate(ivpar) - mean_velocity_res(isp, itor2d);
-    //VG//            double const mu = ddc::coordinate(imu);
-    //VG//            double const jacobian_velocity = 2. * M_PI * B;
-    //VG//            return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * B) / 3.
-    //VG//                   * allfequilibrium(ispv2dtor2d);
-    //VG//        });
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        idxrange_sptor2d,
-    //VG//        KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
-    //VG//            temperature_res(isptor2d) = temperature_res(isptor2d) / density_res(isptor2d);
-    //VG//        });
+    // Compute the maximum error for temperature calculation
+    auto temperature_alloc
+            = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), temperature_host);
+    DFieldSpTor2D temperature(temperature_alloc);
+    DFieldMemSp max_error_temperature_alloc(idxrange_kinsp);
+    DFieldSp max_error_temperature(max_error_temperature_alloc);
+    ComputeMaxError( max_error_temperature,
+        temperature,
+        temperature_res);
 
-    //VG//// Print density, mean velocity and temperature for one (r,theta) value
-    //VG//IdxRangeR idxrange_tor1_reduce(IdxR(2), IdxStepR(1));
-    //VG//IdxRangeTheta idxrange_tor2_reduce(IdxTheta(3), IdxStepTheta(1));
-    //VG//IdxRangeSpTor2D
-    //VG//        idxrange_sptor2d_reduce(idxrange_kinsp, idxrange_tor1_reduce, idxrange_tor2_reduce);
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        idxrange_sptor2d_reduce,
-    //VG//        KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
-    //VG//            IdxSp isp(isptor2d);
-    //VG//            Kokkos::
-    //VG//                    printf("density for sp %d = %e \n",
-    //VG//                           (isp - idxrange_kinsp.front()).value(),
-    //VG//                           density_res(isptor2d));
-    //VG//            Kokkos::
-    //VG//                    printf("mean_velocity for sp %d = %e \n",
-    //VG//                           (isp - idxrange_kinsp.front()).value(),
-    //VG//                           mean_velocity_res(isptor2d));
-    //VG//            Kokkos::
-    //VG//                    printf("temperature for sp %d = %e \n",
-    //VG//                           (isp - idxrange_kinsp.front()).value(),
-    //VG//                           temperature_res(isptor2d));
-    //VG//        });
-
-    //VG//// Compute the maximum error for density calculation
-    //VG//auto density_alloc
-    //VG//        = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), density_host);
-    //VG//DFieldSpTor2D density = get_field(density_alloc);
-    //VG//host_t<DFieldMemSp> max_error_density_alloc(idxrange_kinsp);
-    //VG//host_t<DFieldSp> max_error_density = get_field(max_error_density_alloc);
-    //VG//ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
-    //VG//    max_error_density(isp) = ddc::parallel_transform_reduce(
-    //VG//            idxrange_tor2d,
-    //VG//            0.0,
-    //VG//            ddc::reducer::max<double>(),
-    //VG//            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-    //VG//                return Kokkos::fabs(density(isp, itor2d) - density_res(isp, itor2d));
-    //VG//            });
-    //VG//    std::cout << "max_error_density = " << max_error_density(isp) << std::endl;
-    //VG//});
-
-    //VG//// Compute the maximum error for mean velocity calculation
-    //VG//auto mean_velocity_alloc
-    //VG//        = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), mean_velocity_host);
-    //VG//DFieldSpTor2D mean_velocity = get_field(mean_velocity_alloc);
-    //VG//host_t<DFieldMemSp> max_error_mean_velocity_alloc(idxrange_kinsp);
-    //VG//host_t<DFieldSp> max_error_mean_velocity = get_field(max_error_mean_velocity_alloc);
-    //VG//ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
-    //VG//    max_error_mean_velocity(isp) = ddc::parallel_transform_reduce(
-    //VG//            idxrange_tor2d,
-    //VG//            0.0,
-    //VG//            ddc::reducer::max<double>(),
-    //VG//            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-    //VG//                return Kokkos::fabs(
-    //VG//                        mean_velocity(isp, itor2d) - mean_velocity_res(isp, itor2d));
-    //VG//            });
-    //VG//    std::cout << "max_error_mean_velocity = " << max_error_mean_velocity(isp) << std::endl;
-    //VG//});
-
-    //VG//// Compute the maximum error for temperature calculation
-    //VG//auto temperature_alloc
-    //VG//        = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), temperature_host);
-    //VG//DFieldSpTor2D temperature = get_field(temperature_alloc);
-    //VG//host_t<DFieldMemSp> max_error_temperature_alloc(idxrange_kinsp);
-    //VG//host_t<DFieldSp> max_error_temperature = get_field(max_error_temperature_alloc);
-    //VG//ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
-    //VG//    max_error_temperature(isp) = ddc::parallel_transform_reduce(
-    //VG//            idxrange_tor2d,
-    //VG//            0.0,
-    //VG//            ddc::reducer::max<double>(),
-    //VG//            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-    //VG//                return Kokkos::fabs(temperature(isp, itor2d) - temperature_res(isp, itor2d));
-    //VG//            });
-    //VG//    std::cout << "max_error_temperature = " << max_error_temperature(isp) << std::endl;
-    //VG//});
-
-    //VG//ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
-    //VG//    EXPECT_LE(max_error_density(isp), 1e-3);
-    //VG//    EXPECT_LE(max_error_mean_velocity(isp), 1e-3);
-    //VG//    EXPECT_LE(max_error_temperature(isp), 1e-3);
-    //VG//});
+    ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
+        EXPECT_LE(max_error_density(isp), 1e-3);
+        EXPECT_LE(max_error_mean_velocity(isp), 1e-3);
+        EXPECT_LE(max_error_temperature(isp), 1e-3);
+    });
 }
 
 TEST(MaxwellianTokamAxi, Moments)

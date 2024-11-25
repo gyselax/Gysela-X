@@ -379,6 +379,10 @@ using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
 // --> For fields on host
 template <class ElementType>
+using FieldMemSp_host = host_t<FieldMem<ElementType, IdxRangeSp>>;
+using DFieldMemSp_host = FieldMemSp_host<double>;
+
+template <class ElementType>
 using FieldMemR_host = host_t<FieldMem<ElementType, IdxRangeR>>;
 using DFieldMemR_host = FieldMemR_host<double>;
 
@@ -393,6 +397,10 @@ using DFieldMemSpTor2D_host = FieldMemSpTor2D_host<double>;
 template <class ElementType>
 using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
+
+template <class ElementType>
+using FieldSp_host = host_t<Field<ElementType, IdxRangeSp>>;
+using DFieldSp_host = FieldSp_host<double>;
 
 template <class ElementType>
 using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;

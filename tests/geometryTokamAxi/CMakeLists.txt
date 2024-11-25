@@ -3,7 +3,6 @@
 include(GoogleTest)
 
 add_executable(unit_tests_geometryTokamAxi
-    #VG#maxwellian.cpp
     test_tokamaxi.cpp
     ../main.cpp
 )
