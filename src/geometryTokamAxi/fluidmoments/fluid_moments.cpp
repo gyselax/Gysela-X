@@ -11,6 +11,7 @@ FluidMoments::FluidMoments(
 {
 }
 
+
 /*
  * Computes the density of allfdistribu
 */
@@ -30,6 +31,7 @@ void FluidMoments::operator()(
                 return jacobian_velocity * allfdistribu(ispv2dtor2d);
             });
 }
+
 
 /*
  * Computes the mean_velocity of allfdistribu, using its density
@@ -61,6 +63,7 @@ void FluidMoments::operator()(
                 mean_velocity(isptor2d) = mean_velocity(isptor2d) / density(isptor2d);
             });
 }
+
 
 /*
  * Computes the temperature of allfdistribu, using its density and mean velocity

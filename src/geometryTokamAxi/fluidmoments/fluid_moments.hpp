@@ -67,8 +67,9 @@ public:
     /**
      * Calculate the density of the distribution function.
      *
-     * @param[out] density The density at various points for different species.
-     * @param[in] allfdistribu The distribution function.
+     * @param[out] density The density for each species.
+     * @param[in] magnetic_field The magnetic field.
+     * @param[in] allfdistribu The distribution function of all species.
      * @param[in] moment_density A tag to ensure that the correct operator is called.
      */
     void operator()(
@@ -80,9 +81,10 @@ public:
     /**
      * Calculate the mean velocity of the distribution function.
      *
-     * @param[out] mean_velocity The mean velocity at various points for different species.
-     * @param[in] allfdistribu The distribution function.
-     * @param[in] density The density at various points for different species.
+     * @param[out] mean_velocity The mean velocity for each species.
+     * @param[in] magnetic_field The magnetic field.
+     * @param[in] allfdistribu The distribution function for all species.
+     * @param[in] density The density for each species.
      * @param[in] moment_velocity A tag to ensure that the correct operator is called.
      */
     void operator()(
@@ -95,10 +97,11 @@ public:
     /**
      * Calculate the mean temperature of the distribution function.
      *
-     * @param[out] temperature The mean temperature at various points for different species.
-     * @param[in] allfdistribu The distribution function.
-     * @param[in] density The density at various points for different species.
-     * @param[in] mean_velocity The mean velocity at various points for different species.
+     * @param[out] temperature The mean temperature for each species.
+     * @param[in] magnetic_field The magnetic field.
+     * @param[in] allfdistribu The distribution function of all species.
+     * @param[in] density The density for each species.
+     * @param[in] mean_velocity The mean velocity for each species.
      * @param[in] moment_temperature A tag to ensure that the correct operator is called.
      */
     void operator()(
