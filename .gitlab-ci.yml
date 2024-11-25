@@ -1,0 +1,19 @@
+
+
+cppcheck_static_analysis:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  needs: [ setup_env_mr ]
+  image: ghcr.io/gyselax/gyselalibxx_env
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+  script: |
+    git config --global --add safe.directory $(pwd)
+    git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
+    CHANGED_FILES=$(git diff --name-only ${CI_MERGE_REQUEST_DIFF_BASE_SHA})
+    set +e
+    python3 ci_tools/gyselalib_static_analysis.py ${CHANGED_FILES}
+  allow_failure:
+    exit_codes: [1, 2] # Allow failure due to style or error but not fatal
+
