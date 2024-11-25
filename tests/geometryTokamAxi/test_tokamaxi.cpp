@@ -107,7 +107,6 @@ static void ComputeFluidMoments(
             Kokkos::DefaultExecutionSpace(),
             density_res,
             KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxSp const isp(ispv2dtor2d);
                 IdxTor2D const itor2d(ispv2dtor2d);
                 double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
                 return jacobian_velocity * allfdistribu(ispv2dtor2d);
@@ -119,7 +118,6 @@ static void ComputeFluidMoments(
             Kokkos::DefaultExecutionSpace(),
             mean_velocity_res,
             KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxSp const isp(ispv2dtor2d);
                 IdxVpar const ivpar(ispv2dtor2d);
                 IdxTor2D const itor2d(ispv2dtor2d);
                 double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
