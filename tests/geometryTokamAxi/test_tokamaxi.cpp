@@ -189,7 +189,7 @@ static void ComputeFluidMoments(
 
 
 static void ComputeMaxError(
-        DFieldSp max_error,
+        DFieldSp_host max_error_host,
         DFieldSpTor2D const ref_value,
         DFieldSpTor2D const computed_value)
 {
@@ -198,14 +198,14 @@ static void ComputeMaxError(
 
     // Compute the maximum error between ref_value and computed_value
     ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
-        max_error(isp) = ddc::parallel_transform_reduce(
+        max_error_host(isp) = ddc::parallel_transform_reduce(
                 idxrange_tor2d,
                 0.0,
                 ddc::reducer::max<double>(),
                 KOKKOS_LAMBDA(IdxTor2D const itor2d) {
                     return Kokkos::fabs(ref_value(isp, itor2d) - computed_value(isp, itor2d));
                 });
-        std::cout << "max_error = " << max_error(isp) << std::endl;
+        std::cout << "max_error = " << max_error_host(isp) << std::endl;
     });
 
 }
@@ -270,9 +270,9 @@ static void TestMaxwellianTokamAxi()
     auto density_alloc
             = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), density_host);
     DFieldSpTor2D density(density_alloc);
-    DFieldMemSp max_error_density_alloc(idxrange_kinsp);
-    DFieldSp max_error_density(max_error_density_alloc);
-    ComputeMaxError( max_error_density,
+    DFieldMemSp_host max_error_density_host_alloc(idxrange_kinsp);
+    DFieldSp_host max_error_density_host(max_error_density_host_alloc);
+    ComputeMaxError( max_error_density_host,
         density,
         density_res);
 
@@ -280,9 +280,9 @@ static void TestMaxwellianTokamAxi()
     auto mean_velocity_alloc
             = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), mean_velocity_host);
     DFieldSpTor2D mean_velocity(mean_velocity_alloc);
-    DFieldMemSp max_error_mean_velocity_alloc(idxrange_kinsp);
-    DFieldSp max_error_mean_velocity(max_error_mean_velocity_alloc);
-    ComputeMaxError( max_error_mean_velocity,
+    DFieldMemSp_host max_error_mean_velocity_host_alloc(idxrange_kinsp);
+    DFieldSp_host max_error_mean_velocity_host(max_error_mean_velocity_host_alloc);
+    ComputeMaxError( max_error_mean_velocity_host,
         mean_velocity,
         mean_velocity_res);
 
@@ -290,16 +290,16 @@ static void TestMaxwellianTokamAxi()
     auto temperature_alloc
             = ddc::create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), temperature_host);
     DFieldSpTor2D temperature(temperature_alloc);
-    DFieldMemSp max_error_temperature_alloc(idxrange_kinsp);
-    DFieldSp max_error_temperature(max_error_temperature_alloc);
-    ComputeMaxError( max_error_temperature,
+    DFieldMemSp_host max_error_temperature_host_alloc(idxrange_kinsp);
+    DFieldSp_host max_error_temperature_host(max_error_temperature_host_alloc);
+    ComputeMaxError( max_error_temperature_host,
         temperature,
         temperature_res);
 
     ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
-        EXPECT_LE(max_error_density(isp), 1e-3);
-        EXPECT_LE(max_error_mean_velocity(isp), 1e-3);
-        EXPECT_LE(max_error_temperature(isp), 1e-3);
+        EXPECT_LE(max_error_density_host(isp), 1e-3);
+        EXPECT_LE(max_error_mean_velocity_host(isp), 1e-3);
+        EXPECT_LE(max_error_temperature_host(isp), 1e-3);
     });
 }
 
