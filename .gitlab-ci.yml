@@ -3,6 +3,17 @@ stages:
   - static_analysis
   - test
 
+indentation:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  needs: []
+  image: ghcr.io/gyselax/gyselalibxx_env
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+  script: |
+    ./bin/indent -td
 
 cppcheck_static_analysis:
   rules:
