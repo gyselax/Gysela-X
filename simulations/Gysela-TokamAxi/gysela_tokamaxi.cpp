@@ -14,6 +14,7 @@
 #include "euler.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
+#include "inputdefault_tokamaxi.yaml.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
@@ -24,7 +25,6 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
-#include "inputdefault_tokamaxi.yaml.hpp"
 
 using std::cerr;
 using std::cout;
