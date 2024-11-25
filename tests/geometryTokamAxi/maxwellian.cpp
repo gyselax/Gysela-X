@@ -21,7 +21,6 @@ using ExampleSplineInterpPointsR
 using ExampleSplineInterpPointsTheta
         = ddc::GrevilleInterpolationPoints<BSplinesTheta, SplineThetaBoundary, SplineThetaBoundary>;
 
-
 static void TestMaxwellianTokamAxi()
 {
     /**

@@ -394,6 +394,14 @@ template <class ElementType>
 using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 
+template <class ElementType>
+using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
+using DFieldTor2D_host = FieldTor2D_host<double>;
+
+template <class ElementType>
+using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
+using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
+
 // --> MPI Layouts
 using Tor2DDistributed = MPILayout<IdxRangeSpTor2DV2D, GridTheta, GridR>;
 using V2DDistributed = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
