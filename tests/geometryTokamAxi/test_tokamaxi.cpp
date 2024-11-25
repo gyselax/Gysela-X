@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "ddc_alias_inline_functions.hpp"
+#include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "maxwellianequilibrium.hpp"
 #include "mesh_builder.hpp"
@@ -72,7 +73,6 @@ static void InitFluidMoments(
         DFieldSpTor2D_host mean_velocity_host,
         DFieldSpTor2D_host temperature_host)
 {
-    // Initialization of the density, mean velocity and temperature
     IdxRangeSp idxrange_kinsp(get_idx_range(density_host));
     IdxSp idx_sp1 = idxrange_kinsp.front();
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), density_host[idx_sp1], 1.);
@@ -102,14 +102,16 @@ static void ComputeFluidMoments(
     Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_v2d_alloc));
 
-    integrate_v2d(
-            Kokkos::DefaultExecutionSpace(),
-            density_res,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-                return jacobian_velocity * allfdistribu(ispv2dtor2d);
-            });
+    FluidMoments moments(integrate_v2d);
+    moments(density_res, magnetic_field, allfdistribu, FluidMoments::s_density);
+    //VG//integrate_v2d(
+    //VG//        Kokkos::DefaultExecutionSpace(),
+    //VG//        density_res,
+    //VG//        KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
+    //VG//            IdxTor2D const itor2d(ispv2dtor2d);
+    //VG//            double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
+    //VG//            return jacobian_velocity * allfdistribu(ispv2dtor2d);
+    //VG//        });
 
     // Computation of the mean velocity Upar
     // --> Computation of n*Upar =  \int fM vpar Jv dvpar dmu
