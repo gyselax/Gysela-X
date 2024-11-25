@@ -92,19 +92,20 @@ public:
         DConstFieldSpTor2D density,
         MomentVelocity moment_velocity);
 
-//VG//    /**
-//VG//     * Calculate the mean temperature of the distribution function.
-//VG//     *
-//VG//     * @param[out] temperature The mean temperature at various points for different species.
-//VG//     * @param[in] allfdistribu The distribution function.
-//VG//     * @param[in] density The density at various points for different species.
-//VG//     * @param[in] mean_velocity The mean velocity at various points for different species.
-//VG//     * @param[in] moment_temperature A tag to ensure that the correct operator is called.
-//VG//     */
-//VG//    void operator()(
-//VG//            DFieldSpTor2D temperature,
-//VG//            DConstFieldSpV2DTor2D allfdistribu,
-//VG//            DConstFieldSpTor2D density,
-//VG//            DConstFieldSpTor2D mean_velocity,
-//VG//            MomentTemperature moment_temperature);
+    /**
+     * Calculate the mean temperature of the distribution function.
+     *
+     * @param[out] temperature The mean temperature at various points for different species.
+     * @param[in] allfdistribu The distribution function.
+     * @param[in] density The density at various points for different species.
+     * @param[in] mean_velocity The mean velocity at various points for different species.
+     * @param[in] moment_temperature A tag to ensure that the correct operator is called.
+     */
+    void operator()(
+        DFieldSpTor2D temperature,
+        DConstFieldTor2D magnetic_field,
+        DConstFieldSpV2DTor2D allfdistribu,
+        DConstFieldSpTor2D density,
+        DConstFieldSpTor2D mean_velocity,
+        MomentTemperature moment_temperature);
 };
