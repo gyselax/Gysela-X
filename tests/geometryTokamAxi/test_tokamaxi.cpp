@@ -104,11 +104,13 @@ static void ComputeFluidMoments(
 
     FluidMoments moments(integrate_v2d);
     moments(density_res, magnetic_field, allfdistribu, FluidMoments::s_density);
-    moments(mean_velocity_res, magnetic_field, 
-        allfdistribu, density_res, FluidMoments::s_velocity);
-    moments(temperature_res, magnetic_field, 
-        allfdistribu, density_res, mean_velocity_res, 
-        FluidMoments::s_temperature);
+    moments(mean_velocity_res, magnetic_field, allfdistribu, density_res, FluidMoments::s_velocity);
+    moments(temperature_res,
+            magnetic_field,
+            allfdistribu,
+            density_res,
+            mean_velocity_res,
+            FluidMoments::s_temperature);
 
     // Print density, mean velocity and temperature for one (r,theta) value
     IdxRangeSp idxrange_kinsp(get_idx_range(allfdistribu));

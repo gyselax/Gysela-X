@@ -59,8 +59,7 @@ public:
      *
      * @param[in] integrate_v2d A quadrature method which integrates over the velocity space.
      */
-    FluidMoments(
-        Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> integrate_v2d);
+    FluidMoments(Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> integrate_v2d);
 
     ~FluidMoments() = default;
 
@@ -73,10 +72,10 @@ public:
      * @param[in] moment_density A tag to ensure that the correct operator is called.
      */
     void operator()(
-        DFieldSpTor2D density, 
-        DConstFieldTor2D magnetic_field,
-        DConstFieldSpV2DTor2D allfdistribu, 
-        MomentDensity moment_density);
+            DFieldSpTor2D density,
+            DConstFieldTor2D magnetic_field,
+            DConstFieldSpV2DTor2D allfdistribu,
+            MomentDensity moment_density);
 
     /**
      * Calculate the mean velocity of the distribution function.
@@ -88,11 +87,11 @@ public:
      * @param[in] moment_velocity A tag to ensure that the correct operator is called.
      */
     void operator()(
-        DFieldSpTor2D mean_velocity,
-        DConstFieldTor2D magnetic_field,
-        DConstFieldSpV2DTor2D allfdistribu,
-        DConstFieldSpTor2D density,
-        MomentVelocity moment_velocity);
+            DFieldSpTor2D mean_velocity,
+            DConstFieldTor2D magnetic_field,
+            DConstFieldSpV2DTor2D allfdistribu,
+            DConstFieldSpTor2D density,
+            MomentVelocity moment_velocity);
 
     /**
      * Calculate the mean temperature of the distribution function.
@@ -105,10 +104,10 @@ public:
      * @param[in] moment_temperature A tag to ensure that the correct operator is called.
      */
     void operator()(
-        DFieldSpTor2D temperature,
-        DConstFieldTor2D magnetic_field,
-        DConstFieldSpV2DTor2D allfdistribu,
-        DConstFieldSpTor2D density,
-        DConstFieldSpTor2D mean_velocity,
-        MomentTemperature moment_temperature);
+            DFieldSpTor2D temperature,
+            DConstFieldTor2D magnetic_field,
+            DConstFieldSpV2DTor2D allfdistribu,
+            DConstFieldSpTor2D density,
+            DConstFieldSpTor2D mean_velocity,
+            MomentTemperature moment_temperature);
 };

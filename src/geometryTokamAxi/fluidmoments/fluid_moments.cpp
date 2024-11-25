@@ -92,8 +92,7 @@ void FluidMoments::operator()(
                 IdxMu const imu(ispv2dtor2d);
                 IdxTor2D const itor2d(ispv2dtor2d);
                 double const B = magnetic_field(itor2d);
-                double const vpar_minus_Upar
-                        = ddc::coordinate(ivpar) - mean_velocity(isp, itor2d);
+                double const vpar_minus_Upar = ddc::coordinate(ivpar) - mean_velocity(isp, itor2d);
                 double const mu = ddc::coordinate(imu);
                 double const jacobian_velocity = 2. * M_PI * B;
                 return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * B) / 3.
