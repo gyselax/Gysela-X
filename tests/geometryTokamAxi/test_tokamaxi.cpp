@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "ddc_alias_inline_functions.hpp"
+#include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "maxwellianequilibrium.hpp"
 #include "mesh_builder.hpp"
@@ -72,7 +73,6 @@ static void InitFluidMoments(
         DFieldSpTor2D_host mean_velocity_host,
         DFieldSpTor2D_host temperature_host)
 {
-    // Initialization of the density, mean velocity and temperature
     IdxRangeSp idxrange_kinsp(get_idx_range(density_host));
     IdxSp idx_sp1 = idxrange_kinsp.front();
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), density_host[idx_sp1], 1.);
@@ -102,63 +102,15 @@ static void ComputeFluidMoments(
     Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_v2d_alloc));
 
-    integrate_v2d(
-            Kokkos::DefaultExecutionSpace(),
+    FluidMoments moments(integrate_v2d);
+    moments(density_res, magnetic_field, allfdistribu, FluidMoments::s_density);
+    moments(mean_velocity_res, magnetic_field, allfdistribu, density_res, FluidMoments::s_velocity);
+    moments(temperature_res,
+            magnetic_field,
+            allfdistribu,
             density_res,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-                return jacobian_velocity * allfdistribu(ispv2dtor2d);
-            });
-
-    // Computation of the mean velocity Upar
-    // --> Computation of n*Upar =  \int fM vpar Jv dvpar dmu
-    integrate_v2d(
-            Kokkos::DefaultExecutionSpace(),
             mean_velocity_res,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxVpar const ivpar(ispv2dtor2d);
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-                return jacobian_velocity * ddc::coordinate(ivpar) * allfdistribu(ispv2dtor2d);
-            });
-    // --> Computation of Upar = n*Upar / n
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_sptor2d,
-            KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
-                mean_velocity_res(isptor2d) = mean_velocity_res(isptor2d) / density_res(isptor2d);
-            });
-
-    // Computation of the temperature that is deduced as
-    //    T = (Tpar + 2*Tperp)/3
-    //  with
-    //    Tpar = Ppar/n and Tperp = Pperp/ n (n being the density)
-    //  where
-    //    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
-    //    . Perp = \int fM mu B Jv dvpar dmu
-    integrate_v2d(
-            Kokkos::DefaultExecutionSpace(),
-            temperature_res,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxSp const isp(ispv2dtor2d);
-                IdxVpar const ivpar(ispv2dtor2d);
-                IdxMu const imu(ispv2dtor2d);
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const B = magnetic_field(itor2d);
-                double const vpar_minus_Upar
-                        = ddc::coordinate(ivpar) - mean_velocity_res(isp, itor2d);
-                double const mu = ddc::coordinate(imu);
-                double const jacobian_velocity = 2. * M_PI * B;
-                return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * B) / 3.
-                       * allfdistribu(ispv2dtor2d);
-            });
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_sptor2d,
-            KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
-                temperature_res(isptor2d) = temperature_res(isptor2d) / density_res(isptor2d);
-            });
+            FluidMoments::s_temperature);
 
     // Print density, mean velocity and temperature for one (r,theta) value
     IdxRangeSp idxrange_kinsp(get_idx_range(allfdistribu));
