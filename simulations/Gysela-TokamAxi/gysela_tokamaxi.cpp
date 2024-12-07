@@ -119,7 +119,9 @@ int main(int argc, char** argv)
             GridMu,
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
-    expose_mesh_to_pdi("breakpoints_tor1", ddc::discrete_space<BSplinesTor1>().break_point_domain());
+    expose_mesh_to_pdi(
+            "breakpoints_tor1",
+            ddc::discrete_space<BSplinesTor1>().break_point_domain());
     expose_mesh_to_pdi("grid_tor1", global_idxrange_tor1);
     expose_mesh_to_pdi(
             "breakpoints_tor2",

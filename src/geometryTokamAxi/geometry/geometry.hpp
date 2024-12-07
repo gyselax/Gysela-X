@@ -91,8 +91,8 @@ ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
 ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HERMITE;
 ddc::BoundCond constexpr SplineMuBoundary = ddc::BoundCond::HERMITE;
 
-using SplineInterpPointsR
-        = ddcHelper::NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
+using SplineInterpPointsR = ddcHelper::
+        NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
 using SplineInterpPointsTor2 = ddcHelper::
         NonUniformInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
 using SplineInterpPointsVpar = ddcHelper::
