@@ -18,7 +18,7 @@
 /**
  * @brief Define non periodic real R dimension.
  */
-struct R
+struct Tor1
 {
     /**
      * @brief Define periodicity of the dimension.
@@ -27,9 +27,9 @@ struct R
     static bool constexpr PERIODIC = false;
 };
 /**
- * @brief Define periodic real Theta dimension.
+ * @brief Define periodic real Tor2 dimension.
  */
-struct Theta
+struct Tor2
 {
     /**
      * @brief Define periodicity of the dimension.
@@ -63,24 +63,21 @@ struct Mu
 };
 
 // Coord = position of a coordinate in the vector space
-using CoordR = Coord<R>;
-using CoordTheta = Coord<Theta>;
+using CoordTor1 = Coord<Tor1>;
+using CoordTor2 = Coord<Tor2>;
 using CoordVpar = Coord<Vpar>;
 using CoordMu = Coord<Mu>;
 
-using CoordTor1 = CoordR;
-using CoordTor2 = CoordTheta;
-
 // Splines definition
-int constexpr BSDegreeR = 3;
-int constexpr BSDegreeTheta = 3;
+int constexpr BSDegreeTor1 = 3;
+int constexpr BSDegreeTor2 = 3;
 int constexpr BSDegreeVpar = 3;
 int constexpr BSDegreeMu = 3;
 
-struct BSplinesR : ddc::NonUniformBSplines<R, BSDegreeR>
+struct BSplinesTor1 : ddc::NonUniformBSplines<Tor1, BSDegreeTor1>
 {
 };
-struct BSplinesTheta : ddc::NonUniformBSplines<Theta, BSDegreeTheta>
+struct BSplinesTor2 : ddc::NonUniformBSplines<Tor2, BSDegreeTor2>
 {
 };
 struct BSplinesVpar : ddc::NonUniformBSplines<Vpar, BSDegreeVpar>
@@ -89,24 +86,24 @@ struct BSplinesVpar : ddc::NonUniformBSplines<Vpar, BSDegreeVpar>
 struct BSplinesMu : ddc::NonUniformBSplines<Mu, BSDegreeMu>
 {
 };
-ddc::BoundCond constexpr SplineRBoundary = ddc::BoundCond::GREVILLE;
-ddc::BoundCond constexpr SplineThetaBoundary = ddc::BoundCond::PERIODIC;
+ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;
+ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
 ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HERMITE;
 ddc::BoundCond constexpr SplineMuBoundary = ddc::BoundCond::HERMITE;
 
 using SplineInterpPointsR
-        = ddcHelper::NonUniformInterpolationPoints<BSplinesR, SplineRBoundary, SplineRBoundary>;
-using SplineInterpPointsTheta = ddcHelper::
-        NonUniformInterpolationPoints<BSplinesTheta, SplineThetaBoundary, SplineThetaBoundary>;
+        = ddcHelper::NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
+using SplineInterpPointsTor2 = ddcHelper::
+        NonUniformInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
 using SplineInterpPointsVpar = ddcHelper::
         NonUniformInterpolationPoints<BSplinesVpar, SplineVparBoundary, SplineVparBoundary>;
 using SplineInterpPointsMu
         = ddcHelper::NonUniformInterpolationPoints<BSplinesMu, SplineMuBoundary, SplineMuBoundary>;
 
-struct GridR : NonUniformGridBase<R>
+struct GridTor1 : NonUniformGridBase<Tor1>
 {
 };
-struct GridTheta : NonUniformGridBase<Theta>
+struct GridTor2 : NonUniformGridBase<Tor2>
 {
 };
 struct GridVpar : UniformGridBase<Vpar>
@@ -144,8 +141,8 @@ using SplineVparBuilder = ddc::SplineBuilder<
         SplineVparBoundary,
         ddc::SplineSolver::LAPACK,
         Species,
-        GridTheta,
-        GridR,
+        GridTor2,
+        GridTor1,
         GridVpar,
         GridMu>;
 
@@ -157,8 +154,8 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::NullExtrapolationRule,
         ddc::NullExtrapolationRule,
         Species,
-        GridTheta,
-        GridR,
+        GridTor2,
+        GridTor1,
         GridVpar,
         GridMu>;
 
@@ -171,61 +168,61 @@ using SplineMuBuilder = ddc::SplineBuilder<
         SplineMuBoundary,
         ddc::SplineSolver::LAPACK,
         Species,
-        GridTheta,
-        GridR,
+        GridTor2,
+        GridTor1,
         GridVpar,
         GridMu>;
 
 // Idx = index of the point in the point sampling
-using IdxR = Idx<GridR>;
-using IdxTheta = Idx<GridTheta>;
+using IdxTor1 = Idx<GridTor1>;
+using IdxTor2 = Idx<GridTor2>;
 using IdxVpar = Idx<GridVpar>;
 using IdxMu = Idx<GridMu>;
-using IdxTor2D = Idx<GridTheta, GridR>;
+using IdxTor2D = Idx<GridTor2, GridTor1>;
 using IdxV2D = Idx<GridVpar, GridMu>;
-using IdxV2DTor2D = Idx<GridVpar, GridMu, GridTheta, GridR>;
-using IdxSpTor2D = Idx<Species, GridTheta, GridR>;
+using IdxV2DTor2D = Idx<GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxSpTor2D = Idx<Species, GridTor2, GridTor1>;
 using IdxSpV2D = Idx<Species, GridVpar, GridMu>;
-using IdxSpV2DTor2D = Idx<Species, GridVpar, GridMu, GridTheta, GridR>;
-using IdxSpTor2DV2D = Idx<Species, GridTheta, GridR, GridVpar, GridMu>;
-using IdxSpTor2DVpar = Idx<Species, GridTheta, GridR, GridVpar>;
+using IdxSpV2DTor2D = Idx<Species, GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxSpTor2DV2D = Idx<Species, GridTor2, GridTor1, GridVpar, GridMu>;
+using IdxSpTor2DVpar = Idx<Species, GridTor2, GridTor1, GridVpar>;
 
 // IdxStep = number of grid points between points in a sampling
-using IdxStepR = IdxStep<GridR>;
-using IdxStepTheta = IdxStep<GridTheta>;
+using IdxStepTor1 = IdxStep<GridTor1>;
+using IdxStepTor2 = IdxStep<GridTor2>;
 using IdxStepVpar = IdxStep<GridVpar>;
 using IdxStepMu = IdxStep<GridMu>;
-using IdxStepTor2D = IdxStep<GridTheta, GridR>;
+using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
 using IdxStepV2D = IdxStep<GridVpar, GridMu>;
-using IdxStepV2DTor2D = IdxStep<GridVpar, GridMu, GridTheta, GridR>;
-using IdxStepSpTor2D = IdxStep<Species, GridTheta, GridR>;
+using IdxStepV2DTor2D = IdxStep<GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxStepSpTor2D = IdxStep<Species, GridTor2, GridTor1>;
 using IdxStepSpV2D = IdxStep<Species, GridVpar, GridMu>;
-using IdxStepSpV2DTor2D = IdxStep<Species, GridVpar, GridMu, GridTheta, GridR>;
+using IdxStepSpV2DTor2D = IdxStep<Species, GridVpar, GridMu, GridTor2, GridTor1>;
 
 // IdxRange = to describe the wole index range (or a sub-index range)
-using IdxRangeR = IdxRange<GridR>;
-using IdxRangeTheta = IdxRange<GridTheta>;
+using IdxRangeTor1 = IdxRange<GridTor1>;
+using IdxRangeTor2 = IdxRange<GridTor2>;
 using IdxRangeVpar = IdxRange<GridVpar>;
 using IdxRangeMu = IdxRange<GridMu>;
-using IdxRangeTor2D = IdxRange<GridTheta, GridR>;
+using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
 using IdxRangeV2D = IdxRange<GridVpar, GridMu>;
-using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTheta, GridR>;
-using IdxRangeSpTor2D = IdxRange<Species, GridTheta, GridR>;
+using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxRangeSpTor2D = IdxRange<Species, GridTor2, GridTor1>;
 using IdxRangeSpV2D = IdxRange<Species, GridVpar, GridMu>;
-using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTheta, GridR>;
-using IdxRangeTor2DV2D = IdxRange<GridTheta, GridR, GridVpar, GridMu>;
-using IdxRangeSpTor2DV2D = IdxRange<Species, GridTheta, GridR, GridVpar, GridMu>;
-using IdxRangeSpTor2DVpar = IdxRange<Species, GridTheta, GridR, GridVpar>;
+using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxRangeTor2DV2D = IdxRange<GridTor2, GridTor1, GridVpar, GridMu>;
+using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor2, GridTor1, GridVpar, GridMu>;
+using IdxRangeSpTor2DVpar = IdxRange<Species, GridTor2, GridTor1, GridVpar>;
 
 // template for the fields
 // --> For FieldMem template
 template <class ElementType>
-using FieldMemR = FieldMem<ElementType, IdxRangeR>;
-using DFieldMemR = FieldMemR<double>;
+using FieldMemTor1 = FieldMem<ElementType, IdxRangeTor1>;
+using DFieldMemTor1 = FieldMemTor1<double>;
 
 template <class ElementType>
-using FieldMemTheta = FieldMem<ElementType, IdxRangeTheta>;
-using DFieldMemTheta = FieldMemTheta<double>;
+using FieldMemTor2 = FieldMem<ElementType, IdxRangeTor2>;
+using DFieldMemTor2 = FieldMemTor2<double>;
 
 template <class ElementType>
 using FieldMemVpar = FieldMem<ElementType, IdxRangeVpar>;
@@ -273,12 +270,12 @@ using DFieldMemSpTor2DVpar = FieldMemSpTor2DVpar<double>;
 
 // --> For Field template
 template <class ElementType>
-using FieldR = Field<ElementType, IdxRangeR>;
+using FieldR = Field<ElementType, IdxRangeTor1>;
 using DFieldR = FieldR<double>;
 
 template <class ElementType>
-using FieldTheta = Field<ElementType, IdxRangeTheta>;
-using DFieldTheta = FieldTheta<double>;
+using FieldTor2 = Field<ElementType, IdxRangeTor2>;
+using DFieldTor2 = FieldTor2<double>;
 
 template <class ElementType>
 using FieldVpar = Field<ElementType, IdxRangeVpar>;
@@ -326,12 +323,12 @@ using DFieldSpTor2DVpar = FieldSpTor2DVpar<double>;
 
 // --> For ConstField template
 template <class ElementType>
-using ConstFieldR = ConstField<ElementType, IdxRangeR>;
+using ConstFieldR = ConstField<ElementType, IdxRangeTor1>;
 using DConstFieldR = ConstFieldR<double>;
 
 template <class ElementType>
-using ConstFieldTheta = ConstField<ElementType, IdxRangeTheta>;
-using DConstFieldTheta = ConstFieldTheta<double>;
+using ConstFieldTor2 = ConstField<ElementType, IdxRangeTor2>;
+using DConstFieldTor2 = ConstFieldTor2<double>;
 
 template <class ElementType>
 using ConstFieldVpar = ConstField<ElementType, IdxRangeVpar>;
@@ -383,8 +380,8 @@ using FieldMemSp_host = host_t<FieldMem<ElementType, IdxRangeSp>>;
 using DFieldMemSp_host = FieldMemSp_host<double>;
 
 template <class ElementType>
-using FieldMemR_host = host_t<FieldMem<ElementType, IdxRangeR>>;
-using DFieldMemR_host = FieldMemR_host<double>;
+using FieldMemTor1_host = host_t<FieldMem<ElementType, IdxRangeTor1>>;
+using DFieldMemTor1_host = FieldMemTor1_host<double>;
 
 template <class ElementType>
 using FieldMemTor2D_host = host_t<FieldMem<ElementType, IdxRangeTor2D>>;
@@ -411,5 +408,29 @@ using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
 using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
 
 // --> MPI Layouts
-using Tor2DDistributed = MPILayout<IdxRangeSpTor2DV2D, GridTheta, GridR>;
+using Tor2DDistributed = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
 using V2DDistributed = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+
+/**
+ * @brief A class providing aliases for useful subindex ranges of the geometry. It is used as template parameter for generic dimensionality-agnostic operators.
+ */
+class GeometryTokamAxi
+{
+public:
+    /**
+     * @brief An alias for the spatial discrete index range type.
+     */
+    using IdxRangeSpatial = IdxRangeTor2D;
+
+    /**
+     * @brief An alias for the velocity discrete index range type.
+     */
+    using IdxRangeVelocity = IdxRangeV2D;
+
+
+    // using FdistribuIdxRange = IdxRange<DimSp, typename decltype(SpatialDDom), typename decltype(VelocityDDom)>(IdxRange());
+    /**
+     * @brief An alias for the whole distribution function discrete index range type.
+     */
+    using IdxRangeFdistribu = IdxRangeSpV2DTor2D;
+};
