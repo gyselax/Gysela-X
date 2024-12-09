@@ -148,6 +148,7 @@ int main(int argc, char** argv)
             .with("normB_matrix", normB_matrix_host)
             .with("safety_factor", safety_factor_host);
 
+
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     IdxRangeSpTor2D const
             global_idxrange_sptor2D(idxrange_kinsp, global_idxrange_tor1, global_idxrange_tor2);
