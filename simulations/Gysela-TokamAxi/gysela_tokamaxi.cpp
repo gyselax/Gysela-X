@@ -103,14 +103,14 @@ int main(int argc, char** argv)
 
     // - Read mesh
     // -- Read breakpoints and grid
-    IdxRangeR const global_idxrange_r = init_spline_dependent_idx_range<
-            GridR,
-            BSplinesR,
+    IdxRangeTor1 const global_idxrange_tor1 = init_spline_dependent_idx_range<
+            GridTor1,
+            BSplinesTor1,
             SplineInterpPointsR>(conf_gyselax, "tor1");
-    IdxRangeTheta const global_idxrange_theta = init_spline_dependent_idx_range<
-            GridTheta,
-            BSplinesTheta,
-            SplineInterpPointsTheta>(conf_gyselax, "tor2");
+    IdxRangeTor2 const global_idxrange_tor2 = init_spline_dependent_idx_range<
+            GridTor2,
+            BSplinesTor2,
+            SplineInterpPointsTor2>(conf_gyselax, "tor2");
     IdxRangeVpar const global_idxrange_vpar = init_spline_dependent_idx_range<
             GridVpar,
             BSplinesVpar,
@@ -119,12 +119,14 @@ int main(int argc, char** argv)
             GridMu,
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
-    expose_mesh_to_pdi("breakpoints_tor1", ddc::discrete_space<BSplinesR>().break_point_domain());
-    expose_mesh_to_pdi("grid_tor1", global_idxrange_r);
+    expose_mesh_to_pdi(
+            "breakpoints_tor1",
+            ddc::discrete_space<BSplinesTor1>().break_point_domain());
+    expose_mesh_to_pdi("grid_tor1", global_idxrange_tor1);
     expose_mesh_to_pdi(
             "breakpoints_tor2",
-            ddc::discrete_space<BSplinesTheta>().break_point_domain());
-    expose_mesh_to_pdi("grid_tor2", global_idxrange_theta);
+            ddc::discrete_space<BSplinesTor2>().break_point_domain());
+    expose_mesh_to_pdi("grid_tor2", global_idxrange_tor2);
     expose_mesh_to_pdi(
             "breakpoints_vpar",
             ddc::discrete_space<BSplinesVpar>().break_point_domain());
@@ -135,11 +137,11 @@ int main(int argc, char** argv)
     // - Read magnetic configuration
     // -- Read R_matrix and Z_matrix
     // -- Read normB_matrix
-    IdxRangeTor2D const global_idxrange_tor2D(global_idxrange_r, global_idxrange_theta);
+    IdxRangeTor2D const global_idxrange_tor2D(global_idxrange_tor1, global_idxrange_tor2);
     DFieldMemTor2D_host R_matrix_host(global_idxrange_tor2D);
     DFieldMemTor2D_host Z_matrix_host(global_idxrange_tor2D);
     DFieldMemTor2D_host normB_matrix_host(global_idxrange_tor2D);
-    DFieldMemR_host safety_factor_host(global_idxrange_r);
+    DFieldMemTor1_host safety_factor_host(global_idxrange_tor1);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_matrix", R_matrix_host)
             .with("Z_matrix", Z_matrix_host)
@@ -148,7 +150,7 @@ int main(int argc, char** argv)
 
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     IdxRangeSpTor2D const
-            global_idxrange_sptor2D(idxrange_kinsp, global_idxrange_r, global_idxrange_theta);
+            global_idxrange_sptor2D(idxrange_kinsp, global_idxrange_tor1, global_idxrange_tor2);
     DFieldMemSpTor2D_host density_torCS_host(global_idxrange_sptor2D);
     DFieldMemSpTor2D_host temperature_torCS_host(global_idxrange_sptor2D);
     DFieldMemSpTor2D_host Upar_torCS_host(global_idxrange_sptor2D);
@@ -160,8 +162,8 @@ int main(int argc, char** argv)
     // - Read the distribution function
     IdxRangeSpTor2DV2D const global_idxrange_sptor2Dv2D(
             idxrange_kinsp,
-            global_idxrange_theta,
-            global_idxrange_r,
+            global_idxrange_tor2,
+            global_idxrange_tor1,
             global_idxrange_vpar,
             global_idxrange_mu);
     MPITransposeAllToAll<Tor2DDistributed, V2DDistributed>
@@ -183,14 +185,14 @@ int main(int argc, char** argv)
     //------------------------------------------------------
     steady_clock::time_point const start_init = steady_clock::now();
     // allfdistribu on the Tor2DDistributed layout
-    auto allfdistribu_vpar_mu_alloc = ddc::create_mirror_view_and_copy(
+    auto allfdistribu_allv2D_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(allfdistribu_host));
-    DFieldSpTor2DV2D allfdistribu_vpar_mu = get_field(allfdistribu_vpar_mu_alloc);
+    DFieldSpTor2DV2D allfdistribu_allv2D = get_field(allfdistribu_allv2D_alloc);
 
     // uninitialised allfdistribu on the V2DDistributed layout
-    DFieldMemSpV2DTor2D allfdistribu_r_theta_alloc(local_idxrange_spv2Dtor2D);
-    DFieldSpV2DTor2D allfdistribu_r_theta = get_field(allfdistribu_r_theta_alloc);
+    DFieldMemSpV2DTor2D allfdistribu_alltor2D_alloc(local_idxrange_spv2Dtor2D);
+    DFieldSpV2DTor2D allfdistribu_alltor2D = get_field(allfdistribu_alltor2D_alloc);
 
     //----------------------------------------------
     // Initialisation of the splines operators
@@ -259,19 +261,19 @@ int main(int argc, char** argv)
     // Initialisation of the collision operator
     //----------------------------------------------
     // Create and initialise a collision operator
-    int const Nr = global_idxrange_r.size();
-    IdxR idx_r(int(Nr * rhopeak));
-    double const rpeak = ddc::coordinate(idx_r);
-    double const q_rpeak = safety_factor_host(idx_r);
-    double const R0 = R_matrix_host(global_idxrange_r.front(), global_idxrange_theta.front());
-    IdxRangeR local_idxrange_r(local_idxrange_sptor2Dv2D);
-    CollisionInfoRadial<GridR> collision_info(
+    int const Ntor1 = global_idxrange_tor1.size();
+    IdxTor1 idx_tor1(int(Ntor1 * rhopeak));
+    double const rpeak = ddc::coordinate(idx_tor1);
+    double const q_rpeak = safety_factor_host(idx_tor1);
+    double const R0 = R_matrix_host(global_idxrange_tor1.front(), global_idxrange_tor2.front());
+    IdxRangeTor1 local_idxrange_tor1(local_idxrange_sptor2Dv2D);
+    CollisionInfoRadial<GridTor1> collision_info(
             rpeak,
             q_rpeak,
             R0,
             nustar0_rpeak,
             collisions_interspecies,
-            local_idxrange_r);
+            local_idxrange_tor1);
 
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
@@ -293,11 +295,11 @@ int main(int argc, char** argv)
             Kokkos::DefaultExecutionSpace(),
             idxrange_Bstar,
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-                IdxTor2D idx_thetar(idx_Bstar);
-                Bstar_s(idx_Bstar) = B_norm(idx_thetar);
+                IdxTor2D idx_tor2D(idx_Bstar);
+                Bstar_s(idx_Bstar) = B_norm(idx_tor2D);
             });
     CollisionSpVparMu<
-            CollisionInfoRadial<GridR>,
+            CollisionInfoRadial<GridTor1>,
             IdxRangeSpTor2DV2D,
             GridVpar,
             GridMu,
@@ -330,7 +332,7 @@ int main(int argc, char** argv)
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
         vpar_advection(
-                allfdistribu_vpar_mu,
+                allfdistribu_allv2D,
                 null_advection_field,
                 0.5 * deltat,
                 null_advection_field_deriv_vpar_min,
@@ -339,24 +341,24 @@ int main(int argc, char** argv)
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
                 Kokkos::DefaultExecutionSpace(),
-                allfdistribu_r_theta,
-                get_const_field(allfdistribu_vpar_mu));
+                allfdistribu_alltor2D,
+                get_const_field(allfdistribu_allv2D));
 
         // [TODO] Advection in (r,theta) direction on dt
 
         // Get the values of allfdistribu on the Tor2DDistributed layout
         transpose(
                 Kokkos::DefaultExecutionSpace(),
-                allfdistribu_vpar_mu,
-                get_const_field(allfdistribu_r_theta));
+                allfdistribu_allv2D,
+                get_const_field(allfdistribu_alltor2D));
 
         // Collision operator on dt
-        collision_operator(allfdistribu_vpar_mu, deltat);
+        collision_operator(allfdistribu_allv2D, deltat);
 
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
         vpar_advection(
-                allfdistribu_vpar_mu,
+                allfdistribu_allv2D,
                 null_advection_field,
                 0.5 * deltat,
                 null_advection_field_deriv_vpar_min,
@@ -375,7 +377,7 @@ int main(int argc, char** argv)
     // Save the HDF5 restart file write_restart_filename
     //----------------------------------------------
     steady_clock::time_point const start_write = steady_clock::now();
-    ddc::parallel_deepcopy(allfdistribu_host, allfdistribu_vpar_mu);
+    ddc::parallel_deepcopy(allfdistribu_host, allfdistribu_allv2D);
     ddc::PdiEvent("write_restart")
             .with("iter_saved", iter_globsimu)
             .with("time_saved", time_globsimu)

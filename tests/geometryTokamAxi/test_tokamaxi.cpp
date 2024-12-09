@@ -17,22 +17,22 @@
 
 namespace {
 
-using ExampleSplineInterpPointsR
-        = ddc::GrevilleInterpolationPoints<BSplinesR, SplineRBoundary, SplineRBoundary>;
-using ExampleSplineInterpPointsTheta
-        = ddc::GrevilleInterpolationPoints<BSplinesTheta, SplineThetaBoundary, SplineThetaBoundary>;
+using ExampleSplineInterpPointsTor1
+        = ddc::GrevilleInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
+using ExampleSplineInterpPointsTor2
+        = ddc::GrevilleInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
 
 static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
 {
     int nb_kinspecies(2);
     IdxRangeSp idxrange_kinsp = IdxRangeSp(IdxSp(0), IdxStepSp(nb_kinspecies));
 
-    CoordR const r_min(0.);
-    CoordR const r_max(150.);
-    IdxStepR const r_size(4);
-    CoordTheta const theta_min(0.);
-    CoordTheta const theta_max(2 * M_PI);
-    IdxStepTheta const theta_size(4);
+    CoordTor1 const r_min(0.);
+    CoordTor1 const r_max(150.);
+    IdxStepTor1 const r_size(4);
+    CoordTor2 const theta_min(0.);
+    CoordTor2 const theta_max(2 * M_PI);
+    IdxStepTor2 const theta_size(4);
     CoordVpar const vpar_min(-7.);
     CoordVpar const vpar_max(7.);
     IdxStepVpar const vpar_size(128);
@@ -41,15 +41,15 @@ static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
     IdxStepMu const mu_size(256);
 
     // Creating mesh & supports
-    ddc::init_discrete_space<BSplinesR>(build_uniform_break_points(r_min, r_max, r_size));
-    ddc::init_discrete_space<BSplinesTheta>(
+    ddc::init_discrete_space<BSplinesTor1>(build_uniform_break_points(r_min, r_max, r_size));
+    ddc::init_discrete_space<BSplinesTor2>(
             build_uniform_break_points(theta_min, theta_max, theta_size));
     ddc::init_discrete_space<BSplinesVpar>(
             build_uniform_break_points(vpar_min, vpar_max, vpar_size));
     ddc::init_discrete_space<BSplinesMu>(build_uniform_break_points(mu_min, mu_max, mu_size));
 
-    ddc::init_discrete_space<GridR>(ExampleSplineInterpPointsR::get_sampling<GridR>());
-    ddc::init_discrete_space<GridTheta>(ExampleSplineInterpPointsTheta::get_sampling<GridTheta>());
+    ddc::init_discrete_space<GridTor1>(ExampleSplineInterpPointsTor1::get_sampling<GridTor1>());
+    ddc::init_discrete_space<GridTor2>(ExampleSplineInterpPointsTor2::get_sampling<GridTor2>());
     std::vector<CoordVpar> vpar_grid_points(
             build_uniform_break_points(vpar_min, vpar_max, vpar_size));
     ddc::init_discrete_space<GridVpar>(
@@ -57,12 +57,12 @@ static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
     std::vector<CoordMu> mu_grid_points(build_uniform_break_points(mu_min, mu_max, mu_size));
     ddc::init_discrete_space<GridMu>(SplineInterpPointsMu::get_sampling<GridMu>(mu_grid_points));
 
-    IdxRangeR gridr(ExampleSplineInterpPointsR::get_domain<GridR>());
-    IdxRangeTheta gridtheta(ExampleSplineInterpPointsTheta::get_domain<GridTheta>());
+    IdxRangeTor1 gridtor1(ExampleSplineInterpPointsTor1::get_domain<GridTor1>());
+    IdxRangeTor2 gridtor2(ExampleSplineInterpPointsTor2::get_domain<GridTor2>());
     IdxRangeVpar gridvpar(SplineInterpPointsVpar::get_domain<GridVpar>());
     IdxRangeMu gridmu(SplineInterpPointsMu::get_domain<GridMu>());
     IdxRangeSpV2DTor2D const
-            idxrange_spv2dtor2d(idxrange_kinsp, gridvpar, gridmu, gridr, gridtheta);
+            idxrange_spv2dtor2d(idxrange_kinsp, gridvpar, gridmu, gridtor1, gridtor2);
 
     return idxrange_spv2dtor2d;
 }
@@ -114,8 +114,8 @@ static void ComputeFluidMoments(
 
     // Print density, mean velocity and temperature for one (r,theta) value
     IdxRangeSp idxrange_kinsp(get_idx_range(allfdistribu));
-    IdxRangeR idxrange_tor1_reduce(IdxR(2), IdxStepR(1));
-    IdxRangeTheta idxrange_tor2_reduce(IdxTheta(3), IdxStepTheta(1));
+    IdxRangeTor1 idxrange_tor1_reduce(IdxTor1(2), IdxStepTor1(1));
+    IdxRangeTor2 idxrange_tor2_reduce(IdxTor2(3), IdxStepTor2(1));
     IdxRangeSpTor2D
             idxrange_sptor2d_reduce(idxrange_kinsp, idxrange_tor1_reduce, idxrange_tor2_reduce);
     ddc::parallel_for_each(
@@ -167,8 +167,8 @@ static void TestMaxwellianTokamAxi()
      */
     IdxRangeSpV2DTor2D idxrange_spv2dtor2d = GetIdxRangeTokamAxi();
     IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_spv2dtor2d));
-    IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTheta, GridR>(idxrange_spv2dtor2d));
-    IdxRangeTor2D idxrange_tor2d(ddc::select<GridTheta, GridR>(idxrange_spv2dtor2d));
+    IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTor2, GridTor1>(idxrange_spv2dtor2d));
+    IdxRangeTor2D idxrange_tor2d(ddc::select<GridTor2, GridTor1>(idxrange_spv2dtor2d));
     IdxRangeV2D idxrange_v2d(ddc::select<GridVpar, GridMu>(idxrange_spv2dtor2d));
 
     // Initialization of the density, mean velocity and temperature
