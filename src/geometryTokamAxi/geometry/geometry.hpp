@@ -12,11 +12,15 @@
 
 /*
  * @file geometry.hpp
- *
+ *   4D geometry where : 
+ *   - 2D in space defined either in the toroidal system Tor2D $(\rho,\theta)$, 
+ *     or in the cylindrical system $(R,Z)$
+ *   Attention: for physicist $\theta$ is not the geometrical angle
+ *   - 2D in velocity space $(v_\parallel,\mu)$
  */
 
 /**
- * @brief Define non periodic real R dimension.
+ * @brief Define first direction of the toroidal system $(\rho,\theta)$
  */
 struct Tor1
 {
@@ -26,8 +30,10 @@ struct Tor1
      */
     static bool constexpr PERIODIC = false;
 };
+using Rho = Tor1;
+
 /**
- * @brief Define periodic real Tor2 dimension.
+ * @brief Define the second direction of the toroidal system $(\rho,\theta)$ that is periodic.
  */
 struct Tor2
 {
@@ -37,6 +43,8 @@ struct Tor2
      */
     static bool constexpr PERIODIC = true;
 };
+using Theta = Tor2;
+
 /**
  * @brief Define non periodic parallel velocity @f$v_\parallel@f$.
  */
@@ -410,27 +418,3 @@ using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
 // --> MPI Layouts
 using Tor2DDistributed = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
 using V2DDistributed = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
-
-/**
- * @brief A class providing aliases for useful subindex ranges of the geometry. It is used as template parameter for generic dimensionality-agnostic operators.
- */
-class GeometryTokamAxi
-{
-public:
-    /**
-     * @brief An alias for the spatial discrete index range type.
-     */
-    using IdxRangeSpatial = IdxRangeTor2D;
-
-    /**
-     * @brief An alias for the velocity discrete index range type.
-     */
-    using IdxRangeVelocity = IdxRangeV2D;
-
-
-    // using FdistribuIdxRange = IdxRange<DimSp, typename decltype(SpatialDDom), typename decltype(VelocityDDom)>(IdxRange());
-    /**
-     * @brief An alias for the whole distribution function discrete index range type.
-     */
-    using IdxRangeFdistribu = IdxRangeSpV2DTor2D;
-};
