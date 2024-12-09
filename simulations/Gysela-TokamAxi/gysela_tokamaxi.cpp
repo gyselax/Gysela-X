@@ -3,6 +3,8 @@
 #include <iostream>
 
 #include <ddc/ddc.hpp>
+#include <sll/mapping/discrete_mapping_builder.hpp>
+#include <sll/mapping/discrete_to_cartesian.hpp>
 
 #include <paraconf.h>
 #include <pdi.h>
@@ -25,6 +27,7 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
+#include "gysela_tokamaxi.h"
 
 using std::cerr;
 using std::cout;
@@ -101,8 +104,10 @@ int main(int argc, char** argv)
     // - Read species info
     IdxRangeSp idxrange_kinsp = init_kinetic_species();
 
-    // - Read mesh
-    // -- Read breakpoints and grid
+    //----------------------------------------------
+    // Initialisation of the IdxRange
+    //----------------------------------------------
+    // -- Read breakpoints and grid via PDI and deduce the IdxRange of each directions
     IdxRangeTor1 const global_idxrange_tor1 = init_spline_dependent_idx_range<
             GridTor1,
             BSplinesTor1,
@@ -119,6 +124,49 @@ int main(int argc, char** argv)
             GridMu,
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
+
+    // -- Deduction of the useful global IdxRange
+    IdxRangeSpTor2DV2D const global_idxrange_sptor2Dv2D(
+            idxrange_kinsp,
+            global_idxrange_tor2,
+            global_idxrange_tor1,
+            global_idxrange_vpar,
+            global_idxrange_mu);
+    IdxRangeTor2D const global_idxrange_tor2D(global_idxrange_tor1, global_idxrange_tor2);
+    IdxRangeSpTor2D const
+            global_idxrange_sptor2D(idxrange_kinsp, global_idxrange_tor1, global_idxrange_tor2);
+
+    MPITransposeAllToAll<Tor2DDistributed, V2DDistributed>
+            transpose(global_idxrange_sptor2Dv2D, MPI_COMM_WORLD);
+    IdxRangeSpTor2DV2D local_idxrange_sptor2Dv2D(transpose.get_local_idx_range<Tor2DDistributed>());
+    IdxRangeSpV2DTor2D local_idxrange_spv2Dtor2D(transpose.get_local_idx_range<V2DDistributed>());
+    
+    //----------------------------------------------
+    // Initialisation of the splines operators
+    //----------------------------------------------
+    // Create splines operators in (rho,theta) direction batched over all other directions
+    //VG//// --> Create extrapolation rules
+    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapol_rho_min(
+    //VG//    ddc::coordinate(global_idxrange_tor1.front()));
+    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapol_rho_max(
+    //VG//    ddc::coordinate(global_idxrange_tor2.back()));
+    //VG//// --> Create builder and evaluator
+    //VG//SplineTor2DBuilder spline_builder_tor2d(local_idxrange_sptor2Dv2D);
+    //VG//SplineTor2DEvaluator spline_eval_tor2d(extrapol_rho_min, extrapol_rho_max);
+
+    // Create splines operators in vpar direction batched over all other directions
+    // --> Create extrapolation rules
+    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
+        ddc::coordinate(global_idxrange_vpar.front()));
+    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
+        ddc::coordinate(global_idxrange_vpar.back()));
+    // --> Create builder and evaluator
+    SplineVparBuilder spline_builder_vpar(local_idxrange_sptor2Dv2D);
+    SplineVparEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
+
+    //----------------------------------------------
+    // Mesh saving (grid and breakpoints in all directions)
+    //----------------------------------------------
     expose_mesh_to_pdi(
             "breakpoints_tor1",
             ddc::discrete_space<BSplinesTor1>().break_point_domain());
@@ -137,7 +185,6 @@ int main(int argc, char** argv)
     // - Read magnetic configuration
     // -- Read R_matrix and Z_matrix
     // -- Read normB_matrix
-    IdxRangeTor2D const global_idxrange_tor2D(global_idxrange_tor1, global_idxrange_tor2);
     DFieldMemTor2D_host R_matrix_host(global_idxrange_tor2D);
     DFieldMemTor2D_host Z_matrix_host(global_idxrange_tor2D);
     DFieldMemTor2D_host normB_matrix_host(global_idxrange_tor2D);
@@ -148,10 +195,7 @@ int main(int argc, char** argv)
             .with("normB_matrix", normB_matrix_host)
             .with("safety_factor", safety_factor_host);
 
-
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
-    IdxRangeSpTor2D const
-            global_idxrange_sptor2D(idxrange_kinsp, global_idxrange_tor1, global_idxrange_tor2);
     DFieldMemSpTor2D_host density_torCS_host(global_idxrange_sptor2D);
     DFieldMemSpTor2D_host temperature_torCS_host(global_idxrange_sptor2D);
     DFieldMemSpTor2D_host Upar_torCS_host(global_idxrange_sptor2D);
@@ -161,16 +205,6 @@ int main(int argc, char** argv)
             .with("UparTorCS", Upar_torCS_host);
 
     // - Read the distribution function
-    IdxRangeSpTor2DV2D const global_idxrange_sptor2Dv2D(
-            idxrange_kinsp,
-            global_idxrange_tor2,
-            global_idxrange_tor1,
-            global_idxrange_vpar,
-            global_idxrange_mu);
-    MPITransposeAllToAll<Tor2DDistributed, V2DDistributed>
-            transpose(global_idxrange_sptor2Dv2D, MPI_COMM_WORLD);
-    IdxRangeSpTor2DV2D local_idxrange_sptor2Dv2D(transpose.get_local_idx_range<Tor2DDistributed>());
-    IdxRangeSpV2DTor2D local_idxrange_spv2Dtor2D(transpose.get_local_idx_range<V2DDistributed>());
     DFieldMemSpTor2DV2D_host allfdistribu_host(local_idxrange_sptor2Dv2D);
     PDI_expose_idx_range(local_idxrange_sptor2Dv2D, "local_fdistribu");
     double time_saved;
@@ -195,33 +229,18 @@ int main(int argc, char** argv)
     DFieldMemSpV2DTor2D allfdistribu_alltor2D_alloc(local_idxrange_spv2Dtor2D);
     DFieldSpV2DTor2D allfdistribu_alltor2D = get_field(allfdistribu_alltor2D_alloc);
 
-    //----------------------------------------------
-    // Initialisation of the splines operators
-    //----------------------------------------------
-    // Create extrapolation rules for the spline evaluators
-    ddc::NullExtrapolationRule extrapol_vpar_min;
-    ddc::NullExtrapolationRule extrapol_vpar_max;
-
-    // Create a builder and evaluator for splines in the vpar direction batched over all other directions
-    SplineVparBuilder spline_builder_vpar(local_idxrange_sptor2Dv2D);
-    SplineVparEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
-
-    // Create a builder and evaluator for splines in the vpar direction without a batch direction
-    // This is used for the null advection field which only depends on the vpar direction
-    SplineVparBuilder_1d spline_builder_adv_field_vpar(global_idxrange_vpar);
-    SplineVparEvaluator_1d spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
-
-    // Create a spline interpolator in vpar direction
-    PreallocatableSplineInterpolator const
-            spline_interpolator_vpar(spline_builder_vpar, spline_eval_vpar);
-
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
     // Create a timestepper to calculate the foot of the characteristics in the advection
     Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(global_idxrange_vpar);
 
-    // uninitialised advection field A(vpar)
+    // Create a builder and evaluator for splines in the vpar direction without a batch direction
+    //  This is used for the null advection field which only depends on the vpar direction
+    SplineVparBuilder_1d spline_builder_adv_field_vpar(global_idxrange_vpar);
+    SplineVparEvaluator_1d spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
+
+    // Uninitialised advection field A(vpar)
     DFieldMemVpar null_advection_field_alloc(global_idxrange_vpar);
     DFieldVpar null_advection_field(get_field(null_advection_field_alloc));
     DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min_alloc(
@@ -252,6 +271,11 @@ int main(int argc, char** argv)
             });
 
     // Create a vpar advection operator
+    // --> Create a spline interpolator in vpar direction
+    // [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
+    //        Must be replaced by spline_builder_vpar, spline_eval_vpar
+    PreallocatableSplineInterpolator const
+            spline_interpolator_vpar(spline_builder_vpar, spline_eval_vpar);
     AdvectionVpar vpar_advection(
             spline_interpolator_vpar,
             spline_builder_adv_field_vpar,

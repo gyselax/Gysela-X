@@ -121,6 +121,35 @@ struct GridMu : UniformGridBase<Mu>
 {
 };
 
+using SplineTor2DBuilder = ddc::SplineBuilder2D<
+        Kokkos::DefaultHostExecutionSpace,
+        Kokkos::HostSpace,
+        BSplinesTor1,
+        BSplinesTor2,
+        GridTor1,
+        GridTor2,
+        SplineTor1Boundary, // boundary at rho=0
+        SplineTor1Boundary, // boundary at rho=rhomax
+        SplineTor2Boundary,
+        SplineTor2Boundary,
+        ddc::SplineSolver::LAPACK,
+        GridTor1,
+        GridTor2>;
+
+using SplineTor2DEvaluatorConstBound = ddc::SplineEvaluator2D<
+        Kokkos::DefaultHostExecutionSpace,
+        Kokkos::HostSpace,
+        BSplinesTor1,
+        BSplinesTor2,
+        GridTor1,
+        GridTor2,
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        GridTor1,
+        GridTor2>;
+
 using SplineVparBuilder_1d = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
@@ -136,8 +165,8 @@ using SplineVparEvaluator_1d = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
         GridVpar,
-        ddc::NullExtrapolationRule,
-        ddc::NullExtrapolationRule,
+        ddc::ConstantExtrapolationRule<Vpar>, 
+        ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
 using SplineVparBuilder = ddc::SplineBuilder<
@@ -159,8 +188,8 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
         GridVpar,
-        ddc::NullExtrapolationRule,
-        ddc::NullExtrapolationRule,
+        ddc::ConstantExtrapolationRule<Vpar>, 
+        ddc::ConstantExtrapolationRule<Vpar>,
         Species,
         GridTor2,
         GridTor1,
