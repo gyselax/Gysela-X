@@ -121,34 +121,34 @@ struct GridMu : UniformGridBase<Mu>
 {
 };
 
-using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
+using SplineTor2Tor1Builder = ddc::SplineBuilder2D<
         Kokkos::DefaultHostExecutionSpace,
         Kokkos::HostSpace,
-        BSplinesTor1,
         BSplinesTor2,
-        GridTor1,
+        BSplinesTor1,
         GridTor2,
+        GridTor1,
+        SplineTor2Boundary,
+        SplineTor2Boundary,
         SplineTor1Boundary, // boundary at rho=0
         SplineTor1Boundary, // boundary at rho=rhomax
-        SplineTor2Boundary,
-        SplineTor2Boundary,
         ddc::SplineSolver::LAPACK,
-        GridTor1,
-        GridTor2>;
+        GridTor2,
+        GridTor1>;
 
-using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
+using SplineTor2Tor1Evaluator = ddc::SplineEvaluator2D<
         Kokkos::DefaultHostExecutionSpace,
         Kokkos::HostSpace,
-        BSplinesTor1,
         BSplinesTor2,
-        GridTor1,
+        BSplinesTor1,
         GridTor2,
+        GridTor1,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        GridTor1,
-        GridTor2>;
+        GridTor2,
+        GridTor1>;
 
 using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
         Kokkos::DefaultHostExecutionSpace,
@@ -185,7 +185,7 @@ using SplineTor2Tor1EvaluatorBatched = ddc::SplineEvaluator2D<
         GridTor2,
         GridTor1>;
 
-using SplineVparBuilder_1d = ddc::SplineBuilder<
+using SplineVparBuilder = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
@@ -195,7 +195,7 @@ using SplineVparBuilder_1d = ddc::SplineBuilder<
         ddc::SplineSolver::LAPACK,
         GridVpar>;
 
-using SplineVparEvaluator_1d = ddc::SplineEvaluator<
+using SplineVparEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
@@ -204,7 +204,7 @@ using SplineVparEvaluator_1d = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-using SplineVparBuilder = ddc::SplineBuilder<
+using SplineVparBatchedBuilder = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
@@ -218,7 +218,7 @@ using SplineVparBuilder = ddc::SplineBuilder<
         GridVpar,
         GridMu>;
 
-using SplineVparEvaluator = ddc::SplineEvaluator<
+using SplineVparBatchedEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
@@ -256,6 +256,7 @@ using FieldSp_host = host_t<Field<ElementType, IdxRangeSp>>;
 using DFieldSp_host = FieldSp_host<double>;
 
 
+//-----------------------------------------------------
 // Define for each dimension combinaisons:
 //  - Idx = index of the point in the point sampling
 //  - IdxStep = number of grid points between points in a sampling
@@ -264,6 +265,7 @@ using DFieldSp_host = FieldSp_host<double>;
 //  - Field 
 //  - ConstField
 //  - FieldMem on host
+//-----------------------------------------------------
 // ----- Tor1 -----
 using IdxTor1 = Idx<GridTor1>;
 using IdxStepTor1 = IdxStep<GridTor1>;
@@ -341,6 +343,10 @@ using DConstFieldMu = ConstFieldMu<double>;
 using IdxTor2D = Idx<GridTor2, GridTor1>;
 using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
 using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
+// [TODO] Try to deduce automatically Idx and IdxStep from IdxRange
+//VG//using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
+//VG//using IdxTor2D = typename IdxRangeTor2D::discrete_element_type;
+//VG//using IdxStepTor2D = typename IdxRangeTor2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemTor2D = FieldMem<ElementType, IdxRangeTor2D>;
@@ -477,6 +483,8 @@ template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
+//-----------------------------------------------------
 // --> MPI Layouts
-using Tor2DDistributed = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
-using V2DDistributed = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+//-----------------------------------------------------
+using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
+using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;

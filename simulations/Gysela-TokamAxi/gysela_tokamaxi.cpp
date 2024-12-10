@@ -39,8 +39,8 @@ using AdvectionVpar = BslAdvection1D<
         GridVpar,
         IdxRangeVpar,
         IdxRangeSpTor2DV2D,
-        SplineVparBuilder_1d,
-        SplineVparEvaluator_1d>;
+        SplineVparBuilder,
+        SplineVparEvaluator>;
 
 int main(int argc, char** argv)
 {
@@ -136,38 +136,38 @@ int main(int argc, char** argv)
     IdxRangeSpTor2D const
             idxrange_sptor2D(idxrange_kinsp, idxrange_tor1, idxrange_tor2);
 
-    MPITransposeAllToAll<Tor2DDistributed, V2DDistributed>
+    MPITransposeAllToAll<Tor2DSplit, V2DSplit>
             transpose(idxrange_sptor2Dv2D, MPI_COMM_WORLD);
-    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DDistributed>());
-    IdxRangeSpV2DTor2D idxrange_sptor2Dv2D_v2Dsplit(transpose.get_local_idx_range<V2DDistributed>());
+    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
+    IdxRangeSpV2DTor2D idxrange_sptor2Dv2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
     
     //----------------------------------------------
     // Initialisation of the splines operators
     //----------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
-    //VG//// --> Create extrapolation rules
-    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
-    //VG//    ddc::coordinate(idxrange_tor1.front()));
-    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
-    //VG//    ddc::coordinate(idxrange_tor1.back()));
-    //VG//ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
-    //VG//// --> Create builder and evaluator
-    //VG//SplineTor1Tor2Builder const spline_builder_tor2d(idxrange_tor2D);
-    //VG//SplineTor1Tor2Evaluator spline_eval_tor2d(
-    //VG//    extrapolation_tor1_min, 
-    //VG//    extrapolation_tor1_max,
-    //VG//    extrapolation_tor2,
-    //VG//    extrapolation_tor2);
+    // --> Create extrapolation rules
+    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
+        ddc::coordinate(idxrange_tor1.front()));
+    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
+        ddc::coordinate(idxrange_tor1.back()));
+    ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
+    // --> Create builder and evaluator
+    SplineTor2Tor1Builder const spline_builder_tor2tor1(idxrange_tor2D);
+    SplineTor2Tor1Evaluator spline_eval_tor2d(
+        extrapolation_tor2,
+        extrapolation_tor2,
+        extrapolation_tor1_min, 
+        extrapolation_tor1_max);
 
-    //VG//// Create splines operators in (rho,theta) direction batched over all other directions
-    //VG//// --> Create extrapolation rules
-    //VG//// --> Create builder and evaluator
-    //VG//SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_sptor2Dv2D_v2Dsplit);
-    //VG//SplineTor2Tor1EvaluatorBatched spline_eval_tor2tor1batched(
-    //VG//    extrapolation_tor2,
-    //VG//    extrapolation_tor2,
-    //VG//    extrapolation_tor1_min, 
-    //VG//    extrapolation_tor1_max);
+    // Create splines operators in (rho,theta) direction batched over all other directions
+    // --> Create extrapolation rules
+    // --> Create builder and evaluator
+    SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_sptor2Dv2D_v2Dsplit);
+    SplineTor2Tor1EvaluatorBatched spline_eval_tor2tor1batched(
+        extrapolation_tor2,
+        extrapolation_tor2,
+        extrapolation_tor1_min, 
+        extrapolation_tor1_max);
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create extrapolation rules
@@ -176,8 +176,8 @@ int main(int argc, char** argv)
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
         ddc::coordinate(idxrange_vpar.back()));
     // --> Create builder and evaluator
-    SplineVparBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-    SplineVparEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
+    SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
@@ -253,8 +253,8 @@ int main(int argc, char** argv)
 
     // Create a builder and evaluator for splines in the vpar direction without a batch direction
     //  This is used for the null advection field which only depends on the vpar direction
-    SplineVparBuilder_1d spline_builder_adv_field_vpar(idxrange_vpar);
-    SplineVparEvaluator_1d spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_vpar);
+    SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
     // Uninitialised advection field A(vpar)
     DFieldMemVpar null_advection_field_alloc(idxrange_vpar);
