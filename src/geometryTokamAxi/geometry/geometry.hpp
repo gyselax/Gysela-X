@@ -121,7 +121,7 @@ struct GridMu : UniformGridBase<Mu>
 {
 };
 
-using SplineTor2DBuilder = ddc::SplineBuilder2D<
+using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         Kokkos::DefaultHostExecutionSpace,
         Kokkos::HostSpace,
         BSplinesTor1,
@@ -136,7 +136,7 @@ using SplineTor2DBuilder = ddc::SplineBuilder2D<
         GridTor1,
         GridTor2>;
 
-using SplineTor2DEvaluatorConstBound = ddc::SplineEvaluator2D<
+using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         Kokkos::DefaultHostExecutionSpace,
         Kokkos::HostSpace,
         BSplinesTor1,
@@ -149,6 +149,41 @@ using SplineTor2DEvaluatorConstBound = ddc::SplineEvaluator2D<
         ddc::PeriodicExtrapolationRule<Tor2>,
         GridTor1,
         GridTor2>;
+
+using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
+        Kokkos::DefaultHostExecutionSpace,
+        Kokkos::HostSpace,
+        BSplinesTor2,
+        BSplinesTor1,
+        GridTor2,
+        GridTor1,
+        SplineTor2Boundary, // boundary at rho=0
+        SplineTor2Boundary, // boundary at rho=rhomax
+        SplineTor1Boundary,
+        SplineTor1Boundary,
+        ddc::SplineSolver::LAPACK,
+        Species,
+        GridVpar,
+        GridMu,
+        GridTor2,
+        GridTor1>;
+
+using SplineTor2Tor1EvaluatorBatched = ddc::SplineEvaluator2D<
+        Kokkos::DefaultHostExecutionSpace,
+        Kokkos::HostSpace,
+        BSplinesTor2,
+        BSplinesTor1,
+        GridTor2,
+        GridTor1,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+        Species,
+        GridVpar,
+        GridMu,
+        GridTor2,
+        GridTor1>;
 
 using SplineVparBuilder_1d = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
@@ -210,239 +245,237 @@ using SplineMuBuilder = ddc::SplineBuilder<
         GridVpar,
         GridMu>;
 
-// Idx = index of the point in the point sampling
+
+// Fields on host for Sp
+template <class ElementType>
+using FieldMemSp_host = host_t<FieldMem<ElementType, IdxRangeSp>>;
+using DFieldMemSp_host = FieldMemSp_host<double>;
+
+template <class ElementType>
+using FieldSp_host = host_t<Field<ElementType, IdxRangeSp>>;
+using DFieldSp_host = FieldSp_host<double>;
+
+
+// Define for each dimension combinaisons:
+//  - Idx = index of the point in the point sampling
+//  - IdxStep = number of grid points between points in a sampling
+//  - IdxRange = to describe the wole index range (or a sub-index range)
+//  - FieldMem
+//  - Field 
+//  - ConstField
+//  - FieldMem on host
+// ----- Tor1 -----
 using IdxTor1 = Idx<GridTor1>;
-using IdxTor2 = Idx<GridTor2>;
-using IdxVpar = Idx<GridVpar>;
-using IdxMu = Idx<GridMu>;
-using IdxTor2D = Idx<GridTor2, GridTor1>;
-using IdxV2D = Idx<GridVpar, GridMu>;
-using IdxV2DTor2D = Idx<GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxSpTor2D = Idx<Species, GridTor2, GridTor1>;
-using IdxSpV2D = Idx<Species, GridVpar, GridMu>;
-using IdxSpV2DTor2D = Idx<Species, GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxSpTor2DV2D = Idx<Species, GridTor2, GridTor1, GridVpar, GridMu>;
-using IdxSpTor2DVpar = Idx<Species, GridTor2, GridTor1, GridVpar>;
-
-// IdxStep = number of grid points between points in a sampling
 using IdxStepTor1 = IdxStep<GridTor1>;
-using IdxStepTor2 = IdxStep<GridTor2>;
-using IdxStepVpar = IdxStep<GridVpar>;
-using IdxStepMu = IdxStep<GridMu>;
-using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
-using IdxStepV2D = IdxStep<GridVpar, GridMu>;
-using IdxStepV2DTor2D = IdxStep<GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxStepSpTor2D = IdxStep<Species, GridTor2, GridTor1>;
-using IdxStepSpV2D = IdxStep<Species, GridVpar, GridMu>;
-using IdxStepSpV2DTor2D = IdxStep<Species, GridVpar, GridMu, GridTor2, GridTor1>;
-
-// IdxRange = to describe the wole index range (or a sub-index range)
 using IdxRangeTor1 = IdxRange<GridTor1>;
-using IdxRangeTor2 = IdxRange<GridTor2>;
-using IdxRangeVpar = IdxRange<GridVpar>;
-using IdxRangeMu = IdxRange<GridMu>;
-using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
-using IdxRangeV2D = IdxRange<GridVpar, GridMu>;
-using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxRangeSpTor2D = IdxRange<Species, GridTor2, GridTor1>;
-using IdxRangeSpV2D = IdxRange<Species, GridVpar, GridMu>;
-using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxRangeTor2DV2D = IdxRange<GridTor2, GridTor1, GridVpar, GridMu>;
-using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor2, GridTor1, GridVpar, GridMu>;
-using IdxRangeSpTor2DVpar = IdxRange<Species, GridTor2, GridTor1, GridVpar>;
 
-// template for the fields
-// --> For FieldMem template
 template <class ElementType>
 using FieldMemTor1 = FieldMem<ElementType, IdxRangeTor1>;
 using DFieldMemTor1 = FieldMemTor1<double>;
+
+template <class ElementType>
+using FieldTor1 = Field<ElementType, IdxRangeTor1>;
+using DFieldTor1 = FieldTor1<double>;
+
+template <class ElementType>
+using ConstFieldTor1 = ConstField<ElementType, IdxRangeTor1>;
+using DConstFieldTor1 = ConstFieldTor1<double>;
+
+template <class ElementType>
+using FieldMemTor1_host = host_t<FieldMem<ElementType, IdxRangeTor1>>;
+using DFieldMemTor1_host = FieldMemTor1_host<double>;
+//[TODO] Used to initialize safety factor. Is it normal not to have the equivalent FieldTor2D_host ?
+
+// ---- Tor2 ---- 
+using IdxTor2 = Idx<GridTor2>;
+using IdxStepTor2 = IdxStep<GridTor2>;
+using IdxRangeTor2 = IdxRange<GridTor2>;
 
 template <class ElementType>
 using FieldMemTor2 = FieldMem<ElementType, IdxRangeTor2>;
 using DFieldMemTor2 = FieldMemTor2<double>;
 
 template <class ElementType>
-using FieldMemVpar = FieldMem<ElementType, IdxRangeVpar>;
-using DFieldMemVpar = FieldMemVpar<double>;
-
-template <class ElementType>
-using FieldMemMu = FieldMem<ElementType, IdxRangeMu>;
-using DFieldMemMu = FieldMemMu<double>;
-
-template <class ElementType>
-using FieldMemTor2D = FieldMem<ElementType, IdxRangeTor2D>;
-using DFieldMemTor2D = FieldMemTor2D<double>;
-
-template <class ElementType>
-using FieldMemV2D = FieldMem<ElementType, IdxRangeV2D>;
-using DFieldMemV2D = FieldMemV2D<double>;
-
-template <class ElementType>
-using FieldMemV2DTor2D = FieldMem<ElementType, IdxRangeV2DTor2D>;
-using DFieldMemV2DTor2D = FieldMemV2DTor2D<double>;
-
-template <class ElementType>
-using FieldMemSpTor2D = FieldMem<ElementType, IdxRangeSpTor2D>;
-using DFieldMemSpTor2D = FieldMemSpTor2D<double>;
-
-template <class ElementType>
-using FieldMemSpV2D = FieldMem<ElementType, IdxRangeSpV2D>;
-using DFieldMemSpV2D = FieldMemSpV2D<double>;
-
-template <class ElementType>
-using FieldMemSpV2DTor2D = FieldMem<ElementType, IdxRangeSpV2DTor2D>;
-using DFieldMemSpV2DTor2D = FieldMemSpV2DTor2D<double>;
-
-template <class ElementType>
-using FieldMemTor2DV2D = FieldMem<ElementType, IdxRangeTor2DV2D>;
-using DFieldMemTor2DV2D = FieldMemTor2DV2D<double>;
-
-template <class ElementType>
-using FieldMemSpTor2DV2D = FieldMem<ElementType, IdxRangeSpTor2DV2D>;
-using DFieldMemSpTor2DV2D = FieldMemSpTor2DV2D<double>;
-
-template <class ElementType>
-using FieldMemSpTor2DVpar = FieldMem<ElementType, IdxRangeSpTor2DVpar>;
-using DFieldMemSpTor2DVpar = FieldMemSpTor2DVpar<double>;
-
-// --> For Field template
-template <class ElementType>
-using FieldR = Field<ElementType, IdxRangeTor1>;
-using DFieldR = FieldR<double>;
-
-template <class ElementType>
 using FieldTor2 = Field<ElementType, IdxRangeTor2>;
 using DFieldTor2 = FieldTor2<double>;
+
+template <class ElementType>
+using ConstFieldTor2 = ConstField<ElementType, IdxRangeTor2>;
+using DConstFieldTor2 = ConstFieldTor2<double>;
+
+// ---- Vpar ---- 
+using IdxVpar = Idx<GridVpar>;
+using IdxStepVpar = IdxStep<GridVpar>;
+using IdxRangeVpar = IdxRange<GridVpar>;
+
+template <class ElementType>
+using FieldMemVpar = FieldMem<ElementType, IdxRangeVpar>;
+using DFieldMemVpar = FieldMemVpar<double>;
 
 template <class ElementType>
 using FieldVpar = Field<ElementType, IdxRangeVpar>;
 using DFieldVpar = FieldVpar<double>;
 
 template <class ElementType>
+using ConstFieldVpar = ConstField<ElementType, IdxRangeVpar>;
+using DConstFieldVpar = ConstFieldVpar<double>;
+
+// ---- Mu ---- 
+using IdxMu = Idx<GridMu>;
+using IdxStepMu = IdxStep<GridMu>;
+using IdxRangeMu = IdxRange<GridMu>;
+
+template <class ElementType>
+using FieldMemMu = FieldMem<ElementType, IdxRangeMu>;
+using DFieldMemMu = FieldMemMu<double>;
+
+template <class ElementType>
 using FieldMu = Field<ElementType, IdxRangeMu>;
 using DFieldMu = FieldMu<double>;
+
+template <class ElementType>
+using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
+using DConstFieldMu = ConstFieldMu<double>;
+
+// ---- Tor2D ---- 
+using IdxTor2D = Idx<GridTor2, GridTor1>;
+using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
+using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
+
+template <class ElementType>
+using FieldMemTor2D = FieldMem<ElementType, IdxRangeTor2D>;
+using DFieldMemTor2D = FieldMemTor2D<double>;
 
 template <class ElementType>
 using FieldTor2D = Field<ElementType, IdxRangeTor2D>;
 using DFieldTor2D = FieldTor2D<double>;
 
 template <class ElementType>
-using FieldV2D = Field<ElementType, IdxRangeV2D>;
-using DFieldV2D = FieldV2D<double>;
-
-template <class ElementType>
-using FieldV2DTor2D = Field<ElementType, IdxRangeV2DTor2D>;
-using DFieldV2DTor2D = FieldV2DTor2D<double>;
-
-template <class ElementType>
-using FieldTor2DV2D = Field<ElementType, IdxRangeTor2DV2D>;
-using DFieldTor2DV2D = FieldTor2DV2D<double>;
-
-template <class ElementType>
-using FieldSpTor2D = Field<ElementType, IdxRangeSpTor2D>;
-using DFieldSpTor2D = FieldSpTor2D<double>;
-
-template <class ElementType>
-using FieldSpV2D = Field<ElementType, IdxRangeSpV2D>;
-using DFieldSpV2D = FieldSpV2D<double>;
-
-template <class ElementType>
-using FieldSpV2DTor2D = Field<ElementType, IdxRangeSpV2DTor2D>;
-using DFieldSpV2DTor2D = FieldSpV2DTor2D<double>;
-
-template <class ElementType>
-using FieldSpTor2DV2D = Field<ElementType, IdxRangeSpTor2DV2D>;
-using DFieldSpTor2DV2D = FieldSpTor2DV2D<double>;
-
-template <class ElementType>
-using FieldSpTor2DVpar = Field<ElementType, IdxRangeSpTor2DVpar>;
-using DFieldSpTor2DVpar = FieldSpTor2DVpar<double>;
-
-// --> For ConstField template
-template <class ElementType>
-using ConstFieldR = ConstField<ElementType, IdxRangeTor1>;
-using DConstFieldR = ConstFieldR<double>;
-
-template <class ElementType>
-using ConstFieldTor2 = ConstField<ElementType, IdxRangeTor2>;
-using DConstFieldTor2 = ConstFieldTor2<double>;
-
-template <class ElementType>
-using ConstFieldVpar = ConstField<ElementType, IdxRangeVpar>;
-using DConstFieldVpar = ConstFieldVpar<double>;
-
-template <class ElementType>
-using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
-using DConstFieldMu = ConstFieldMu<double>;
-
-template <class ElementType>
 using ConstFieldTor2D = ConstField<ElementType, IdxRangeTor2D>;
 using DConstFieldTor2D = ConstFieldTor2D<double>;
-
-template <class ElementType>
-using ConstFieldV2D = ConstField<ElementType, IdxRangeV2D>;
-using DConstFieldV2D = ConstFieldV2D<double>;
-
-template <class ElementType>
-using ConstFieldV2DTor2D = ConstField<ElementType, IdxRangeV2DTor2D>;
-using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
-
-template <class ElementType>
-using ConstFieldTor2DV2D = ConstField<ElementType, IdxRangeTor2DV2D>;
-using DConstFieldTor2DV2D = ConstFieldTor2DV2D<double>;
-
-template <class ElementType>
-using ConstFieldSpTor2D = ConstField<ElementType, IdxRangeSpTor2D>;
-using DConstFieldSpTor2D = ConstFieldSpTor2D<double>;
-
-template <class ElementType>
-using ConstFieldSpV2D = ConstField<ElementType, IdxRangeSpV2D>;
-using DConstFieldSpV2D = ConstFieldSpV2D<double>;
-
-template <class ElementType>
-using ConstFieldSpV2DTor2D = ConstField<ElementType, IdxRangeSpV2DTor2D>;
-using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
-
-template <class ElementType>
-using ConstFieldSpTor2DV2D = ConstField<ElementType, IdxRangeSpTor2DV2D>;
-using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
-
-template <class ElementType>
-using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
-using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
-
-// --> For fields on host
-template <class ElementType>
-using FieldMemSp_host = host_t<FieldMem<ElementType, IdxRangeSp>>;
-using DFieldMemSp_host = FieldMemSp_host<double>;
-
-template <class ElementType>
-using FieldMemTor1_host = host_t<FieldMem<ElementType, IdxRangeTor1>>;
-using DFieldMemTor1_host = FieldMemTor1_host<double>;
 
 template <class ElementType>
 using FieldMemTor2D_host = host_t<FieldMem<ElementType, IdxRangeTor2D>>;
 using DFieldMemTor2D_host = FieldMemTor2D_host<double>;
 
 template <class ElementType>
+using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
+using DFieldTor2D_host = FieldTor2D_host<double>;
+
+// ---- SpTor2D ---- 
+using IdxSpTor2D = Idx<Species, GridTor2, GridTor1>;
+using IdxStepSpTor2D = IdxStep<Species, GridTor2, GridTor1>;
+using IdxRangeSpTor2D = IdxRange<Species, GridTor2, GridTor1>;
+
+template <class ElementType>
+using FieldMemSpTor2D = FieldMem<ElementType, IdxRangeSpTor2D>;
+using DFieldMemSpTor2D = FieldMemSpTor2D<double>;
+
+template <class ElementType>
+using FieldSpTor2D = Field<ElementType, IdxRangeSpTor2D>;
+using DFieldSpTor2D = FieldSpTor2D<double>;
+
+template <class ElementType>
+using ConstFieldSpTor2D = ConstField<ElementType, IdxRangeSpTor2D>;
+using DConstFieldSpTor2D = ConstFieldSpTor2D<double>;
+
+template <class ElementType>
 using FieldMemSpTor2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2D>>;
 using DFieldMemSpTor2D_host = FieldMemSpTor2D_host<double>;
+
+template <class ElementType>
+using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
+using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
+
+// ---- IdxV2D ---- 
+using IdxV2D = Idx<GridVpar, GridMu>;
+using IdxStepV2D = IdxStep<GridVpar, GridMu>;
+using IdxRangeV2D = IdxRange<GridVpar, GridMu>;
+
+template <class ElementType>
+using FieldMemV2D = FieldMem<ElementType, IdxRangeV2D>;
+using DFieldMemV2D = FieldMemV2D<double>;
+
+template <class ElementType>
+using FieldV2D = Field<ElementType, IdxRangeV2D>;
+using DFieldV2D = FieldV2D<double>;
+
+template <class ElementType>
+using ConstFieldV2D = ConstField<ElementType, IdxRangeV2D>;
+using DConstFieldV2D = ConstFieldV2D<double>;
+
+// ---- IdxSpV2DTor2D = V2D distributed and all Tor2D ---
+using IdxSpV2DTor2D = Idx<Species, GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxStepSpV2DTor2D = IdxStep<Species, GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor2, GridTor1>;
+
+template <class ElementType>
+using FieldMemSpV2DTor2D = FieldMem<ElementType, IdxRangeSpV2DTor2D>;
+using DFieldMemSpV2DTor2D = FieldMemSpV2DTor2D<double>;
+
+template <class ElementType>
+using FieldSpV2DTor2D = Field<ElementType, IdxRangeSpV2DTor2D>;
+using DFieldSpV2DTor2D = FieldSpV2DTor2D<double>;
+
+template <class ElementType>
+using ConstFieldSpV2DTor2D = ConstField<ElementType, IdxRangeSpV2DTor2D>;
+using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
+
+// ---- IdxV2DTor2D = V2D distributed and all Tor2D --- 
+//[TODO]: Used to compute the Maxwellian but see if it is normal not to use IdxSpV2DTor2D ? 
+using IdxV2DTor2D = Idx<GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxStepV2DTor2D = IdxStep<GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTor2, GridTor1>;
+
+template <class ElementType>
+using FieldMemV2DTor2D = FieldMem<ElementType, IdxRangeV2DTor2D>;
+using DFieldMemV2DTor2D = FieldMemV2DTor2D<double>;
+
+template <class ElementType>
+using FieldV2DTor2D = Field<ElementType, IdxRangeV2DTor2D>;
+using DFieldV2DTor2D = FieldV2DTor2D<double>;
+
+template <class ElementType>
+using ConstFieldV2DTor2D = ConstField<ElementType, IdxRangeV2DTor2D>;
+using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
+
+// ---- IdxSpTor2DV2D = Tor2D distributed and all V2D ----
+using IdxSpTor2DV2D = Idx<Species, GridTor2, GridTor1, GridVpar, GridMu>;
+using IdxStepSpTor2DV2D = IdxStep<Species, GridTor2, GridTor1, GridVpar, GridMu>;
+using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor2, GridTor1, GridVpar, GridMu>;
+
+template <class ElementType>
+using FieldMemSpTor2DV2D = FieldMem<ElementType, IdxRangeSpTor2DV2D>;
+using DFieldMemSpTor2DV2D = FieldMemSpTor2DV2D<double>;
+
+template <class ElementType>
+using FieldSpTor2DV2D = Field<ElementType, IdxRangeSpTor2DV2D>;
+using DFieldSpTor2DV2D = FieldSpTor2DV2D<double>;
+
+template <class ElementType>
+using ConstFieldSpTor2DV2D = ConstField<ElementType, IdxRangeSpTor2DV2D>;
+using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
 
 template <class ElementType>
 using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 
-template <class ElementType>
-using FieldSp_host = host_t<Field<ElementType, IdxRangeSp>>;
-using DFieldSp_host = FieldSp_host<double>;
+// ---- IdxSpTor2DVpar = Tor2D distributed and all Vpar (used for Bstar computation) ----
+using IdxSpTor2DVpar = Idx<Species, GridTor2, GridTor1, GridVpar>;
+using IdxStepSpTor2DVpar = IdxStep<Species, GridTor2, GridTor1, GridVpar>;
+using IdxRangeSpTor2DVpar = IdxRange<Species, GridTor2, GridTor1, GridVpar>;
 
 template <class ElementType>
-using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
-using DFieldTor2D_host = FieldTor2D_host<double>;
+using FieldMemSpTor2DVpar = FieldMem<ElementType, IdxRangeSpTor2DVpar>;
+using DFieldMemSpTor2DVpar = FieldMemSpTor2DVpar<double>;
 
 template <class ElementType>
-using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
-using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
+using FieldSpTor2DVpar = Field<ElementType, IdxRangeSpTor2DVpar>;
+using DFieldSpTor2DVpar = FieldSpTor2DVpar<double>;
+
+template <class ElementType>
+using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
+using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
 // --> MPI Layouts
 using Tor2DDistributed = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;

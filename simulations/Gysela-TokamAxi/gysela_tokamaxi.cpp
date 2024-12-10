@@ -144,15 +144,30 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Initialisation of the splines operators
     //----------------------------------------------
-    // Create splines operators in (rho,theta) direction batched over all other directions
+    // Create splines operators in (rho,theta) direction for metric tensor construction
     //VG//// --> Create extrapolation rules
-    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapol_rho_min(
+    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
     //VG//    ddc::coordinate(idxrange_tor1.front()));
-    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapol_rho_max(
-    //VG//    ddc::coordinate(idxrange_tor2.back()));
+    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
+    //VG//    ddc::coordinate(idxrange_tor1.back()));
+    //VG//ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     //VG//// --> Create builder and evaluator
-    //VG//SplineTor2DBuilder spline_builder_tor2d(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//SplineTor2DEvaluator spline_eval_tor2d(extrapol_rho_min, extrapol_rho_max);
+    //VG//SplineTor1Tor2Builder const spline_builder_tor2d(idxrange_tor2D);
+    //VG//SplineTor1Tor2Evaluator spline_eval_tor2d(
+    //VG//    extrapolation_tor1_min, 
+    //VG//    extrapolation_tor1_max,
+    //VG//    extrapolation_tor2,
+    //VG//    extrapolation_tor2);
+
+    //VG//// Create splines operators in (rho,theta) direction batched over all other directions
+    //VG//// --> Create extrapolation rules
+    //VG//// --> Create builder and evaluator
+    //VG//SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_sptor2Dv2D_v2Dsplit);
+    //VG//SplineTor2Tor1EvaluatorBatched spline_eval_tor2tor1batched(
+    //VG//    extrapolation_tor2,
+    //VG//    extrapolation_tor2,
+    //VG//    extrapolation_tor1_min, 
+    //VG//    extrapolation_tor1_max);
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create extrapolation rules
@@ -189,6 +204,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_matrix_host(idxrange_tor2D);
     DFieldMemTor2D_host normB_matrix_host(idxrange_tor2D);
     DFieldMemTor1_host safety_factor_host(idxrange_tor1);
+    //read_magnetic_config(R_matrix_host, Z_matrix_host, normB_matrix_host, safety_factor_host);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_matrix", R_matrix_host)
             .with("Z_matrix", Z_matrix_host)
