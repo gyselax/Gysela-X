@@ -5,6 +5,7 @@
 #include <ddc/ddc.hpp>
 #include <sll/mapping/discrete_mapping_builder.hpp>
 #include <sll/mapping/discrete_to_cartesian.hpp>
+#include <sll/mapping/metric_tensor.hpp>
 
 #include <paraconf.h>
 #include <pdi.h>
@@ -27,7 +28,7 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
-#include "gysela_tokamaxi.h"
+#include "transpose.hpp"
 
 using std::cerr;
 using std::cout;
@@ -152,18 +153,19 @@ int main(int argc, char** argv)
         ddc::coordinate(idxrange_glob_tor1.back()));
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
-    SplineTor2Tor1Builder const spline_builder_tor2tor1(idxrange_glob_tor2D);
-    SplineTor2Tor1Evaluator spline_eval_tor2d(
-        extrapolation_tor2,
-        extrapolation_tor2,
+    IdxRangeTor1Tor2 idxrange_glob_tor1tor2(idxrange_glob_tor1, idxrange_glob_tor2);
+    SplineTor1Tor2Builder const spline_builder_tor1tor2(idxrange_glob_tor1tor2);
+    SplineTor1Tor2Evaluator spline_evaluator_tor1tor2(
         extrapolation_tor1_min, 
-        extrapolation_tor1_max);
+        extrapolation_tor1_max,
+        extrapolation_tor2,
+        extrapolation_tor2);
 
     // Create splines operators in (rho,theta) direction batched over all other directions
     // --> Create extrapolation rules
     // --> Create builder and evaluator
     SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_spv2Dtor2D_v2Dsplit);
-    SplineTor2Tor1EvaluatorBatched spline_eval_tor2tor1batched(
+    SplineTor2Tor1EvaluatorBatched spline_evaluator_tor2tor1batched(
         extrapolation_tor2,
         extrapolation_tor2,
         extrapolation_tor1_min, 
@@ -197,9 +199,11 @@ int main(int argc, char** argv)
     expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
     expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
+    //----------------------------------------------
     // - Read magnetic configuration
     // -- Read R_matrix and Z_matrix
     // -- Read normB_matrix
+    //----------------------------------------------
     DFieldMemTor2D_host R_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host Z_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host normB_matrix_host(idxrange_glob_tor2D);
@@ -210,8 +214,42 @@ int main(int argc, char** argv)
             .with("Z_matrix", Z_matrix_host)
             .with("normB_matrix", normB_matrix_host)
             .with("safety_factor", safety_factor_host);
+    auto R_matrix = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(R_matrix_host));
+    auto Z_matrix = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(Z_matrix_host));
+    DFieldMemTor1Tor2 R_matrix_tor1tor2_alloc(idxrange_glob_tor1tor2);
+    DFieldTor1Tor2 R_matrix_tor1tor2 = get_field(R_matrix_tor1tor2_alloc);
+    transpose_layout(   
+            Kokkos::DefaultExecutionSpace(),
+            R_matrix_tor1tor2,
+            get_const_field(R_matrix));
+    DFieldMemTor1Tor2 Z_matrix_tor1tor2_alloc(idxrange_glob_tor1tor2);
+    DFieldTor1Tor2 Z_matrix_tor1tor2 = get_field(Z_matrix_tor1tor2_alloc);
+    transpose_layout(   
+            Kokkos::DefaultExecutionSpace(),
+            Z_matrix_tor1tor2,
+            get_const_field(Z_matrix));
 
+    //------------------------------------------------------
+    // Definition of the mapping
+    //------------------------------------------------------
+    using Mapping = DiscreteToCartesian<R, Z, SplineTor1Tor2Evaluator, Tor1, Tor2>;
+
+    SplineTor1Tor2Mem spline_R_alloc(get_spline_idx_range(spline_builder_tor1tor2));
+    SplineTor1Tor2Mem spline_Z_alloc(get_spline_idx_range(spline_builder_tor1tor2));
+    SplineTor1Tor2 spline_R = get_field(spline_R_alloc);
+    SplineTor1Tor2 spline_Z = get_field(spline_Z_alloc);
+    spline_builder_tor1tor2(spline_R, get_const_field(R_matrix_tor1tor2));
+    spline_builder_tor1tor2(spline_Z, get_const_field(Z_matrix_tor1tor2));
+    const Mapping mapping(spline_R, spline_Z, 
+        spline_evaluator_tor1tor2, idxrange_glob_tor2);
+
+    //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
+    //----------------------------------------------
     DFieldMemSpTor2D_host density_torCS_host(idxrange_glob_sptor2D);
     DFieldMemSpTor2D_host temperature_torCS_host(idxrange_glob_sptor2D);
     DFieldMemSpTor2D_host Upar_torCS_host(idxrange_glob_sptor2D);
@@ -220,8 +258,10 @@ int main(int argc, char** argv)
             .with("temperatureTorCS", temperature_torCS_host)
             .with("UparTorCS", Upar_torCS_host);
 
+    //----------------------------------------------
     // - Read the distribution function (sp, tor2, tor1, vpar, mu)
     // [TODO] Add the cheking of the size of all dimensions in pdi_out.yml.hpp)
+    //----------------------------------------------
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
     double time_saved;

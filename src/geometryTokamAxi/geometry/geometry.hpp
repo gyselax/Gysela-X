@@ -45,6 +45,24 @@ struct Tor2
 };
 using Theta = Tor2;
 
+struct R
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+};
+
+struct Z
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+};
+
 /**
  * @brief Define non periodic parallel velocity @f$v_\parallel@f$.
  */
@@ -73,6 +91,7 @@ struct Mu
 // Coord = position of a coordinate in the vector space
 using CoordTor1 = Coord<Tor1>;
 using CoordTor2 = Coord<Tor2>;
+using CoordTor1Tor2 = Coord<Tor1, Tor2>;
 using CoordVpar = Coord<Vpar>;
 using CoordMu = Coord<Mu>;
 
@@ -121,34 +140,34 @@ struct GridMu : UniformGridBase<Mu>
 {
 };
 
-using SplineTor2Tor1Builder = ddc::SplineBuilder2D<
+using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         Kokkos::DefaultHostExecutionSpace,
         Kokkos::HostSpace,
-        BSplinesTor2,
         BSplinesTor1,
-        GridTor2,
+        BSplinesTor2,
         GridTor1,
-        SplineTor2Boundary,
-        SplineTor2Boundary,
-        SplineTor1Boundary, // boundary at rho=0
-        SplineTor1Boundary, // boundary at rho=rhomax
+        GridTor2,
+        SplineTor1Boundary,
+        SplineTor1Boundary,
+        SplineTor2Boundary, // boundary at rho=0
+        SplineTor2Boundary, // boundary at rho=rhomax
         ddc::SplineSolver::LAPACK,
-        GridTor2,
-        GridTor1>;
+        GridTor1,
+        GridTor2>;
 
-using SplineTor2Tor1Evaluator = ddc::SplineEvaluator2D<
+using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         Kokkos::DefaultHostExecutionSpace,
         Kokkos::HostSpace,
-        BSplinesTor2,
         BSplinesTor1,
-        GridTor2,
+        BSplinesTor2,
         GridTor1,
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>,
+        GridTor2,
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-        GridTor2,
-        GridTor1>;
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        GridTor1,
+        GridTor2>;
 
 using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
         Kokkos::DefaultHostExecutionSpace,
@@ -339,6 +358,19 @@ template <class ElementType>
 using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
 using DConstFieldMu = ConstFieldMu<double>;
 
+// ---- Tor1Tor2 ---- 
+using IdxTor1Tor2 = Idx<GridTor1, GridTor2>;
+using IdxStepTor1Tor2 = IdxStep<GridTor1, GridTor2>;
+using IdxRangeTor1Tor2 = IdxRange<GridTor1, GridTor2>;
+
+template <class ElementType>
+using FieldMemTor1Tor2 = FieldMem<ElementType, IdxRangeTor1Tor2>;
+using DFieldMemTor1Tor2 = FieldMemTor1Tor2<double>;
+
+template <class ElementType>
+using FieldTor1Tor2 = Field<ElementType, IdxRangeTor1Tor2>;
+using DFieldTor1Tor2 = FieldTor1Tor2<double>;
+
 // ---- Tor2D ---- 
 using IdxTor2D = Idx<GridTor2, GridTor1>;
 using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
@@ -482,6 +514,15 @@ using DFieldSpTor2DVpar = FieldSpTor2DVpar<double>;
 template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
+
+// ---- BSplines Tor1 ---- 
+using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
+using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
+using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
+
+using SplineTor1Tor2Mem = DFieldMem<IdxRangeBSTor1Tor2>;
+using SplineTor1Tor2 = DField<IdxRangeBSTor1Tor2>;
+using ConstSplineTor1Tor2 = DConstField<IdxRangeBSTor1Tor2>;
 
 //-----------------------------------------------------
 // --> MPI Layouts
