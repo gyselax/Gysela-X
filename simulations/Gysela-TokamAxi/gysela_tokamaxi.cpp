@@ -102,42 +102,42 @@ int main(int argc, char** argv)
     //----------------------------------------------
     steady_clock::time_point const start_read = steady_clock::now();
     // - Read species info
-    IdxRangeSp idxrange_kinsp = init_kinetic_species();
+    IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
 
     //----------------------------------------------
     // Initialisation of the IdxRange
     //----------------------------------------------
     // -- Read breakpoints and grid via PDI and deduce the IdxRange of each directions
-    IdxRangeTor1 const idxrange_tor1 = init_spline_dependent_idx_range<
+    IdxRangeTor1 const idxrange_glob_tor1 = init_spline_dependent_idx_range<
             GridTor1,
             BSplinesTor1,
             SplineInterpPointsR>(conf_gyselax, "tor1");
-    IdxRangeTor2 const idxrange_tor2 = init_spline_dependent_idx_range<
+    IdxRangeTor2 const idxrange_glob_tor2 = init_spline_dependent_idx_range<
             GridTor2,
             BSplinesTor2,
             SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    IdxRangeVpar const idxrange_vpar = init_spline_dependent_idx_range<
+    IdxRangeVpar const idxrange_glob_vpar = init_spline_dependent_idx_range<
             GridVpar,
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
-    IdxRangeMu const idxrange_mu = init_spline_dependent_idx_range<
+    IdxRangeMu const idxrange_glob_mu = init_spline_dependent_idx_range<
             GridMu,
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
 
     // -- Deduction of the useful global IdxRange
-    IdxRangeSpTor2DV2D const idxrange_sptor2Dv2D(
-            idxrange_kinsp,
-            idxrange_tor2,
-            idxrange_tor1,
-            idxrange_vpar,
-            idxrange_mu);
-    IdxRangeTor2D const idxrange_tor2D(idxrange_tor1, idxrange_tor2);
+    IdxRangeSpTor2DV2D const idxrange_glob_sptor2Dv2D(
+            idxrange_glob_kinsp,
+            idxrange_glob_tor2,
+            idxrange_glob_tor1,
+            idxrange_glob_vpar,
+            idxrange_glob_mu);
+    IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);
     IdxRangeSpTor2D const
-            idxrange_sptor2D(idxrange_kinsp, idxrange_tor1, idxrange_tor2);
+            idxrange_glob_sptor2D(idxrange_glob_kinsp, idxrange_glob_tor1, idxrange_glob_tor2);
 
     MPITransposeAllToAll<Tor2DSplit, V2DSplit>
-            transpose(idxrange_sptor2Dv2D, MPI_COMM_WORLD);
+            transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
     IdxRangeSpV2DTor2D idxrange_sptor2Dv2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
     
@@ -147,12 +147,12 @@ int main(int argc, char** argv)
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create extrapolation rules
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
-        ddc::coordinate(idxrange_tor1.front()));
+        ddc::coordinate(idxrange_glob_tor1.front()));
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
-        ddc::coordinate(idxrange_tor1.back()));
+        ddc::coordinate(idxrange_glob_tor1.back()));
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
-    SplineTor2Tor1Builder const spline_builder_tor2tor1(idxrange_tor2D);
+    SplineTor2Tor1Builder const spline_builder_tor2tor1(idxrange_glob_tor2D);
     SplineTor2Tor1Evaluator spline_eval_tor2d(
         extrapolation_tor2,
         extrapolation_tor2,
@@ -172,9 +172,9 @@ int main(int argc, char** argv)
     // Create splines operators in vpar direction batched over all other directions
     // --> Create extrapolation rules
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-        ddc::coordinate(idxrange_vpar.front()));
+        ddc::coordinate(idxrange_glob_vpar.front()));
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-        ddc::coordinate(idxrange_vpar.back()));
+        ddc::coordinate(idxrange_glob_vpar.back()));
     // --> Create builder and evaluator
     SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
     SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
@@ -185,25 +185,25 @@ int main(int argc, char** argv)
     expose_mesh_to_pdi(
             "breakpoints_tor1",
             ddc::discrete_space<BSplinesTor1>().break_point_domain());
-    expose_mesh_to_pdi("grid_tor1", idxrange_tor1);
+    expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
     expose_mesh_to_pdi(
             "breakpoints_tor2",
             ddc::discrete_space<BSplinesTor2>().break_point_domain());
-    expose_mesh_to_pdi("grid_tor2", idxrange_tor2);
+    expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
     expose_mesh_to_pdi(
             "breakpoints_vpar",
             ddc::discrete_space<BSplinesVpar>().break_point_domain());
-    expose_mesh_to_pdi("grid_vpar", idxrange_vpar);
+    expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
     expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
-    expose_mesh_to_pdi("grid_mu", idxrange_mu);
+    expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
     // - Read magnetic configuration
     // -- Read R_matrix and Z_matrix
     // -- Read normB_matrix
-    DFieldMemTor2D_host R_matrix_host(idxrange_tor2D);
-    DFieldMemTor2D_host Z_matrix_host(idxrange_tor2D);
-    DFieldMemTor2D_host normB_matrix_host(idxrange_tor2D);
-    DFieldMemTor1_host safety_factor_host(idxrange_tor1);
+    DFieldMemTor2D_host R_matrix_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host Z_matrix_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host normB_matrix_host(idxrange_glob_tor2D);
+    DFieldMemTor1_host safety_factor_host(idxrange_glob_tor1);
     //read_magnetic_config(R_matrix_host, Z_matrix_host, normB_matrix_host, safety_factor_host);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_matrix", R_matrix_host)
@@ -212,21 +212,22 @@ int main(int argc, char** argv)
             .with("safety_factor", safety_factor_host);
 
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
-    DFieldMemSpTor2D_host density_torCS_host(idxrange_sptor2D);
-    DFieldMemSpTor2D_host temperature_torCS_host(idxrange_sptor2D);
-    DFieldMemSpTor2D_host Upar_torCS_host(idxrange_sptor2D);
+    DFieldMemSpTor2D_host density_torCS_host(idxrange_glob_sptor2D);
+    DFieldMemSpTor2D_host temperature_torCS_host(idxrange_glob_sptor2D);
+    DFieldMemSpTor2D_host Upar_torCS_host(idxrange_glob_sptor2D);
     ddc::PdiEvent("read_profiles")
             .with("densityTorCS", density_torCS_host)
             .with("temperatureTorCS", temperature_torCS_host)
             .with("UparTorCS", Upar_torCS_host);
 
-    // - Read the distribution function
-    DFieldMemSpTor2DV2D_host allfdistribu_host(idxrange_sptor2Dv2D_tor2Dsplit);
+    // - Read the distribution function (sp, tor2, tor1, vpar, mu)
+    // [TODO] Add the cheking of the size of all dimensions in pdi_out.yml.hpp)
+    DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
     double time_saved;
     ddc::PdiEvent("read_fdistribu")
             .with("time_saved", time_saved)
-            .and_with("fdistribu", allfdistribu_host);
+            .and_with("fdistribu", fdistribuSp_tor2Dsplit_v2D_host);
 
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
@@ -235,29 +236,29 @@ int main(int argc, char** argv)
     // Initialisation of the distribution function layouts
     //------------------------------------------------------
     steady_clock::time_point const start_init = steady_clock::now();
-    // allfdistribu on the Tor2DDistributed layout
-    auto allfdistribu_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
+    // fdistribu on the Tor2DDistributed layout
+    auto fdistribu_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
-            get_field(allfdistribu_host));
-    DFieldSpTor2DV2D allfdistribu_tor2Dsplit = get_field(allfdistribu_tor2Dsplit_alloc);
+            get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
+    DFieldSpTor2DV2D fdistribu_sptor2Dv2D_tor2Dsplit = get_field(fdistribu_sptor2Dv2D_tor2Dsplit_alloc);
 
     // uninitialised allfdistribu on the V2DDistributed layout
-    DFieldMemSpV2DTor2D allfdistribu_v2Dsplit_alloc(idxrange_sptor2Dv2D_v2Dsplit);
-    DFieldSpV2DTor2D allfdistribu_v2Dsplit = get_field(allfdistribu_v2Dsplit_alloc);
+    DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
 
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
     // Create a timestepper to calculate the foot of the characteristics in the advection
-    Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(idxrange_vpar);
+    Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(idxrange_global_vpar);
 
     // Create a builder and evaluator for splines in the vpar direction without a batch direction
     //  This is used for the null advection field which only depends on the vpar direction
-    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_vpar);
+    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_global_vpar);
     SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
     // Uninitialised advection field A(vpar)
-    DFieldMemVpar null_advection_field_alloc(idxrange_vpar);
+    DFieldMemVpar null_advection_field_alloc(idxrange_global_vpar);
     DFieldVpar null_advection_field(get_field(null_advection_field_alloc));
     DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min_alloc(
             spline_builder_adv_field_vpar.batched_derivs_xmin_domain());
@@ -270,7 +271,7 @@ int main(int argc, char** argv)
     // initialise the advection field A(vpar) = 0.0
     ddc::parallel_for_each(
             Kokkos::DefaultExecutionSpace(),
-            idxrange_vpar,
+            idxrange_global_vpar,
             KOKKOS_LAMBDA(IdxVpar idx) { null_advection_field(idx) = 0.0; });
     // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
     ddc::parallel_for_each(
@@ -302,31 +303,31 @@ int main(int argc, char** argv)
     // Initialisation of the collision operator
     //----------------------------------------------
     // Create and initialise a collision operator
-    int const Ntor1 = idxrange_tor1.size();
-    IdxTor1 idx_tor1(int(Ntor1 * rhopeak));
-    double const rpeak = ddc::coordinate(idx_tor1);
-    double const q_rpeak = safety_factor_host(idx_tor1);
-    double const R0 = R_matrix_host(idxrange_tor1.front(), idxrange_tor2.front());
-    IdxRangeTor1 local_idxrange_tor1(idxrange_sptor2Dv2D_tor2Dsplit);
+    int const Ntor1 = idxrange_glob_tor1.size();
+    IdxTor1 idx_glob_tor1(int(Ntor1 * rhopeak));
+    double const rpeak = ddc::coordinate(idx_glob_tor1);
+    double const q_rpeak = safety_factor_host(idx_glob_tor1);
+    double const R0 = R_matrix_host(idxrange_glob_tor1.front(), idxrange_glob_tor2.front());
+    IdxRangeTor1 idxrange_tor1split(idxrange_sptor2Dv2D_tor2Dsplit);
     CollisionInfoRadial<GridTor1> collision_info(
             rpeak,
             q_rpeak,
             R0,
             nustar0_rpeak,
             collisions_interspecies,
-            local_idxrange_tor1);
+            idxrange_tor1split);
 
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
-                    Kokkos::DefaultExecutionSpace>(idxrange_vpar, spline_builder_vpar));
+                    Kokkos::DefaultExecutionSpace>(idxrange_global_vpar, spline_builder_vpar));
     DFieldMemMu const coeff_intdmu(
             simpson_trapezoid_quadrature_coefficients_1d<
-                    Kokkos::DefaultExecutionSpace>(idxrange_mu, Extremity::BACK));
+                    Kokkos::DefaultExecutionSpace>(idxrange_global_mu, Extremity::BACK));
     // --> Initialisation of the magnetic configuration: B norm and Bstar_s
-    IdxRangeTor2D local_idxrange_tor2D(idxrange_tor2D);
-    DFieldMemTor2D B_norm_alloc(local_idxrange_tor2D);
+    IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
-    ddc::parallel_deepcopy(B_norm, normB_matrix_host[local_idxrange_tor2D]);
+    ddc::parallel_deepcopy(B_norm, normB_matrix_host[idxrange_tor2Dsplit);
     // [TODO]: Bstar_s is forced equal to B but in the future
     //         Bstar_s should be an input variable of the constructor
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
@@ -336,7 +337,7 @@ int main(int argc, char** argv)
             Kokkos::DefaultExecutionSpace(),
             idxrange_Bstar,
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-                IdxTor2D idx_tor2D(idx_Bstar);
+                IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2D);
             });
     CollisionSpVparMu<
@@ -373,7 +374,7 @@ int main(int argc, char** argv)
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
         vpar_advection(
-                allfdistribu_tor2Dsplit,
+                fdistribu_sptor2Dv2D_tor2Dsplit,
                 null_advection_field,
                 0.5 * deltat,
                 null_advection_field_deriv_vpar_min,
@@ -382,24 +383,24 @@ int main(int argc, char** argv)
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
                 Kokkos::DefaultExecutionSpace(),
-                allfdistribu_v2Dsplit,
-                get_const_field(allfdistribu_tor2Dsplit));
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(fdistribu_tor2Dsplit));
 
         // [TODO] Advection in (r,theta) direction on dt
 
         // Get the values of allfdistribu on the Tor2DDistributed layout
         transpose(
                 Kokkos::DefaultExecutionSpace(),
-                allfdistribu_tor2Dsplit,
-                get_const_field(allfdistribu_v2Dsplit));
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
         // Collision operator on dt
-        collision_operator(allfdistribu_tor2Dsplit, deltat);
+        collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
 
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
         vpar_advection(
-                allfdistribu_tor2Dsplit,
+                fdistribu_sptor2Dv2D_tor2Dsplit,
                 null_advection_field,
                 0.5 * deltat,
                 null_advection_field_deriv_vpar_min,
