@@ -248,7 +248,7 @@ int main(int argc, char** argv)
 
     //----------------------------------------------
     // - Read the distribution function (sp, tor2, tor1, vpar, mu)
-    // [TODO] Add the cheking of the size of all dimensions in pdi_out.yml.hpp)
+    // [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
     //----------------------------------------------
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
