@@ -219,7 +219,7 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
         GridVpar,
-        ddc::ConstantExtrapolationRule<Vpar>, 
+        ddc::ConstantExtrapolationRule<Vpar>,
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
@@ -242,7 +242,7 @@ using SplineVparBatchedEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
         GridVpar,
-        ddc::ConstantExtrapolationRule<Vpar>, 
+        ddc::ConstantExtrapolationRule<Vpar>,
         ddc::ConstantExtrapolationRule<Vpar>,
         Species,
         GridTor2,
@@ -281,7 +281,7 @@ using DFieldSp_host = FieldSp_host<double>;
 //  - IdxStep = number of grid points between points in a sampling
 //  - IdxRange = to describe the wole index range (or a sub-index range)
 //  - FieldMem
-//  - Field 
+//  - Field
 //  - ConstField
 //  - FieldMem on host
 //-----------------------------------------------------
@@ -307,7 +307,7 @@ using FieldMemTor1_host = host_t<FieldMem<ElementType, IdxRangeTor1>>;
 using DFieldMemTor1_host = FieldMemTor1_host<double>;
 //[TODO] Used to initialize safety factor. Is it normal not to have the equivalent FieldTor2D_host ?
 
-// ---- Tor2 ---- 
+// ---- Tor2 ----
 using IdxTor2 = Idx<GridTor2>;
 using IdxStepTor2 = IdxStep<GridTor2>;
 using IdxRangeTor2 = IdxRange<GridTor2>;
@@ -324,7 +324,7 @@ template <class ElementType>
 using ConstFieldTor2 = ConstField<ElementType, IdxRangeTor2>;
 using DConstFieldTor2 = ConstFieldTor2<double>;
 
-// ---- Vpar ---- 
+// ---- Vpar ----
 using IdxVpar = Idx<GridVpar>;
 using IdxStepVpar = IdxStep<GridVpar>;
 using IdxRangeVpar = IdxRange<GridVpar>;
@@ -341,7 +341,7 @@ template <class ElementType>
 using ConstFieldVpar = ConstField<ElementType, IdxRangeVpar>;
 using DConstFieldVpar = ConstFieldVpar<double>;
 
-// ---- Mu ---- 
+// ---- Mu ----
 using IdxMu = Idx<GridMu>;
 using IdxStepMu = IdxStep<GridMu>;
 using IdxRangeMu = IdxRange<GridMu>;
@@ -358,7 +358,7 @@ template <class ElementType>
 using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
 using DConstFieldMu = ConstFieldMu<double>;
 
-// ---- Tor1Tor2 ---- 
+// ---- Tor1Tor2 ----
 using IdxTor1Tor2 = Idx<GridTor1, GridTor2>;
 using IdxStepTor1Tor2 = IdxStep<GridTor1, GridTor2>;
 using IdxRangeTor1Tor2 = IdxRange<GridTor1, GridTor2>;
@@ -371,7 +371,7 @@ template <class ElementType>
 using FieldTor1Tor2 = Field<ElementType, IdxRangeTor1Tor2>;
 using DFieldTor1Tor2 = FieldTor1Tor2<double>;
 
-// ---- Tor2D ---- 
+// ---- Tor2D ----
 using IdxTor2D = Idx<GridTor2, GridTor1>;
 using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
 using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
@@ -400,7 +400,7 @@ template <class ElementType>
 using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
 using DFieldTor2D_host = FieldTor2D_host<double>;
 
-// ---- SpTor2D ---- 
+// ---- SpTor2D ----
 using IdxSpTor2D = Idx<Species, GridTor2, GridTor1>;
 using IdxStepSpTor2D = IdxStep<Species, GridTor2, GridTor1>;
 using IdxRangeSpTor2D = IdxRange<Species, GridTor2, GridTor1>;
@@ -425,7 +425,7 @@ template <class ElementType>
 using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
 using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
 
-// ---- IdxV2D ---- 
+// ---- IdxV2D ----
 using IdxV2D = Idx<GridVpar, GridMu>;
 using IdxStepV2D = IdxStep<GridVpar, GridMu>;
 using IdxRangeV2D = IdxRange<GridVpar, GridMu>;
@@ -459,8 +459,8 @@ template <class ElementType>
 using ConstFieldSpV2DTor2D = ConstField<ElementType, IdxRangeSpV2DTor2D>;
 using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
 
-// ---- IdxV2DTor2D = V2D distributed and all Tor2D --- 
-//[TODO]: Used to compute the Maxwellian but see if it is normal not to use IdxSpV2DTor2D ? 
+// ---- IdxV2DTor2D = V2D distributed and all Tor2D ---
+//[TODO]: Used to compute the Maxwellian but see if it is normal not to use IdxSpV2DTor2D ?
 using IdxV2DTor2D = Idx<GridVpar, GridMu, GridTor2, GridTor1>;
 using IdxStepV2DTor2D = IdxStep<GridVpar, GridMu, GridTor2, GridTor1>;
 using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTor2, GridTor1>;
@@ -515,7 +515,7 @@ template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
-// ---- BSplines Tor1 ---- 
+// ---- BSplines Tor1 ----
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
 using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;

@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include <ddc/ddc.hpp>
+
 #include <sll/mapping/discrete_mapping_builder.hpp>
 #include <sll/mapping/discrete_to_cartesian.hpp>
 #include <sll/mapping/metric_tensor.hpp>
@@ -137,46 +138,45 @@ int main(int argc, char** argv)
     IdxRangeSpTor2D const
             idxrange_glob_sptor2D(idxrange_glob_kinsp, idxrange_glob_tor1, idxrange_glob_tor2);
 
-    MPITransposeAllToAll<Tor2DSplit, V2DSplit>
-            transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
+    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
-    
+
     //----------------------------------------------
     // Initialisation of the splines operators
     //----------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create extrapolation rules
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
-        ddc::coordinate(idxrange_glob_tor1.front()));
+            ddc::coordinate(idxrange_glob_tor1.front()));
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
-        ddc::coordinate(idxrange_glob_tor1.back()));
+            ddc::coordinate(idxrange_glob_tor1.back()));
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
     IdxRangeTor1Tor2 idxrange_glob_tor1tor2(idxrange_glob_tor1, idxrange_glob_tor2);
     SplineTor1Tor2Builder const spline_builder_tor1tor2(idxrange_glob_tor1tor2);
     SplineTor1Tor2Evaluator spline_evaluator_tor1tor2(
-        extrapolation_tor1_min, 
-        extrapolation_tor1_max,
-        extrapolation_tor2,
-        extrapolation_tor2);
+            extrapolation_tor1_min,
+            extrapolation_tor1_max,
+            extrapolation_tor2,
+            extrapolation_tor2);
 
     // Create splines operators in (rho,theta) direction batched over all other directions
     // --> Create extrapolation rules
     // --> Create builder and evaluator
     SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_spv2Dtor2D_v2Dsplit);
     SplineTor2Tor1EvaluatorBatched spline_evaluator_tor2tor1batched(
-        extrapolation_tor2,
-        extrapolation_tor2,
-        extrapolation_tor1_min, 
-        extrapolation_tor1_max);
+            extrapolation_tor2,
+            extrapolation_tor2,
+            extrapolation_tor1_min,
+            extrapolation_tor1_max);
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create extrapolation rules
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-        ddc::coordinate(idxrange_glob_vpar.front()));
+            ddc::coordinate(idxrange_glob_vpar.front()));
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-        ddc::coordinate(idxrange_glob_vpar.back()));
+            ddc::coordinate(idxrange_glob_vpar.back()));
     // --> Create builder and evaluator
     SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
     SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
@@ -214,24 +214,16 @@ int main(int argc, char** argv)
             .with("Z_matrix", Z_matrix_host)
             .with("normB_matrix", normB_matrix_host)
             .with("safety_factor", safety_factor_host);
-    auto R_matrix = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(R_matrix_host));
-    auto Z_matrix = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(Z_matrix_host));
+    auto R_matrix = ddc::
+            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_matrix_host));
+    auto Z_matrix = ddc::
+            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_matrix_host));
     DFieldMemTor1Tor2 R_matrix_tor1tor2_alloc(idxrange_glob_tor1tor2);
     DFieldTor1Tor2 R_matrix_tor1tor2 = get_field(R_matrix_tor1tor2_alloc);
-    transpose_layout(   
-            Kokkos::DefaultExecutionSpace(),
-            R_matrix_tor1tor2,
-            get_const_field(R_matrix));
+    transpose_layout(Kokkos::DefaultExecutionSpace(), R_matrix_tor1tor2, get_const_field(R_matrix));
     DFieldMemTor1Tor2 Z_matrix_tor1tor2_alloc(idxrange_glob_tor1tor2);
     DFieldTor1Tor2 Z_matrix_tor1tor2 = get_field(Z_matrix_tor1tor2_alloc);
-    transpose_layout(   
-            Kokkos::DefaultExecutionSpace(),
-            Z_matrix_tor1tor2,
-            get_const_field(Z_matrix));
+    transpose_layout(Kokkos::DefaultExecutionSpace(), Z_matrix_tor1tor2, get_const_field(Z_matrix));
 
     //------------------------------------------------------
     // Definition of the mapping
@@ -244,8 +236,7 @@ int main(int argc, char** argv)
     SplineTor1Tor2 spline_Z = get_field(spline_Z_alloc);
     spline_builder_tor1tor2(spline_R, get_const_field(R_matrix_tor1tor2));
     spline_builder_tor1tor2(spline_Z, get_const_field(Z_matrix_tor1tor2));
-    const Mapping mapping(spline_R, spline_Z, 
-        spline_evaluator_tor1tor2, idxrange_glob_tor2);
+    const Mapping mapping(spline_R, spline_Z, spline_evaluator_tor1tor2, idxrange_glob_tor2);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
@@ -280,7 +271,8 @@ int main(int argc, char** argv)
     auto fdistribu_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
-    DFieldSpTor2DV2D fdistribu_sptor2Dv2D_tor2Dsplit = get_field(fdistribu_sptor2Dv2D_tor2Dsplit_alloc);
+    DFieldSpTor2DV2D fdistribu_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_sptor2Dv2D_tor2Dsplit_alloc);
 
     // uninitialised allfdistribu on the V2DDistributed layout
     DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
