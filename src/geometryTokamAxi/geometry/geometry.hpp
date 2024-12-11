@@ -147,10 +147,10 @@ using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        SplineTor1Boundary,
-        SplineTor1Boundary,
-        SplineTor2Boundary, // boundary at rho=0
-        SplineTor2Boundary, // boundary at rho=rhomax
+        SplineTor1Boundary, // boundary at rho=0
+        SplineTor1Boundary, // boundary at rho=rhomax
+        SplineTor2Boundary,
+        SplineTor2Boundary,
         ddc::SplineSolver::LAPACK,
         GridTor1,
         GridTor2>;
@@ -176,10 +176,10 @@ using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
         BSplinesTor1,
         GridTor2,
         GridTor1,
-        SplineTor2Boundary, // boundary at rho=0
-        SplineTor2Boundary, // boundary at rho=rhomax
-        SplineTor1Boundary,
-        SplineTor1Boundary,
+        SplineTor2Boundary,
+        SplineTor2Boundary,
+        SplineTor1Boundary, // boundary at rho=0
+        SplineTor1Boundary, // boundary at rho=rhomax
         ddc::SplineSolver::LAPACK,
         Species,
         GridVpar,
