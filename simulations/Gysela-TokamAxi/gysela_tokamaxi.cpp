@@ -139,7 +139,7 @@ int main(int argc, char** argv)
     MPITransposeAllToAll<Tor2DSplit, V2DSplit>
             transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
-    IdxRangeSpV2DTor2D idxrange_sptor2Dv2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
     
     //----------------------------------------------
     // Initialisation of the splines operators
@@ -162,7 +162,7 @@ int main(int argc, char** argv)
     // Create splines operators in (rho,theta) direction batched over all other directions
     // --> Create extrapolation rules
     // --> Create builder and evaluator
-    SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_sptor2Dv2D_v2Dsplit);
+    SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_spv2Dtor2D_v2Dsplit);
     SplineTor2Tor1EvaluatorBatched spline_eval_tor2tor1batched(
         extrapolation_tor2,
         extrapolation_tor2,
@@ -227,7 +227,7 @@ int main(int argc, char** argv)
     double time_saved;
     ddc::PdiEvent("read_fdistribu")
             .with("time_saved", time_saved)
-            .and_with("fdistribu", fdistribuSp_tor2Dsplit_v2D_host);
+            .and_with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
@@ -250,15 +250,15 @@ int main(int argc, char** argv)
     // Initialisation of the advection operators
     //----------------------------------------------
     // Create a timestepper to calculate the foot of the characteristics in the advection
-    Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(idxrange_global_vpar);
+    Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(idxrange_glob_vpar);
 
     // Create a builder and evaluator for splines in the vpar direction without a batch direction
     //  This is used for the null advection field which only depends on the vpar direction
-    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_global_vpar);
+    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_glob_vpar);
     SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
     // Uninitialised advection field A(vpar)
-    DFieldMemVpar null_advection_field_alloc(idxrange_global_vpar);
+    DFieldMemVpar null_advection_field_alloc(idxrange_glob_vpar);
     DFieldVpar null_advection_field(get_field(null_advection_field_alloc));
     DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min_alloc(
             spline_builder_adv_field_vpar.batched_derivs_xmin_domain());
@@ -271,7 +271,7 @@ int main(int argc, char** argv)
     // initialise the advection field A(vpar) = 0.0
     ddc::parallel_for_each(
             Kokkos::DefaultExecutionSpace(),
-            idxrange_global_vpar,
+            idxrange_glob_vpar,
             KOKKOS_LAMBDA(IdxVpar idx) { null_advection_field(idx) = 0.0; });
     // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
     ddc::parallel_for_each(
@@ -319,15 +319,15 @@ int main(int argc, char** argv)
 
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
-                    Kokkos::DefaultExecutionSpace>(idxrange_global_vpar, spline_builder_vpar));
+                    Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
     DFieldMemMu const coeff_intdmu(
             simpson_trapezoid_quadrature_coefficients_1d<
-                    Kokkos::DefaultExecutionSpace>(idxrange_global_mu, Extremity::BACK));
+                    Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
     // --> Initialisation of the magnetic configuration: B norm and Bstar_s
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
-    ddc::parallel_deepcopy(B_norm, normB_matrix_host[idxrange_tor2Dsplit);
+    ddc::parallel_deepcopy(B_norm, normB_matrix_host[idxrange_tor2Dsplit]);
     // [TODO]: Bstar_s is forced equal to B but in the future
     //         Bstar_s should be an input variable of the constructor
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
@@ -338,7 +338,7 @@ int main(int argc, char** argv)
             idxrange_Bstar,
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
-                Bstar_s(idx_Bstar) = B_norm(idx_tor2D);
+                Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
     CollisionSpVparMu<
             CollisionInfoRadial<GridTor1>,
@@ -384,7 +384,7 @@ int main(int argc, char** argv)
         transpose(
                 Kokkos::DefaultExecutionSpace(),
                 fdistribu_spv2Dtor2D_v2Dsplit,
-                get_const_field(fdistribu_tor2Dsplit));
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
         // [TODO] Advection in (r,theta) direction on dt
 
@@ -419,14 +419,14 @@ int main(int argc, char** argv)
     // Save the HDF5 restart file write_restart_filename
     //----------------------------------------------
     steady_clock::time_point const start_write = steady_clock::now();
-    ddc::parallel_deepcopy(allfdistribu_host, allfdistribu_tor2Dsplit);
+    ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
     ddc::PdiEvent("write_restart")
             .with("iter_saved", iter_globsimu)
             .with("time_saved", time_globsimu)
             .with("densityTorCS", density_torCS_host)
             .with("temperatureTorCS", temperature_torCS_host)
             .with("UparTorCS", Upar_torCS_host)
-            .with("fdistribu", allfdistribu_host);
+            .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     steady_clock::time_point const end_write = steady_clock::now();
     double const time_write = std::chrono::duration<double>(end_write - start_write).count();
 
