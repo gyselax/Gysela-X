@@ -4,9 +4,7 @@
 
 #include <ddc/ddc.hpp>
 
-#include <sll/mapping/discrete_mapping_builder.hpp>
 #include <sll/mapping/discrete_to_cartesian.hpp>
-#include <sll/mapping/metric_tensor.hpp>
 
 #include <paraconf.h>
 #include <pdi.h>
@@ -208,7 +206,6 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host normB_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor1_host safety_factor_host(idxrange_glob_tor1);
-    //read_magnetic_config(R_matrix_host, Z_matrix_host, normB_matrix_host, safety_factor_host);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_matrix", R_matrix_host)
             .with("Z_matrix", Z_matrix_host)
