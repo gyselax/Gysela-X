@@ -10,7 +10,7 @@ target_include_directories("fluidmoments_tokamaxi"
 
 target_link_libraries("fluidmoments_tokamaxi"
     PUBLIC
-        DDC::DDC
+        DDC::core
         gslx::quadrature
         gslx::speciesinfo
         gyselax::geometry_tokamaxi

@@ -2,8 +2,8 @@
 
 add_executable(Gysela-TokamAxi gysela_tokamaxi.cpp)
 target_link_libraries(Gysela-TokamAxi PUBLIC
-  DDC::DDC
-  DDC::PDI_Wrapper
+  DDC::core
+  DDC::pdi
   gslx::advection
   gslx::collisions
   gslx::interpolation
