@@ -32,7 +32,7 @@ DFieldSpV2DTor2D MaxwellianEquilibrium::operator()(DFieldSpV2DTor2D const allfeq
                 m_density_eq[isp],
                 m_temperature_eq[isp],
                 m_mean_velocity_eq[isp],
-                m_magnetic_field);
+                get_const_field(m_magnetic_field));
     });
     return allfequilibrium;
 }

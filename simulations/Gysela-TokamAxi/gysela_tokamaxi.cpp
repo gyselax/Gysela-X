@@ -233,7 +233,13 @@ int main(int argc, char** argv)
     SplineTor1Tor2 spline_Z = get_field(spline_Z_alloc);
     spline_builder_tor1tor2(spline_R, get_const_field(R_matrix_tor1tor2));
     spline_builder_tor1tor2(spline_Z, get_const_field(Z_matrix_tor1tor2));
-    const Mapping mapping(spline_R, spline_Z, spline_evaluator_tor1tor2, idxrange_glob_tor2);
+    IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
+    IdxRangeTor1Tor2 idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
+    const Mapping
+            mapping(get_const_field(spline_R),
+                    get_const_field(spline_Z),
+                    spline_evaluator_tor1tor2,
+                    idx_range_glob_singular_point);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
@@ -406,8 +412,8 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 null_advection_field,
                 0.5 * deltat,
-                null_advection_field_deriv_vpar_min,
-                null_advection_field_deriv_vpar_max);
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
@@ -432,8 +438,8 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 null_advection_field,
                 0.5 * deltat,
-                null_advection_field_deriv_vpar_min,
-                null_advection_field_deriv_vpar_max);
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
         // [TODO] Compute the three fluid moments
 
