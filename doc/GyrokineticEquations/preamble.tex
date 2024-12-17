@@ -1,0 +1,510 @@
+%*****************************************
+% PREAMBLE
+%*****************************************
+\usepackage[english]{babel}
+\selectlanguage{english}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{mathtools}
+\usepackage{soul}
+\usepackage{float}
+\usepackage{esint}
+\usepackage{titlesec}
+
+
+%--> paper format
+\usepackage[a4paper,top=2.cm,bottom=2.cm,left=2.cm,right=2.cm]{geometry} 
+
+
+%--> for hyperref
+\usepackage{hyperref}
+\hypersetup{
+    pdftitle   = {GYSELA QN solver},    % title
+    pdfauthor  = {Virginie Grandgirard},     % author
+    pdfsubject = {Description of all GYSELA Quasi-Neutrality Solver},
+    %linktoc = page,
+    colorlinks = true,      % false: boxed links; true: colored links
+    linkcolor  = blue,
+    citecolor  = red,
+    linkbordercolor = {0 0 1},
+    citebordercolor = {1 0 0}
+}
+
+%--> Add the paragraph =subsubsubsection
+\setcounter{secnumdepth}{4}
+
+\titleformat{\paragraph}
+{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
+\titlespacing*{\paragraph}
+{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+%**************************************
+%---> GENERAL DEFINITIONS
+%**************************************
+%--->
+\newcommand{\cb}[1]{\colorbox{#1}{\parbox[c]{0.5mm}{$\:$\\$\:$}}}
+
+%---> environment for definitions, theorems and proof
+\newtheorem{mydef}{Definition}
+\newtheorem{mytheorem}{Theorem}
+\newtheorem{myprop}{Proposition}
+\newtheorem{myremark}{Remark}
+\newtheorem{mynotation}{Notation}
+\newtheorem{myproof}{Proof}
+
+\newcommand{\qed}{\nobreak \ifvmode \relax \else
+      \ifdim\lastskip<1.5em \hskip-\lastskip
+      \hskip1.5em plus0em minus0.5em \fi \nobreak
+      \vrule height0.75em width0.5em depth0.25em\fi}
+
+%---> common expression
+\newcommand{\ie}{{\it i.e} }
+
+%---> For GYSELA name
+\newcommand{\gys}{\textsc{Gysela}}
+\newcommand{\gysela}{\textsc{Gysela }}
+\def\NN{\mathbb{N}}
+\def\RR{\mathbb{R}}
+
+\newcommand{\eg}{{\it e.g. }}
+\newcommand{\etal}{{\em et al }}
+
+%---> personal environment
+\newenvironment{arevoir}%
+{\color{blue}\noindent[A REVOIR]}
+
+\newenvironment{afaire}%
+{\color{magenta}\noindent[A FAIRE]}
+
+\newenvironment{becareful}%
+{\color{red}\noindent[ATTENTION]}
+
+\newenvironment{question}%
+{\color{red}\noindent[QUESTION]}
+
+\newenvironment{copyarticle}%
+{\color{black}}
+%{\color{darkgreen}}
+
+%---> personal command
+\newcommand{\ask}[1]{\textcolor{red}{#1}}
+\newcommand{\inprogress}[1]{\textcolor{darkgreen}{#1}}
+\newcommand{\newvar}[1]{\textcolor{blue}{#1}}
+\newcommand{\rhs}{right hand side }
+\newcommand{\rmk}[1]{\textcolor{red}{\underline{Remark:} #1}}
+
+%---> new color definitions
+\definecolor{darkgreen}{RGB}{0,142,128}
+\definecolor{darkgray}{RGB}{102,102,102}
+
+%---> for code description
+\newcommand{\code}[1]{\textcolor{darkgray}{\texttt{#1}}}
+\newcommand{\codecomment}[1]{\textcolor{darkgray}{\underline{Code comment:} #1}}
+
+%----> for information about the programmation
+\newcommand{\numdiag}{$<$\texttt{num\_diag}$>$}
+
+%---> mathematic operators
+\newcommand{\cte}{\operatorname{const}}
+\newcommand{\diverg}{\grad\cdot}
+\newcommand{\divergence}{{\rm div}}
+\newcommand{\ee}{{\rm e}}
+\newcommand{\grad}{\vecnabla}
+\newcommand{\norm}[1]{\|{#1}\|}
+\newcommand{\rot}{\vecnabla\times}
+\newcommand{\vecnabla}{{\pmb\nabla}}
+
+%---> useful vectors
+\newcommand{\Abf}{{\mathbf A}}
+\newcommand{\Bbf}{{\mathbf B}}
+\newcommand{\bbf}{{\mathbf b}}
+\newcommand{\Ebf}{{\mathbf E}}
+\newcommand{\ebf}{{\mathbf e}}
+\newcommand{\jbf}{{\mathbf j}}
+\newcommand{\kbf}{{\mathbf k}}
+\newcommand{\Nbf}{{\mathbf N}}
+\newcommand{\pbf}{{\mathbf p}}
+\newcommand{\ubf}{{\mathbf u}}
+\newcommand{\Ubf}{{\mathbf U}}
+\newcommand{\vbf}{{\mathbf v}}
+\newcommand{\xbf}{{\mathbf x}}
+\newcommand{\Xbf}{{\mathbf X}}
+\newcommand{\ybf}{{\mathbf y}}
+\newcommand{\Ybf}{{\mathbf Y}}
+\newcommand{\zbf}{{\mathbf z}}
+\newcommand{\Zbf}{{\mathbf Z}}
+
+%---> unit vectors
+\newcommand{\er}{\mathbf e_r}
+\newcommand{\etheta}{\mathbf e_\theta}
+\newcommand{\ephi}{\mathbf e_\varphi}
+
+%--> Poisson Brackets
+\newcommand{\PoissBrack}[1]{\left[#1\right]}
+\newcommand{\PoissBrackgyro}[1]{\left[#1\right]_{\rm GC}}
+
+%--> GYSELA equations
+\newcommand{\Bparstar}{B_{\|s}^*}
+\newcommand{\Bparstarindx}[1]{B_{\|s,{#1}}^*}
+\newcommand{\Deltar}{\Delta r}
+\newcommand{\gradpar}{\grad_{\|}^{\ast}}
+\newcommand{\gyroop}{\mathcal{J}_\mu.}
+\newcommand{\gyrooperator}{\mathcal{J}_\mu}
+\newcommand{\Kshear}{K_{\rm shear}}
+\newcommand{\KgradB}{K_{\nabla B}}
+\newcommand{\phibar}{\bar{\phi}}
+\newcommand{\rhobar}{\bar{\rho}}
+\newcommand{\gyropot}{\gyroop\pot}
+\newcommand{\rbar}{\bar{r}}
+\newcommand{\drbar}{\:{\rm d}\rbar}
+\newcommand{\rotb}{\rot \vecb}
+\newcommand{\rpeak}{r_{\rm peak}}
+\newcommand{\vpar}{v_{\|}}
+\newcommand{\vparj}{v_{\|,j}}
+\newcommand{\vGperp}{v_{G\perp}}
+\newcommand{\vecA}{\mathbf{A}}
+\newcommand{\vecB}{\mathbf{B}}
+\newcommand{\vecBstar}{\vecB^{\ast}_s}
+\newcommand{\vecE}{\mathbf{E}}
+\newcommand{\vecGamma}{\mathbf{\Gamma}}
+\newcommand{\vecN}{\mathbf{N}}
+\newcommand{\vecJ}{\mathbf{J}}
+\newcommand{\vecS}{\mathbf{S}}
+\newcommand{\vecU}{\mathbf{U}}
+\newcommand{\vecV}{\mathbf{V}}
+\newcommand{\vecW}{\mathbf{W}}
+\newcommand{\vecX}{\mathbf{X}}
+\newcommand{\vecb}{\mathbf{b}}
+\newcommand{\vecbstar}{\mathbf{b}_s^{\ast}}
+\newcommand{\vecd}{\mathbf{d}}
+\newcommand{\vece}{\mathbf{e}}
+\newcommand{\vecj}{\mathbf{j}}
+\newcommand{\veck}{\mathbf{k}}
+\newcommand{\vecn}{\mathbf{n}}
+\newcommand{\vecp}{\mathbf{p}}
+\newcommand{\vecrho}{\pmb{\rho}}
+\newcommand{\vecrhos}{\pmb{\rho}_s}
+\newcommand{\vecu}{\mathbf{u}}
+\newcommand{\vecv}{\mathbf{v}}
+\newcommand{\vecx}{\mathbf{x}}
+\newcommand{\vecxG}{\mathbf{x}_G}
+\newcommand{\vecz}{\mathbf{z}}
+\newcommand{\vperp}{v_\perp}
+\newcommand{\xGi}{x_G^i}
+\newcommand{\shear}{\hat s}
+
+%--> parameters
+\newcommand{\rhostar}{\rho_*}
+\newcommand{\nustar}{\nu_*}
+\newcommand{\nustars}{\nu_{*s}}
+\newcommand{\nustarsprime}{\nu_{*s'}}
+\newcommand{\kperp}{k_\perp}
+
+%---> for gyro-averaged quantities and gyro-average operator
+\newcommand{\Fbars}{\bar{F}_s}
+\newcommand{\Fbarsprime}{\bar{F}_{s'}}
+\newcommand{\Fbarseq}{\bar{F}_{s,{\rm eq}}}
+\newcommand{\gbar}{\bar{g}}
+\newcommand{\gbarm}[1]{\bar{g}^{m}_{#1}}
+\newcommand{\gm}[1]{g^{m}_{#1}}
+\newcommand{\gyrophi}{\phibar}
+\newcommand{\gyroFbars}{J_{0_s}\bar{F}_s}
+\newcommand{\Jphi}{\mathcal{J}\cdot\phi}
+\newcommand{\Ks}{K_s}
+ 
+%---> for electrons
+\newcommand{\nezero}{n_{e_0}}
+\newcommand{\Te}{T_e}
+
+%---> for ion species
+\newcommand{\ci}{c_i}
+\newcommand{\cs}{c_s}
+\newcommand{\ms}{m_s}
+\newcommand{\mus}{\mu_s}
+\newcommand{\musprime}{\mu_{s^\prime}}
+\newcommand{\ns}{n_s}
+\newcommand{\nseq}{n_{s,{\rm eq}}}
+\newcommand{\nizero}{n_{i_0}}
+\newcommand{\nszero}{n_{s_0}}
+\newcommand{\nGi}{n_{G_i}}
+\newcommand{\nGieq}{n_{G_i,{\rm eq}}}
+\newcommand{\nGe}{n_{G_e}}
+\newcommand{\nGeeq}{n_{G_e,{\rm eq}}}
+\newcommand{\nGs}{n_{G_s}}
+\newcommand{\nGseq}{n_{G_s,{\rm eq}}}
+\newcommand{\nGstrap}{n_{G_s,{\rm trapped}}}
+\newcommand{\nspol}{n_{s,{\rm pol}}}
+\newcommand{\qs}{q_s}
+\newcommand{\Ae}{A_e}
+\newcommand{\Ai}{A_i}
+\newcommand{\As}{A_s}
+\newcommand{\Ds}{D_s}
+\newcommand{\Fs}{F_s}
+\newcommand{\FMs}{F_{M_s}}
+\newcommand{\Fseq}{F_{s,{\rm eq}}}
+\newcommand{\Ts}{T_s}
+\newcommand{\Zi}{Z_i}
+\newcommand{\Zs}{Z_s}
+\newcommand{\Zsprime}{Z_{s^\prime}}
+\newcommand{\rhoLs}{\rho_{L_s}}
+\newcommand{\vecrhoLs}{\vecrho_{L_s}}
+\newcommand{\Omegas}{\Omega_s}
+
+%---> invariance and normalization
+\newcommand{\alphacoll}{\alpha_{\rm coll}}
+\newcommand{\alphadiff}{\alpha_{\rm diff}}
+\newcommand{\alphakrook}{\alpha_{\rm Krook}}
+\newcommand{\hatb}{\hat{b}}
+\newcommand{\hatchi}{\hat{\chi}}
+\newcommand{\hatddt}[1]{\frac{{\rm d}#1}{{\rm d}\hat{t}}}
+\newcommand{\hatepsilon}{\hat{\epsilon}}
+\newcommand{\hateta}{\hat{\eta}}
+\newcommand{\hatgrad}{\hat{\grad}}
+\newcommand{\hatgradF}{\hat{\grad} F}
+\newcommand{\hatgradG}{\hat{\grad} G}
+\newcommand{\hatgradpar}{\hatgrad_{\|}^{\ast}}
+\newcommand{\hatjacobs}{\hat{\cal J}_{\rm x}}
+\newcommand{\hatjacobv}{\hat{\cal J}_{\rm v}}
+\newcommand{\hatjacobvs}{\hat{\cal J}_{{\rm v}_s}}
+\newcommand{\hatjacobvsprime}{\hat{\cal J}_{{\rm v}_{s^\prime}}}
+\newcommand{\hatl}{\hat{l}}
+\newcommand{\hatms}{\hat{m}_s}
+\newcommand{\hatmus}{\hat{\mu}_s}
+\newcommand{\hatmusprime}{\hat{\mu}_{s^\prime}}
+\newcommand{\hatnabla}{\hat{\nabla}}
+\newcommand{\hatns}{\hat{n}_s}
+\newcommand{\hatnezero}{\hat{n}_{e_0}}
+\newcommand{\hatnizero}{\hat{n}_{i_0}}
+\newcommand{\hatnszero}{\hat{n}_{s_0}}
+\newcommand{\hatnseq}{\hat{n}_{s,{\rm eq}}}
+\newcommand{\hatnGe}{\hat{n}_{G_e}}
+\newcommand{\hatnGeeq}{\hat{n}_{G_e,{\rm eq}}}
+\newcommand{\hatnGi}{\hat{n}_{G_i}}
+\newcommand{\hatnGieq}{\hat{n}_{G_i,{\rm eq}}}
+\newcommand{\hatnGs}{\hat{n}_{G_s}}
+\newcommand{\hatnGseq}{\hat{n}_{G_s,{\rm eq}}}
+\newcommand{\hatnu}{\hat{\nu}}
+\newcommand{\hatpartial}{\hat{\partial}}
+\newcommand{\hatphi}{\hat{\phi}}
+\newcommand{\hatphibar}{\hat{\phibar}}
+\newcommand{\hatn}{\hat{n}}
+\newcommand{\hatmu}{\hat{\mu}}
+\newcommand{\hatq}{\hat{q}}
+\newcommand{\hatr}{\hat{r}}
+\newcommand{\hatrho}{\hat{\rho}}
+\newcommand{\hatrmin}{\hatr_{\rm min}}
+\newcommand{\hatrmax}{\hatr_{\rm max}}
+\newcommand{\hatt}{\hat{t}}
+\newcommand{\hattheta}{\hat{\theta}}
+\newcommand{\hatthreeD}{\hatr,\theta,\varphi}
+\newcommand{\hatv}{\hat{v}}
+\newcommand{\hatvecb}{\hat{\vecb}}
+\newcommand{\hatvecxG}{\hat{\vecx}_G}
+\newcommand{\hatvecbstar}{\hat{\mathbf{b}}_s^{\ast}}
+\newcommand{\hatvecv}{\hat{\vecv}}
+\newcommand{\hatvs}{\hat{v}_s}
+\newcommand{\hatvTs}{\hat{v}_{T_s}}
+\newcommand{\hatvTsprime}{\hat{v}_{T_s'}}
+\newcommand{\hatvecB}{\hat{\vecB}}
+\newcommand{\hatvecE}{\hat{\vecE}}
+\newcommand{\hatvecJ}{\hat{\vecJ}}
+\newcommand{\hatvGpar}{\hat{v}_{G\|}}
+\newcommand{\hatA}{\hat{A}}
+\newcommand{\hatAe}{\hat{A}_e}
+\newcommand{\hatAi}{\hat{A}_i}
+\newcommand{\hatAs}{\hat{A}_s}
+\newcommand{\hatAsnew}{\hat{A}_{s ({\rm new})}}
+\newcommand{\hatB}{\hat{B}}
+\newcommand{\hatBparstar}{\hat{B}_{\|s}^*}
+\newcommand{\hatE}{\hat{E}}
+\newcommand{\hatEpars}{\hat{E}_{\parallel_s}}
+\newcommand{\hatEs}{\hat{E}_s}
+\newcommand{\hatEsprime}{\hat{E}_{s^\prime}}
+\newcommand{\hatFs}{\hat{F}_s}
+\newcommand{\hatFseq}{\hat{F}_{s,{\rm eq}}}
+\newcommand{\hatFbars}{\hat{\bar{F}}_s}
+\newcommand{\hatFbarseq}{\hat{\bar{F}}_{s,{\rm eq}}}
+\newcommand{\hatI}{\hat{I}}
+\newcommand{\hatJ}{\hat{J}}
+\newcommand{\hatP}{\hat{P}}
+\newcommand{\hatPhi}{\hat{\Phi}}
+\newcommand{\hatR}{\hat{R}}
+\newcommand{\hatS}{\hat{S}}
+\newcommand{\hatT}{\hat{T}}
+\newcommand{\hatTe}{\hat{T}_e}
+\newcommand{\hatTs}{\hat{T}_s}
+\newcommand{\hatTsprime}{\hat{T}_{s'}}
+\newcommand{\hatV}{\hat{V}}
+\newcommand{\hatX}{\hat{X}}
+\newcommand{\hatZe}{\hat{Z}_e}
+\newcommand{\hatZi}{\hat{Z}_i}
+\newcommand{\hatZs}{\hat{Z}_s}
+\newcommand{\hatZsprime}{\hat{Z}_{s'}}
+\newcommand{\hatZsnew}{\hat{Z}_{s ({\rm new})}}
+\newcommand{\vTs}{v_{T_s}}
+\newcommand{\vTsprime}{v_{T_s'}}
+\newcommand{\vnorm}{v_{T_{s0}}}
+\newcommand{\vnormprime}{v_{T_{s^\prime 0}}}
+
+%----> for the dimensions of the problem
+\newcommand{\thetastar}{\theta_\star}
+\newcommand{\threeD}{r,\theta,\varphi}
+\newcommand{\threeDstar}{r,\thetastar,\varphi}
+\newcommand{\fourD}{r,\theta,\varphi,\vpar}
+\newcommand{\fiveD}{r,\theta,\varphi,\vpar,\mu}
+\newcommand{\fiveDs}{r,\theta,\varphi,\vpars,\mu_s}
+
+%---> jacobian
+\newcommand{\jacobs}{{\cal J}_{\rm x}}
+\newcommand{\jacobv}{{\cal J}_{\rm v}}
+\newcommand{\jacobvs}{{\cal J}_{{\rm v}_s}}
+\newcommand{\jacobvsprime}{{\cal J}_{{\rm v}_{s^\prime}}}
+\newcommand{\jacobspace}{{\cal J}_{\rm x}(r,\theta)}
+\newcommand{\jacobvel}{{\cal J}_{\rm v}(r,\theta,\vpar)}
+
+%-----> for derivatives
+\newcommand{\ddr}[1]{\frac{{\rm d}#1}{{\rm d}r}}
+\newcommand{\ddt}[1]{\frac{{\rm d}#1}{{\rm d}t}}
+\newcommand{\deriv}[2]{\frac{\partial{#1}}{\partial{#2}}}
+\newcommand{\derivtwo}[2]{\frac{\partial^2{#1}}{\partial{#2}^2}}
+\newcommand{\derivate}[2]{\partial_{#2}{#1}}
+\newcommand{\derivatetwo}[2]{\partial^2_{#2}{#1}}
+
+%---> partial derivatives
+\newcommand{\partialxi}{\,\partial_{x^i}}
+\newcommand{\partialxj}{\,\partial_{x^j}}
+\newcommand{\partialx}{\,\partial_{x^1}}
+\newcommand{\partialy}{\,\partial_{x^2}}
+\newcommand{\partialz}{\,\partial_{x^3}}
+
+%---> gradient definitions
+\newcommand{\gradchi}{\grad \chi}
+\newcommand{\gradphi}{\grad \varphi}
+\newcommand{\gradr}{\grad r}
+\newcommand{\gradtheta}{\grad \theta}
+\newcommand{\gradx}{\grad x^1}
+\newcommand{\gradxi}{\grad x^i}
+\newcommand{\gradxGi}{\grad x_G^i}
+\newcommand{\gradxj}{\grad x^j}
+\newcommand{\gradxk}{\grad x^k}
+\newcommand{\grady}{\grad x^2}
+\newcommand{\gradz}{\grad x^3}
+
+\newcommand{\gradB}{\grad B}
+\newcommand{\gradF}{\grad F}
+\newcommand{\gradG}{\grad G}
+
+%-----> for the integrals
+\newcommand{\dd}{\:{\rm d}}
+\newcommand{\dmus}{\:{\rm d}\mus}
+\newcommand{\dmusprime}{\:{\rm d}\musprime}
+\newcommand{\dphi}{\:{\rm d}\varphi}
+\newcommand{\dt}{\:{\rm d}t}
+\newcommand{\dtheta}{\:{\rm d}\theta}
+\newcommand{\dvel}{\:\jacobv\dvGpar\dmus}
+\newcommand{\dvelocity}{\:\jacobvel\dvGpar\dmus}
+\newcommand{\dvol}{\:\jacobs\dr\dtheta\dphi}
+\newcommand{\dvolume}{\:\jacobspace\dr\dtheta\dphi}
+\newcommand{\dvspace}{\:{\rm d}^3\vecv}
+\newcommand{\dvGpar}{\:{\rm d}\vpar}
+\newcommand{\dx}{\:{\rm d}x}
+\newcommand{\dxspace}{\:{\rm d}^3\vecx}
+\newcommand{\dV}{\:{\rm d}V}
+
+%---> surface average
+%------> phi average
+\newcommand{\phiavg}[1]{\langle\:{#1}\:\rangle_{\varphi}}
+%------> (theta,phi) average
+\newcommand{\thetaphiavg}[1]{\langle\:{#1}\:\rangle_{\theta,\:\varphi}}
+\newcommand{\TPavg}[1]{\langle\:{#1}\:\rangle_{\theta,\:\varphi}}
+%------> flux surface average
+\newcommand{\fluxSavg}[1]{\langle\:{#1}\:\rangle_{\rm Flux\:Surf}}
+\newcommand{\FSavg}[1]{\left\langle\:{#1}\:\right\rangle_{\rm FS}}
+\newcommand{\FMaxwavg}[3]{\left\langle\:{#3}\:\right\rangle_{{#1},{#2}}}
+
+%---> for quasi-neutrality solver
+\newcommand{\alphabar}{\bar{\alpha}}
+\newcommand{\alphabart}{\bar{\alpha}_t}
+\newcommand{\alphas}{\alpha_s}
+\newcommand{\alphabarpzero}{\bar{\alpha}_{p0}}
+\newcommand{\alphabartzero}{\bar{\alpha}_{t0}}
+\newcommand{\Asum}{A_{\rm sum}}
+\newcommand{\betas}{\beta_s}
+\newcommand{\Bstars}{B^\ast_{\parallel s}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\calLm}{\mathcal{L}}
+
+\newcommand{\deltane}{\delta n_e}
+\newcommand{\deltanetrap}{\delta n_e^{\rm trap.}}
+\newcommand{\deltanetrapallmstar}{\delta n_{e\:(\mstar,n=0)}^{\rm trap.}}
+\newcommand{\deltani}{\delta n_i}
+\newcommand{\FFTmphitilde}{\phitilde^m(r,\varphi)}
+\newcommand{\FFTmU}{\mathcal{U}^m(r,\varphi)}
+\newcommand{\FFTmrhotilde}{\rhotilde^m(r,\varphi)}
+\newcommand{\FSavgphi}[1]{\FSavg{\phi}(r_{#1})}
+\newcommand{\FSavgpot}[1]{\FSavg{\pot}(r_{#1})}
+\newcommand{\Gammar}[1]{\Gamma(r_{#1})}
+\newcommand{\Gammarhs}[1]{\Gamma_{#1}}
+\newcommand{\hatphimstarn}{\hat{\phi}_{\mstar,n}}
+\newcommand{\hatpot}{\hat{\pot}}
+\newcommand{\hatrhoTKEmstarn}{\hat{\rho}^{\rm TKE}_{\mstar,n}}
+\newcommand{\hatvpars}{\hatv_{\|s}}
+\newcommand{\ialpha}[1]{\alpha_{#1}}
+\newcommand{\ibeta}[1]{\beta_{#1}}
+\newcommand{\iFFTmphi}[1]{\phi^m_{#1}}
+\newcommand{\iFFTmphitilde}[1]{\phitilde^m_{#1}}
+\newcommand{\iFFTmU}[1]{\mathcal{U}^m_{#1}}
+\newcommand{\iFFTmrho}[1]{\rho^m_{\:#1}}
+\newcommand{\iFFTmrhotilde}[1]{\rhotilde^m_{\:#1}}
+\newcommand{\iFFTmrhotildeTKE}[1]{\rhotilde^{{\rm TKE},m}_{\:#1}}
+\newcommand{\Lphi}{L_{\varphi}}
+\newcommand{\mstar}{m_\star}
+\newcommand{\phimstarn}{\phi_{\mstar,n}}
+\newcommand{\phimstarnZF}{\phi_{(\mstar=0,n=0)}}
+\newcommand{\phitilde}{\tilde{\phi}}
+\newcommand{\pot}{\phi}
+\newcommand{\potZF}{\pot_{(0,0)}}
+\newcommand{\rhoFKE}{\rho^{\rm FKE}}
+\newcommand{\rhoFKEZF}{\rho^{\rm FKE}_{(\mstar=0,n=0)}}
+\newcommand{\rhoTKEZF}{\rho^{\rm TKE}_{(\mstar=0,n=0)}}
+\newcommand{\rhoTKE}{\rho^{\rm TKE}}
+\newcommand{\rhoTKEmstarn}{\rho^{\rm TKE}_{\mstar,n}}
+\newcommand{\rhotildeTKE}{\rhotilde^{\rm TKE}}
+\newcommand{\rhos}{\rho_s}
+\newcommand{\rhotilde}{\tilde{\rho}}
+\newcommand{\rmin}{r_{\rm min}}
+\newcommand{\rmax}{r_{\rm max}}
+\newcommand{\sFFTmphitilde}{\phitilde^m}
+\newcommand{\sFFTmU}{\mathcal{U}^m}
+\newcommand{\sFFTmrhotilde}{\rhotilde^m}
+\newcommand{\TPavgphi}[1]{\TPavg{\phi}(r_{#1})}
+\newcommand{\vpars}{v_{\|s}}
+
+%--> New operator
+\DeclareMathOperator{\atan}{atan}
+
+%--> New and renewed commands, with SOL and Limiter
+\newcommand{\rhobis}{\rho^\text{AE,Lim}}
+%\newcommand{\rhobis}{\rm rhs}
+\renewcommand{\phitilde}{\widetilde{\phi}}
+\newcommand{\phitildesq}{\widetilde{\phi^{\rm sq}}}
+\renewcommand{\rhotilde}{\widetilde{\rho}}
+\newcommand{\rhoTKEbis}{\rho^{\rm TKE,Lim}}
+\newcommand{\alphabartzerobis}{\alphabartzero^{\rm Lim}}
+\newcommand{\Madia}{M_{\rm adia}}
+\newcommand{\Msq}{M_{\rm 2d}}
+\newcommand{\MsMa}{\frac{M_{\rm sq}}{\TPavg{M_{\rm sq}}}  }
+\newcommand{\MsfsMa}{\frac{\FSavg{M_{\rm sq}}}{\TPavg{M_{\rm sq}}}  }
+\newcommand{\Mav}{\TPavg{M_{\rm sq}} }
+\newcommand{\Mfs}{\FSavg{M_{\rm sq}} }
+\newcommand{\rhobissq}{\rho^\text{AE,sq}}
+\newcommand{\dth}{\text{d}\theta}
+
+
+\newcommand{\pder}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdder}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+\newcommand{\pderi}[2]{\partial_{#2} #1}
+\newcommand{\pdderi}[2]{\partial_{#2#2} #1}
