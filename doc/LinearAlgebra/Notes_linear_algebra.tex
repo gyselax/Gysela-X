@@ -1,0 +1,131 @@
+\documentclass[a4paper,english,11pt]{article}
+\usepackage[english]{babel}
+\selectlanguage{english}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+%--> paper format
+\usepackage[a4paper,top=2.cm,bottom=2.cm,left=2.cm,right=2.cm]{geometry}
+
+% -- Newcommands
+\newcommand{\dd}{\:{\rm d}}
+\newcommand{\cotensor}{\{g_{ij}\}}
+\newcommand{\contratensor}{\{g^{ij}\}}
+\newcommand{\grad}{\vecnabla}
+\newcommand{\gradx}{\grad x^1}
+\newcommand{\gradxi}{\grad x^i}
+\newcommand{\gradxj}{\grad x^j}
+\newcommand{\gradxk}{\grad x^k}
+\newcommand{\grady}{\grad x^2}
+\newcommand{\gradz}{\grad x^3}
+\newcommand{\gradB}{\grad B}
+\newcommand{\gradF}{\grad F}
+\newcommand{\gradG}{\grad G}
+\newcommand{\jacobs}{{\cal J}_{\rm x}}
+\newcommand{\partialx}{\,\partial_{x^1}}
+\newcommand{\partialy}{\,\partial_{x^2}}
+\newcommand{\partialz}{\,\partial_{x^3}}
+\newcommand{\vecb}{\mathbf{b}}
+\newcommand{\vecA}{\mathbf{A}}
+\newcommand{\vecB}{\mathbf{B}}
+\newcommand{\vecnabla}{{\pmb\nabla}}
+
+
+%***********************************************
+% USEFUL LINEAR ALGEBRA EXPRESSIONS
+%***********************************************
+\title{Some useful linear algebra expressions}
+\author{V. Grandgirard}
+
+\begin{document}
+    \maketitle
+    
+    This note is just a reminder of some simple but useful linear algebra used all along the manuscript.
+    
+    %---------------------------------------------------
+    % SOME USEFUL EXPRESSIONS OF THE MAIN 
+    %  VECTORIAL OPERATORS FOR A GENERAL METRIC TENSOR
+    %---------------------------------------------------
+    \section{Some useful expressions of the main vectorial operators for a general metric tensor}
+    The Einstein notation will be used in this section. Let us consider a set of coordinates labelled $\{x^i\}$, the metric tensor $\cotensor$ is defined via the length element
+    \begin{equation*}
+      \dd s^2 = g_{ij} \dd x^i \dd x^j
+    \end{equation*}
+    It is the product of the transpose Jacobian matrix $J^T$ and the Jacobian matrix $J$, 
+    i.e \mbox{$\cotensor=J^T\,J$}. Let $g$ represents the determinant of the metric tensor 
+    (i.e $g=\det\cotensor$), then the jacobian in space $\jacobs$ is defined as $\jacobs = \sqrt{g}$ 
+    and so equal to \mbox{$\jacobs =  \left[\left(\gradx\times\grady\right)\cdot\gradz\right]^{-1}$}. 
+    The tensor $\contratensor$ is the inverse of the tensor $\cotensor$. 
+    The element of the contravariant metric tensor verify the relation $g^{ij}=\gradxi\cdot\gradxj$, i.e: 
+    \begin{equation}
+      \contratensor =
+      \begin{pmatrix}
+        g^{11} & g^{12} & g^{13} \\
+        g^{21} & g^{22} & g^{23} \\  
+        g^{31} & g^{32} & g^{33} 
+      \end{pmatrix} = 
+      \begin{pmatrix}
+        \gradx\cdot\gradx & \gradx\cdot\grady & \gradx\cdot\gradz \\
+        \grady\cdot\gradx & \grady\cdot\grady & \grady\cdot\gradz \\
+        \gradz\cdot\gradx & \gradz\cdot\grady & \gradz\cdot\gradz
+      \end{pmatrix}
+    \end{equation}
+    With these notations, any vector $\vecA$ is defined by:
+    \begin{equation*}
+      \vecA = A_i\gradxi
+    \end{equation*}
+    and the equivalent norm is given by:
+    \begin{equation*}
+      \|\vecA\| = \sqrt{(A_1)^2g^{11}+(A_2)^2g^{22}+(A_3)^2g^{33}}
+    \end{equation*}
+    The covariant coordinates are expressed as
+    \begin{equation*}
+      A_i = \jacobs \frac{\epsilon_{ijk}}{2}\left(\gradxj\times\gradxk\right)\cdot\vecA
+    \end{equation*}
+    or alternatively as
+    \begin{equation*}
+      \vecA = \jacobs \frac{\epsilon_{ijk}}{2}A^i\left(\gradxj\times\gradxk\right)
+    \end{equation*}
+    where the contravariant coordinates are
+    \begin{equation*}
+      A^i = \vecA\cdot\gradxi
+    \end{equation*}
+    Therefore, the contra and covariant coordinates are related by the relations
+    \begin{equation*}
+      A^i = g^{ij}A_j \quad\text{and}\quad A_i = g_{ij}A^j
+    \end{equation*}
+    The vector divergence and the laplacian can be defined by
+    \begin{equation*}
+      \nabla\cdot\vecA = \frac{1}{\jacobs}\partial_{x^i}\left(\jacobs A^i\right) \quad\text{and}\quad \nabla^2\phi=\frac{1}{\jacobs}\partial_{x^i}(\jacobs g^{ij}\partial_{x^j}\phi)
+    \end{equation*}
+    The gradient can be written
+    \begin{equation*}
+      \grad\phi = \partial_{x^i}\phi\nabla x^i
+    \end{equation*}
+    from which one deduces the components of a rotational
+    \begin{equation*}
+      (\grad\times \vecB)^i = \frac{1}{\jacobs}\epsilon^{ijk}\partial_{x^j} B_k
+    \end{equation*}
+    
+    
+    %---------------------------------
+    % POISSON BRACKETS
+    %---------------------------------
+    \section{Poisson brackets defined as $[F,G]=\vecb\cdot\left(\gradF\times \gradG\right)$}
+    \label{sec:Apx_Poisson_brackets}
+    For the following, let us defined the Poisson bracket by $[F,G]=\vecb\cdot\left(\gradF\times \gradG\right)$ with $\vecb=\vecB/\norm{B}$ the unitary magnetic field. Let $b_k$ represent the covariant components of $\vecb$ and $\jacobs$ be the jacobian of the system, then it can be easily checked that:
+    \begin{equation}
+      \label{eq:Apx_PoissBrack_def}
+      [F,G]=\jacobs^{-1}\epsilon^{ijk}\partial_{x^i} F \partial_{x^j} G b_k  
+    \end{equation}
+    with $\epsilon^{ijk}$ the Levi-Civita symbol.
+    Using the previous expression \eqref{eq:Apx_PoissBrack_def}, a more explicit form of the Poisson bracket $[F,G]$ reads:
+    \begin{align}
+      \PoissBrack{F,G} &= \frac{b_1}{\jacobs}\left(\partialy F \partialz G-\partialz F \partialy G\right) + \frac{b_2}{\jacobs}\left(\partialz F \partialx G-\partialx F \partialz G\right) \nonumber\\
+      &\quad +\frac{b_3}{\jacobs}\left(\partialx F \partialy G-\partialy F \partialx G\right) \nonumber\\
+      \PoissBrack{F,G} &= \frac{B_1}{\jacobs B}\left(\partialy F \partialz G-\partialz F \partialy G\right) + \frac{B_2}{\jacobs B}\left(\partialz F \partialx G-\partialx F \partialz G\right) \nonumber\\
+      &\quad +\frac{B_3}{\jacobs B}\left(\partialx F \partialy G-\partialy F \partialx G\right)\label{eq:Apx_PoissBrack_explicitform}
+    \end{align}
+    
+\end{document}
+
