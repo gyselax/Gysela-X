@@ -206,11 +206,15 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host normB_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor1_host safety_factor_host(idxrange_glob_tor1);
+    DFieldMemTor1_host dPsidr_host(idxrange_glob_tor1);
+    DFieldMemTor1_host current_host(idxrange_glob_tor1);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_matrix", R_matrix_host)
             .with("Z_matrix", Z_matrix_host)
             .with("normB_matrix", normB_matrix_host)
-            .with("safety_factor", safety_factor_host);
+            .with("safety_factor", safety_factor_host)
+            .with("dPsidr", dPsidr_host)
+            .with("current", current_host);
     auto R_matrix = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_matrix_host));
     auto Z_matrix = ddc::

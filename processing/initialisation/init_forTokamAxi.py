@@ -197,6 +197,9 @@ if __name__ == '__main__':
                 vec_B = culham.compute_magnetic_field_contra(R0, f_vec[ir], g_vec[ir], Contravariant_matrix[:, :, itheta, ir])
                 norm_B = culham.compute_norm(vec_B, Covariant_matrix[:, :, itheta, ir])
                 normB_matrix[itheta, ir] = norm_B
+    # Save the current and d Psi / dr
+    dPsidr_vec = R0 * f_vec
+    current_vec = R0 * g_vec
 
     metric_construction_time = time.time()
     print('time to generate the metric is : {} s'.format(metric_construction_time-profile_construction_time))
@@ -240,6 +243,8 @@ if __name__ == '__main__':
                 breakpoints_tor2=(['breakpoints_tor2'], breakpoints_tor2),
                 breakpoints_vpar=(['breakpoints_vpar'], breakpoints_vpar),
                 breakpoints_mu=(['breakpoints_mu'], breakpoints_mu),
+                current=(['tor1'], current_vec),
+                dPsidr=(['tor1'], dPsidr_vec),
                 R_matrix=(['tor2','tor1'], R_matrix),
                 Z_matrix=(['tor2','tor1'], Z_matrix),
                 normB_matrix=(['tor2','tor1'], normB_matrix),
@@ -298,6 +303,8 @@ if __name__ == '__main__':
             h5file.create_dataset('fdistribu', data=F_distribution_4D)
             h5file.create_dataset('R_matrix', data=R_matrix)
             h5file.create_dataset('Z_matrix', data=Z_matrix)
+            h5file.create_dataset('current', data=current_vec)
+            h5file.create_dataset('dPsidr', data=dPsidr_vec)
             h5file.create_dataset('normB_matrix', data=normB_matrix)
             h5file.create_dataset('Covariant_matrix', data=Covariant_matrix)
             h5file.create_dataset('Contravariant_matrix', data=Contravariant_matrix)
