@@ -96,6 +96,18 @@ metadata:
     subtype: double
     size: [ '$grid_tor1_extents[0]' ]
 
+  #-- Magnetic config: dPsidr
+  dPsidr:
+    type: array
+    subtype: double
+    size: [ '$grid_tor1_extents[0]' ]
+
+  #-- Magnetic config: current
+  current:
+    type: array
+    subtype: double
+    size: [ '$grid_tor1_extents[0]' ]
+
 data:
   densityTorCS:
     type: array
@@ -181,6 +193,8 @@ plugins:
         Z_matrix: ~
         normB_matrix: ~
         safety_factor: ~
+        dPsidr: ~
+        current: ~
     
     #-- Read profiles
     - file: '${read_restart_filename}'
@@ -233,6 +247,8 @@ plugins:
        Z_matrix: ~
        normB_matrix: ~
        safety_factor: ~
+       dPsidr: ~
+       current: ~
        densityTorCS: ~
        temperatureTorCS: ~
        UparTorCS: ~

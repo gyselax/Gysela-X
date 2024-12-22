@@ -103,13 +103,20 @@ static void ComputeFluidMoments(
             get_const_field(quadrature_coeffs_v2d_alloc));
 
     FluidMoments moments(integrate_v2d);
-    moments(density_res, magnetic_field, allfdistribu, FluidMoments::s_density);
-    moments(mean_velocity_res, magnetic_field, allfdistribu, density_res, FluidMoments::s_velocity);
+    moments(density_res,
+            get_const_field(magnetic_field),
+            get_const_field(allfdistribu),
+            FluidMoments::s_density);
+    moments(mean_velocity_res,
+            get_const_field(magnetic_field),
+            get_const_field(allfdistribu),
+            get_const_field(density_res),
+            FluidMoments::s_velocity);
     moments(temperature_res,
-            magnetic_field,
-            allfdistribu,
-            density_res,
-            mean_velocity_res,
+            get_const_field(magnetic_field),
+            get_const_field(allfdistribu),
+            get_const_field(density_res),
+            get_const_field(mean_velocity_res),
             FluidMoments::s_temperature);
 
     // Print density, mean velocity and temperature for one (r,theta) value

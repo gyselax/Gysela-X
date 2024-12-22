@@ -207,11 +207,15 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host normB_matrix_host(idxrange_glob_tor2D);
     DFieldMemTor1_host safety_factor_host(idxrange_glob_tor1);
+    DFieldMemTor1_host dPsidr_host(idxrange_glob_tor1);
+    DFieldMemTor1_host current_host(idxrange_glob_tor1);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_matrix", R_matrix_host)
             .with("Z_matrix", Z_matrix_host)
             .with("normB_matrix", normB_matrix_host)
-            .with("safety_factor", safety_factor_host);
+            .with("safety_factor", safety_factor_host)
+            .with("dPsidr", dPsidr_host)
+            .with("current", current_host);
     auto R_matrix = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_matrix_host));
     auto Z_matrix = ddc::
@@ -234,7 +238,13 @@ int main(int argc, char** argv)
     SplineTor1Tor2 spline_Z = get_field(spline_Z_alloc);
     spline_builder_tor1tor2(spline_R, get_const_field(R_matrix_tor1tor2));
     spline_builder_tor1tor2(spline_Z, get_const_field(Z_matrix_tor1tor2));
-    const Mapping mapping(spline_R, spline_Z, spline_evaluator_tor1tor2, idxrange_glob_tor2);
+    IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
+    IdxRangeTor1Tor2 idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
+    const Mapping
+            mapping(get_const_field(spline_R),
+                    get_const_field(spline_Z),
+                    spline_evaluator_tor1tor2,
+                    idx_range_glob_singular_point);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
@@ -407,8 +417,8 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 null_advection_field,
                 0.5 * deltat,
-                null_advection_field_deriv_vpar_min,
-                null_advection_field_deriv_vpar_max);
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
@@ -433,8 +443,8 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 null_advection_field,
                 0.5 * deltat,
-                null_advection_field_deriv_vpar_min,
-                null_advection_field_deriv_vpar_max);
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
         // [TODO] Compute the three fluid moments
 

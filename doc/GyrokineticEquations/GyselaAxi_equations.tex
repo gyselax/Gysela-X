@@ -1,0 +1,257 @@
+\documentclass[12pt,a4paper]{article}   
+
+
+%*****************************************
+% PREAMBULE
+%*****************************************
+\input{preamble}
+
+\title{Equations for the Gysela-$\xi$ model}
+\author{Peter Donnel}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+The Gysela-$\xi$ is an axisymmetric version (in the toroidal direction) of the future Gysela-X code. The purpose of this code is twofold: 
+\begin{itemize}
+    \item It represents an intermediate step in the development of the Gysela-X code. It will therefore be used as a testbed for most of the modules that will be present in the future Gysela-X code: advections, gyroaverage, quasi-neutrality, collisions...
+    \item In the long term, this version will be used side to side with the Gysela-X code, for instance to compute the neoclassical equilibrium that could be used as a starting point for Gysela-X.
+\end{itemize}
+Compared to the Gysela-X code, the main difference is the intensive usage of the axisymmetry $\partial_\varphi \cdot = 0$. Using this assumption reduces the phase space of the code to 4D instead of 5D. It will therefore lighten drastically the cost of the simulations while staying quite close to the final Gysela-X.
+
+In section \ref{sec: modules}, the different modules used in Gysela-$\xi$ are detailed as independent parts. The order of calls, corresponding to the skeleton of the code is detailed in section \ref{sec: structure}. Physical tests are detailed in the section \ref{sec: tests}. The normalisation of the code is detailed in section \ref{sec: normalisations}.
+
+\section{Modules \label{sec: modules}}
+
+\subsection{Geometry  \label{subsec: geometry}}
+
+At least three types of geometries are \emph{a priori} possible: 
+\begin{itemize}
+    \item An adhoc geometry with circular concentric flux surfaces.
+    \item An analytical solutions of the Grad Shafranov equation. For instance the "Culham" geometry which is an analytical solution of the Grad Shafranov equation in the limit of large aspect ratio.
+    \item A numerical solution of the Grad Shafranov provided by an external equilibrium code. 
+\end{itemize}
+Note that when we will go to the 5D version, the geometry will not evolve in the first stage because an axisymmetric magnetic equilibrium is a good approximation of the actual tokamak magnetic equilibrium. In the long term, we will probably go to 3D magnetic equilibria to treat ripple and RMPs in the context of tokamaks and even stellerators. These developpements are out of the scope of this 4D version.
+
+Whatever the type of axi-symmetric magnetic equilibrium, what matters for the code is the covariant (or equivalently the contravariant) metric tensor of change of coordinates  $\left(r,\theta, \varphi \right) \rightarrow \left(R, Z, \varphi \right)$, where $\left(r,\theta , \varphi \right)$ is the the toroidal coordinate system  and $\left(R, Z, \varphi \right)$ is the pseudo-cylindrical coordinate system \textcolor{red}{[Add a figure]}. Once this metric tensor known, the rest of the code should not depend on the geometry.
+
+The covariant metric tensor takes the form
+\begin{equation}
+    \mathcal{M}_{\rm cov}\left(r,\theta\right)=
+    \begin{pmatrix}
+        g_{rr}\left(r,\theta\right) & g_{r\theta}\left(r,\theta\right) & 0\\
+        g_{r\theta}\left(r,\theta\right) & g_{\theta\theta}\left(r,\theta\right) & 0 \\
+        0 & 0 & g_{\varphi\varphi}\left(r,\theta\right)
+    \end{pmatrix}
+\end{equation}
+
+The contravariant metric tensor takes the form
+\begin{equation}
+    \mathcal{M}_{\rm con}\left(r,\theta\right)=
+    \begin{pmatrix}
+        g^{rr}\left(r,\theta\right) & g^{r\theta}\left(r,\theta\right) & 0\\
+        g^{r\theta}\left(r,\theta\right) & g^{\theta\theta}\left(r,\theta\right) & 0 \\
+        0 & 0 & g^{\varphi\varphi}\left(r,\theta\right)
+    \end{pmatrix}
+\end{equation}
+
+There is a relationship between the two metric tensors.
+\begin{equation}
+   \mathcal{M}_{\rm con} = \mathcal{M}_{\rm cov}^{-1} 
+\end{equation}
+Another quantity whixh is usefull for the code is to know the components of the magnetic field. A mixed co- and contravariant expression of the field, frequently found in the literature is
+
+\begin{equation}
+    \boldsymbol{B} = \boldsymbol{B}_{t} + \boldsymbol{B}_{p}
+\end{equation}
+where $\boldsymbol{B}_{p}$ is the poloidal component of the magnetic field
+\begin{equation}
+    \boldsymbol{B}_{p} = \boldsymbol{\nabla}\varphi \times \boldsymbol{\nabla} \psi
+\end{equation}
+and $\boldsymbol{B}_{t}$ is the toroidal component of the magnetic field
+\begin{equation}
+    \boldsymbol{B}_{t} = I\left(\psi\right) \boldsymbol{\nabla}\varphi
+\end{equation}
+In this expression, $I\left(\psi\right)$ is the current which is related to the Jacobian of the coordinate system $\left( \psi, \theta_{\star}, \varphi\right)$ where $\theta_{\star}$ is the straight field line poloidal angle which is different from the geometrical poloidal angle $\theta$ found in the toroidal coordinate system. This relationship reads
+
+\begin{equation}
+    I\left(\psi\right) =q R^2 \boldsymbol{B} \cdot \boldsymbol{\nabla} \theta_{\star} =q R^2 \boldsymbol{B}_{p} \cdot \boldsymbol{\nabla} \theta_{\star} = q R^2 \left(\boldsymbol{\nabla}\varphi \times \boldsymbol{\nabla} \psi \right) \cdot \boldsymbol{\nabla} \theta_{\star}
+\end{equation}
+where $q_{\star}\left(\psi\right)$ is the safety factor constant on a flux surface.
+\begin{equation}
+   q\left(\psi\right) = \frac{\boldsymbol{B} \cdot \boldsymbol{\nabla}\varphi }{\boldsymbol{B} \cdot \boldsymbol{\nabla}\theta_{\star}}
+\end{equation}
+
+For GYSELA, it is useful to compute the contravariant components of the magnetic field for the toroidal set coordinates $\left( r, \theta, \varphi \right)$. For this set of coordinates, one can compute the contravariant components of the magnetic field via
+\begin{equation}
+    B^{\varphi} = \boldsymbol{B}_{t} \cdot \boldsymbol{\nabla}\varphi = I\left(r\right) \boldsymbol{\nabla}\varphi \cdot \boldsymbol{\nabla}\varphi = I\left(r\right) g^{\varphi\varphi}
+\end{equation}
+Similarly, one has 
+\begin{equation}
+    B^{\theta} = \boldsymbol{B}_{p} \cdot \boldsymbol{\nabla}\theta = \left( \boldsymbol{\nabla}\varphi \times \boldsymbol{\nabla} \psi\right) \cdot \boldsymbol{\nabla}\theta = \frac{d \psi}{d r}\left( \boldsymbol{\nabla}\varphi \times \boldsymbol{\nabla} r\right) \cdot \boldsymbol{\nabla}\theta = \frac{d \psi}{d r} J_{r\theta\varphi}^{-1}
+\end{equation}
+where $J_{r\theta\varphi}=\left[\left(\boldsymbol{\nabla}\varphi \times \boldsymbol{\nabla} r \right) \cdot \boldsymbol{\nabla}\theta \right]^{-1} =\left[\texttt{det}\left(\mathcal{M}_{\rm con}\right)\right]^{-1/2}$ is the jacobian of the set of coordinates $\left( r, \theta, \varphi \right)$. Therefore, the minimal inputs for GYSELA in term of magnetic equilibrium are the contravariant matrix as well as the two 1D functions $I\left(r\right)$ and $\frac{d \psi}{d r}\left(r\right)$.
+
+\subsubsection{The Culham geometry}
+
+The shape of magnetic flux surfaces is given by
+\begin{eqnarray}
+    R =
+    & R_0 + \Delta(r)
+      + \left(r - E(r) - P(r) \right) \cos\theta + T(r) \cos(2\theta)
+    \nonumber \\
+    Z =
+    & \hphantom{R_0 + \Delta(r) +}
+      \left(r + E(r) - P(r)\right) \sin\theta - T(r) \sin(2\theta)
+  \label{eq:Deriv-ParamFS}
+\end{eqnarray}
+
+
+The covariant matrix elements for the Culham geometry are
+\begin{equation}
+    g_{rr}\left(r,\theta\right) = \left(\partial_r R \right)^2 + \left(\partial_r Z \right)^2
+\end{equation}
+
+\begin{equation}
+    g_{\theta\theta}\left(r,\theta\right) = \left(\partial_\theta R \right)^2 + \left(\partial_\theta Z \right)^2
+\end{equation}
+
+\begin{equation}
+    g_{r\theta}\left(r,\theta\right) = \partial_r R \partial_\theta R + \partial_r Z \partial_\theta Z
+\end{equation}
+
+\begin{equation}
+    g_{\varphi\varphi}\left(r,\theta\right) = R^2 \left(r,\theta\right)
+\end{equation}
+
+The Jacobian in the poloidal plane is given by 
+\begin{equation}
+    J_{2D} = \partial_r R\, \partial_\theta Z - \partial_r Z\, \partial_\theta R
+\end{equation}
+In the previous equations, the derivatives are defined as
+\begin{align}
+    \partial_r R =& \cos(\theta) + \Delta'(r) - E'(r)\cos(\theta)+T'(r)\cos(2\theta)-P'(r)\cos(\theta) \\
+    \partial_r Z =& \sin(\theta) + E'(r)\sin(\theta) - T'(r)\sin(2\theta)-P'(r)\sin(\theta) \\
+    \partial_\theta R =& -r\sin(\theta) + E(r)\sin(\theta) - 2T(r)\sin(2\theta) + P(r)\sin(\theta)\\
+    \partial_\theta Z =& r \cos(\theta) + E(r) \cos(\theta) - 2 T(r) \cos(2\theta) - P(r) \cos(\theta)
+\end{align}
+
+The prime corresponds to radial derivative. To fix the geometry, one needs to provide the radial functions $\Delta \left( r \right)$, $E\left( r \right)$, $T\left( r \right)$ and $P\left( r \right)$. The function $P$ is related to the others via
+\begin{equation}
+  P(r) = \frac{r^3}{8 R_0^2} - \frac{r\Delta}{2 R_0}
+    - \frac{E^2}{2 r} - \frac{T^2}{r}
+  \label{eq:Deriv-SolvingGS-DefP}
+\end{equation}
+The three other profiles are computed with the following relations
+\begin{equation}
+  E'' + \left( \frac{1}{r} + \frac{2 \mathcal{F}'}{\mathcal{F}} \right) E' - 3 \frac{E}{r^2} = 0
+  \label{eq:Deriv-SolvingGS-EqDiffE}
+\end{equation}
+\begin{equation}
+  T'' + \left(\frac{1}{r} + \frac{2 \mathcal{F}'}{\mathcal{F}}\right) T'- 8 \frac{T}{r^2} = 0
+  \label{eq:Deriv-SolvingGS-EqDiffT}
+\end{equation}
+\begin{equation}
+  \Delta'' + \left(\frac{1}{r} + \frac{2 \mathcal{F}'}{\mathcal{F}}\right) \Delta' + \frac{1}{R_0} - \frac{2 r}{R_0} \beta \frac{p'}{p_0 \mathcal{F}^2}
+  = 0
+  \label{eq:Deriv-SolvingGS-EqDiffDelta}
+\end{equation}
+where $p$ is the plasma pressure, $\beta = \frac{p_0}{\mu_0 B_{0}^2}$ and $\mathcal{F}\left( r \right) = \frac{\psi'(r)}{B_{0}R_{0}} = \zeta \left( r \right) \mathcal{G}\left( r \right) $ with $\zeta \left( r \right) = \frac{r}{q \left( r \right) R_{0}}$ and $\mathcal{G}\left( r \right) = \frac{I\left( r \right)}{B_{0}R_{0}}$. Defining $\shear = r q'$ the magnetic shear, it is possible to show that $\mathcal{G}$ is solution of
+\begin{equation}
+  \mathcal{G}' + \zeta^2 \mathcal{G}\mathcal{G}' + \frac{\zeta^2}{r} (2 - \shear) \mathcal{G}^2 + \frac{\mu_0 \ p'}{B_0^2} = 0
+  \label{eq:Deriv-SolvingGS-GradShaf1Dg}
+\end{equation}
+
+The pressure and safety factor profiles are standard inputs of GYSELA and are anyway needed for the rest of the simulation.
+The last thing needed to close the system is to provide boundary conditions. For Eq.\eqref{eq:Deriv-SolvingGS-GradShaf1Dg} one have $\mathcal{G}\left( r=0 \right) = 1$. The elongation and triangularity are assumed to be zero on the plasmas axis $E\left( r=0 \right) = 0$ and $T\left( r=0 \right) = 0$. The elongation $E_{a} = E\left( r=a \right)$ and triangularity $T_{a} = T\left( r=a \right)$ at the separatrix are inputs of the code.
+
+Concerning the Shafranov shift $\Delta$, one can use the fact that only the derivatives appear in Eq.\eqref{eq:Deriv-SolvingGS-EqDiffDelta}. The solution is given by an integral expression:
+\begin{equation}
+  \Delta'(r)
+  = - \frac{1}{R_0 r \mathcal{F}^2(r)} \left(
+    \int_0^r \rbar \mathcal{F}^2(\rbar) \drbar
+    - \beta \int_0^r 2 \rbar^2\frac{p'(\rbar)}{p_0} \drbar \right)
+  \label{eq:Deriv-SolvingGS-Deltalong}
+\end{equation}
+and $\Delta$ itself only defined up to a constant, set to zero at the separatrix $\Delta\left( r=a \right) = 0$. 
+
+\subsection{Advections}
+The distribution functions of each species are evolved in the 4D phase space following the collisionless and sourceless dynamic with a constant electric field.
+
+The spatial evolution is given by
+
+\begin{equation}
+    \frac{d x_{G}^{i}}{dt} = v_{G\parallel} \boldsymbol{b}_s^{\star} \cdot \boldsymbol{\nabla} x_{G}^{i} + \boldsymbol{v}_{E} \cdot \boldsymbol{\nabla} x_{G}^{i} + \boldsymbol{v}_{Ds} \cdot \boldsymbol{\nabla} x_{G}^{i}
+\end{equation}
+and the evolution of the parallel velocity is given by
+\begin{equation}
+    m_{s} \frac{d v_{G\parallel}}{dt} = - \mu_{s} \boldsymbol{b}_s^{\star} \cdot \boldsymbol{\nabla} B - q_{s} \boldsymbol{b}_s^{\star} \cdot \boldsymbol{\nabla} \phi + \frac{m_{s}v_{G\parallel}}{B} \boldsymbol{v}_{E} \cdot \boldsymbol{\nabla}B
+\end{equation}
+where 
+\begin{equation}
+    \boldsymbol{b}_s^{\star} = \frac{\boldsymbol{B}}{B^{\star}_{\parallel s}} + \frac{m_{s}v_{G\parallel}}{q_{s}B^{\star}_{\parallel s}B} \boldsymbol{\nabla}\times \boldsymbol{B}
+\end{equation}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Quasi-neutrality equation
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\include{Sec_QuasiNeutralityEquation}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Collisions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\include{Sec_CollisionOperator}
+
+\subsection{Sources/Sinks}
+There is no source in this first version of the code. It is not a big issue because in the case of axisymmetric simulation, only the neoclassical transport is allowed and the associated transport is quite small. 
+
+The Gysela-$\xi$ code will be a perfect testbed for the development of new sources: ECRH, fusion reactions, interaction with neutrals...
+
+\subsection{Gyroaverage}
+
+In the first version, the gyroaverage operator will be approximated by the identity operator. This corresponds to the drift kinetic approximation. In the latter stage, the gyroaverage operator could be added to test it before going to the 5D version of GYSELA. In any case, electrons will always be treated in the drift kinetic approximation as their Larmor radius is much smaller than the one of ions.
+
+
+\section{Normalisations \label{sec: normalisations}}
+
+In this section, the normalisation used in Gysela-$\xi$ is detailed. It is slightly different from the one of the original Gysela, which was originally designed for circular concentric flux surfaces. In this new version of the code, where the notion of "minor radius of reference" can be confusing, I propose to use unambiguous quantities for normalisation, i.e. quantities on the magnetic axis. The choice is summarized in the table \ref{tab:normalisation}. One of the potential drawbacks of this choice is that the normalised temperatures is a priori below one everywhere. It can be problematic if one uses a velocity grid constant in space. But this question is circumvent if one uses a non grid in velocity space that depends on the spatial position, i.e. on the flux surface. \textcolor{red}{This question needs to be treated in another section.} Note that the electron density is proposed for the density normalisation in prevision of simulations with more than one ion species.
+
+\begin{table}[h!]
+    \centering
+    \caption{List of reference quantities}
+    \begin{tabular}{@{}ccccccccc}
+    \hline
+        Quantity & reference for normalisation & description\\
+        \hline
+       mass & $m_{p}$ & proton mass \\
+       charge & $e$ & proton charge \\
+       magnetic field & $B_{ref}$ & magnetic field amplitude on the magnetic axis \\
+       size of the device & $R_{ref}$ & major radius on the magnetic axis \\
+       density & $n_{ref}$ & electron density on the magnetic axis \\
+       energy & $(k_{B})T_{ref}$ & thermal energy on the magnetic axis \\ 
+    \hline
+    \end{tabular}\\
+    \label{tab:normalisation}
+\end{table}
+
+Once the reference quantities defined, one can define derived quantities from them to actually 
+
+\begin{table}[h!]
+    \centering
+    \caption{List of derived quantities}
+    \begin{tabular}{@{}ccccccccc}
+    \hline
+        Quantity & reference for normalisation & description\\
+        \hline
+       inverse of time & $\Omega_{c,ref}=\frac{eB_{ref}}{m_{p}}$ & cyclotron frequency of protons on the magnetic axis \\
+       velocity & $v_{T,ref}=\sqrt{\frac{T_{ref}}{m_{p}}}$ & thermal velocity\\
+    \hline
+    \end{tabular}\\
+    \label{tab:derived quantities}
+\end{table}
+
+\end{document}

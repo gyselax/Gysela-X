@@ -72,7 +72,7 @@ public:
      */
     DConstFieldSpTor2D density_eq() const
     {
-        return m_density_eq;
+        return get_const_field(m_density_eq);
     }
 
     /**
@@ -81,7 +81,7 @@ public:
      */
     DConstFieldSpTor2D temperature_eq() const
     {
-        return m_temperature_eq;
+        return get_const_field(m_temperature_eq);
     }
 
     /**
@@ -90,6 +90,6 @@ public:
      */
     DConstFieldSpTor2D mean_velocity_eq() const
     {
-        return m_mean_velocity_eq;
+        return get_const_field(m_mean_velocity_eq);
     }
 };

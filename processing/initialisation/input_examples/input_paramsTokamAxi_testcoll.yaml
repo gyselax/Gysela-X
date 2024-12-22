@@ -17,7 +17,7 @@ Geometry:
   delta : 0.3         # Triangularity
   q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
   qa : 2.0            # safety factor at the edge (parabolic profile)
-  beta : 1.001        # beta = p*mu0 / B**2
+  beta : 0.001        # beta = p*mu0 / B**2
 
 SpeciesInfo:
   - name: 'electron'

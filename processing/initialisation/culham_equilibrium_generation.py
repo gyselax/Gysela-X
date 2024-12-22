@@ -7,7 +7,6 @@ Created on 2023-11-17
 @author: E. Bourne & P. Donnel 
 """
 import numpy as np
-from pyccel.decorators import elemental, pure
 
 
 # Interpolation
