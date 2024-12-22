@@ -17,7 +17,6 @@
 #include "geometry.hpp"
 #include "input.hpp"
 #include "inputdefault_tokamaxi.yaml.hpp"
-#include "magnetic_configuration.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"

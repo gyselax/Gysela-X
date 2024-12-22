@@ -9,8 +9,6 @@
 #include "mpilayout.hpp"
 #include "non_uniform_interpolation_points.hpp"
 #include "species_info.hpp"
-#include "vector_field.hpp"
-#include "vector_field_mem.hpp"
 
 /*
  * @file geometry.hpp
@@ -525,29 +523,6 @@ using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
 using SplineTor1Tor2Mem = DFieldMem<IdxRangeBSTor1Tor2>;
 using SplineTor1Tor2 = DField<IdxRangeBSTor1Tor2>;
 using ConstSplineTor1Tor2 = DConstField<IdxRangeBSTor1Tor2>;
-
-//-----------------------------------------------------
-// --> Vector field definition
-//-----------------------------------------------------
-// ---- Tor1Tor2 ----
-using DirTor1Tor2 = NDTag<Tor1, Tor2>;
-template <class ElementType>
-using VectorFieldMemTor1Tor2 = VectorFieldMem<ElementType, IdxRangeTor1Tor2, DirTor1Tor2>;
-using DVectorFieldMemTor1Tor2 = VectorFieldMemTor1Tor2<double>;
-
-template <class ElementType>
-using VectorFieldTor1Tor2 = VectorField<ElementType, IdxRangeTor1Tor2, DirTor1Tor2>;
-using DVectorFieldTor1Tor2 = VectorFieldTor1Tor2<double>;
-
-// ---- Tor2D ----
-using DirTor1Tor2 = NDTag<Tor1, Tor2>;
-template <class ElementType>
-using VectorFieldMemTor1Tor2 = VectorFieldMem<ElementType, IdxRangeTor1Tor2, DirTor1Tor2>;
-using DVectorFieldMemTor1Tor2 = VectorFieldMemTor1Tor2<double>;
-
-template <class ElementType>
-using VectorFieldTor1Tor2 = VectorField<ElementType, IdxRangeTor1Tor2, DirTor1Tor2>;
-using DVectorFieldTor1Tor2 = VectorFieldTor1Tor2<double>;
 
 //-----------------------------------------------------
 // --> MPI Layouts
