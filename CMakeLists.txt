@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 cmake_minimum_required(VERSION 3.20)
-project(Gysela-X C CXX)
+project(gyselaX C CXX)
 
 ## Use CTest for running tests
 include(CTest)
@@ -12,16 +12,16 @@ find_package(GTest "1.12" QUIET)
 find_package(paraconf REQUIRED COMPONENTS C)
 
 ###############################################################################################
-#                           Link to Gyselalib++ library
+#                           List of options for Gyselalib++ library
 ###############################################################################################
 set(GYSELALIBXX_BUILD_TESTING OFF)
 set(GYSELALIBXX_BUILD_SIMULATIONS OFF)
+set(GYSELALIBXX_BUILD_DOCUMENTATION OFF)
 set(GYSELALIBXX_INCLUDE_TESTING_DEPENDENCIES ON)
-add_subdirectory(gyselalibxx)
 
 
 ###############################################################################################
-#                           Link to Gyselalib++ library
+#                                   List of options 
 ###############################################################################################
 option(GYSELAX_COMPILE_SOURCE "Enable compilation of the source code (this should be set to off to build documentation without the C++ dependencies)" ON)
 option(GYSELAX_BUILD_DOCUMENTATION "Build the documentation." OFF)
@@ -35,7 +35,13 @@ option(GYSELAX_BUILD_TESTING "Build the tests." ON)
 
 ## if documentation is enabled, build it
 if("${GYSELAX_BUILD_DOCUMENTATION}")
+  ## Look for a pre-installed Doxygen
+  find_package(Doxygen REQUIRED OPTIONAL_COMPONENTS dot)
+
   add_subdirectory(docs/)
+
+  #VG#add_subdirectory(gyselalibxx/docs/)
+  #VG#set(GYSELALIBXX_BUILD_DOCUMENTATION ON)
 endif()
 
 ## Turn off documentation for subpackages
@@ -47,6 +53,9 @@ set(BUILD_DOCUMENTATION OFF)
 ###############################################################################################
 
 if ("${GYSELAX_COMPILE_SOURCE}")
+
+## Link to Gyselalibxx++ library
+add_subdirectory(gyselalibxx)
 
 ## Change the C++ flags to the Gysela-X++ specific ones
 set(CMAKE_CXX_FLAGS "${GYSELAX_DEFAULT_CXX_FLAGS} ${CMAKE_CXX_FLAGS}")
