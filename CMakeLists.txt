@@ -39,9 +39,6 @@ if("${GYSELAX_BUILD_DOCUMENTATION}")
   find_package(Doxygen REQUIRED OPTIONAL_COMPONENTS dot)
 
   add_subdirectory(docs/)
-
-  #VG#add_subdirectory(gyselalibxx/docs/)
-  #VG#set(GYSELALIBXX_BUILD_DOCUMENTATION ON)
 endif()
 
 ## Turn off documentation for subpackages
