@@ -16,6 +16,14 @@ cmake --build build -j 4
 cmake --install build
 ```
 
+## Building only documentation
+
+```
+cmake -DGYSELAX_COMPILE_SOURCE=OFF -DGYSELAX_BUILD_DOCUMENTATION=ON -B build-docs .
+cmake --build build-docs
+firefox build-docs/docs/html/index.html
+```
+
 ## Running
 
 ```
