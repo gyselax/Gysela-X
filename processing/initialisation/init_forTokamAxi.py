@@ -38,7 +38,7 @@ sys.path.append(parent)
 import utils.function_utils as fut
 import utils.plot_utils as put
 import utils.math_utils as mut
-import culham_equilibrium_generation as culham
+import func_culham_equilibrium as culham
 import matplotlib.pyplot as plt
 import matplotlib.cm as cm
 
