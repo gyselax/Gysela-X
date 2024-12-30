@@ -8,7 +8,9 @@ Mesh:
   max_tor1: 1.0
   min_tor2: 0.0
   max_tor2: 6.283185307179586476925286766559005768394
+  min_vpar: -5.0
   max_vpar: 5.0
+  min_mu: 0.0
   max_mu: 12.0
 
 Geometry:
