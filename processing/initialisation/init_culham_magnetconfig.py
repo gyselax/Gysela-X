@@ -11,18 +11,16 @@ Created on 2023-11-17
 """
 
 import numpy as np
-#VG#import h5py as h5
-#VG#import time
 import xarray as xr
 import yaml
-#VG#
-#VG#from argparse import ArgumentParser
-#VG#from pathlib import Path
 from yaml.loader import SafeLoader
 
 import func_culham_equilibrium as culham
 import utils.function_utils as fut
 import utils.math_utils as mut
+
+import matplotlib.pyplot as plt
+import matplotlib.cm as cm
 
 def init_mesh(dic_mesh):
     param_dims = {}
@@ -78,7 +76,7 @@ def init_species_info(dic_species_info):
     species_name = [spec['name'] for spec in dic_species_info]
     ispecies = np.arange(len(dic_species_info))
 
-    ds_species_info = xr.Dataset(coords={'species':ispecies})
+    ds_species_info = xr.Dataset(coords={'species':species_name})
     ds_species_info = ds_species_info.assign(masses=('species',As))
     ds_species_info = ds_species_info.assign(charges=('species',Zs))
     ds_species_info = ds_species_info.assign(Ns_min=('species',Ns_min))
@@ -104,28 +102,33 @@ def init_radial_profiles(dic_species_info, dic_geom, tor1_values):
          for ri in tor1_values]
          for spec in dic_species_info
     ])
+
+    # Initialisation of the mean velocity (Upar)
+    # [TODO] See how Upar must be initialized
+    Upar_sptor1 = np.zeros((nspecies, len(tor1_values)), dtype=float)
     
     # Deduce the averaged pressure (p) profile
     p_tor1 = np.sum([N_sptor1[ispec, :] * T_sptor1[ispec, :] for ispec in range(nspecies)], axis=0)
 
-    return [q_tor1, p_tor1, N_sptor1, T_sptor1] 
+    return [q_tor1, p_tor1, N_sptor1, T_sptor1, Upar_sptor1] 
 
 
 def init_culham_geometry_tor3d(dic_species_info, dic_geom, tor1_values, tor2_values, tor3_values):
 
-    [q_tor1, p_tor1, N_sptor1, T_sptor1] = init_radial_profiles(dic_species_info, dic_geom, tor1_values)
+    [q_tor1, p_tor1, N_sptor1, T_sptor1, Upar_sptor1] = init_radial_profiles(dic_species_info, dic_geom, tor1_values)
 
     func_f_tor1, func_g_tor1, Delta_tor1, Delta_prime_tor1, E_tor1, T_tor1, E_prime_tor1, T_prime_tor1 = \
         culham.Compute_radial_profile_metric(
             q_tor1, p_tor1, dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
 
     dic_culham_geometry = {
-        'safetyfactor_tor1': q_tor1,
+        'safety_factor_tor1': q_tor1,
         'pressure_tor1': p_tor1,
         'func_f_tor1': func_f_tor1,
         'func_g_tor1': func_g_tor1,
         'N_sptor1': N_sptor1,
         'T_sptor1': T_sptor1,
+        'Upar_sptor1': Upar_sptor1
     }
     
     # Compute R, Z 
@@ -190,17 +193,23 @@ def init_culham_magneticfield_tor3d(dic_geom, dic_culham_geometry):
     current_tor1 = R0 * func_g_tor1 
 
     shape_B = dic_culham_geometry['R_coord'].shape
+    nb_dims = len(shape_B) 
+    nb_grid_tor3 = shape_B[2] if nb_dims > 2 else 1
     B_norm = np.zeros(shape_B, dtype=float)
-    #VG#Bcontra = np.zeros(shape_B, dtype=float)i
-    nb_grid_tor3 = shape_B[2] if len(shape_B) > 2 else 1
+    Bcontra_shape = np.insert(shape_B, 0, nb_dims)
+    B_contra = np.zeros(Bcontra_shape, dtype=float)
     for ir in range(shape_B[0]):
         for itheta in range(shape_B[1]):
             for iphi in range(nb_grid_tor3):
                 indices = (ir, itheta, iphi) if nb_grid_tor3>1 else (ir, itheta)
-                vec_B = culham.compute_magnetic_field_contra(R0, func_f_tor1[ir], func_g_tor1[ir], dic_culham_geometry['ContravariantRZ'][:, :, *indices])
-                B_norm[indices] = culham.compute_norm(vec_B, dic_culham_geometry['CovariantRZ'][:, :, *indices])
+                contravariantRZ_ijk = dic_culham_geometry['ContravariantRZ'][:, :, *indices]
+                covariantRZ_ijk = dic_culham_geometry['CovariantRZ'][:, :, *indices]
+                vec_B = culham.compute_magnetic_field_contra(R0, func_f_tor1[ir], func_g_tor1[ir], contravariantRZ_ijk)
+                B_norm[indices] = culham.compute_norm(vec_B, covariantRZ_ijk)
+                B_contra_ijk = culham.compute_magnetic_field_contra(R0, func_f_tor1[ir], func_g_tor1[ir], contravariantRZ_ijk)
+                B_contra[0:nb_dims,*indices] = B_contra_ijk[0:nb_dims]
 
-    return [dPsidr_tor1, current_tor1, B_norm]
+    return [dPsidr_tor1, current_tor1, B_norm, B_contra]
 
 
 def init_culham_magnetconfig_tor3d(inputYAMLfile):
@@ -221,11 +230,20 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
         tor_coord = ['tor1', 'tor2', 'tor3'] if tor3_values is not None else ['tor1', 'tor2']
         metric_array = list(range(len(tor_coord)))
         metric_coord = ['metric1', 'metric2'] + tor_coord
-        
+
+        # -> Compute the Culham geometry in 2D or 3D depending on the existence of 'tor3'        
         dic_culham_geometry = init_culham_geometry_tor3d(dic_species_info, dic_geom, 
                                                    ds_mesh.coords['tor1'].values, ds_mesh.coords['tor2'].values, tor3_values)
+        
+        # --> Save the radial profiles
+        ds_magnetconf = ds_mesh.assign(safety_factor_tor1 = ('tor1', dic_culham_geometry['safety_factor_tor1']))
+        ds_magnetconf = ds_magnetconf.assign(pressure_tor1 = ('tor1', dic_culham_geometry['pressure_tor1']))
+        ds_magnetconf = ds_magnetconf.assign(N_sptor1 = (['species', 'tor1'], dic_culham_geometry['N_sptor1']))
+        ds_magnetconf = ds_magnetconf.assign(T_sptor1 = (['species', 'tor1'], dic_culham_geometry['T_sptor1']))
+        ds_magnetconf = ds_magnetconf.assign(Upar_sptor1 = (['species', 'tor1'], dic_culham_geometry['Upar_sptor1']))
 
-        ds_magnetconf = ds_mesh.assign(R_coord=(tor_coord, dic_culham_geometry['R_coord']))
+        # -> Save R, Z as contravariant and covariant matrices
+        ds_magnetconf = ds_magnetconf.assign(R_coord=(tor_coord, dic_culham_geometry['R_coord']))
         ds_magnetconf = ds_magnetconf.assign(Z_coord=(tor_coord, dic_culham_geometry['Z_coord']))
         ds_magnetconf = ds_magnetconf.assign_coords(metric1=('metric1',metric_array))
         ds_magnetconf = ds_magnetconf.assign_coords(metric2=('metric2',metric_array))
@@ -233,13 +251,120 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
         ds_magnetconf = ds_magnetconf.assign(Contravariant_matrix=(metric_coord, dic_culham_geometry['ContravariantRZ'][:len(metric_array),:len(metric_array), ...])) 
 
         # Initialisation of the magnetic field 
-        [dPsidr_tor1, current_tor1, B_norm] = init_culham_magneticfield_tor3d(dic_geom, dic_culham_geometry)
+        [dPsidr_tor1, current_tor1, B_norm, B_contra] = init_culham_magneticfield_tor3d(dic_geom, dic_culham_geometry)
         ds_magnetconf = ds_magnetconf.assign(dPsidr_tor1=('tor1', dPsidr_tor1)) 
         ds_magnetconf = ds_magnetconf.assign(current_tor1=('tor1', current_tor1)) 
         ds_magnetconf = ds_magnetconf.assign(B_norm=(tor_coord, B_norm)) 
+        ds_magnetconf = ds_magnetconf.assign(B_contra=(['metric1'] + tor_coord, B_contra)) 
 
         # Save 
         ds_species_info = init_species_info(dic_species_info)
-        ds_gysela = xr.merge([ds_magnetconf, ds_species_info])
+        ds_magnetconf = xr.merge([ds_magnetconf, ds_species_info])
 
-    return ds_gysela
+    return ds_magnetconf
+
+
+def plot_initial_profiles(ds_magnetconf):
+
+    # Set up the figure and axes for the three plots
+    fig, axs = plt.subplots(2, 3, figsize=(18, 12))
+
+    # Safety factor
+    ds_magnetconf.safety_factor_tor1.plot(ax=axs[0][0], marker='o', linestyle='-')
+    axs[0][0].set_xlabel("$r/a$")
+    axs[0][0].set_ylabel("$q$")
+
+    # Averaged pressure
+    ds_magnetconf.pressure_tor1.plot(ax=axs[0][1], marker='o', linestyle='-', color='orange')
+    axs[0][1].set_xlabel("$r/a$")
+    axs[0][1].set_ylabel("averaged pressure")
+
+    # Densities
+    ds_magnetconf.N_sptor1.plot(ax=axs[1][0], x='tor1', hue='species', marker='o')
+    axs[1][0].set_ylabel("$<N_s>_\\theta$")
+
+    # Parallel velocity
+    ds_magnetconf.Upar_sptor1.plot(ax=axs[1][1], x='tor1', hue='species', marker='o')
+    axs[1][1].set_xlabel("$r/a$")
+    axs[1][1].set_ylabel("$<U_{\parallel,s}>_\\theta$")
+
+    # Temperature
+    ds_magnetconf.T_sptor1.plot(ax=axs[1][2], x='tor1', hue='species', marker='o')
+    axs[1][2].set_xlabel("$r/a$")
+    axs[1][2].set_ylabel("$<T_{s}>_\\theta$")
+
+    # Adjust layout
+    plt.tight_layout()
+    plt.show()
+    fig.savefig('fig_input_profiles.png')
+
+
+def plot_culham_geometry(ds_magnetconf):
+
+    N_surf = 10  # Number of surfaces to be plotted
+    nb_grid_tor1 = ds_magnetconf.sizes['tor1'] 
+    delta_Nr = nb_grid_tor1 // N_surf
+
+    # Create an array of surface indices
+    surface_indices = (np.arange(1, N_surf + 1) * delta_Nr)
+
+    # Use .isel() to select the relevant slices for R and Z
+    nb_dims = len(ds_magnetconf.R_coord.dims)
+    iphi = 0   # Fix toroidal direction to phi=0 if 3D geometry
+    R_vec = ds_magnetconf.R_coord.isel(tor1=surface_indices) if nb_dims==2 else ds_magnetconf.R_coord.isel(tor1=surface_indices,tor3=iphi)
+    Z_vec = ds_magnetconf.Z_coord.isel(tor1=surface_indices) if nb_dims==2 else ds_magnetconf.Z_coord.isel(tor1=surface_indices,tor3=iphi)
+
+    # Prepare color values
+    colors = np.repeat(surface_indices/nb_grid_tor1, R_vec.shape[1])
+
+    # Prepare for plotting
+    fig = plt.figure(num=0, figsize=(6, 6))
+    ax0 = fig.add_subplot(111)
+    ax0.scatter(R_vec.values.flatten(), Z_vec.values.flatten(), c=cm.plasma(colors.flatten()))
+    ax0.axis('scaled')
+    ax0.set_xlabel("$R/a$")
+    ax0.set_ylabel("$Z/a$")
+    ax0.set_title('Geometry')
+
+    # Adjust layout
+    plt.tight_layout()
+    plt.show()
+    fig.savefig('fig_geometry.png')
+
+
+def plot_magnetic_field(ds_magnetconf):
+
+    # Set up the figure and axes for the three plots
+    fig, axs = plt.subplots(1, 3, figsize=(18, 6))
+
+    # Plot 1: dPsidr_tor1 as a function of tor1
+    ds_magnetconf.dPsidr_tor1.plot(ax=axs[0], marker='o', linestyle='-')
+    axs[0].set_xlabel('tor1')
+    axs[0].set_ylabel('dPsidr_tor1')
+    axs[0].set_title('dPsidr_tor1 vs tor1')
+    axs[0].grid()
+
+    # Plot 2: current_tor1 as a function of tor1
+    ds_magnetconf.current_tor1.plot(ax=axs[1], marker='o', linestyle='-', color='orange')
+    axs[1].set_xlabel('tor1')
+    axs[1].set_ylabel('current_tor1')
+    axs[1].set_title('current_tor1 vs tor1')
+    axs[1].grid()
+
+    # Plot 3: Colormesh of B_norm using R_coord and Z_coord
+    nb_dims = len(ds_magnetconf.R_coord.dims)
+    iphi = 0
+    R_coord = ds_magnetconf.R_coord if nb_dims==2 else ds_magnetconf.R_coord.isel(tor3=iphi) 
+    Z_coord = ds_magnetconf.Z_coord if nb_dims==2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
+    B_norm =  ds_magnetconf.B_norm if nb_dims==2 else ds_magnetconf.B_norm.isel(tor3=iphi)
+    c = axs[2].pcolormesh(R_coord, Z_coord, B_norm, shading='auto', cmap='viridis')
+    axs[2].set_xlabel("$R/a$")
+    axs[2].set_ylabel("$Z/a$")
+    axs[2].set_title('B_norm')
+    fig.colorbar(c, ax=axs[2], label='B_norm')
+
+    # Adjust layout
+    plt.tight_layout()
+    plt.show()
+    fig.savefig('fig_magnetic_field.png')
+
