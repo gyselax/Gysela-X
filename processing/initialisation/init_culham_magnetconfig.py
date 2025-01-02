@@ -85,22 +85,23 @@ def init_species_info(dic_species_info):
     return ds_species_info
 
 
-def init_radial_profiles(dic_species_info, dic_geom, tor1_values):
+def init_radial_profiles(tor1_values, ds_species_info, q0, qa):
+
+    nspecies = ds_species_info.sizes['species']
 
     # Initialise the safety factor
-    q_tor1 = fut.parabolic_prof(dic_geom['q0'], dic_geom['qa'], tor1_values)
+    q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
 
     # Initialise the density (N) and temperature (T) profiles for each species
-    nspecies = len(dic_species_info)
     N_sptor1 = np.array([
-        [fut.parabolic_prof(1.0, spec['N_min'], ri) 
+        [fut.parabolic_prof(1.0, N_min, ri) 
          for ri in tor1_values]
-         for spec in dic_species_info
+         for N_min in ds_species_info['Ns_min']
     ])
     T_sptor1 = np.array([
-        [fut.parabolic_prof(1.0, spec['T_min'], ri) 
+        [fut.parabolic_prof(1.0, T_min, ri) 
          for ri in tor1_values]
-         for spec in dic_species_info
+         for T_min in ds_species_info['Ts_min']
     ])
 
     # Initialisation of the mean velocity (Upar)
@@ -110,32 +111,39 @@ def init_radial_profiles(dic_species_info, dic_geom, tor1_values):
     # Deduce the averaged pressure (p) profile
     p_tor1 = np.sum([N_sptor1[ispec, :] * T_sptor1[ispec, :] for ispec in range(nspecies)], axis=0)
 
-    return [q_tor1, p_tor1, N_sptor1, T_sptor1, Upar_sptor1] 
+    # --> Save the radial profiles in a Xarray.Dataset
+    ds_init_radialprofiles = xr.Dataset(
+        data_vars={ 'q0': ((), q0)
+                   , 'qa': ((), qa)
+                   , 'safety_factor_tor1': ('tor1', q_tor1)
+                   , 'pressure_tor1': ('tor1', p_tor1)
+                   , 'N_sptor1': (['species', 'tor1'], N_sptor1)
+                   , 'T_sptor1': (['species', 'tor1'], T_sptor1)
+                   , 'Upar_sptor1': (['species', 'tor1'], Upar_sptor1)
+        },
+        coords={'species': ds_species_info.coords['species'].values,
+                'tor1': tor1_values}
+    )
+    return ds_init_radialprofiles
 
 
-def init_culham_geometry_tor3d(dic_species_info, dic_geom, tor1_values, tor2_values, tor3_values):
-
-    [q_tor1, p_tor1, N_sptor1, T_sptor1, Upar_sptor1] = init_radial_profiles(dic_species_info, dic_geom, tor1_values)
+def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta, beta):
 
     func_f_tor1, func_g_tor1, Delta_tor1, Delta_prime_tor1, E_tor1, T_tor1, E_prime_tor1, T_prime_tor1 = \
         culham.Compute_radial_profile_metric(
-            q_tor1, p_tor1, dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
+            ds_init_radialprofiles['safety_factor_tor1'].values, 
+            ds_init_radialprofiles['pressure_tor1'].values, 
+            R0, kappa, delta, beta)
 
-    dic_culham_geometry = {
-        'safety_factor_tor1': q_tor1,
-        'pressure_tor1': p_tor1,
-        'func_f_tor1': func_f_tor1,
-        'func_g_tor1': func_g_tor1,
-        'N_sptor1': N_sptor1,
-        'T_sptor1': T_sptor1,
-        'Upar_sptor1': Upar_sptor1
-    }
-    
-    # Compute R, Z 
-    nb_grid_tor1 = np.size(tor1_values)
-    nb_grid_tor2 = np.size(tor2_values)
+    # Determines if 2D (tor1,tor2) coordinates or 3D (tor1,tor2,tor3) coordinates
+    tor1_values = ds_mesh.coords['tor1'].values
+    tor2_values = ds_mesh.coords['tor2'].values
+    tor3_values = ds_mesh.coords.get('tor3', None)
+    nb_grid_tor1 = ds_mesh.sizes['tor1']
+    nb_grid_tor2 = len(tor2_values)
     nb_grid_tor3 = np.size(tor3_values)
-    # -> Determine the shape based on the presence of nb_grid_tor3
+
+    # Compute R, Z 
     shape_RZ = (nb_grid_tor1, nb_grid_tor2, nb_grid_tor3)
     R_coord = np.zeros(shape_RZ, dtype=float)
     Z_coord = np.zeros(shape_RZ, dtype=float)
@@ -143,8 +151,8 @@ def init_culham_geometry_tor3d(dic_species_info, dic_geom, tor1_values, tor2_val
         for itheta, thetaj in enumerate(tor2_values):
             for iphi in range(nb_grid_tor3):
                 indices = (ir, itheta, iphi)
-                R_coord[indices] = culham.R(ri, thetaj, dic_geom['R0'], E_tor1, T_tor1, Delta_tor1)
-                Z_coord[indices] = culham.Z(ri, thetaj, dic_geom['R0'], E_tor1, T_tor1, Delta_tor1)
+                R_coord[indices] = culham.R(ri, thetaj, R0, E_tor1, T_tor1, Delta_tor1)
+                Z_coord[indices] = culham.Z(ri, thetaj, R0, E_tor1, T_tor1, Delta_tor1)
     
     # Compute the covariant and contravariant matrices
     shape_cocontra = (3, 3, nb_grid_tor1, nb_grid_tor2, nb_grid_tor3)
@@ -154,7 +162,7 @@ def init_culham_geometry_tor3d(dic_species_info, dic_geom, tor1_values, tor2_val
         for itheta, thetaj in enumerate(tor2_values):
             for iphi in range(nb_grid_tor3):
                 cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients \
-                                                 (ri, thetaj, dic_geom['R0'], E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
+                                                 (ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
                 indices = (ir, itheta, iphi)
                 CovariantRZ[0, 0][indices] = cov_r2
                 CovariantRZ[1, 1][indices] = cov_theta2
@@ -163,7 +171,7 @@ def init_culham_geometry_tor3d(dic_species_info, dic_geom, tor1_values, tor2_val
                 CovariantRZ[2, 2][indices] = R_coord[indices]**2
 
                 contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients \
-                                                          (ri, thetaj, dic_geom['R0'], E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
+                                                          (ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
                 ContravariantRZ[0, 0][indices] = contra_r2
                 ContravariantRZ[1, 1][indices] = contra_theta2
                 ContravariantRZ[0, 1][indices] = contra_rtheta
@@ -175,41 +183,55 @@ def init_culham_geometry_tor3d(dic_species_info, dic_geom, tor1_values, tor2_val
         Z_coord = Z_coord.squeeze()
         ContravariantRZ = ContravariantRZ.squeeze()
         CovariantRZ = CovariantRZ.squeeze()
-    dic_culham_geometry['R_coord'] = R_coord
-    dic_culham_geometry['Z_coord'] = Z_coord
-    dic_culham_geometry['ContravariantRZ'] = ContravariantRZ
-    dic_culham_geometry['CovariantRZ'] = CovariantRZ
+    
+    # Save the Xarray.Dataset containing all the information on the Culham geometry
+    # -> Determine toroidal coordinates and metrics
+    tor_coord = ['tor1', 'tor2', 'tor3'] if tor3_values is not None else ['tor1', 'tor2']
+    metric_array = list(range(len(tor_coord)))
+    metric_coord = ['metric1', 'metric2'] + tor_coord
+    # -> Save the Culham geometry parameters + coordinates 
+    ds_culham_geometry = xr.Dataset(
+        data_vars={ 'R0': ((), R0)
+                   , 'kappa': ((), kappa)
+                   , 'delta': ((), delta)
+                   , 'beta': ((), beta)
+        },
+        coords={name: ds_mesh.coords[name].values for name in tor_coord})
+    # -> Save the Culham radial intermediate functions
+    ds_culham_geometry = ds_culham_geometry.assign(func_f_tor1=('tor1', func_f_tor1))
+    ds_culham_geometry = ds_culham_geometry.assign(func_g_tor1=('tor1', func_g_tor1))
+    # -> Save R and Z
+    ds_culham_geometry = ds_culham_geometry.assign(R_coord=(tor_coord, R_coord))
+    ds_culham_geometry = ds_culham_geometry.assign(Z_coord=(tor_coord, Z_coord))
+    # -> Save the co and contravariant matrices
+    ds_culham_geometry = ds_culham_geometry.assign_coords(metric1=('metric1',metric_array))
+    ds_culham_geometry = ds_culham_geometry.assign_coords(metric2=('metric2',metric_array))
+    ds_culham_geometry = ds_culham_geometry.assign(CovariantRZ=(metric_coord, CovariantRZ[:len(metric_array),:len(metric_array), ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(ContravariantRZ=(metric_coord, ContravariantRZ[:len(metric_array),:len(metric_array), ...]))
 
-    return dic_culham_geometry
+    return ds_culham_geometry
 
 
-def init_culham_magneticfield_tor3d(dic_geom, dic_culham_geometry):
+def init_culham_magneticfield_tor3d(ds_culham_geometry):
 
     # Compute the current and d Psi / dr
-    R0 = dic_geom['R0']
-    func_f_tor1 = dic_culham_geometry['func_f_tor1']
-    func_g_tor1 = dic_culham_geometry['func_g_tor1']
+    R0 = ds_culham_geometry.R0.values
+    func_f_tor1 = ds_culham_geometry['func_f_tor1'].values
+    func_g_tor1 = ds_culham_geometry['func_g_tor1'].values
     dPsidr_tor1 = R0 * func_f_tor1 
     current_tor1 = R0 * func_g_tor1 
 
-    shape_B = dic_culham_geometry['R_coord'].shape
-    nb_dims = len(shape_B) 
-    nb_grid_tor3 = shape_B[2] if nb_dims > 2 else 1
-    B_norm = np.zeros(shape_B, dtype=float)
-    Bcontra_shape = np.insert(shape_B, 0, nb_dims)
-    B_contra = np.zeros(Bcontra_shape, dtype=float)
-    for ir in range(shape_B[0]):
-        for itheta in range(shape_B[1]):
-            for iphi in range(nb_grid_tor3):
-                indices = (ir, itheta, iphi) if nb_grid_tor3>1 else (ir, itheta)
-                contravariantRZ_ijk = dic_culham_geometry['ContravariantRZ'][:, :, *indices]
-                covariantRZ_ijk = dic_culham_geometry['CovariantRZ'][:, :, *indices]
-                vec_B = culham.compute_magnetic_field_contra(R0, func_f_tor1[ir], func_g_tor1[ir], contravariantRZ_ijk)
-                B_norm[indices] = culham.compute_norm(vec_B, covariantRZ_ijk)
-                B_contra_ijk = culham.compute_magnetic_field_contra(R0, func_f_tor1[ir], func_g_tor1[ir], contravariantRZ_ijk)
-                B_contra[0:nb_dims,*indices] = B_contra_ijk[0:nb_dims]
+    B_contra = culham.compute_magnetic_field_contra(R0, func_f_tor1, func_g_tor1, ds_culham_geometry['ContravariantRZ'])
+    B_norm = culham.compute_norm(B_contra, ds_culham_geometry['CovariantRZ'].values)
 
-    return [dPsidr_tor1, current_tor1, B_norm, B_contra]
+    tor_coord = [key for key in ds_culham_geometry.coords.keys() if key.startswith('tor')]
+    ds_magnetconf = ds_culham_geometry[tor_coord]
+    ds_magnetconf = ds_magnetconf.assign(dPsidr_tor1=('tor1', dPsidr_tor1)) 
+    ds_magnetconf = ds_magnetconf.assign(current_tor1=('tor1', current_tor1)) 
+    ds_magnetconf = ds_magnetconf.assign(B_contra=(['metric1'] + tor_coord, B_contra))
+    ds_magnetconf = ds_magnetconf.assign(B_norm=(tor_coord, B_norm)) 
+
+    return ds_magnetconf 
 
 
 def init_culham_magnetconfig_tor3d(inputYAMLfile):
@@ -224,42 +246,21 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
         # Initialisation of the mesh (breakpoints + grid)
         ds_mesh = init_mesh(dic_mesh)
 
+        # Initialisation of species info
+        ds_species_info = init_species_info(dic_species_info)
+
+        # Initialisation of the radial profiles
+        ds_init_radialprofiles = init_radial_profiles(ds_mesh.coords['tor1'].values, ds_species_info, dic_geom['q0'], dic_geom['qa'])
+
         # Initialisation of the Culham geometry
-        # -> Determine toroidal coordinates and metrics
-        tor3_values = ds_mesh.coords.get('tor3', None)
-        tor_coord = ['tor1', 'tor2', 'tor3'] if tor3_values is not None else ['tor1', 'tor2']
-        metric_array = list(range(len(tor_coord)))
-        metric_coord = ['metric1', 'metric2'] + tor_coord
-
-        # -> Compute the Culham geometry in 2D or 3D depending on the existence of 'tor3'        
-        dic_culham_geometry = init_culham_geometry_tor3d(dic_species_info, dic_geom, 
-                                                   ds_mesh.coords['tor1'].values, ds_mesh.coords['tor2'].values, tor3_values)
-        
-        # --> Save the radial profiles
-        ds_magnetconf = ds_mesh.assign(safety_factor_tor1 = ('tor1', dic_culham_geometry['safety_factor_tor1']))
-        ds_magnetconf = ds_magnetconf.assign(pressure_tor1 = ('tor1', dic_culham_geometry['pressure_tor1']))
-        ds_magnetconf = ds_magnetconf.assign(N_sptor1 = (['species', 'tor1'], dic_culham_geometry['N_sptor1']))
-        ds_magnetconf = ds_magnetconf.assign(T_sptor1 = (['species', 'tor1'], dic_culham_geometry['T_sptor1']))
-        ds_magnetconf = ds_magnetconf.assign(Upar_sptor1 = (['species', 'tor1'], dic_culham_geometry['Upar_sptor1']))
-
-        # -> Save R, Z as contravariant and covariant matrices
-        ds_magnetconf = ds_magnetconf.assign(R_coord=(tor_coord, dic_culham_geometry['R_coord']))
-        ds_magnetconf = ds_magnetconf.assign(Z_coord=(tor_coord, dic_culham_geometry['Z_coord']))
-        ds_magnetconf = ds_magnetconf.assign_coords(metric1=('metric1',metric_array))
-        ds_magnetconf = ds_magnetconf.assign_coords(metric2=('metric2',metric_array))
-        ds_magnetconf = ds_magnetconf.assign(Covariant_matrix=(metric_coord, dic_culham_geometry['CovariantRZ'][:len(metric_array),:len(metric_array), ...])) 
-        ds_magnetconf = ds_magnetconf.assign(Contravariant_matrix=(metric_coord, dic_culham_geometry['ContravariantRZ'][:len(metric_array),:len(metric_array), ...])) 
+        ds_culham_geometry = init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, 
+                                                        dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
 
         # Initialisation of the magnetic field 
-        [dPsidr_tor1, current_tor1, B_norm, B_contra] = init_culham_magneticfield_tor3d(dic_geom, dic_culham_geometry)
-        ds_magnetconf = ds_magnetconf.assign(dPsidr_tor1=('tor1', dPsidr_tor1)) 
-        ds_magnetconf = ds_magnetconf.assign(current_tor1=('tor1', current_tor1)) 
-        ds_magnetconf = ds_magnetconf.assign(B_norm=(tor_coord, B_norm)) 
-        ds_magnetconf = ds_magnetconf.assign(B_contra=(['metric1'] + tor_coord, B_contra)) 
+        ds_magnetfield = init_culham_magneticfield_tor3d(ds_culham_geometry)
 
         # Save 
-        ds_species_info = init_species_info(dic_species_info)
-        ds_magnetconf = xr.merge([ds_magnetconf, ds_species_info])
+        ds_magnetconf = xr.merge([ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield])
 
     return ds_magnetconf
 
@@ -296,7 +297,9 @@ def plot_initial_profiles(ds_magnetconf):
     # Adjust layout
     plt.tight_layout()
     plt.show()
-    fig.savefig('fig_input_profiles.png')
+    fig_name = 'fig_input_profiles.png'
+    fig.savefig(fig_name)
+    print("Figure saved: " + fig_name)
 
 
 def plot_culham_geometry(ds_magnetconf):
@@ -329,7 +332,9 @@ def plot_culham_geometry(ds_magnetconf):
     # Adjust layout
     plt.tight_layout()
     plt.show()
-    fig.savefig('fig_geometry.png')
+    fig_name = 'fig_geometry.png'
+    fig.savefig(fig_name)
+    print("Figure saved: " + fig_name)
 
 
 def plot_magnetic_field(ds_magnetconf):
@@ -366,5 +371,7 @@ def plot_magnetic_field(ds_magnetconf):
     # Adjust layout
     plt.tight_layout()
     plt.show()
-    fig.savefig('fig_magnetic_field.png')
+    fig_name = 'fig_magnetic_field.png'
+    fig.savefig(fig_name)
+    print("Figure saved: " + fig_name)
 
