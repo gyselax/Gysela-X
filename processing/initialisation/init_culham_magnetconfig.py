@@ -12,7 +12,9 @@ Created on 2023-11-17
 
 import numpy as np
 import xarray as xr
+import time
 import yaml
+
 from yaml.loader import SafeLoader
 
 import func_culham_equilibrium as culham
@@ -244,23 +246,38 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
         dic_geom['R0'] = dic_geom['aspect_ratio']  #VG ???
 
         # Initialisation of the mesh (breakpoints + grid)
+        initial_time = start_time = time.time()
         ds_mesh = init_mesh(dic_mesh)
+        end_time = time.time()
+        print('time to generate mesh is : {} s'.format(end_time-start_time))
 
         # Initialisation of species info
         ds_species_info = init_species_info(dic_species_info)
 
         # Initialisation of the radial profiles
+        start_time = time.time()
         ds_init_radialprofiles = init_radial_profiles(ds_mesh.coords['tor1'].values, ds_species_info, dic_geom['q0'], dic_geom['qa'])
+        end_time = time.time()
+        print('time to generate profiles is : {} s'.format(end_time-start_time))
 
         # Initialisation of the Culham geometry
+        start_time = time.time()
         ds_culham_geometry = init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, 
                                                         dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
+        end_time = time.time()
+        print('time to generate Culham geometry is : {} s'.format(end_time-start_time))
 
         # Initialisation of the magnetic field 
+        start_time = time.time()
         ds_magnetfield = init_culham_magneticfield_tor3d(ds_culham_geometry)
+        end_time = time.time()
+        print('time to generate magnetic field is : {} s'.format(end_time-start_time))
 
         # Save 
         ds_magnetconf = xr.merge([ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield])
+        final_time = time.time()
+
+        print('--> Total time to generate magnetic configuration is : {} s'.format(final_time-initial_time))
 
     return ds_magnetconf
 
@@ -268,7 +285,7 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
 def plot_initial_profiles(ds_magnetconf):
 
     # Set up the figure and axes for the three plots
-    fig, axs = plt.subplots(2, 3, figsize=(18, 12))
+    fig, axs = plt.subplots(2, 3, figsize=(12, 8))
 
     # Safety factor
     ds_magnetconf.safety_factor_tor1.plot(ax=axs[0][0], marker='o', linestyle='-')
@@ -282,21 +299,20 @@ def plot_initial_profiles(ds_magnetconf):
 
     # Densities
     ds_magnetconf.N_sptor1.plot(ax=axs[1][0], x='tor1', hue='species', marker='o')
-    axs[1][0].set_ylabel("$<N_s>_\\theta$")
+    axs[1][0].set_ylabel(r"$<N_s>_\theta$")
 
     # Parallel velocity
     ds_magnetconf.Upar_sptor1.plot(ax=axs[1][1], x='tor1', hue='species', marker='o')
     axs[1][1].set_xlabel("$r/a$")
-    axs[1][1].set_ylabel("$<U_{\parallel,s}>_\\theta$")
+    axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")
 
     # Temperature
     ds_magnetconf.T_sptor1.plot(ax=axs[1][2], x='tor1', hue='species', marker='o')
     axs[1][2].set_xlabel("$r/a$")
-    axs[1][2].set_ylabel("$<T_{s}>_\\theta$")
+    axs[1][2].set_ylabel(r"$<T_{s}>_\theta$")
 
     # Adjust layout
     plt.tight_layout()
-    plt.show()
     fig_name = 'fig_input_profiles.png'
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
@@ -331,7 +347,6 @@ def plot_culham_geometry(ds_magnetconf):
 
     # Adjust layout
     plt.tight_layout()
-    plt.show()
     fig_name = 'fig_geometry.png'
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
@@ -340,7 +355,7 @@ def plot_culham_geometry(ds_magnetconf):
 def plot_magnetic_field(ds_magnetconf):
 
     # Set up the figure and axes for the three plots
-    fig, axs = plt.subplots(1, 3, figsize=(18, 6))
+    fig, axs = plt.subplots(1, 3, figsize=(12, 4))
 
     # Plot 1: dPsidr_tor1 as a function of tor1
     ds_magnetconf.dPsidr_tor1.plot(ax=axs[0], marker='o', linestyle='-')
@@ -362,15 +377,14 @@ def plot_magnetic_field(ds_magnetconf):
     R_coord = ds_magnetconf.R_coord if nb_dims==2 else ds_magnetconf.R_coord.isel(tor3=iphi) 
     Z_coord = ds_magnetconf.Z_coord if nb_dims==2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
     B_norm =  ds_magnetconf.B_norm if nb_dims==2 else ds_magnetconf.B_norm.isel(tor3=iphi)
-    c = axs[2].pcolormesh(R_coord, Z_coord, B_norm, shading='auto', cmap='viridis')
+    c = axs[2].pcolormesh(R_coord, Z_coord, B_norm, cmap='viridis')
     axs[2].set_xlabel("$R/a$")
     axs[2].set_ylabel("$Z/a$")
-    axs[2].set_title('B_norm')
+    axs[2].set_title(r"$\|B\|/B_0$")
     fig.colorbar(c, ax=axs[2], label='B_norm')
 
     # Adjust layout
     plt.tight_layout()
-    plt.show()
     fig_name = 'fig_magnetic_field.png'
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)

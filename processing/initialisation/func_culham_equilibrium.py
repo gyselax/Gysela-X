@@ -343,6 +343,7 @@ def compute_norm(contra_vecA, co_metric):
 
     shape_co_metric = np.shape(co_metric)
     nb_dims = shape_co_metric[0]
+    print("nb_dims=",nb_dims)
     nb_grid_tor3 = shape_co_metric[-1] if nb_dims > 2 else 1
     shape_Anorm = shape_co_metric[2:]
     Anorm = np.zeros(shape_Anorm, dtype=float)
@@ -351,13 +352,13 @@ def compute_norm(contra_vecA, co_metric):
             for iphi in range(nb_grid_tor3):
                 indices = (ir, itheta, iphi) if nb_grid_tor3>1 else (ir, itheta)
                 co_metric_ijk = co_metric[:, :, *indices]
-                Anorm_tmp = 0
-                for i in range(nb_dims):
-                    for j in range(nb_dims):
-                        Anorm_tmp += contra_vecA[i, *indices] * contra_vecA[j, *indices] * co_metric_ijk[i,j]
-                Anorm_tmp = np.sqrt(Anorm_tmp)
-                Anorm[indices] = Anorm_tmp
-                #VG#Anorm[indices] = compute_norm_atpoint(contra_vecA[:, *indices], co_metric_ijk)
+                #VG#Anorm_tmp = 0
+                #VG#for i in range(nb_dims):
+                #VG#    for j in range(nb_dims):
+                #VG#        Anorm_tmp += contra_vecA[i, *indices] * contra_vecA[j, *indices] * co_metric_ijk[i,j]
+                #VG#Anorm_tmp = np.sqrt(Anorm_tmp)
+                #VG#Anorm[indices] = Anorm_tmp
+                Anorm[indices] = compute_norm_atpoint(contra_vecA[:, *indices], co_metric_ijk)
 
     return Anorm
 

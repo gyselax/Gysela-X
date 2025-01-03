@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MIT
+
+"""
+Created on 2025-01-03
+
+ This python script create the initial file that is needed 
+ to run Gysela-X++ for the TokamAxi geometry.
+
+@author: P. Donnel & V. Grandgirard
+"""
+
+from argparse import ArgumentParser
+from pathlib import Path
+
+import os
+import sys
+import time
+
+# getting the name of the directory
+# where the this file is present.
+current = os.path.dirname(os.path.realpath(__file__))
+
+# Getting the parent directory name
+# where the current directory is present.
+parent = os.path.dirname(current)
+
+# adding the parent directory to
+# the sys.path.
+sys.path.append(parent)
+
+import init_culham_magnetconfig as init_magnetconfig
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description="Initialisation of GyselaX")
+    parser.add_argument('-i','--input_file',
+                        action='store',
+                        nargs='?',
+                        default=Path('input_examples/input_paramsTokamAxi_culham.yaml'),
+                        type=Path,
+                        help='input YAML file (default: input_paramsTokamAxi_culham.yaml)')
+    parser.add_argument('-o','--output_file',
+                        action='store',
+                        nargs='?',
+                        default=Path('GyselaX_TokamAxi_00000.nc'),
+                        type=Path,
+                        help='output NetCDF or HDF5 file (default: GyselaX_TokamAxi_00000.nc)')
+    parser.add_argument('-p','--plots',
+                        action='store_true',
+                        help='Activate plots')
+    args = parser.parse_args()
+
+    input_YAMLfile = args.input_file
+    output_file = args.output_file
+    plot_bool = args.plots
+
+    # Compute the magnetic confiuration
+    input_YAMLfilename = input_YAMLfile.name
+    print("Read {}".format(input_YAMLfilename))
+    ds_magnetconf = init_magnetconfig.init_culham_magnetconfig_tor3d(input_YAMLfile)
+
+    # Compute the initial distribution function
+
+    # Plot if plot_bool is True
+    if plot_bool:
+        init_magnetconfig.plot_initial_profiles(ds_magnetconf)
+        init_magnetconfig.plot_culham_geometry(ds_magnetconf)
+        init_magnetconfig.plot_magnetic_field(ds_magnetconf)
+
+    #VG#ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
+    ds_gysela = ds_magnetconf
+
+    #--> Saving in NetCDF file
+    print('--> Save NetCDF file {}'.format(output_file.name))
+    ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
+    ds_gysela.close();

@@ -38,7 +38,7 @@ sys.path.append(parent)
 import utils.function_utils as fut
 import utils.plot_utils as put
 import utils.math_utils as mut
-import func_culham_equilibrium as culham
+import culham_equilibrium_generation as culham
 import matplotlib.pyplot as plt
 import matplotlib.cm as cm
 
@@ -154,6 +154,7 @@ if __name__ == '__main__':
     R_matrix     = np.zeros((nb_grid_tor2, nb_grid_tor1), dtype=float)
     Z_matrix     = np.zeros((nb_grid_tor2, nb_grid_tor1), dtype=float)
     normB_matrix = np.zeros((nb_grid_tor2, nb_grid_tor1), dtype=float)
+    Bcontra_matrix = np.zeros((3, nb_grid_tor2, nb_grid_tor1), dtype=float)
     Covariant_matrix = np.zeros((3, 3, nb_grid_tor2, nb_grid_tor1), dtype=float)
     Contravariant_matrix = np.zeros((3, 3, nb_grid_tor2, nb_grid_tor1), dtype=float)
 
@@ -195,6 +196,7 @@ if __name__ == '__main__':
                 Contravariant_matrix[2, 2, itheta, ir] = 1 / (R_matrix[itheta, ir]**2)
 
                 vec_B = culham.compute_magnetic_field_contra(R0, f_vec[ir], g_vec[ir], Contravariant_matrix[:, :, itheta, ir])
+                Bcontra_matrix[:,itheta,ir] = vec_B
                 norm_B = culham.compute_norm(vec_B, Covariant_matrix[:, :, itheta, ir])
                 normB_matrix[itheta, ir] = norm_B
     # Save the current and d Psi / dr
@@ -248,6 +250,7 @@ if __name__ == '__main__':
                 R_matrix=(['tor2','tor1'], R_matrix),
                 Z_matrix=(['tor2','tor1'], Z_matrix),
                 normB_matrix=(['tor2','tor1'], normB_matrix),
+                Bcontra_matrix=(['metric1','tor2','tor1'], Bcontra_matrix),
                 Covariant_matrix=(['metric2','metric1','tor2','tor1'], Covariant_matrix),
                 Contravariant_matrix=(['metric2','metric1','tor2','tor1'], Contravariant_matrix),
                 safety_factor=(['tor1'], q_vec), 
