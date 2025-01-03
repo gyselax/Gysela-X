@@ -189,7 +189,8 @@ def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta
     # Save the Xarray.Dataset containing all the information on the Culham geometry
     # -> Determine toroidal coordinates and metrics
     tor_coord = ['tor1', 'tor2', 'tor3'] if tor3_values is not None else ['tor1', 'tor2']
-    metric_array = list(range(len(tor_coord)))
+    #VG#metric_array = list(range(len(tor_coord)))
+    metric_array =  list(range(3))
     metric_coord = ['metric1', 'metric2'] + tor_coord
     # -> Save the Culham geometry parameters + coordinates 
     ds_culham_geometry = xr.Dataset(
@@ -223,7 +224,8 @@ def init_culham_magneticfield_tor3d(ds_culham_geometry):
     dPsidr_tor1 = R0 * func_f_tor1 
     current_tor1 = R0 * func_g_tor1 
 
-    B_contra = culham.compute_magnetic_field_contra(R0, func_f_tor1, func_g_tor1, ds_culham_geometry['ContravariantRZ'])
+    B_contra = culham.compute_magnetic_field_contra(R0, func_f_tor1, func_g_tor1, 
+                                                    ds_culham_geometry['ContravariantRZ'].values)
     B_norm = culham.compute_norm(B_contra, ds_culham_geometry['CovariantRZ'].values)
 
     tor_coord = [key for key in ds_culham_geometry.coords.keys() if key.startswith('tor')]

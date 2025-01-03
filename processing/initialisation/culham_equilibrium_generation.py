@@ -326,8 +326,6 @@ def compute_norm(vec_A, cov_metric):
 
     for i in range(3):
         for j in range(3):
-#VG#    for i in range(2):
-#VG#        for j in range(2):
             Anorm += vec_A[i]*vec_A[j]*cov_metric[i,j]
 
     Anorm = np.sqrt(Anorm)
