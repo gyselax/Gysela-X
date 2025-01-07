@@ -333,7 +333,6 @@ if (plot_bool and nb_grid_tor1>1):
 
     fig0 = plt.figure(num=0, figsize=(10, 10))
     ax0 = fig0.add_subplot(111)
-    print("shape R_vec=",np.shape(R_vec))
     ax0.scatter(R_vec.flatten(), Z_vec.flatten(), c=cm.plasma(colors.flatten()))
     ax0.axis('scaled')
     ax0.set_xlabel("$R/a$")

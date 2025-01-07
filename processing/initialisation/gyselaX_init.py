@@ -12,6 +12,8 @@ Created on 2025-01-03
 from argparse import ArgumentParser
 from pathlib import Path
 
+import xarray as xr
+
 import os
 import sys
 import time
@@ -29,6 +31,7 @@ parent = os.path.dirname(current)
 sys.path.append(parent)
 
 import init_culham_magnetconfig as init_magnetconfig
+import init_distribution_function as init_fdistribu
 
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of GyselaX")
@@ -53,12 +56,12 @@ if __name__ == '__main__':
     output_file = args.output_file
     plot_bool = args.plots
 
-    # Compute the magnetic confiuration
+    # Compute the magnetic configuration
     input_YAMLfilename = input_YAMLfile.name
     print("Read {}".format(input_YAMLfilename))
-    ds_magnetconf = init_magnetconfig.init_culham_magnetconfig_tor3d(input_YAMLfile)
-
-    # Compute the initial distribution function
+    [ds_mesh, ds_species_info, ds_init_radialprofiles, 
+     ds_culham_geometry, ds_magnetfield] = init_magnetconfig.init_culham_magnetconfig_tor3d(input_YAMLfile)
+    ds_magnetconf = xr.merge([ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield])
 
     # Plot if plot_bool is True
     if plot_bool:
@@ -66,8 +69,10 @@ if __name__ == '__main__':
         init_magnetconfig.plot_culham_geometry(ds_magnetconf)
         init_magnetconfig.plot_magnetic_field(ds_magnetconf)
 
+    # Compute the initial distribution function
     #VG#ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
-    ds_gysela = ds_magnetconf
+    ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
+    ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
 
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))

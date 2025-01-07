@@ -417,7 +417,6 @@ def compute_magnetic_field_contra(R0, f_func, g_func, contra_metric):
 
     # Get dimensions
     shape_contra_metric = np.shape(contra_metric)
-    print("shape_contra_metric=",shape_contra_metric)
     nb_dims = len(shape_contra_metric) - 2
     nb_grid_tor3 = shape_contra_metric[-1] if nb_dims > 2 else 1
 

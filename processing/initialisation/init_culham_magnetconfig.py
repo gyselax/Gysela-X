@@ -158,33 +158,33 @@ def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta
     
     # Compute the covariant and contravariant matrices
     shape_cocontra = (3, 3, nb_grid_tor1, nb_grid_tor2, nb_grid_tor3)
-    CovariantRZ = np.zeros(shape_cocontra, dtype=float)
-    ContravariantRZ = np.zeros(shape_cocontra, dtype=float)
+    CovariantRZphi = np.zeros(shape_cocontra, dtype=float)
+    ContravariantRZphi = np.zeros(shape_cocontra, dtype=float)
     for ir, ri in enumerate(tor1_values):
         for itheta, thetaj in enumerate(tor2_values):
             for iphi in range(nb_grid_tor3):
                 cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients \
                                                  (ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
                 indices = (ir, itheta, iphi)
-                CovariantRZ[0, 0][indices] = cov_r2
-                CovariantRZ[1, 1][indices] = cov_theta2
-                CovariantRZ[0, 1][indices] = cov_rtheta
-                CovariantRZ[1, 0][indices] = cov_rtheta
-                CovariantRZ[2, 2][indices] = R_coord[indices]**2
+                CovariantRZphi[0, 0][indices] = cov_r2
+                CovariantRZphi[1, 1][indices] = cov_theta2
+                CovariantRZphi[0, 1][indices] = cov_rtheta
+                CovariantRZphi[1, 0][indices] = cov_rtheta
+                CovariantRZphi[2, 2][indices] = R_coord[indices]**2
 
                 contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients \
                                                           (ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
-                ContravariantRZ[0, 0][indices] = contra_r2
-                ContravariantRZ[1, 1][indices] = contra_theta2
-                ContravariantRZ[0, 1][indices] = contra_rtheta
-                ContravariantRZ[1, 0][indices] = contra_rtheta
-                ContravariantRZ[2, 2][indices] = 1 / (R_coord[indices]**2)
+                ContravariantRZphi[0, 0][indices] = contra_r2
+                ContravariantRZphi[1, 1][indices] = contra_theta2
+                ContravariantRZphi[0, 1][indices] = contra_rtheta
+                ContravariantRZphi[1, 0][indices] = contra_rtheta
+                ContravariantRZphi[2, 2][indices] = 1 / (R_coord[indices]**2)
 
     if nb_grid_tor3==1:
         R_coord = R_coord.squeeze()
         Z_coord = Z_coord.squeeze()
-        ContravariantRZ = ContravariantRZ.squeeze()
-        CovariantRZ = CovariantRZ.squeeze()
+        ContravariantRZphi = ContravariantRZphi.squeeze()
+        CovariantRZphi = CovariantRZphi.squeeze()
     
     # Save the Xarray.Dataset containing all the information on the Culham geometry
     # -> Determine toroidal coordinates and metrics
@@ -209,8 +209,8 @@ def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta
     # -> Save the co and contravariant matrices
     ds_culham_geometry = ds_culham_geometry.assign_coords(metric1=('metric1',metric_array))
     ds_culham_geometry = ds_culham_geometry.assign_coords(metric2=('metric2',metric_array))
-    ds_culham_geometry = ds_culham_geometry.assign(CovariantRZ=(metric_coord, CovariantRZ[:len(metric_array),:len(metric_array), ...])) 
-    ds_culham_geometry = ds_culham_geometry.assign(ContravariantRZ=(metric_coord, ContravariantRZ[:len(metric_array),:len(metric_array), ...]))
+    ds_culham_geometry = ds_culham_geometry.assign(CovariantRZphi=(metric_coord, CovariantRZphi[:len(metric_array),:len(metric_array), ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(ContravariantRZphi=(metric_coord, ContravariantRZphi[:len(metric_array),:len(metric_array), ...]))
 
     return ds_culham_geometry
 
@@ -225,8 +225,8 @@ def init_culham_magneticfield_tor3d(ds_culham_geometry):
     current_tor1 = R0 * func_g_tor1 
 
     B_contra = culham.compute_magnetic_field_contra(R0, func_f_tor1, func_g_tor1, 
-                                                    ds_culham_geometry['ContravariantRZ'].values)
-    B_norm = culham.compute_norm(B_contra, ds_culham_geometry['CovariantRZ'].values)
+                                                    ds_culham_geometry['ContravariantRZphi'].values)
+    B_norm = culham.compute_norm(B_contra, ds_culham_geometry['CovariantRZphi'].values)
 
     tor_coord = [key for key in ds_culham_geometry.coords.keys() if key.startswith('tor')]
     ds_magnetconf = ds_culham_geometry[tor_coord]
@@ -275,13 +275,12 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
         end_time = time.time()
         print('time to generate magnetic field is : {} s'.format(end_time-start_time))
 
-        # Save 
-        ds_magnetconf = xr.merge([ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield])
         final_time = time.time()
 
         print('--> Total time to generate magnetic configuration is : {} s'.format(final_time-initial_time))
 
-    return ds_magnetconf
+    return [ds_mesh, ds_species_info, 
+            ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield]
 
 
 def plot_initial_profiles(ds_magnetconf):

@@ -317,6 +317,7 @@ def contravariant_coefficients(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime
 
     return g_rr, g_rtheta, g_thetatheta
 
+
 # Compute the norm of a vector A
 # Inputs contravariant components of vec_A & covariant metric
 # Output: A_norm = \sqrt{ \sum_{i=0:2,j=0:2} A^i *A^j * g_ij }
@@ -351,6 +352,5 @@ def compute_magnetic_field_contra(R0, f_loc, g_loc, contra_metric):
 
     vec_B[1] = R0 * f_loc / Jacobian
     vec_B[2] = R0 * g_loc * gradphi2
-
 
     return vec_B
