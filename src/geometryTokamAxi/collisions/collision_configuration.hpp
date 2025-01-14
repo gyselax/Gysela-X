@@ -4,7 +4,7 @@
 
 #include <paraconf.h>
 
-#include "collision_configuration.hpp"
+#include "collision_common_configuration.hpp"
 #include "paraconfpp.hpp"
 
 /**
@@ -53,14 +53,24 @@ public:
      */
     using IdxRangeVparType = IdxRange<GridVparType>;
     /**
-     * @brief Sp,Vpar index range.
+     * @brief Theta,R index range.
+     * TODO(Etienne M): Change that when the simulation ends up using
+     * Sp,R,Theta,Vpar,Mu.
      */
-    using IdxRangeSpVparType = IdxRange<GridSpType, GridVparType>;
+    using IdxRangeThetaRType = IdxRange<GridThetaType, GridRType>;
+    /**
+     * @brief Sp,Vpar index range.
+     * TODO(Etienne M): Change that when the simulation ends up using
+     * Sp,R,Theta,Vpar,Mu.
+     */
+    using IdxRangeSpThetaRVparType = IdxRange<GridSpType, GridThetaType, GridRType, GridVparType>;
     /**
      * @brief Distribution function index range.
+     * TODO(Etienne M): Change that when the simulation ends up using
+     * Sp,R,Theta,Vpar,Mu.
      */
     using IdxRangeDistributionFunctionType
-            = IdxRange<GridSpType, GridRType, GridThetaType, GridVparType, GridMuType>;
+            = IdxRange<GridSpType, GridThetaType, GridRType, GridVparType, GridMuType>;
 
     /**
      * @brief Container for the operator input data.
@@ -73,6 +83,7 @@ public:
             GridRType,
             GridVparType,
             GridMuType>;
+
 public:
     /**
      * @brief The constructor for the CollisionConfiguration class.
@@ -86,20 +97,27 @@ public:
      * slice.
      * @param[in] Bstar_s Bstar defined on the coordinates
      * (species,r,theta,theta,vpar).
+     * @param[in] rpeak rpeak the radial reference position r = rpeak.
+     * @param[in] q_rpeak q_rpeak the safety factor value at r = rpeak.
+     * @param[in] R0 R0 the major radius at the magnetic axis.
      */
     CollisionConfiguration(
             PC_tree_t const& yaml_input_file,
             IdxRangeDistributionFunctionType index_range_fdistribution,
             DConstField<IdxRangeMuType> coeff_intdmu,
             DConstField<IdxRangeVparType> coeff_intdvpar,
-            DConstField<IdxRangeRThetaType> B_norm,
-            DConstField<IdxRangeSpVparType> Bstar_s,
+            DConstField<IdxRangeThetaRType> B_norm,
+            DConstField<IdxRangeSpThetaRVparType> Bstar_s,
             double rpeak,
             double q_rpeak,
             double R0)
-        : m_operator_quantities {yaml_input_file, index_range_fdistribution, coeff_intdmu, coeff_intdvpar}
+        : m_operator_quantities {
+                yaml_input_file,
+                index_range_fdistribution,
+                coeff_intdmu,
+                coeff_intdvpar}
     {
-        DoConfigurationDataInitialisation(
+        do_configuration_data_initialisation(
                 B_norm,
                 Bstar_s,
                 rpeak,
@@ -132,9 +150,9 @@ protected:
      * @param[in] R0 the major radius at the magnetic axis
      * @param[in] nustar0_rpeak the value of nustar at r = rpeak
      */
-    void DoConfigurationDataInitialisation(
-            DConstField<IdxRangeRThetaType> input_B_norm,
-            DConstField<IdxRangeSpVparType> input_Bstar_s,
+    void do_configuration_data_initialisation(
+            DConstField<IdxRangeThetaRType> input_B_norm,
+            DConstField<IdxRangeSpThetaRVparType> input_Bstar_s,
             double rpeak,
             double q_rpeak,
             double R0,
@@ -142,7 +160,7 @@ protected:
     {
         {
             CollisionConfigurationDataType::transpose_replicate_deep_copy(
-                    get_field(m_operator_quantities.m_B_norm_allocation,
+                    get_field(m_operator_quantities.m_B_norm_allocation),
                     input_B_norm);
         }
 

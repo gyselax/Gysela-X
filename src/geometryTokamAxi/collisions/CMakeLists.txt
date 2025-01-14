@@ -12,4 +12,4 @@ target_link_libraries("geometry_collisions_tokamaxi"
         gslx::collisions
 )
 
-add_library("gslx::geometry_collisions_tokamaxi" ALIAS "geometry_collisions_tokamaxi")
+add_library("gyselax::geometry_collisions_tokamaxi" ALIAS "geometry_collisions_tokamaxi")
