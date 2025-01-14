@@ -9,9 +9,9 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-#include "CollisionSpVparMu.hpp"
 #include "bsl_advection_1d.hpp"
-#include "collisioninfo_radial.hpp"
+#include "collision_configuration.hpp"
+#include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "euler.hpp"
 #include "geometry.hpp"
@@ -348,13 +348,6 @@ int main(int argc, char** argv)
     double const q_rpeak = safety_factor_host(idx_glob_tor1);
     double const R0 = R_matrix_host(idxrange_glob_tor1.front(), idxrange_glob_tor2.front());
     IdxRangeTor1 idxrange_tor1split(idxrange_sptor2Dv2D_tor2Dsplit);
-    CollisionInfoRadial<GridTor1> collision_info(
-            rpeak,
-            q_rpeak,
-            R0,
-            nustar0_rpeak,
-            collisions_interspecies,
-            idxrange_tor1split);
 
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
@@ -379,19 +372,20 @@ int main(int argc, char** argv)
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
-    CollisionSpVparMu<
-            CollisionInfoRadial<GridTor1>,
-            IdxRangeSpTor2DV2D,
-            GridVpar,
-            GridMu,
-            DConstFieldTor2D>
-            collision_operator(
-                    collision_info,
-                    idxrange_sptor2Dv2D_tor2Dsplit,
-                    get_const_field(coeff_intdmu),
-                    get_const_field(coeff_intdvpar),
-                    get_const_field(B_norm),
-                    get_const_field(Bstar_s));
+
+    CollisionConfiguration const collision_configuration(
+            conf_gyselax,
+            idxrange_sptor2Dv2D_tor2Dsplit,
+            get_const_field(coeff_intdmu),
+            get_const_field(coeff_intdvpar),
+            get_const_field(B_norm),
+            get_const_field(Bstar_s),
+            rpeak,
+            q_rpeak,
+            R0);
+
+    CollisionOperator collision_operator(collision_configuration);
+
 
     steady_clock::time_point const end_init = steady_clock::now();
     double const time_init = std::chrono::duration<double>(end_init - start_init).count();
