@@ -129,7 +129,7 @@ def init_radial_profiles(tor1_values, ds_species_info, q0, qa):
     return ds_init_radialprofiles
 
 
-def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta, beta):
+def init_culham_geometry(ds_mesh, ds_init_radialprofiles, R0, kappa, delta, beta):
 
     func_f_tor1, func_g_tor1, Delta_tor1, Delta_prime_tor1, E_tor1, T_tor1, E_prime_tor1, T_prime_tor1 = \
         culham.Compute_radial_profile_metric(
@@ -137,7 +137,7 @@ def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta
             ds_init_radialprofiles['pressure_tor1'].values, 
             R0, kappa, delta, beta)
 
-    # Determines if 2D (tor1,tor2) coordinates or 3D (tor1,tor2,tor3) coordinates
+    # Determines if 2D (tor1,tor2) coordinates (axi-symmetric geometry) or 3D (tor1,tor2,tor3) coordinates
     tor1_values = ds_mesh.coords['tor1'].values
     tor2_values = ds_mesh.coords['tor2'].values
     tor3_values = ds_mesh.coords.get('tor3', None)
@@ -215,7 +215,7 @@ def init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, R0, kappa, delta
     return ds_culham_geometry
 
 
-def init_culham_magneticfield_tor3d(ds_culham_geometry):
+def init_culham_magneticfield(ds_culham_geometry):
 
     # Compute the current and d Psi / dr
     R0 = ds_culham_geometry.R0.values
@@ -238,14 +238,16 @@ def init_culham_magneticfield_tor3d(ds_culham_geometry):
     return ds_magnetconf 
 
 
-def init_culham_magnetconfig_tor3d(inputYAMLfile):
+def init_culham_magnetconfig(inputYAMLfile):
 
     with open(inputYAMLfile) as f:
         d_input = yaml.load(f, Loader=SafeLoader)
         dic_mesh = d_input['Mesh']
         dic_species_info = d_input['SpeciesInfo']
         dic_geom = d_input['Geometry']
-        dic_geom['R0'] = dic_geom['aspect_ratio']  #VG ???
+        # hat_R0 = R0 / a = aspect ratio where hat_R0 is the normalised major radius. 
+        #   For readability hat_ prefix is not kept.
+        dic_geom['R0'] = dic_geom['aspect_ratio']  
 
         # Initialisation of the mesh (breakpoints + grid)
         initial_time = start_time = time.time()
@@ -264,14 +266,14 @@ def init_culham_magnetconfig_tor3d(inputYAMLfile):
 
         # Initialisation of the Culham geometry
         start_time = time.time()
-        ds_culham_geometry = init_culham_geometry_tor3d(ds_mesh, ds_init_radialprofiles, 
-                                                        dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
+        ds_culham_geometry = init_culham_geometry(ds_mesh, ds_init_radialprofiles, 
+                                                    dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
         end_time = time.time()
         print('time to generate Culham geometry is : {} s'.format(end_time-start_time))
 
         # Initialisation of the magnetic field 
         start_time = time.time()
-        ds_magnetfield = init_culham_magneticfield_tor3d(ds_culham_geometry)
+        ds_magnetfield = init_culham_magneticfield(ds_culham_geometry)
         end_time = time.time()
         print('time to generate magnetic field is : {} s'.format(end_time-start_time))
 

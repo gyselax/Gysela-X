@@ -60,7 +60,7 @@ if __name__ == '__main__':
     input_YAMLfilename = input_YAMLfile.name
     print("Read {}".format(input_YAMLfilename))
     [ds_mesh, ds_species_info, ds_init_radialprofiles, 
-     ds_culham_geometry, ds_magnetfield] = init_magnetconfig.init_culham_magnetconfig_tor3d(input_YAMLfile)
+     ds_culham_geometry, ds_magnetfield] = init_magnetconfig.init_culham_magnetconfig(input_YAMLfile)
     ds_magnetconf = xr.merge([ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield])
 
     # Plot if plot_bool is True
