@@ -70,7 +70,6 @@ if __name__ == '__main__':
         init_magnetconfig.plot_magnetic_field(ds_magnetconf)
 
     # Compute the initial distribution function
-    #VG#ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
     ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
 

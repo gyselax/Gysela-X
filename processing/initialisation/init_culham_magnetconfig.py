@@ -189,7 +189,6 @@ def init_culham_geometry(ds_mesh, ds_init_radialprofiles, R0, kappa, delta, beta
     # Save the Xarray.Dataset containing all the information on the Culham geometry
     # -> Determine toroidal coordinates and metrics
     tor_coord = ['tor1', 'tor2', 'tor3'] if tor3_values is not None else ['tor1', 'tor2']
-    #VG#metric_array = list(range(len(tor_coord)))
     metric_array =  list(range(3))
     metric_coord = ['metric1', 'metric2'] + tor_coord
     # -> Save the Culham geometry parameters + coordinates 
