@@ -7,15 +7,26 @@ The simulations are built using the gyselalibxx library [^gyselalibxx]. The obje
 - Gysela-Stellarator
 
 ## Installing
+```
+git clone git@gitlab.maisondelasimulation.fr:gysela-developpers/Gysela-X.git
+cd Gysela-X
+./bin/submodules_sync
 
+```
 ## Building
 
 ```
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=toolchains/<MACHINE>/toolchain.cmake
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/<MACHINE>/toolchain.cmake
 cmake --build build -j 4
-cmake --install build
 ```
-
+or for personal PC
+```
+cmake -S . -B build-cpu -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON 
+cmake --build build-cpu
+ln -s build-cpu/compile_commands.json compile_commands.json
+cd build-cpu
+ctest
+```
 ## Building only documentation
 
 ```
