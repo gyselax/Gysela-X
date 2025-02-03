@@ -128,7 +128,7 @@ data:
  
 plugins:
   mpi:
-  decl_hdf5:
+  decl_netcdf:
     #-- Read species info
     - file: '${read_restart_filename}'
       on_event: [read_species_extents]

@@ -4,6 +4,7 @@ include(GoogleTest)
 
 add_executable(unit_tests_geometryTokamAxi
     test_tokamaxi_fluidmoments.cpp
+    test_tokamaxi_readwrite.cpp
     ../main.cpp
 )
 target_link_libraries(unit_tests_geometryTokamAxi
