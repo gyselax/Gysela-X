@@ -141,8 +141,8 @@ struct GridMu : UniformGridBase<Mu>
 };
 
 using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
-        Kokkos::DefaultHostExecutionSpace,
-        Kokkos::HostSpace,
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesTor1,
         BSplinesTor2,
         GridTor1,
@@ -156,8 +156,8 @@ using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         GridTor2>;
 
 using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
-        Kokkos::DefaultHostExecutionSpace,
-        Kokkos::HostSpace,
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesTor1,
         BSplinesTor2,
         GridTor1,
@@ -170,8 +170,8 @@ using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         GridTor2>;
 
 using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
-        Kokkos::DefaultHostExecutionSpace,
-        Kokkos::HostSpace,
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesTor2,
         BSplinesTor1,
         GridTor2,
@@ -188,8 +188,8 @@ using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
         GridTor1>;
 
 using SplineTor2Tor1EvaluatorBatched = ddc::SplineEvaluator2D<
-        Kokkos::DefaultHostExecutionSpace,
-        Kokkos::HostSpace,
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesTor2,
         BSplinesTor1,
         GridTor2,

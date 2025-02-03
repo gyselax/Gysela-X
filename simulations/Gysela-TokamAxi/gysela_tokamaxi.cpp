@@ -151,7 +151,7 @@ int main(int argc, char** argv)
             ddc::coordinate(idxrange_glob_tor1.back()));
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
-    IdxRangeTor1Tor2 idxrange_glob_tor1tor2(idxrange_glob_tor1, idxrange_glob_tor2);
+    IdxRangeTor1Tor2 const idxrange_glob_tor1tor2(idxrange_glob_tor1, idxrange_glob_tor2);
     SplineTor1Tor2Builder const spline_builder_tor1tor2(idxrange_glob_tor1tor2);
     SplineTor1Tor2Evaluator spline_evaluator_tor1tor2(
             extrapolation_tor1_min,
