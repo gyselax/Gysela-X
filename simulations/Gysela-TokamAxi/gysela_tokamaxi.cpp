@@ -4,8 +4,6 @@
 
 #include <ddc/ddc.hpp>
 
-#include <sll/mapping/discrete_to_cartesian.hpp>
-
 #include <paraconf.h>
 #include <pdi.h>
 
@@ -13,6 +11,7 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
+#include "discrete_to_cartesian.hpp"
 #include "euler.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
@@ -84,8 +83,6 @@ int main(int argc, char** argv)
             NULL);
 
     // - Collisions Info
-    std::int8_t const collisions_interspecies = PCpp_bool(conf_gyselax, ".Collisions.interspecies");
-    double const nustar0_rpeak = PCpp_double(conf_gyselax, ".Collisions.nustar0_rpeak");
     double const rhopeak = PCpp_double(conf_gyselax, ".Collisions.rhopeak");
 
     // - Algorithm Info
