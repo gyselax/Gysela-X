@@ -10,10 +10,12 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::io
   gslx::mpi_parallelisation
   gslx::paraconfpp
+  gslx::mapping
   gslx::quadrature
   gslx::speciesinfo
   gslx::timestepper
   gslx::utils
+  gyselax::geometry_collisions_tokamaxi
   gyselax::geometry_tokamaxi
 
   PDI::pdi

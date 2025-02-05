@@ -21,7 +21,7 @@ set(GYSELALIBXX_INCLUDE_TESTING_DEPENDENCIES ON)
 
 
 ###############################################################################################
-#                                   List of options 
+#                                   List of options
 ###############################################################################################
 option(GYSELAX_COMPILE_SOURCE "Enable compilation of the source code (this should be set to off to build documentation without the C++ dependencies)" ON)
 option(GYSELAX_BUILD_DOCUMENTATION "Build the documentation." OFF)
