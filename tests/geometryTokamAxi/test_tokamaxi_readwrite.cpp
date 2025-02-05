@@ -5,7 +5,6 @@
 #include <ddc/ddc.hpp>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <mpi.h>
 #include <paraconf.h>
 #include <pdi.h>
 
@@ -22,15 +21,12 @@ using std::chrono::steady_clock;
 
 TEST(ReadWriteTokamAxi, DistributionFunction)
 {
-    int argc;
-    char** argv;
     PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
     
-    MPI_Init(&argc, &argv);
     PDI_init(conf_gyselax);
 
-    //VG//std::string readRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00000.nc";
-    std::string readRestartFileName = "/home/vg160296/Codes/gyselalibxx_gitlab/wk/GyselaX_twospecies16x32x128x64_00000.h5";
+    std::string readRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00000.h5";
+    //VG//std::string readRestartFileName = "/home/vg160296/Codes/gyselalibxx_gitlab/wk/GyselaX_twospecies16x32x128x64_00000.h5";
     std::string writeRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00001.h5";
     int64_t read_restart_filename_size = readRestartFileName.size();
     int64_t write_restart_filename_size = writeRestartFileName.size();
@@ -58,30 +54,31 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
     //----------------------------------------------
     steady_clock::time_point const start_read = steady_clock::now();
     // - Read species info
-    IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
+    //VG//IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
     
     //----------------------------------------------
     // Initialisation of the IdxRange
     //----------------------------------------------
     // -- Read breakpoints and grid via PDI and deduce the IdxRange of each directions
+    std::cout << "before IdxRange" << std::endl;
     IdxRangeTor1 const idxrange_glob_tor1 = init_spline_dependent_idx_range<
             GridTor1,
             BSplinesTor1,
             SplineInterpPointsR>(conf_gyselax, "tor1");
-    //VG//IdxRangeTor2 const idxrange_glob_tor2 = init_spline_dependent_idx_range<
-    //VG//        GridTor2,
-    //VG//        BSplinesTor2,
-    //VG//        SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    //VG//IdxRangeVpar const idxrange_glob_vpar = init_spline_dependent_idx_range<
-    //VG//        GridVpar,
-    //VG//        BSplinesVpar,
-    //VG//        SplineInterpPointsVpar>(conf_gyselax, "vpar");
-    //VG//IdxRangeMu const idxrange_glob_mu = init_spline_dependent_idx_range<
-    //VG//        GridMu,
-    //VG//        BSplinesMu,
-    //VG//        SplineInterpPointsMu>(conf_gyselax, "mu");
+    IdxRangeTor2 const idxrange_glob_tor2 = init_spline_dependent_idx_range<
+            GridTor2,
+            BSplinesTor2,
+            SplineInterpPointsTor2>(conf_gyselax, "tor2");
+    IdxRangeVpar const idxrange_glob_vpar = init_spline_dependent_idx_range<
+            GridVpar,
+            BSplinesVpar,
+            SplineInterpPointsVpar>(conf_gyselax, "vpar");
+    IdxRangeMu const idxrange_glob_mu = init_spline_dependent_idx_range<
+            GridMu,
+            BSplinesMu,
+            SplineInterpPointsMu>(conf_gyselax, "mu");
 
+    std::cout << "after IdxRange" << std::endl;
 
    PDI_finalize();     
-   MPI_Finalize();
 }
