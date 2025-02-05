@@ -26,11 +26,11 @@ import matplotlib.cm as cm
 
 def init_mesh(dic_mesh):
     param_dims = {}
-    param_dims['tor1'] = {'endpoint': False, 'boundary': 'GREVILLE', 'spline_degree':3}
-    param_dims['tor2'] = {'endpoint': True, 'boundary': 'PERIODIC', 'spline_degree':3}
-    param_dims['tor3'] = {'endpoint': True, 'boundary': 'PERIODIC', 'spline_degree':3}
-    param_dims['vpar'] = {'endpoint': False, 'boundary': 'HERMITE', 'spline_degree':3}
-    param_dims['mu'] = {'endpoint': False, 'boundary': 'HERMITE', 'spline_degree':3}
+    param_dims['tor1'] = {'endpoint': True, 'boundary': 'GREVILLE', 'spline_degree':3}
+    param_dims['tor2'] = {'endpoint': False, 'boundary': 'PERIODIC', 'spline_degree':3}
+    param_dims['tor3'] = {'endpoint': False, 'boundary': 'PERIODIC', 'spline_degree':3}
+    param_dims['vpar'] = {'endpoint': True, 'boundary': 'HERMITE', 'spline_degree':3}
+    param_dims['mu'] = {'endpoint': True, 'boundary': 'HERMITE', 'spline_degree':3}
 
     # Initialize lists for coordinates and their properties
     coords = {}
@@ -62,10 +62,13 @@ def init_mesh(dic_mesh):
     ds_mesh = xr.Dataset(
         data_vars={
         **{f'breakpoints_{name}': coords[name]['breakpoints']
+            for name in coords.keys()},
+        **{f'grid_{name}': coords[name]['grid']
             for name in coords.keys()}
         },
         coords={name: coords[name]['grid'] for name in coords.keys()}
     )
+    print(ds_mesh)
     return ds_mesh
 
 
