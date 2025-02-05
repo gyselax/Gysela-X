@@ -14,6 +14,8 @@ from pathlib import Path
 
 import xarray as xr
 
+import h5py
+import netCDF4
 import os
 import sys
 import time
@@ -75,5 +77,9 @@ if __name__ == '__main__':
 
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))
-    ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
-    ds_gysela.close();
+    ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' );
+    #VG#ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
+    #VG#with h5py.File(output_file, "r+") as f:
+    #VG#    for name, dataset in f.items():
+    #VG#        if 'DIMENSION_LIST' in dataset.attrs:
+    #VG#            del dataset.attrs['DIMENSION_LIST']

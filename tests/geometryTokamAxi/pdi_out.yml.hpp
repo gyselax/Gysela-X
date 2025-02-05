@@ -74,36 +74,36 @@ metadata:
     subtype: double
     size: [ '$grid_mu_extents[0]' ]
 
-  #-- Magnetic config: R_matrix and Z_matrix
-  R_matrix:
+  #-- Magnetic config: R_coord and Z_coord
+  R_coord:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
-  Z_matrix:
+    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+  Z_coord:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   
-  #-- Magnetic config: normB_matrix
-  normB_matrix:
+  #-- Magnetic config: B_norm
+  B_norm:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
 
-  #-- Magnetic config: safety_factor
-  safety_factor:
-    type: array
-    subtype: double
-    size: [ '$grid_tor1_extents[0]' ]
-
-  #-- Magnetic config: dPsidr
-  dPsidr:
+  #-- Magnetic config: safety_factor_tor1
+  safety_factor_tor1:
     type: array
     subtype: double
     size: [ '$grid_tor1_extents[0]' ]
 
-  #-- Magnetic config: current
-  current:
+  #-- Magnetic config: dPsidr_tor1
+  dPsidr_tor1:
+    type: array
+    subtype: double
+    size: [ '$grid_tor1_extents[0]' ]
+
+  #-- Magnetic config: current_tor1
+  current_tor1:
     type: array
     subtype: double
     size: [ '$grid_tor1_extents[0]' ]
@@ -128,6 +128,7 @@ data:
  
 plugins:
   mpi:
+  #VG#decl_netcdf:
   decl_hdf5:
     #-- Read species info
     - file: '${read_restart_filename}'
@@ -189,12 +190,12 @@ plugins:
     - file: '${read_restart_filename}'
       on_event: [read_magnetic_config]
       read:
-        R_matrix: ~
-        Z_matrix: ~
-        normB_matrix: ~
-        safety_factor: ~
-        dPsidr: ~
-        current: ~
+        R_coord: ~
+        Z_coord: ~
+        B_norm: ~
+        safety_factor_tor1: ~
+        dPsidr_tor1: ~
+        current_tor1: ~
     
     #-- Read profiles
     - file: '${read_restart_filename}'
@@ -220,6 +221,44 @@ plugins:
             size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
             start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 
+    #-- Write species
+    - file: '${write_restart_filename}'
+      on_event: [write_species]
+      collision_policy: skip_and_warn
+      communicator: $MPI_COMM_WORLD
+      write:
+       species: ~
+       masses: ~
+       charges: ~
+
+    #-- Write mesh
+    - file: '${write_restart_filename}'
+      on_event: [write_mesh]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      write:
+       breakpoints_tor1: ~
+       breakpoints_tor2: ~
+       breakpoints_vpar: ~
+       breakpoints_mu: ~
+       grid_tor1: ~
+       grid_tor2: ~
+       grid_vpar: ~
+       grid_mu: ~
+
+    #-- Write magnetic config
+    - file: '${write_restart_filename}'
+      on_event: [write_magnetic_config]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      write:
+       R_coord: ~
+       Z_coord: ~
+       B_norm: ~
+       safety_factor_tor1: ~
+       dPsidr_tor1: ~
+       current_tor1: ~
+
     - file: '${write_restart_filename}'
       on_event: [write_restart]
       collision_policy: skip_and_warn
@@ -232,23 +271,6 @@ plugins:
       write:
        iter_saved: ~
        time_saved: ~
-       species: ~
-       masses: ~
-       charges: ~
-       breakpoints_tor1: ~
-       breakpoints_tor2: ~
-       breakpoints_vpar: ~
-       breakpoints_mu: ~
-       grid_tor1: ~
-       grid_tor2: ~
-       grid_vpar: ~
-       grid_mu: ~
-       R_matrix: ~
-       Z_matrix: ~
-       normB_matrix: ~
-       safety_factor: ~
-       dPsidr: ~
-       current: ~
        densityTorCS: ~
        temperatureTorCS: ~
        UparTorCS: ~

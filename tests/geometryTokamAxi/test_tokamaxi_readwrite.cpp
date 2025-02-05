@@ -25,7 +25,7 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
     
     PDI_init(conf_gyselax);
 
-    std::string readRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00000.h5";
+    std::string readRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00000.nc";
     //VG//std::string readRestartFileName = "/home/vg160296/Codes/gyselalibxx_gitlab/wk/GyselaX_twospecies16x32x128x64_00000.h5";
     std::string writeRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00001.h5";
     int64_t read_restart_filename_size = readRestartFileName.size();
@@ -54,13 +54,12 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
     //----------------------------------------------
     steady_clock::time_point const start_read = steady_clock::now();
     // - Read species info
-    //VG//IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
+    IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
     
     //----------------------------------------------
     // Initialisation of the IdxRange
     //----------------------------------------------
     // -- Read breakpoints and grid via PDI and deduce the IdxRange of each directions
-    std::cout << "before IdxRange" << std::endl;
     IdxRangeTor1 const idxrange_glob_tor1 = init_spline_dependent_idx_range<
             GridTor1,
             BSplinesTor1,
@@ -78,7 +77,51 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
 
-    std::cout << "after IdxRange" << std::endl;
+    // -- Deduction of the useful global IdxRange
+    IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);
+    
+    //----------------------------------------------
+    // - Read magnetic configuration
+    // -- Read R_coord and Z_coord
+    // -- Read B_norm
+    //----------------------------------------------
+    DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2D);
+    DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
+    DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
+    DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
+    ddc::PdiEvent("read_magnetic_config")
+            .with("R_coord", R_coord_host)
+            .with("Z_coord", Z_coord_host)
+            .with("B_norm", B_norm_host)
+            .with("safety_factor_tor1", safety_factor_tor1_host)
+            .with("dPsidr_tor1", dPsidr_tor1_host)
+            .with("current_tor1", current_tor1_host);
 
-   PDI_finalize();     
+    //----------------------------------------------
+    // Mesh saving (grid and breakpoints in all directions)
+    //----------------------------------------------
+    expose_mesh_to_pdi(
+            "breakpoints_tor1",
+            ddc::discrete_space<BSplinesTor1>().break_point_domain());
+    expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
+    expose_mesh_to_pdi(
+            "breakpoints_tor2",
+            ddc::discrete_space<BSplinesTor2>().break_point_domain());
+    expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
+    expose_mesh_to_pdi(
+            "breakpoints_vpar",
+            ddc::discrete_space<BSplinesVpar>().break_point_domain());
+    expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
+    expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
+    expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
+
+    ddc::PdiEvent("write_species");
+    ddc::PdiEvent("write_mesh");
+    ddc::PdiEvent("write_magnetic_config");
+
+    std::cout << " Write " << writeRestartFileName << std::endl;
+    
+    PDI_finalize();     
 }

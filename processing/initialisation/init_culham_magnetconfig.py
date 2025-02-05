@@ -79,9 +79,10 @@ def init_species_info(dic_species_info):
     Ns_min = np.array([spec['N_min'] for spec in dic_species_info])
     Ts_min = np.array([spec['T_min'] for spec in dic_species_info])
     species_name = [spec['name'] for spec in dic_species_info]
-    ispecies = np.arange(len(dic_species_info))
+    ispecies = np.arange(len(dic_species_info),dtype=int)
 
-    ds_species_info = xr.Dataset(coords={'species':species_name})
+    #VG#ds_species_info = xr.Dataset(coords={'species':species_name})
+    ds_species_info = xr.Dataset(coords={'species':ispecies})
     ds_species_info = ds_species_info.assign(masses=('species',As))
     ds_species_info = ds_species_info.assign(charges=('species',Zs))
     ds_species_info = ds_species_info.assign(Ns_min=('species',Ns_min))
