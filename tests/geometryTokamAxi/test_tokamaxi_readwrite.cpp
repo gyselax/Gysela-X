@@ -26,8 +26,7 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
     PDI_init(conf_gyselax);
 
     std::string readRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00000.nc";
-    //VG//std::string readRestartFileName = "/home/vg160296/Codes/gyselalibxx_gitlab/wk/GyselaX_twospecies16x32x128x64_00000.h5";
-    std::string writeRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00001.h5";
+    std::string writeRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00001.nc";
     int64_t read_restart_filename_size = readRestartFileName.size();
     int64_t write_restart_filename_size = writeRestartFileName.size();
 
@@ -76,6 +75,8 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
             GridMu,
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
+
+    // TODO: How to create a DField (3,3,Tor1,Tor2) ?
 
     // -- Deduction of the useful global IdxRange
     IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);

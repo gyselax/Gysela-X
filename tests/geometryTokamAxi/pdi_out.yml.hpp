@@ -83,6 +83,16 @@ metadata:
     type: array
     subtype: double
     size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+
+  #-- Magnetic config: CovariantRZphi and ContravariantRZphi
+  #VG#ContravariantRZphi: 
+  #VG#  type: array
+  #VG#  subtype: double
+  #VG#  size: [ 3, 3, '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+  #VG#CovariantRZphi: 
+  #VG#  type: array
+  #VG#  subtype: double
+  #VG#  size: [ 3, 3, '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   
   #-- Magnetic config: B_norm
   B_norm:
@@ -128,7 +138,7 @@ data:
  
 plugins:
   mpi:
-  #VG#decl_netcdf:
+  #decl_netcdf:
   decl_hdf5:
     #-- Read species info
     - file: '${read_restart_filename}'
@@ -192,6 +202,8 @@ plugins:
       read:
         R_coord: ~
         Z_coord: ~
+        #VG#CovariantRZphi: ~ 
+        #VG#ContravariantRZphi: ~ 
         B_norm: ~
         safety_factor_tor1: ~
         dPsidr_tor1: ~

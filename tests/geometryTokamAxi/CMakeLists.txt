@@ -2,6 +2,8 @@
 
 include(GoogleTest)
 
+add_subdirectory(test_readwrite)
+
 add_executable(unit_tests_geometryTokamAxi
     test_tokamaxi_fluidmoments.cpp
     test_tokamaxi_readwrite.cpp

@@ -77,9 +77,9 @@ if __name__ == '__main__':
 
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))
-    ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' );
     #VG#ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
-    #VG#with h5py.File(output_file, "r+") as f:
-    #VG#    for name, dataset in f.items():
-    #VG#        if 'DIMENSION_LIST' in dataset.attrs:
-    #VG#            del dataset.attrs['DIMENSION_LIST']
+    ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' );
+    with h5py.File(output_file, "r+") as f:
+        for name, dataset in f.items():
+            if 'DIMENSION_LIST' in dataset.attrs:
+                del dataset.attrs['DIMENSION_LIST']
