@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
+#include <mpi.h>
+
 #include <iostream>
 
 #include <ddc/ddc.hpp>
-#include <mpi.h>
+
 #include <paraconf.h>
 #include <pdi.h>
 
 #include "ddc_alias_inline_functions.hpp"
-#include "input.hpp"
 #include "geometry.hpp"
+#include "input.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
@@ -20,7 +22,7 @@ int main(int argc, char** argv)
     ::ddc::ScopeGuard ddc_scope(argc, argv);
     MPI_Init(&argc, &argv);
     PC_tree_t conf_RZ = PC_parse_string(PDI_CFG);
-    
+
     PDI_init(conf_RZ);
 
     std::string readFileName = "coordinatesRZ_00000.nc";
@@ -61,7 +63,7 @@ int main(int argc, char** argv)
 
     // -- Deduction of the useful global IdxRange
     IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);
-    
+
     //----------------------------------------------
     // - Read magnetic configuration
     // -- Read R_coord and Z_coord
@@ -69,9 +71,7 @@ int main(int argc, char** argv)
     //----------------------------------------------
     DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2D);
-    ddc::PdiEvent("read_RZ")
-            .with("R_coord", R_coord_host)
-            .with("Z_coord", Z_coord_host);
+    ddc::PdiEvent("read_RZ").with("R_coord", R_coord_host).with("Z_coord", Z_coord_host);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
@@ -87,7 +87,7 @@ int main(int argc, char** argv)
     ddc::PdiEvent("write_mesh");
 
     std::cout << " Write " << writeFileName << std::endl;
-    
-    PDI_finalize();     
+
+    PDI_finalize();
     MPI_Finalize();
 }
