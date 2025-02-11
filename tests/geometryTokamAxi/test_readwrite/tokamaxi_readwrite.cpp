@@ -5,6 +5,7 @@
 #include <ddc/ddc.hpp>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
+#include <mpi.h>
 #include <paraconf.h>
 #include <pdi.h>
 
@@ -19,14 +20,17 @@
 
 using std::chrono::steady_clock;
 
-TEST(ReadWriteTokamAxi, DistributionFunction)
+int main(int argc, char** argv)
 {
+    ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
+    ::ddc::ScopeGuard ddc_scope(argc, argv);
+    MPI_Init(&argc, &argv);
     PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
     
     PDI_init(conf_gyselax);
 
-    std::string readRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00000.nc";
-    std::string writeRestartFileName = "/home/vg160296/Codes/Gysela-X_dev_git/processing/initialisation/GyselaX_TokamAxi_culham_00001.nc";
+    std::string readRestartFileName = "GyselaX_TokamAxi_00000.h5";
+    std::string writeRestartFileName = "GyselaX_TokamAxi_00001.h5";
     int64_t read_restart_filename_size = readRestartFileName.size();
     int64_t write_restart_filename_size = writeRestartFileName.size();
 
@@ -125,4 +129,5 @@ TEST(ReadWriteTokamAxi, DistributionFunction)
     std::cout << " Write " << writeRestartFileName << std::endl;
     
     PDI_finalize();     
+    MPI_Finalize();
 }
