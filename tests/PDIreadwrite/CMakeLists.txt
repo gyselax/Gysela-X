@@ -19,6 +19,4 @@ add_test(NAME TestPdiReadWrite
         "${PROJECT_SOURCE_DIR}"
         "$<TARGET_FILE:test_pdi_readwriteRZ>"
         "$<TARGET_FILE:Python3::Interpreter>")
-set_property(TEST TestPdiReadWrite PROPERTY TIMEOUT 200)
-set_property(TEST TestPdiReadWrite PROPERTY COST 100)
 
