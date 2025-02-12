@@ -49,18 +49,20 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
             for key, result in comparison_results.items():
                 print(f"  {key}: {result}")
 
-            print("\nKeys unique to {}:".format(file1_path))
+            print(f"\nKeys unique to {file1_path}:")
             for key in unique_keys1:
                 print(f"  {key}")
 
-            print("\nKeys unique to {}:".format(file2_path))
+            print(f"\nKeys unique to {file2_path}:")
             for key in unique_keys2:
                 print(f"  {key}")
 
         # Return 0 if all common variables are the same, otherwise return 1
         return 0 if all_identical else 1
 
-def main():
+
+if __name__ == "__main__":
+    
     parser = ArgumentParser(description="Compare two HDF5 files.")
     parser.add_argument("file1", help="Path to the first HDF5 file.")
     parser.add_argument("file2", help="Path to the second HDF5 file.")
@@ -78,6 +80,3 @@ def main():
 
     error_code = compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance, relative_tolerance)
     sys.exit(error_code)
-
-if __name__ == "__main__":
-    main()
