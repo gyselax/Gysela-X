@@ -1,17 +1,17 @@
 import numpy as np
-import os
 import sys
 import xarray as xr
 
 from argparse import ArgumentParser
+from pathlib import Path
 
 # Add processing directory in Python path
-current_directory = os.getcwd()
-gys_dir = current_directory.split('/tests/')[0]
-gys_dir = gys_dir.split('build')[0]
-processing_dir = '{}/processing'.format(gys_dir)
-print('{} added in path'.format(processing_dir))
-sys.path.append(processing_dir)
+current_directory = Path(__file__).parent
+gys_dir = current_directory.parent.parent
+processing_dir = gys_dir / 'processing'
+print(f'{processing_dir} added in path')
+
+sys.path.append(str(processing_dir))
 import utils.math_utils as mut
 
 def compute_example_circular2D_RZ(verbose=True):
@@ -67,7 +67,7 @@ if __name__ == '__main__':
 
     ds_RZ = compute_example_circular2D_RZ(args.verbose)
     ds_RZ.to_netcdf(filesave_path, mode='w', engine='netcdf4')
-    print('saving of {}'.format(filesave_path))
+    print(f'saving of {filesave_path}')
 
     # Load the dataset from the NetCDF file
     # ds_RZ_read = xr.open_dataset(filesave_path)
