@@ -262,7 +262,7 @@ int main(int argc, char** argv)
     double time_saved;
     ddc::PdiEvent("read_fdistribu")
             .with("time_saved", time_saved)
-            .and_with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+            .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
