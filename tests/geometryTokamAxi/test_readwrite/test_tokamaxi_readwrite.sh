@@ -19,15 +19,16 @@ then
 fi
 
 TMPDIR="$(mktemp -p "${PWD}" -d run-XXXXXXXXXX)"
-#VG#function finish {
-#VG#  rm -rf "${TMPDIR}"
-#VG#}
-#VG#trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
+function finish {
+  rm -rf "${TMPDIR}"
+}
+trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
 
-GYSELAX_PYINIT="${GYSELAX_SRCDIR}/processing/initialisation/"
-${PYTHON3_EXE} ${GYSELAX_PYINIT}/gyselaX_init.py -i ${GYSELAX_PYINIT}/input_examples/input_paramsTokamAxi_culham.yaml -o GyselaX_TokamAxi_00000.h5
+GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
+GYSELAX_PYINIT_DIR="${GYSELAX_PROCESS_DIR}/initialisation/"
+${PYTHON3_EXE} ${GYSELAX_PYINIT_DIR}/gyselaX_init.py -i ${GYSELAX_PYINIT_DIR}/input_examples/input_paramsTokamAxi_culham.yaml -o GyselaX_TokamAxi_00000.h5
 ${TEST_EXEC}
-h5diff -d 1.e-13 --exclude-attribute / --exclude-attribute /B_norm --exclude-attribute /R_coord --exclude-attribute /Z_coord GyselaX_TokamAxi_00000.h5 GyselaX_TokamAxi_00001.h5
+${PYTHON3_EXE} ${GYSELAX_PROCESS_DIR}/utils/compare_files.py GyselaX_TokamAxi_00000.h5 GyselaX_TokamAxi_00001.h5 --absolute=1.e-20 -v
 

@@ -26,8 +26,8 @@ trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
 
-DIR_PROCESS="${GYSELAX_SRCDIR}/processing"
-DIR_TEST="${GYSELAX_SRCDIR}/tests/PDIreadwrite"
-${PYTHON3_EXE} ${DIR_TEST}/test_readwriteRZ.py coordinatesRZ_00000.nc -v
+GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
+GYSELAX_TEST_DIR="${GYSELAX_SRCDIR}/tests/PDIreadwrite"
+${PYTHON3_EXE} ${GYSELAX_TEST_DIR}/test_readwriteRZ.py coordinatesRZ_00000.nc -v
 ${TEST_EXEC}
-${PYTHON3_EXE} ${DIR_PROCESS}/utils/compare_files.py coordinatesRZ_00000.nc coordinatesRZ_00001.nc --absolute=1.e-20 -v
+${PYTHON3_EXE} ${GYSELAX_PROCESS_DIR}/utils/compare_files.py coordinatesRZ_00000.nc coordinatesRZ_00001.nc --absolute=1.e-20 -v
