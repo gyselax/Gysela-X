@@ -223,20 +223,6 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-using SplineVparBatchedBuilder = ddc::SplineBuilder<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesVpar,
-        GridVpar,
-        SplineVparBoundary,
-        SplineVparBoundary,
-        ddc::SplineSolver::LAPACK,
-        Species,
-        GridTor2,
-        GridTor1,
-        GridVpar,
-        GridMu>;
-
 using SplineVparBatchedEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
@@ -277,9 +263,9 @@ using DFieldSp_host = FieldSp_host<double>;
 
 //-----------------------------------------------------
 // Define for each dimension combinaisons:
+//  - IdxRange = to describe the wole index range (or a sub-index range)
 //  - Idx = index of the point in the point sampling
 //  - IdxStep = number of grid points between points in a sampling
-//  - IdxRange = to describe the wole index range (or a sub-index range)
 //  - FieldMem
 //  - Field
 //  - ConstField
@@ -305,7 +291,6 @@ using DConstFieldTor1 = ConstFieldTor1<double>;
 template <class ElementType>
 using FieldMemTor1_host = host_t<FieldMem<ElementType, IdxRangeTor1>>;
 using DFieldMemTor1_host = FieldMemTor1_host<double>;
-//[TODO] Used to initialize safety factor. Is it normal not to have the equivalent FieldTor2D_host ?
 
 // ---- Tor2 ----
 using IdxTor2 = Idx<GridTor2>;
@@ -359,9 +344,9 @@ using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
 using DConstFieldMu = ConstFieldMu<double>;
 
 // ---- Tor1Tor2 ----
-using IdxTor1Tor2 = Idx<GridTor1, GridTor2>;
-using IdxStepTor1Tor2 = IdxStep<GridTor1, GridTor2>;
 using IdxRangeTor1Tor2 = IdxRange<GridTor1, GridTor2>;
+using IdxTor1Tor2 = typename IdxRangeTor1Tor2::discrete_element_type;
+using IdxStepTor1Tor2 = typename IdxRangeTor1Tor2::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemTor1Tor2 = FieldMem<ElementType, IdxRangeTor1Tor2>;
@@ -372,13 +357,9 @@ using FieldTor1Tor2 = Field<ElementType, IdxRangeTor1Tor2>;
 using DFieldTor1Tor2 = FieldTor1Tor2<double>;
 
 // ---- Tor2D ----
-using IdxTor2D = Idx<GridTor2, GridTor1>;
-using IdxStepTor2D = IdxStep<GridTor2, GridTor1>;
 using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
-// [TODO] Try to deduce automatically Idx and IdxStep from IdxRange
-//VG//using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
-//VG//using IdxTor2D = typename IdxRangeTor2D::discrete_element_type;
-//VG//using IdxStepTor2D = typename IdxRangeTor2D::discrete_vector_type;
+using IdxTor2D = typename IdxRangeTor2D::discrete_element_type;
+using IdxStepTor2D = typename IdxRangeTor2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemTor2D = FieldMem<ElementType, IdxRangeTor2D>;
@@ -401,9 +382,9 @@ using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
 using DFieldTor2D_host = FieldTor2D_host<double>;
 
 // ---- SpTor2D ----
-using IdxSpTor2D = Idx<Species, GridTor2, GridTor1>;
-using IdxStepSpTor2D = IdxStep<Species, GridTor2, GridTor1>;
 using IdxRangeSpTor2D = IdxRange<Species, GridTor2, GridTor1>;
+using IdxSpTor2D = typename IdxRangeSpTor2D::discrete_element_type;
+using IdxStepSpTor2D = typename IdxRangeSpTor2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemSpTor2D = FieldMem<ElementType, IdxRangeSpTor2D>;
@@ -426,9 +407,9 @@ using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
 using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
 
 // ---- IdxV2D ----
-using IdxV2D = Idx<GridVpar, GridMu>;
-using IdxStepV2D = IdxStep<GridVpar, GridMu>;
 using IdxRangeV2D = IdxRange<GridVpar, GridMu>;
+using IdxV2D = typename IdxRangeV2D::discrete_element_type;
+using IdxStepV2D = typename IdxRangeV2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemV2D = FieldMem<ElementType, IdxRangeV2D>;
@@ -443,9 +424,9 @@ using ConstFieldV2D = ConstField<ElementType, IdxRangeV2D>;
 using DConstFieldV2D = ConstFieldV2D<double>;
 
 // ---- IdxSpV2DTor2D = V2D distributed and all Tor2D ---
-using IdxSpV2DTor2D = Idx<Species, GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxStepSpV2DTor2D = IdxStep<Species, GridVpar, GridMu, GridTor2, GridTor1>;
 using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_element_type;
+using IdxStepSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemSpV2DTor2D = FieldMem<ElementType, IdxRangeSpV2DTor2D>;
@@ -461,9 +442,9 @@ using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
 
 // ---- IdxV2DTor2D = V2D distributed and all Tor2D ---
 //[TODO]: Used to compute the Maxwellian but see if it is normal not to use IdxSpV2DTor2D ?
-using IdxV2DTor2D = Idx<GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxStepV2DTor2D = IdxStep<GridVpar, GridMu, GridTor2, GridTor1>;
 using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTor2, GridTor1>;
+using IdxV2DTor2D = typename IdxRangeV2DTor2D::discrete_element_type;
+using IdxStepV2DTor2D = typename IdxRangeV2DTor2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemV2DTor2D = FieldMem<ElementType, IdxRangeV2DTor2D>;
@@ -478,9 +459,9 @@ using ConstFieldV2DTor2D = ConstField<ElementType, IdxRangeV2DTor2D>;
 using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
 
 // ---- IdxSpTor2DV2D = Tor2D distributed and all V2D ----
-using IdxSpTor2DV2D = Idx<Species, GridTor2, GridTor1, GridVpar, GridMu>;
-using IdxStepSpTor2DV2D = IdxStep<Species, GridTor2, GridTor1, GridVpar, GridMu>;
 using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor2, GridTor1, GridVpar, GridMu>;
+using IdxSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_element_type;
+using IdxStepSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemSpTor2DV2D = FieldMem<ElementType, IdxRangeSpTor2DV2D>;
@@ -499,9 +480,9 @@ using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 
 // ---- IdxSpTor2DVpar = Tor2D distributed and all Vpar (used for Bstar computation) ----
-using IdxSpTor2DVpar = Idx<Species, GridTor2, GridTor1, GridVpar>;
-using IdxStepSpTor2DVpar = IdxStep<Species, GridTor2, GridTor1, GridVpar>;
 using IdxRangeSpTor2DVpar = IdxRange<Species, GridTor2, GridTor1, GridVpar>;
+using IdxSpTor2DVpar = typename IdxRangeSpTor2DVpar::discrete_element_type;
+using IdxStepSpTor2DVpar = typename IdxRangeSpTor2DVpar::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemSpTor2DVpar = FieldMem<ElementType, IdxRangeSpTor2DVpar>;
@@ -523,6 +504,16 @@ using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
 using SplineTor1Tor2Mem = DFieldMem<IdxRangeBSTor1Tor2>;
 using SplineTor1Tor2 = DField<IdxRangeBSTor1Tor2>;
 using ConstSplineTor1Tor2 = DConstField<IdxRangeBSTor1Tor2>;
+
+
+using SplineVparBatchedBuilder = get_spline_builder_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesVpar,
+        GridVpar,
+        SplineVparBoundary,
+        SplineVparBoundary,
+        ddc::SplineSolver::LAPACK,
+        IdxRangeSpTor2DV2D>;
 
 //-----------------------------------------------------
 // --> MPI Layouts
