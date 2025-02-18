@@ -1,9 +1,9 @@
+#include <mpi.h>
+
 #include <ddc/ddc.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-
-#include <mpi.h>
 
 int main(int argc, char** argv)
 {

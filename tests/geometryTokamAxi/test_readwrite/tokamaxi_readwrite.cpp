@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MIT
+#include <mpi.h>
+
 #include <cmath>
 #include <iostream>
 
 #include <ddc/ddc.hpp>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <mpi.h>
+
 #include <paraconf.h>
 #include <pdi.h>
 
 #include "ddc_alias_inline_functions.hpp"
-#include "input.hpp"
 #include "geometry.hpp"
+#include "input.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
@@ -26,7 +29,7 @@ int main(int argc, char** argv)
     ::ddc::ScopeGuard ddc_scope(argc, argv);
     MPI_Init(&argc, &argv);
     PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
-    
+
     PDI_init(conf_gyselax);
 
     std::string readRestartFileName = "GyselaX_TokamAxi_00000.h5";
@@ -58,7 +61,7 @@ int main(int argc, char** argv)
     steady_clock::time_point const start_read = steady_clock::now();
     // - Read species info
     IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
-    
+
     //----------------------------------------------
     // Initialisation of the IdxRange
     //----------------------------------------------
@@ -84,7 +87,7 @@ int main(int argc, char** argv)
 
     // -- Deduction of the useful global IdxRange
     IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);
-    
+
     //----------------------------------------------
     // - Read magnetic configuration
     // -- Read R_coord and Z_coord
@@ -127,7 +130,7 @@ int main(int argc, char** argv)
     ddc::PdiEvent("write_magnetic_config");
 
     std::cout << " Write " << writeRestartFileName << std::endl;
-    
-    PDI_finalize();     
+
+    PDI_finalize();
     MPI_Finalize();
 }
