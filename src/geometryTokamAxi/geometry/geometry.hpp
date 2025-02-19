@@ -140,116 +140,6 @@ struct GridMu : UniformGridBase<Mu>
 {
 };
 
-using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesTor1,
-        BSplinesTor2,
-        GridTor1,
-        GridTor2,
-        SplineTor1Boundary, // boundary at rho=0
-        SplineTor1Boundary, // boundary at rho=rhomax
-        SplineTor2Boundary,
-        SplineTor2Boundary,
-        ddc::SplineSolver::LAPACK,
-        GridTor1,
-        GridTor2>;
-
-using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesTor1,
-        BSplinesTor2,
-        GridTor1,
-        GridTor2,
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        GridTor1,
-        GridTor2>;
-
-using SplineTor2Tor1BuilderBatched = ddc::SplineBuilder2D<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesTor2,
-        BSplinesTor1,
-        GridTor2,
-        GridTor1,
-        SplineTor2Boundary,
-        SplineTor2Boundary,
-        SplineTor1Boundary, // boundary at rho=0
-        SplineTor1Boundary, // boundary at rho=rhomax
-        ddc::SplineSolver::LAPACK,
-        Species,
-        GridVpar,
-        GridMu,
-        GridTor2,
-        GridTor1>;
-
-using SplineTor2Tor1EvaluatorBatched = ddc::SplineEvaluator2D<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesTor2,
-        BSplinesTor1,
-        GridTor2,
-        GridTor1,
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-        Species,
-        GridVpar,
-        GridMu,
-        GridTor2,
-        GridTor1>;
-
-using SplineVparBuilder = ddc::SplineBuilder<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesVpar,
-        GridVpar,
-        SplineVparBoundary,
-        SplineVparBoundary,
-        ddc::SplineSolver::LAPACK,
-        GridVpar>;
-
-using SplineVparEvaluator = ddc::SplineEvaluator<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesVpar,
-        GridVpar,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        GridVpar>;
-
-using SplineVparBatchedEvaluator = ddc::SplineEvaluator<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesVpar,
-        GridVpar,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        Species,
-        GridTor2,
-        GridTor1,
-        GridVpar,
-        GridMu>;
-
-using SplineMuBuilder = ddc::SplineBuilder<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesMu,
-        GridMu,
-        SplineMuBoundary,
-        SplineMuBoundary,
-        ddc::SplineSolver::LAPACK,
-        Species,
-        GridTor2,
-        GridTor1,
-        GridVpar,
-        GridMu>;
-
 
 // Fields on host for Sp
 template <class ElementType>
@@ -259,7 +149,6 @@ using DFieldMemSp_host = FieldMemSp_host<double>;
 template <class ElementType>
 using FieldSp_host = host_t<Field<ElementType, IdxRangeSp>>;
 using DFieldSp_host = FieldSp_host<double>;
-
 
 //-----------------------------------------------------
 // Define for each dimension combinaisons:
@@ -496,15 +385,134 @@ template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
-// ---- BSplines Tor1 ----
+
+//-----------------------------------------------------
+// --> Splines definition
+//-----------------------------------------------------
+// ---- BSplines ----
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
-using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
 
-using SplineTor1Tor2Mem = DFieldMem<IdxRangeBSTor1Tor2>;
-using SplineTor1Tor2 = DField<IdxRangeBSTor1Tor2>;
-using ConstSplineTor1Tor2 = DConstField<IdxRangeBSTor1Tor2>;
+//VG////----------------------------------------------
+//VG////  Aliases for 1D splines evaluator
+//VG////----------------------------------------------
+//VG//template<class ExecSpace, class BSplines, class InterpolationGrid, 
+//VG//        ddc::lower_extrapolation_rule_type LowerExtrapol,  
+//VG//        ddc::upper_extrapolation_rule_type UpperExtrapol,  
+//VG//        ddc::SplineSolver SolverType, class IdxRangeType>
+//VG//class GetSplineEvaluator;
+//VG//:
+//VG//template<class ExecSpace, class BSplines, class InterpolationGrid, 
+//VG//        ddc::lower_extrapolation_rule_type LowerExtrapol,  
+//VG//        ddc::upper_extrapolation_rule_type UpperExtrapol,  
+//VG//        ddc::SplineSolver SolverType, class... Grid1D>
+//VG//class GetSplineEvaluator<ExecSpace, BSplines, InterpolationGrid, 
+//VG//        LowerExtrapolationRule, UpperExtrapolationRule, 
+//VG//        SolverType, IdxRange<Grid1D...>> {
+//VG//public:
+//VG//    using type = ddc::SplineEvaluator<
+//VG//        ExecSpace,
+//VG//        typename ExecSpace::memory_space,
+//VG//        BSplines,
+//VG//        InterpolationGrid,
+//VG//        LowerExtrapolationRule,
+//VG//        UpperExtrapolationRule,
+//VG//        SolverType,
+//VG//        Grid1D...>;
+//VG//};
+//VG//
+//VG///// An alias describing a spline avaluator
+//VG//template<class ExecSpace, class BSplines, class InterpolationGrid, 
+//VG//        ddc::lower_extrapolation_rule_type LowerExtrapol,  
+//VG//        ddc::upper_extrapolation_rule_type UpperExtrapol,  
+//VG//        ddc::SplineSolver SolverType, class IdxRangeType>
+//VG//using get_spline_evaluator_t = typename GetSplineEvaluator<ExecSpace, BSplines, InterpolationGrid, 
+//VG//        LowerExtrapol, UpperExtrapol,
+//VG//        SolverType, IdxRangeType>::type;
+//VG//
+//VG//
+//VG////----------------------------------------------
+//VG////  Aliases for 2D splines
+//VG////----------------------------------------------
 
+using SplineTor2DBuilderBatched = get_spline_builder2d_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesTor2,
+        BSplinesTor1,
+        GridTor2,
+        GridTor1,
+        SplineTor2Boundary,
+        SplineTor2Boundary,
+        SplineTor1Boundary, // boundary at rho=0
+        SplineTor1Boundary, // boundary at rho=rhomax
+        ddc::SplineSolver::LAPACK,
+        IdxRangeSpV2DTor2D>;
+
+using SplineTor2DEvaluatorBatched = ddc::SplineEvaluator2D<
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
+        BSplinesTor2,
+        BSplinesTor1,
+        GridTor2,
+        GridTor1,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+        Species,
+        GridVpar,
+        GridMu,
+        GridTor2,
+        GridTor1>;
+
+using SplineVparBuilder = ddc::SplineBuilder<
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
+        BSplinesVpar,
+        GridVpar,
+        SplineVparBoundary,
+        SplineVparBoundary,
+        ddc::SplineSolver::LAPACK,
+        GridVpar>;
+
+using SplineVparEvaluator = ddc::SplineEvaluator<
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
+        BSplinesVpar,
+        GridVpar,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        GridVpar>;
+
+using SplineVparBatchedEvaluator = ddc::SplineEvaluator<
+        Kokkos::DefaultExecutionSpace,
+        Kokkos::DefaultExecutionSpace::memory_space,
+        BSplinesVpar,
+        GridVpar,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        Species,
+        GridTor2,
+        GridTor1,
+        GridVpar,
+        GridMu>;
+
+//VG//using SplineVparBatchedEvaluator = get_spline_evaluator_t<
+//VG//        Kokkos::DefaultExecutionSpace,
+//VG//        BSplinesVpar,
+//VG//        GridVpar,
+//VG//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG//        IdxSpTor2DV2D>;
+
+using SplineMuBatchedBuilder = get_spline_builder_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesMu,
+        GridMu,
+        SplineMuBoundary,
+        SplineMuBoundary,
+        ddc::SplineSolver::LAPACK,
+        IdxRangeSpTor2DV2D>;
 
 using SplineVparBatchedBuilder = get_spline_builder_t<
         Kokkos::DefaultExecutionSpace,
@@ -514,6 +522,7 @@ using SplineVparBatchedBuilder = get_spline_builder_t<
         SplineVparBoundary,
         ddc::SplineSolver::LAPACK,
         IdxRangeSpTor2DV2D>;
+
 
 //-----------------------------------------------------
 // --> MPI Layouts
