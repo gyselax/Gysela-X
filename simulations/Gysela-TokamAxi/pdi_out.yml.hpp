@@ -74,36 +74,36 @@ metadata:
     subtype: double
     size: [ '$grid_mu_extents[0]' ]
 
-  #-- Magnetic config: R_matrix and Z_matrix
-  R_matrix:
+  #-- Magnetic config: R_coord and Z_coord
+  R_coord:
     type: array
     subtype: double
     size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
-  Z_matrix:
+  Z_coord:
     type: array
     subtype: double
     size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
   
-  #-- Magnetic config: normB_matrix
-  normB_matrix:
+  #-- Magnetic config: B_norm
+  B_norm:
     type: array
     subtype: double
     size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
 
-  #-- Magnetic config: safety_factor
-  safety_factor:
+  #-- Magnetic config: safety_factor_tor1
+  safety_factor_tor1:
     type: array
     subtype: double
     size: [ '$grid_tor1_extents[0]' ]
 
-  #-- Magnetic config: dPsidr
-  dPsidr:
+  #-- Magnetic config: dPsidr_tor1
+  dPsidr_tor1:
     type: array
     subtype: double
     size: [ '$grid_tor1_extents[0]' ]
 
-  #-- Magnetic config: current
-  current:
+  #-- Magnetic config: current_tor1
+  current_tor1:
     type: array
     subtype: double
     size: [ '$grid_tor1_extents[0]' ]
@@ -128,7 +128,7 @@ data:
  
 plugins:
   mpi:
-  decl_netcdf:
+  decl_hdf5:
     #-- Read species info
     - file: '${read_restart_filename}'
       on_event: [read_species_extents]
@@ -189,12 +189,12 @@ plugins:
     - file: '${read_restart_filename}'
       on_event: [read_magnetic_config]
       read:
-        R_matrix: ~
-        Z_matrix: ~
-        normB_matrix: ~
-        safety_factor: ~
-        dPsidr: ~
-        current: ~
+        R_coord: ~
+        Z_coord: ~
+        B_norm: ~
+        safety_factor_tor1: ~
+        dPsidr_tor1: ~
+        current_tor1: ~
     
     #-- Read profiles
     - file: '${read_restart_filename}'
@@ -243,12 +243,12 @@ plugins:
        grid_tor2: ~
        grid_vpar: ~
        grid_mu: ~
-       R_matrix: ~
-       Z_matrix: ~
-       normB_matrix: ~
-       safety_factor: ~
-       dPsidr: ~
-       current: ~
+       R_coord: ~
+       Z_coord: ~
+       B_norm: ~
+       safety_factor_tor1: ~
+       dPsidr_tor1: ~
+       current_tor1: ~
        densityTorCS: ~
        temperatureTorCS: ~
        UparTorCS: ~
