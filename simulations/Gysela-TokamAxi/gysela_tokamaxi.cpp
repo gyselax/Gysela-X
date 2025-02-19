@@ -137,110 +137,110 @@ int main(int argc, char** argv)
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
 
-    //----------------------------------------------
-    // Initialisation of the splines operators
-    //----------------------------------------------
-    // Create splines operators in (rho,theta) direction for metric tensor construction
-    // --> Create extrapolation rules
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
-            ddc::coordinate(idxrange_glob_tor1.front()));
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
-            ddc::coordinate(idxrange_glob_tor1.back()));
-    ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
-    // --> Create builder and evaluator
-    IdxRangeTor1Tor2 const idxrange_glob_tor1tor2(idxrange_glob_tor1, idxrange_glob_tor2);
-    SplineTor1Tor2Builder const spline_builder_tor1tor2(idxrange_glob_tor1tor2);
-    SplineTor1Tor2Evaluator spline_evaluator_tor1tor2(
-            extrapolation_tor1_min,
-            extrapolation_tor1_max,
-            extrapolation_tor2,
-            extrapolation_tor2);
+    //VG////----------------------------------------------
+    //VG//// Initialisation of the splines operators
+    //VG////----------------------------------------------
+    //VG//// Create splines operators in (rho,theta) direction for metric tensor construction
+    //VG//// --> Create extrapolation rules
+    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
+    //VG//        ddc::coordinate(idxrange_glob_tor1.front()));
+    //VG//ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
+    //VG//        ddc::coordinate(idxrange_glob_tor1.back()));
+    //VG//ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
+    //VG//// --> Create builder and evaluator
+    //VG//IdxRangeTor1Tor2 const idxrange_glob_tor1tor2(idxrange_glob_tor1, idxrange_glob_tor2);
+    //VG//SplineTor1Tor2Builder const spline_builder_tor1tor2(idxrange_glob_tor1tor2);
+    //VG//SplineTor1Tor2Evaluator spline_evaluator_tor1tor2(
+    //VG//        extrapolation_tor1_min,
+    //VG//        extrapolation_tor1_max,
+    //VG//        extrapolation_tor2,
+    //VG//        extrapolation_tor2);
 
-    // Create splines operators in (rho,theta) direction batched over all other directions
-    // --> Create extrapolation rules
-    // --> Create builder and evaluator
-    SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_spv2Dtor2D_v2Dsplit);
-    SplineTor2Tor1EvaluatorBatched spline_evaluator_tor2tor1batched(
-            extrapolation_tor2,
-            extrapolation_tor2,
-            extrapolation_tor1_min,
-            extrapolation_tor1_max);
+    //VG//// Create splines operators in (rho,theta) direction batched over all other directions
+    //VG//// --> Create extrapolation rules
+    //VG//// --> Create builder and evaluator
+    //VG//SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_spv2Dtor2D_v2Dsplit);
+    //VG//SplineTor2Tor1EvaluatorBatched spline_evaluator_tor2tor1batched(
+    //VG//        extrapolation_tor2,
+    //VG//        extrapolation_tor2,
+    //VG//        extrapolation_tor1_min,
+    //VG//        extrapolation_tor1_max);
 
-    // Create splines operators in vpar direction batched over all other directions
-    // --> Create extrapolation rules
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-            ddc::coordinate(idxrange_glob_vpar.front()));
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-            ddc::coordinate(idxrange_glob_vpar.back()));
-    // --> Create builder and evaluator
-    SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-    SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    //VG//// Create splines operators in vpar direction batched over all other directions
+    //VG//// --> Create extrapolation rules
+    //VG//ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
+    //VG//        ddc::coordinate(idxrange_glob_vpar.front()));
+    //VG//ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
+    //VG//        ddc::coordinate(idxrange_glob_vpar.back()));
+    //VG//// --> Create builder and evaluator
+    //VG//SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
+    //VG//SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
-    //----------------------------------------------
-    // Mesh saving (grid and breakpoints in all directions)
-    //----------------------------------------------
-    expose_mesh_to_pdi(
-            "breakpoints_tor1",
-            ddc::discrete_space<BSplinesTor1>().break_point_domain());
-    expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
-    expose_mesh_to_pdi(
-            "breakpoints_tor2",
-            ddc::discrete_space<BSplinesTor2>().break_point_domain());
-    expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
-    expose_mesh_to_pdi(
-            "breakpoints_vpar",
-            ddc::discrete_space<BSplinesVpar>().break_point_domain());
-    expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
-    expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
-    expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
+    //VG////----------------------------------------------
+    //VG//// Mesh saving (grid and breakpoints in all directions)
+    //VG////----------------------------------------------
+    //VG//expose_mesh_to_pdi(
+    //VG//        "breakpoints_tor1",
+    //VG//        ddc::discrete_space<BSplinesTor1>().break_point_domain());
+    //VG//expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
+    //VG//expose_mesh_to_pdi(
+    //VG//        "breakpoints_tor2",
+    //VG//        ddc::discrete_space<BSplinesTor2>().break_point_domain());
+    //VG//expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
+    //VG//expose_mesh_to_pdi(
+    //VG//        "breakpoints_vpar",
+    //VG//        ddc::discrete_space<BSplinesVpar>().break_point_domain());
+    //VG//expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
+    //VG//expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
+    //VG//expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
     //----------------------------------------------
     // - Read magnetic configuration
     // -- Read R_coord and Z_coord
     // -- Read B_norm
     //----------------------------------------------
-    DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2D);
-    DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2D);
-    DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2D);
-    DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
-    DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
-    DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
-    ddc::PdiEvent("read_magnetic_config")
-            .with("R_coord", R_coord_host)
-            .with("Z_coord", Z_coord_host)
-            .with("B_norm", B_norm_host)
-            .with("safety_factor_tor1", safety_factor_tor1_host)
-            .with("dPsidr_tor1", dPsidr_tor1_host)
-            .with("current_tor1", current_tor1_host);
-    auto R_coord = ddc::
-            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
-    auto Z_coord = ddc::
-            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
-    DFieldMemTor1Tor2 R_coord_tor1tor2_alloc(idxrange_glob_tor1tor2);
-    DFieldTor1Tor2 R_coord_tor1tor2 = get_field(R_coord_tor1tor2_alloc);
-    transpose_layout(Kokkos::DefaultExecutionSpace(), R_coord_tor1tor2, get_const_field(R_coord));
-    DFieldMemTor1Tor2 Z_coord_tor1tor2_alloc(idxrange_glob_tor1tor2);
-    DFieldTor1Tor2 Z_coord_tor1tor2 = get_field(Z_coord_tor1tor2_alloc);
-    transpose_layout(Kokkos::DefaultExecutionSpace(), Z_coord_tor1tor2, get_const_field(Z_coord));
+    //VG//DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2D);
+    //VG//DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2D);
+    //VG//DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2D);
+    //VG//DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
+    //VG//DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
+    //VG//DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
+    //VG//ddc::PdiEvent("read_magnetic_config")
+    //VG//        .with("R_coord", R_coord_host)
+    //VG//        .with("Z_coord", Z_coord_host)
+    //VG//        .with("B_norm", B_norm_host)
+    //VG//        .with("safety_factor_tor1", safety_factor_tor1_host)
+    //VG//        .with("dPsidr_tor1", dPsidr_tor1_host)
+    //VG//        .with("current_tor1", current_tor1_host);
+    //VG//auto R_coord = ddc::
+    //VG//        create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
+    //VG//auto Z_coord = ddc::
+    //VG//        create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
+    //VG//DFieldMemTor1Tor2 R_coord_tor1tor2_alloc(idxrange_glob_tor1tor2);
+    //VG//DFieldTor1Tor2 R_coord_tor1tor2 = get_field(R_coord_tor1tor2_alloc);
+    //VG//transpose_layout(Kokkos::DefaultExecutionSpace(), R_coord_tor1tor2, get_const_field(R_coord));
+    //VG//DFieldMemTor1Tor2 Z_coord_tor1tor2_alloc(idxrange_glob_tor1tor2);
+    //VG//DFieldTor1Tor2 Z_coord_tor1tor2 = get_field(Z_coord_tor1tor2_alloc);
+    //VG//transpose_layout(Kokkos::DefaultExecutionSpace(), Z_coord_tor1tor2, get_const_field(Z_coord));
 
-    //------------------------------------------------------
-    // Definition of the mapping
-    //------------------------------------------------------
-    using Mapping = DiscreteToCartesian<R, Z, SplineTor1Tor2Evaluator, Tor1, Tor2>;
+    //VG////------------------------------------------------------
+    //VG//// Definition of the mapping
+    //VG////------------------------------------------------------
+    //VG//using Mapping = DiscreteToCartesian<R, Z, SplineTor1Tor2Evaluator, Tor1, Tor2>;
 
-    SplineTor1Tor2Mem spline_R_alloc(get_spline_idx_range(spline_builder_tor1tor2));
-    SplineTor1Tor2Mem spline_Z_alloc(get_spline_idx_range(spline_builder_tor1tor2));
-    SplineTor1Tor2 spline_R = get_field(spline_R_alloc);
-    SplineTor1Tor2 spline_Z = get_field(spline_Z_alloc);
-    spline_builder_tor1tor2(spline_R, get_const_field(R_coord_tor1tor2));
-    spline_builder_tor1tor2(spline_Z, get_const_field(Z_coord_tor1tor2));
-    IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
-    IdxRangeTor1Tor2 idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Mapping
-            mapping(get_const_field(spline_R),
-                    get_const_field(spline_Z),
-                    spline_evaluator_tor1tor2,
-                    idx_range_glob_singular_point);
+    //VG//SplineTor1Tor2Mem spline_R_alloc(get_spline_idx_range(spline_builder_tor1tor2));
+    //VG//SplineTor1Tor2Mem spline_Z_alloc(get_spline_idx_range(spline_builder_tor1tor2));
+    //VG//SplineTor1Tor2 spline_R = get_field(spline_R_alloc);
+    //VG//SplineTor1Tor2 spline_Z = get_field(spline_Z_alloc);
+    //VG//spline_builder_tor1tor2(spline_R, get_const_field(R_coord_tor1tor2));
+    //VG//spline_builder_tor1tor2(spline_Z, get_const_field(Z_coord_tor1tor2));
+    //VG//IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
+    //VG//IdxRangeTor1Tor2 idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
+    //VG//const Mapping
+    //VG//        mapping(get_const_field(spline_R),
+    //VG//                get_const_field(spline_Z),
+    //VG//                spline_evaluator_tor1tor2,
+    //VG//                idx_range_glob_singular_point);
 
     //VG////----------------------------------------------
     //VG//// - Read poloidal cross-section of the 3 moments: density, temperature and Upar
