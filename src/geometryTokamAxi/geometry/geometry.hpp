@@ -393,111 +393,7 @@ using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
 
-//----------------------------------------------
-//  Aliases for 1D splines evaluator
-//----------------------------------------------
-template<class ExecSpace, class BSplines, class InterpolationGrid, 
-        class LowerExtrapolationRule,  
-        class UpperExtrapolationRule,  
-        class IdxRangeType>
-class GetSplineBatchedEvaluator;
-
-template<class ExecSpace, class BSplines, class InterpolationGrid, 
-        class LowerExtrapolationRule,  
-        class UpperExtrapolationRule,  
-        class... Grid1D>
-class GetSplineBatchedEvaluator<ExecSpace, BSplines, InterpolationGrid, 
-        LowerExtrapolationRule, UpperExtrapolationRule, 
-        IdxRange<Grid1D...>> {
-public:
-    using type = ddc::SplineEvaluator<
-        ExecSpace,
-        typename ExecSpace::memory_space,
-        BSplines,
-        InterpolationGrid,
-        LowerExtrapolationRule,
-        UpperExtrapolationRule,
-        Grid1D...>;
-};
-
-/// An alias describing a spline avaluator
-template<class ExecSpace, class BSplines, class InterpolationGrid, 
-        class LowerExtrapolationRule,  
-        class UpperExtrapolationRule,  
-        class IdxRangeType>
-using get_spline_batched_evaluator_t = typename GetSplineBatchedEvaluator<ExecSpace, BSplines, InterpolationGrid, 
-        LowerExtrapolationRule, UpperExtrapolationRule,
-        IdxRangeType>::type;
-
-
-//----------------------------------------------
-//  Aliases for 2D splines evaluator
-//----------------------------------------------
-template<class ExecSpace, 
-        class BSplinesX1, 
-        class BSplinesX2, 
-        class InterpolationGridX1, 
-        class InterpolationGridX2, 
-        class LowerExtrapolationRuleX1,  
-        class UpperExtrapolationRuleX1,  
-        class LowerExtrapolationRuleX2,  
-        class UpperExtrapolationRuleX2,  
-        class IdxRangeType>
-class GetSplineBatchedEvaluator2D;
-
-template<class ExecSpace, 
-        class BSplinesX1, 
-        class BSplinesX2, 
-        class InterpolationGridX1, 
-        class InterpolationGridX2, 
-        class LowerExtrapolationRuleX1,  
-        class UpperExtrapolationRuleX1,  
-        class LowerExtrapolationRuleX2,  
-        class UpperExtrapolationRuleX2,  
-        class... Grid1D>
-class GetSplineBatchedEvaluator2D<ExecSpace, 
-        BSplinesX1, BSplinesX2, 
-        InterpolationGridX1, InterpolationGridX2, 
-        LowerExtrapolationRuleX1, UpperExtrapolationRuleX1, 
-        LowerExtrapolationRuleX2, UpperExtrapolationRuleX2, 
-        IdxRange<Grid1D...>> {
-public:
-    using type = ddc::SplineEvaluator2D<
-        ExecSpace,
-        typename ExecSpace::memory_space,
-        BSplinesX1,
-        BSplinesX2,
-        InterpolationGridX1,
-        InterpolationGridX2,
-        LowerExtrapolationRuleX1,
-        UpperExtrapolationRuleX1,
-        LowerExtrapolationRuleX2,
-        UpperExtrapolationRuleX2,
-        Grid1D...>;
-};
-
-/// An alias describing a spline batched 2D evaluator
-template<class ExecSpace,
-        class BSplinesX1, 
-        class BSplinesX2, 
-        class InterpolationGridX1, 
-        class InterpolationGridX2, 
-        class LowerExtrapolationRuleX1,  
-        class UpperExtrapolationRuleX1,  
-        class LowerExtrapolationRuleX2,  
-        class UpperExtrapolationRuleX2,  
-        class IdxRangeType>
-using get_spline_batched_evaluator2d_t = typename GetSplineBatchedEvaluator2D<ExecSpace, 
-        BSplinesX1, BSplinesX2, 
-        InterpolationGridX1, InterpolationGridX2, 
-        LowerExtrapolationRuleX1, UpperExtrapolationRuleX1, 
-        LowerExtrapolationRuleX2, UpperExtrapolationRuleX2, 
-        IdxRangeType>::type;
-
-
-
-
-using SplineTor2DBuilderBatched = get_spline_builder2d_t<
+using SplineTor2DBuilderBatched = get_spline_batched_builder2d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesTor2,
         BSplinesTor1,
@@ -522,7 +418,6 @@ using SplineTor2DBatchedEvaluator = get_spline_batched_evaluator2d_t<
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         IdxRangeSpV2DTor2D>;
 
-
 using SplineVparBuilder = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
@@ -542,7 +437,7 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-using SplineVparBatchedEvaluator = get_spline_batched_evaluator_t<
+using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesVpar,
         GridVpar,
@@ -550,7 +445,7 @@ using SplineVparBatchedEvaluator = get_spline_batched_evaluator_t<
         ddc::ConstantExtrapolationRule<Vpar>,
         IdxRangeSpTor2DV2D>;
 
-using SplineMuBatchedBuilder = get_spline_builder_t<
+using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesMu,
         GridMu,
@@ -559,7 +454,7 @@ using SplineMuBatchedBuilder = get_spline_builder_t<
         ddc::SplineSolver::LAPACK,
         IdxRangeSpTor2DV2D>;
 
-using SplineVparBatchedBuilder = get_spline_builder_t<
+using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesVpar,
         GridVpar,
