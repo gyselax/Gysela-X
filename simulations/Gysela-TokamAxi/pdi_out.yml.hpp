@@ -78,17 +78,17 @@ metadata:
   R_coord:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   Z_coord:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   
   #-- Magnetic config: B_norm
   B_norm:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
 
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1:
@@ -112,15 +112,15 @@ data:
   densityTorCS:
     type: array
     subtype: double
-    size: [ '$species_extents[0]', '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   temperatureTorCS:
     type: array
     subtype: double
-    size: [ '$species_extents[0]', '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   UparTorCS:
     type: array
     subtype: double
-    size: [ '$species_extents[0]', '$grid_tor2_extents[0]', '$grid_tor1_extents[0]' ]
+    size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
   fdistribu:
     type: array
     subtype: double
