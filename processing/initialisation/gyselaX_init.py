@@ -67,7 +67,7 @@ if __name__ == '__main__':
 
     # Plot if plot_bool is True
     if plot_bool:
-        init_magnetconfig.plot_initial_profiles(ds_magnetconf)
+        init_magnetconfig.plot_poloidalCSprofiles(ds_magnetconf)
         init_magnetconfig.plot_culham_geometry(ds_magnetconf)
         init_magnetconfig.plot_magnetic_field(ds_magnetconf)
 

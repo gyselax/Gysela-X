@@ -90,7 +90,10 @@ def init_species_info(dic_species_info):
     return ds_species_info
 
 
-def init_radial_profiles(tor1_values, ds_species_info, q0, qa):
+def init_poloidalCSprofiles(tor1_values, tor2_values, ds_species_info, q0, qa):
+    '''
+    Initialisation of the poloidal cross-section profiles
+    '''
 
     nspecies = ds_species_info.sizes['species']
 
@@ -98,46 +101,53 @@ def init_radial_profiles(tor1_values, ds_species_info, q0, qa):
     q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
 
     # Initialise the density (N) and temperature (T) profiles for each species
-    N_sptor1 = np.array([
-        [fut.parabolic_prof(1.0, N_min, ri) 
-         for ri in tor1_values]
-         for N_min in ds_species_info['Ns_min']
+    N_sptor1tor2 = np.array([
+    [
+        [fut.parabolic_prof(1.0, N_min, ri) for _ in tor2_values]
+        for ri in tor1_values
+    ]
+    for N_min in ds_species_info['Ns_min']
     ])
-    T_sptor1 = np.array([
-        [fut.parabolic_prof(1.0, T_min, ri) 
-         for ri in tor1_values]
-         for T_min in ds_species_info['Ts_min']
+
+    T_sptor1tor2 = np.array([
+    [
+        [fut.parabolic_prof(1.0, T_min, ri) for _ in tor2_values]
+        for ri in tor1_values
+    ]
+    for T_min in ds_species_info['Ts_min']
     ])
 
     # Initialisation of the mean velocity (Upar)
     # [TODO] See how Upar must be initialized
-    Upar_sptor1 = np.zeros((nspecies, len(tor1_values)), dtype=float)
+    Upar_sptor1tor2 = np.zeros((nspecies, len(tor1_values), len(tor2_values)), dtype=float)
     
     # Deduce the averaged pressure (p) profile
-    p_tor1 = np.sum([N_sptor1[ispec, :] * T_sptor1[ispec, :] for ispec in range(nspecies)], axis=0)
+    p_tor1 = np.sum([np.mean(N_sptor1tor2[ispec, :, :], axis=1) * 
+                     np.mean(T_sptor1tor2[ispec, :, :], axis=1) 
+                     for ispec in range(nspecies)], axis=0)
 
     # --> Save the radial profiles in a Xarray.Dataset
-    ds_init_radialprofiles = xr.Dataset(
+    ds_poloidalCSprofiles = xr.Dataset(
         data_vars={ 'q0': ((), q0)
                    , 'qa': ((), qa)
                    , 'safety_factor_tor1': ('tor1', q_tor1)
                    , 'pressure_tor1': ('tor1', p_tor1)
-                   , 'N_sptor1': (['species', 'tor1'], N_sptor1)
-                   , 'T_sptor1': (['species', 'tor1'], T_sptor1)
-                   , 'Upar_sptor1': (['species', 'tor1'], Upar_sptor1)
+                   , 'density_sptor2D': (['species', 'tor1', 'tor2'], N_sptor1tor2)
+                   , 'temperature_sptor2D': (['species', 'tor1', 'tor2'], T_sptor1tor2)
+                   , 'Upar_sptor2D': (['species', 'tor1', 'tor2'], Upar_sptor1tor2)
         },
         coords={'species': ds_species_info.coords['species'].values,
                 'tor1': tor1_values}
     )
-    return ds_init_radialprofiles
+    return ds_poloidalCSprofiles
 
 
-def init_culham_geometry(ds_mesh, ds_init_radialprofiles, R0, kappa, delta, beta):
+def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta):
 
     func_f_tor1, func_g_tor1, Delta_tor1, Delta_prime_tor1, E_tor1, T_tor1, E_prime_tor1, T_prime_tor1 = \
         culham.Compute_radial_profile_metric(
-            ds_init_radialprofiles['safety_factor_tor1'].values, 
-            ds_init_radialprofiles['pressure_tor1'].values, 
+            ds_poloidalCSprofiles['safety_factor_tor1'].values, 
+            ds_poloidalCSprofiles['pressure_tor1'].values, 
             R0, kappa, delta, beta)
 
     # Determines if 2D (tor1,tor2) coordinates (axi-symmetric geometry) or 3D (tor1,tor2,tor3) coordinates
@@ -260,15 +270,17 @@ def init_culham_magnetconfig(inputYAMLfile):
         # Initialisation of species info
         ds_species_info = init_species_info(dic_species_info)
 
-        # Initialisation of the radial profiles
+        # Initialisation of the radial and poloidal cross-section profiles
         start_time = time.time()
-        ds_init_radialprofiles = init_radial_profiles(ds_mesh.coords['tor1'].values, ds_species_info, dic_geom['q0'], dic_geom['qa'])
+        ds_poloidalCSprofiles = init_poloidalCSprofiles(ds_mesh.coords['tor1'].values, 
+                                                        ds_mesh.coords['tor2'].values, 
+                                                        ds_species_info, dic_geom['q0'], dic_geom['qa'])
         end_time = time.time()
         print('time to generate profiles is : {} s'.format(end_time-start_time))
 
         # Initialisation of the Culham geometry
         start_time = time.time()
-        ds_culham_geometry = init_culham_geometry(ds_mesh, ds_init_radialprofiles, 
+        ds_culham_geometry = init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, 
                                                     dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
         end_time = time.time()
         print('time to generate Culham geometry is : {} s'.format(end_time-start_time))
@@ -284,10 +296,10 @@ def init_culham_magnetconfig(inputYAMLfile):
         print('--> Total time to generate magnetic configuration is : {} s'.format(final_time-initial_time))
 
     return [ds_mesh, ds_species_info, 
-            ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield]
+            ds_poloidalCSprofiles, ds_culham_geometry, ds_magnetfield]
 
 
-def plot_initial_profiles(ds_magnetconf):
+def plot_poloidalCSprofiles(ds_magnetconf):
 
     # Set up the figure and axes for the three plots
     fig, axs = plt.subplots(2, 3, figsize=(12, 8))
@@ -303,16 +315,19 @@ def plot_initial_profiles(ds_magnetconf):
     axs[0][1].set_ylabel("averaged pressure")
 
     # Densities
-    ds_magnetconf.N_sptor1.plot(ax=axs[1][0], x='tor1', hue='species', marker='o')
+    N_sp_meantor2 = np.mean(ds_magnetconf.density_sptor2D, axis=2)
+    N_sp_meantor2.plot(ax=axs[1][0], x='tor1', hue='species', marker='o')
     axs[1][0].set_ylabel(r"$<N_s>_\theta$")
 
     # Parallel velocity
-    ds_magnetconf.Upar_sptor1.plot(ax=axs[1][1], x='tor1', hue='species', marker='o')
+    Upar_sp_meantor2 = np.mean(ds_magnetconf.Upar_sptor2D, axis=2)
+    Upar_sp_meantor2.plot(ax=axs[1][1], x='tor1', hue='species', marker='o')
     axs[1][1].set_xlabel("$r/a$")
     axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")
 
     # Temperature
-    ds_magnetconf.T_sptor1.plot(ax=axs[1][2], x='tor1', hue='species', marker='o')
+    T_sp_meantor2 = np.mean(ds_magnetconf.temperature_sptor2D, axis=2)
+    T_sp_meantor2.plot(ax=axs[1][2], x='tor1', hue='species', marker='o')
     axs[1][2].set_xlabel("$r/a$")
     axs[1][2].set_ylabel(r"$<T_{s}>_\theta$")
 

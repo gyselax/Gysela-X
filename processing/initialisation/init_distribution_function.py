@@ -48,15 +48,15 @@ def init_Maxwellian(ds_magnetconf):
                                   (['species','tor1','tor2', 'vpar', 'mu'],
                                    np.zeros(shape_fdistribu, dtype=float)) 
                               })
-    N_sptor1 = ds_magnetconf['N_sptor1']
-    T_sptor1 = ds_magnetconf['T_sptor1']
-    Upar_sptor1 = ds_magnetconf['Upar_sptor1']
+    N_sptor2D = ds_magnetconf['density_sptor2D']
+    T_sptor2D = ds_magnetconf['temperature_sptor2D']
+    Upar_sptor2D = ds_magnetconf['Upar_sptor2D']
     B_norm = ds_magnetconf['B_norm']
 
     # Align arrays for broadcasting
     vpar_expanded = ds_magnetconf['vpar'].broadcast_like(ds_fdistribu)
     mu_expanded = ds_magnetconf['mu'].broadcast_like(ds_fdistribu)
-    Upar_expanded = Upar_sptor1.broadcast_like(ds_fdistribu)
+    Upar_expanded = Upar_sptor2D.broadcast_like(ds_fdistribu)
     B_norm_expanded = B_norm.broadcast_like(ds_fdistribu)
 
     # Calculate energy = ((vpar - Upar)**2 + (2* mu * B_norm / ms)) / 2 vTs**2 with vTs = sqrt(Ts/ms)  
@@ -64,7 +64,7 @@ def init_Maxwellian(ds_magnetconf):
 
     # Initialise the distribution function as a Maxwellian
     #  f = ns * / ( sqrt(2* pi) * vTs)**3 with vTs = sqrt(Ts/ms)  
-    ds_fdistribu['distribution_function'] = ((N_sptor1 / (2 * np.pi * T_sptor1)**1.5).broadcast_like(ds_fdistribu) *
+    ds_fdistribu['distribution_function'] = ((N_sptor2D / (2 * np.pi * T_sptor2D)**1.5).broadcast_like(ds_fdistribu) *
         np.exp(-energy))
 
     final_time = time.time()

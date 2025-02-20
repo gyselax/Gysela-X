@@ -248,9 +248,9 @@ int main(int argc, char** argv)
     DFieldMemSpTor2D_host temperature_torCS_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host Upar_torCS_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
-            .with("densityTorCS", density_torCS_host)
-            .with("temperatureTorCS", temperature_torCS_host)
-            .with("UparTorCS", Upar_torCS_host);
+            .with("density_sptor2D", density_torCS_host)
+            .with("temperature_sptor2D", temperature_torCS_host)
+            .with("Upar_sptor2D", Upar_torCS_host);
 
     //VG////----------------------------------------------
     //VG//// - Read the distribution function (sp, tor2, tor1, vpar, mu)
@@ -452,9 +452,9 @@ int main(int argc, char** argv)
     //VG//ddc::PdiEvent("write_restart")
     //VG//        .with("iter_saved", iter_globsimu)
     //VG//        .with("time_saved", time_globsimu)
-    //VG//        .with("densityTorCS", density_torCS_host)
-    //VG//        .with("temperatureTorCS", temperature_torCS_host)
-    //VG//        .with("UparTorCS", Upar_torCS_host)
+    //VG//        .with("density_sptor2D", density_torCS_host)
+    //VG//        .with("temperature_sptor2D", temperature_torCS_host)
+    //VG//        .with("Upar_sptor2D", Upar_torCS_host)
     //VG//        .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     //VG//steady_clock::time_point const end_write = steady_clock::now();
     //VG//double const time_write = std::chrono::duration<double>(end_write - start_write).count();

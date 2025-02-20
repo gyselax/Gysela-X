@@ -109,15 +109,15 @@ metadata:
     size: [ '$grid_tor1_extents[0]' ]
 
 data:
-  densityTorCS:
+  density_sptor2D:
     type: array
     subtype: double
     size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
-  temperatureTorCS:
+  temperature_sptor2D:
     type: array
     subtype: double
     size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
-  UparTorCS:
+  Upar_sptor2D:
     type: array
     subtype: double
     size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
@@ -200,9 +200,9 @@ plugins:
     - file: '${read_restart_filename}'
       on_event: [read_profiles]
       read:
-        - densityTorCS
-        - temperatureTorCS
-        - UparTorCS
+        - density_sptor2D
+        - temperature_sptor2D
+        - Upar_sptor2D
 
     #-- Read full distribution function
     - file: '${read_restart_filename}'
@@ -249,9 +249,9 @@ plugins:
        safety_factor_tor1: ~
        dPsidr_tor1: ~
        current_tor1: ~
-       densityTorCS: ~
-       temperatureTorCS: ~
-       UparTorCS: ~
+       density_sptor2D: ~
+       temperature_sptor2D: ~
+       Upar_sptor2D: ~
        fdistribu:
          dataset_selection:
            size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
