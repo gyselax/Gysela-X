@@ -232,21 +232,72 @@ template <class ElementType>
 using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
 using DConstFieldMu = ConstFieldMu<double>;
 
-// ---- Tor1Tor2 ----
-using IdxRangeTor1Tor2 = IdxRange<GridTor1, GridTor2>;
-using IdxTor1Tor2 = typename IdxRangeTor1Tor2::discrete_element_type;
-using IdxStepTor1Tor2 = typename IdxRangeTor1Tor2::discrete_vector_type;
+
+// --- Define the two domain decomposition used for distribution functions
+// ---  and deduce all the others are from them
+// ---> Two main domain decompositions
+using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor2>;
+using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
+// ---> Useful domain decompositions
+using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
+using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>; 
+using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>; 
+using IdxRangeV2D =  ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>; 
+using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
+
+// ---- IdxSpV2DTor2D (used for SpV2D distributed and all Tor2D) ---
+using IdxSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_element_type;
+using IdxStepSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_vector_type;
 
 template <class ElementType>
-using FieldMemTor1Tor2 = FieldMem<ElementType, IdxRangeTor1Tor2>;
-using DFieldMemTor1Tor2 = FieldMemTor1Tor2<double>;
+using FieldMemSpV2DTor2D = FieldMem<ElementType, IdxRangeSpV2DTor2D>;
+using DFieldMemSpV2DTor2D = FieldMemSpV2DTor2D<double>;
 
 template <class ElementType>
-using FieldTor1Tor2 = Field<ElementType, IdxRangeTor1Tor2>;
-using DFieldTor1Tor2 = FieldTor1Tor2<double>;
+using FieldSpV2DTor2D = Field<ElementType, IdxRangeSpV2DTor2D>;
+using DFieldSpV2DTor2D = FieldSpV2DTor2D<double>;
+
+template <class ElementType>
+using ConstFieldSpV2DTor2D = ConstField<ElementType, IdxRangeSpV2DTor2D>;
+using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
+
+// ---- IdxV2DTor2D (used for V2D distributed and all Tor2D) ---
+using IdxV2DTor2D = typename IdxRangeV2DTor2D::discrete_element_type;
+using IdxStepV2DTor2D = typename IdxRangeV2DTor2D::discrete_vector_type;
+
+template <class ElementType>
+using FieldMemV2DTor2D = FieldMem<ElementType, IdxRangeV2DTor2D>;
+using DFieldMemV2DTor2D = FieldMemV2DTor2D<double>;
+
+template <class ElementType>
+using FieldV2DTor2D = Field<ElementType, IdxRangeV2DTor2D>;
+using DFieldV2DTor2D = FieldV2DTor2D<double>;
+
+template <class ElementType>
+using ConstFieldV2DTor2D = ConstField<ElementType, IdxRangeV2DTor2D>;
+using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
+
+// ---- IdxSpTor2DV2D = Tor2D distributed and all V2D ----
+using IdxSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_element_type;
+using IdxStepSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_vector_type;
+
+template <class ElementType>
+using FieldMemSpTor2DV2D = FieldMem<ElementType, IdxRangeSpTor2DV2D>;
+using DFieldMemSpTor2DV2D = FieldMemSpTor2DV2D<double>;
+
+template <class ElementType>
+using FieldSpTor2DV2D = Field<ElementType, IdxRangeSpTor2DV2D>;
+using DFieldSpTor2DV2D = FieldSpTor2DV2D<double>;
+
+template <class ElementType>
+using ConstFieldSpTor2DV2D = ConstField<ElementType, IdxRangeSpTor2DV2D>;
+using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
+
+template <class ElementType>
+using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
+using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 
 // ---- Tor2D ----
-using IdxRangeTor2D = IdxRange<GridTor2, GridTor1>;
 using IdxTor2D = typename IdxRangeTor2D::discrete_element_type;
 using IdxStepTor2D = typename IdxRangeTor2D::discrete_vector_type;
 
@@ -271,7 +322,6 @@ using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
 using DFieldTor2D_host = FieldTor2D_host<double>;
 
 // ---- SpTor2D ----
-using IdxRangeSpTor2D = IdxRange<Species, GridTor2, GridTor1>;
 using IdxSpTor2D = typename IdxRangeSpTor2D::discrete_element_type;
 using IdxStepSpTor2D = typename IdxRangeSpTor2D::discrete_vector_type;
 
@@ -296,7 +346,6 @@ using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
 using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
 
 // ---- IdxV2D ----
-using IdxRangeV2D = IdxRange<GridVpar, GridMu>;
 using IdxV2D = typename IdxRangeV2D::discrete_element_type;
 using IdxStepV2D = typename IdxRangeV2D::discrete_vector_type;
 
@@ -312,64 +361,8 @@ template <class ElementType>
 using ConstFieldV2D = ConstField<ElementType, IdxRangeV2D>;
 using DConstFieldV2D = ConstFieldV2D<double>;
 
-// ---- IdxSpV2DTor2D = V2D distributed and all Tor2D ---
-using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_element_type;
-using IdxStepSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_vector_type;
-
-template <class ElementType>
-using FieldMemSpV2DTor2D = FieldMem<ElementType, IdxRangeSpV2DTor2D>;
-using DFieldMemSpV2DTor2D = FieldMemSpV2DTor2D<double>;
-
-template <class ElementType>
-using FieldSpV2DTor2D = Field<ElementType, IdxRangeSpV2DTor2D>;
-using DFieldSpV2DTor2D = FieldSpV2DTor2D<double>;
-
-template <class ElementType>
-using ConstFieldSpV2DTor2D = ConstField<ElementType, IdxRangeSpV2DTor2D>;
-using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
-
-// ---- IdxV2DTor2D = V2D distributed and all Tor2D ---
-//[TODO]: Used to compute the Maxwellian but see if it is normal not to use IdxSpV2DTor2D ?
-using IdxRangeV2DTor2D = IdxRange<GridVpar, GridMu, GridTor2, GridTor1>;
-using IdxV2DTor2D = typename IdxRangeV2DTor2D::discrete_element_type;
-using IdxStepV2DTor2D = typename IdxRangeV2DTor2D::discrete_vector_type;
-
-template <class ElementType>
-using FieldMemV2DTor2D = FieldMem<ElementType, IdxRangeV2DTor2D>;
-using DFieldMemV2DTor2D = FieldMemV2DTor2D<double>;
-
-template <class ElementType>
-using FieldV2DTor2D = Field<ElementType, IdxRangeV2DTor2D>;
-using DFieldV2DTor2D = FieldV2DTor2D<double>;
-
-template <class ElementType>
-using ConstFieldV2DTor2D = ConstField<ElementType, IdxRangeV2DTor2D>;
-using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
-
-// ---- IdxSpTor2DV2D = Tor2D distributed and all V2D ----
-using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor2, GridTor1, GridVpar, GridMu>;
-using IdxSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_element_type;
-using IdxStepSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_vector_type;
-
-template <class ElementType>
-using FieldMemSpTor2DV2D = FieldMem<ElementType, IdxRangeSpTor2DV2D>;
-using DFieldMemSpTor2DV2D = FieldMemSpTor2DV2D<double>;
-
-template <class ElementType>
-using FieldSpTor2DV2D = Field<ElementType, IdxRangeSpTor2DV2D>;
-using DFieldSpTor2DV2D = FieldSpTor2DV2D<double>;
-
-template <class ElementType>
-using ConstFieldSpTor2DV2D = ConstField<ElementType, IdxRangeSpTor2DV2D>;
-using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
-
-template <class ElementType>
-using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
-using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 
 // ---- IdxSpTor2DVpar = Tor2D distributed and all Vpar (used for Bstar computation) ----
-using IdxRangeSpTor2DVpar = IdxRange<Species, GridTor2, GridTor1, GridVpar>;
 using IdxSpTor2DVpar = typename IdxRangeSpTor2DVpar::discrete_element_type;
 using IdxStepSpTor2DVpar = typename IdxRangeSpTor2DVpar::discrete_vector_type;
 
@@ -393,31 +386,52 @@ using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
 
-using SplineTor2DBuilderBatched = get_spline_batched_builder2d_t<
+// 2D spline builder and evaluator in Tor2D assuming that: 
+//  - Tor2D is (Tor1,Tor2) 
+using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         Kokkos::DefaultExecutionSpace,
-        BSplinesTor2,
+        typename Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesTor1,
-        GridTor2,
+        BSplinesTor2,
         GridTor1,
-        SplineTor2Boundary,
-        SplineTor2Boundary,
+        GridTor2,
         SplineTor1Boundary, // boundary at rho=0
         SplineTor1Boundary, // boundary at rho=rhomax
+        SplineTor2Boundary,
+        SplineTor2Boundary,
+        ddc::SplineSolver::LAPACK,
+        GridTor1,
+        GridTor2>;
+using SplineTor2DBuilder = SplineTor1Tor2Builder;
+
+// Batched 2D spline builder and evaluator in Tor2D assuming that: 
+//  - Tor2D is (Tor1,Tor2) 
+//  - distribution functions is saved as (Species, Tor2D, Vpar, Mu) 
+using SplineTor2DBatchedBuilder = get_spline_batched_builder2d_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesTor1,
+        BSplinesTor2,
+        GridTor1,
+        GridTor2,
+        SplineTor1Boundary, // boundary at rho=0
+        SplineTor1Boundary, // boundary at rho=rhomax
+        SplineTor2Boundary,
+        SplineTor2Boundary,
         ddc::SplineSolver::LAPACK,
         IdxRangeSpV2DTor2D>;
-
 using SplineTor2DBatchedEvaluator = get_spline_batched_evaluator2d_t<
         Kokkos::DefaultExecutionSpace,
-        BSplinesTor2,
         BSplinesTor1,
-        GridTor2,
+        BSplinesTor2,
         GridTor1,
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>,
+        GridTor2,
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
         IdxRangeSpV2DTor2D>;
 
+// 1D spline builder and evaluator in vpar direction 
 using SplineVparBuilder = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
@@ -427,7 +441,6 @@ using SplineVparBuilder = ddc::SplineBuilder<
         SplineVparBoundary,
         ddc::SplineSolver::LAPACK,
         GridVpar>;
-
 using SplineVparEvaluator = ddc::SplineEvaluator<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
@@ -437,14 +450,15 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
-        Kokkos::DefaultExecutionSpace,
-        BSplinesVpar,
-        GridVpar,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        IdxRangeSpTor2DV2D>;
+//VG//using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
+//VG//        Kokkos::DefaultExecutionSpace,
+//VG//        BSplinesVpar,
+//VG//        GridVpar,
+//VG//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG//        IdxRangeSpTor2DV2D>;
 
+// 1D spline builder and evaluator in mu direction 
 using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesMu,
@@ -454,14 +468,85 @@ using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         ddc::SplineSolver::LAPACK,
         IdxRangeSpTor2DV2D>;
 
-using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
-        Kokkos::DefaultExecutionSpace,
-        BSplinesVpar,
-        GridVpar,
-        SplineVparBoundary,
-        SplineVparBoundary,
-        ddc::SplineSolver::LAPACK,
-        IdxRangeSpTor2DV2D>;
+//VG//using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
+//VG//        Kokkos::DefaultExecutionSpace,
+//VG//        BSplinesVpar,
+//VG//        GridVpar,
+//VG//        SplineVparBoundary,
+//VG//        SplineVparBoundary,
+//VG//        ddc::SplineSolver::LAPACK,
+//VG//        IdxRangeSpTor2DV2D>;
+
+
+//VG-aoter//using SplineTor2DBuilderBatched = get_spline_batched_builder2d_t<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        BSplinesTor2,
+//VG-aoter//        BSplinesTor1,
+//VG-aoter//        GridTor2,
+//VG-aoter//        GridTor1,
+//VG-aoter//        SplineTor2Boundary,
+//VG-aoter//        SplineTor2Boundary,
+//VG-aoter//        SplineTor1Boundary, // boundary at rho=0
+//VG-aoter//        SplineTor1Boundary, // boundary at rho=rhomax
+//VG-aoter//        ddc::SplineSolver::LAPACK,
+//VG-aoter//        IdxRangeSpV2DTor2D>;
+//VG-aoter//
+//VG-aoter//using SplineTor2DBatchedEvaluator = get_spline_batched_evaluator2d_t<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        BSplinesTor2,
+//VG-aoter//        BSplinesTor1,
+//VG-aoter//        GridTor2,
+//VG-aoter//        GridTor1,
+//VG-aoter//        ddc::PeriodicExtrapolationRule<Tor2>,
+//VG-aoter//        ddc::PeriodicExtrapolationRule<Tor2>,
+//VG-aoter//        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+//VG-aoter//        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+//VG-aoter//        IdxRangeSpV2DTor2D>;
+//VG-aoter//
+//VG-aoter//using SplineVparBuilder = ddc::SplineBuilder<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        Kokkos::DefaultExecutionSpace::memory_space,
+//VG-aoter//        BSplinesVpar,
+//VG-aoter//        GridVpar,
+//VG-aoter//        SplineVparBoundary,
+//VG-aoter//        SplineVparBoundary,
+//VG-aoter//        ddc::SplineSolver::LAPACK,
+//VG-aoter//        GridVpar>;
+//VG-aoter//
+//VG-aoter//using SplineVparEvaluator = ddc::SplineEvaluator<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        Kokkos::DefaultExecutionSpace::memory_space,
+//VG-aoter//        BSplinesVpar,
+//VG-aoter//        GridVpar,
+//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG-aoter//        GridVpar>;
+//VG-aoter//
+//VG-aoter//using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        BSplinesVpar,
+//VG-aoter//        GridVpar,
+//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
+//VG-aoter//        IdxRangeSpTor2DV2D>;
+//VG-aoter//
+//VG-aoter//using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        BSplinesMu,
+//VG-aoter//        GridMu,
+//VG-aoter//        SplineMuBoundary,
+//VG-aoter//        SplineMuBoundary,
+//VG-aoter//        ddc::SplineSolver::LAPACK,
+//VG-aoter//        IdxRangeSpTor2DV2D>;
+//VG-aoter//
+//VG-aoter//using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
+//VG-aoter//        Kokkos::DefaultExecutionSpace,
+//VG-aoter//        BSplinesVpar,
+//VG-aoter//        GridVpar,
+//VG-aoter//        SplineVparBoundary,
+//VG-aoter//        SplineVparBoundary,
+//VG-aoter//        ddc::SplineSolver::LAPACK,
+//VG-aoter//        IdxRangeSpTor2DV2D>;
 
 
 //-----------------------------------------------------
