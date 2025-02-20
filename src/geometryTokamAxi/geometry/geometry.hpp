@@ -141,7 +141,37 @@ struct GridMu : UniformGridBase<Mu>
 };
 
 
-// Fields on host for Sp
+//-----------------------------------------------------
+// Define all IdxRange 
+//  to describe the wole index range (or a sub-index range)
+//-----------------------------------------------------
+using IdxRangeTor1 = IdxRange<GridTor1>;
+using IdxRangeTor2 = IdxRange<GridTor2>;
+using IdxRangeVpar = IdxRange<GridVpar>;
+using IdxRangeMu = IdxRange<GridMu>;
+// --- Define the two domain decomposition used for distribution functions
+// ---  and deduce all the others are from them
+// ---> Two main domain decompositions
+using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor2>;
+using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
+// ---> Useful domain decompositions
+using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
+using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>; 
+using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>; 
+using IdxRangeV2D =  ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>; 
+using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
+
+
+//-----------------------------------------------------
+// Define for each dimension combinaisons:
+//  - Idx = index of the point in the point sampling
+//  - IdxStep = number of grid points between points in a sampling
+//  - FieldMem
+//  - Field
+//  - ConstField
+//  - FieldMem on host
+//-----------------------------------------------------
+// ----- Fields on host for Sp -----
 template <class ElementType>
 using FieldMemSp_host = host_t<FieldMem<ElementType, IdxRangeSp>>;
 using DFieldMemSp_host = FieldMemSp_host<double>;
@@ -150,20 +180,9 @@ template <class ElementType>
 using FieldSp_host = host_t<Field<ElementType, IdxRangeSp>>;
 using DFieldSp_host = FieldSp_host<double>;
 
-//-----------------------------------------------------
-// Define for each dimension combinaisons:
-//  - IdxRange = to describe the wole index range (or a sub-index range)
-//  - Idx = index of the point in the point sampling
-//  - IdxStep = number of grid points between points in a sampling
-//  - FieldMem
-//  - Field
-//  - ConstField
-//  - FieldMem on host
-//-----------------------------------------------------
 // ----- Tor1 -----
-using IdxTor1 = Idx<GridTor1>;
-using IdxStepTor1 = IdxStep<GridTor1>;
-using IdxRangeTor1 = IdxRange<GridTor1>;
+using IdxTor1 = typename IdxRangeTor1::discrete_element_type;
+using IdxStepTor1 = typename IdxRangeTor1::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemTor1 = FieldMem<ElementType, IdxRangeTor1>;
@@ -182,9 +201,8 @@ using FieldMemTor1_host = host_t<FieldMem<ElementType, IdxRangeTor1>>;
 using DFieldMemTor1_host = FieldMemTor1_host<double>;
 
 // ---- Tor2 ----
-using IdxTor2 = Idx<GridTor2>;
-using IdxStepTor2 = IdxStep<GridTor2>;
-using IdxRangeTor2 = IdxRange<GridTor2>;
+using IdxTor2 = typename IdxRangeTor2::discrete_element_type;
+using IdxStepTor2 = typename IdxRangeTor2::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemTor2 = FieldMem<ElementType, IdxRangeTor2>;
@@ -199,9 +217,8 @@ using ConstFieldTor2 = ConstField<ElementType, IdxRangeTor2>;
 using DConstFieldTor2 = ConstFieldTor2<double>;
 
 // ---- Vpar ----
-using IdxVpar = Idx<GridVpar>;
-using IdxStepVpar = IdxStep<GridVpar>;
-using IdxRangeVpar = IdxRange<GridVpar>;
+using IdxVpar = typename IdxRangeVpar::discrete_element_type;
+using IdxStepVpar = typename IdxRangeVpar::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemVpar = FieldMem<ElementType, IdxRangeVpar>;
@@ -216,9 +233,8 @@ using ConstFieldVpar = ConstField<ElementType, IdxRangeVpar>;
 using DConstFieldVpar = ConstFieldVpar<double>;
 
 // ---- Mu ----
-using IdxMu = Idx<GridMu>;
-using IdxStepMu = IdxStep<GridMu>;
-using IdxRangeMu = IdxRange<GridMu>;
+using IdxMu = typename IdxRangeMu::discrete_element_type;
+using IdxStepMu = typename IdxRangeMu::discrete_vector_type;
 
 template <class ElementType>
 using FieldMemMu = FieldMem<ElementType, IdxRangeMu>;
@@ -231,19 +247,6 @@ using DFieldMu = FieldMu<double>;
 template <class ElementType>
 using ConstFieldMu = ConstField<ElementType, IdxRangeMu>;
 using DConstFieldMu = ConstFieldMu<double>;
-
-
-// --- Define the two domain decomposition used for distribution functions
-// ---  and deduce all the others are from them
-// ---> Two main domain decompositions
-using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor2>;
-using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
-// ---> Useful domain decompositions
-using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
-using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>; 
-using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>; 
-using IdxRangeV2D =  ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>; 
-using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
 
 // ---- IdxSpV2DTor2D (used for SpV2D distributed and all Tor2D) ---
 using IdxSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_element_type;
@@ -277,7 +280,7 @@ template <class ElementType>
 using ConstFieldV2DTor2D = ConstField<ElementType, IdxRangeV2DTor2D>;
 using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
 
-// ---- IdxSpTor2DV2D = Tor2D distributed and all V2D ----
+// ---- IdxSpTor2DV2D (used for SpTor2D distributed and all V2D) ----
 using IdxSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_element_type;
 using IdxStepSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_vector_type;
 
@@ -450,14 +453,6 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-//VG//using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
-//VG//        Kokkos::DefaultExecutionSpace,
-//VG//        BSplinesVpar,
-//VG//        GridVpar,
-//VG//        ddc::ConstantExtrapolationRule<Vpar>,
-//VG//        ddc::ConstantExtrapolationRule<Vpar>,
-//VG//        IdxRangeSpTor2DV2D>;
-
 // 1D spline builder and evaluator in mu direction 
 using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
@@ -467,86 +462,6 @@ using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         SplineMuBoundary,
         ddc::SplineSolver::LAPACK,
         IdxRangeSpTor2DV2D>;
-
-//VG//using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
-//VG//        Kokkos::DefaultExecutionSpace,
-//VG//        BSplinesVpar,
-//VG//        GridVpar,
-//VG//        SplineVparBoundary,
-//VG//        SplineVparBoundary,
-//VG//        ddc::SplineSolver::LAPACK,
-//VG//        IdxRangeSpTor2DV2D>;
-
-
-//VG-aoter//using SplineTor2DBuilderBatched = get_spline_batched_builder2d_t<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        BSplinesTor2,
-//VG-aoter//        BSplinesTor1,
-//VG-aoter//        GridTor2,
-//VG-aoter//        GridTor1,
-//VG-aoter//        SplineTor2Boundary,
-//VG-aoter//        SplineTor2Boundary,
-//VG-aoter//        SplineTor1Boundary, // boundary at rho=0
-//VG-aoter//        SplineTor1Boundary, // boundary at rho=rhomax
-//VG-aoter//        ddc::SplineSolver::LAPACK,
-//VG-aoter//        IdxRangeSpV2DTor2D>;
-//VG-aoter//
-//VG-aoter//using SplineTor2DBatchedEvaluator = get_spline_batched_evaluator2d_t<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        BSplinesTor2,
-//VG-aoter//        BSplinesTor1,
-//VG-aoter//        GridTor2,
-//VG-aoter//        GridTor1,
-//VG-aoter//        ddc::PeriodicExtrapolationRule<Tor2>,
-//VG-aoter//        ddc::PeriodicExtrapolationRule<Tor2>,
-//VG-aoter//        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
-//VG-aoter//        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-//VG-aoter//        IdxRangeSpV2DTor2D>;
-//VG-aoter//
-//VG-aoter//using SplineVparBuilder = ddc::SplineBuilder<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        Kokkos::DefaultExecutionSpace::memory_space,
-//VG-aoter//        BSplinesVpar,
-//VG-aoter//        GridVpar,
-//VG-aoter//        SplineVparBoundary,
-//VG-aoter//        SplineVparBoundary,
-//VG-aoter//        ddc::SplineSolver::LAPACK,
-//VG-aoter//        GridVpar>;
-//VG-aoter//
-//VG-aoter//using SplineVparEvaluator = ddc::SplineEvaluator<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        Kokkos::DefaultExecutionSpace::memory_space,
-//VG-aoter//        BSplinesVpar,
-//VG-aoter//        GridVpar,
-//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
-//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
-//VG-aoter//        GridVpar>;
-//VG-aoter//
-//VG-aoter//using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        BSplinesVpar,
-//VG-aoter//        GridVpar,
-//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
-//VG-aoter//        ddc::ConstantExtrapolationRule<Vpar>,
-//VG-aoter//        IdxRangeSpTor2DV2D>;
-//VG-aoter//
-//VG-aoter//using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        BSplinesMu,
-//VG-aoter//        GridMu,
-//VG-aoter//        SplineMuBoundary,
-//VG-aoter//        SplineMuBoundary,
-//VG-aoter//        ddc::SplineSolver::LAPACK,
-//VG-aoter//        IdxRangeSpTor2DV2D>;
-//VG-aoter//
-//VG-aoter//using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
-//VG-aoter//        Kokkos::DefaultExecutionSpace,
-//VG-aoter//        BSplinesVpar,
-//VG-aoter//        GridVpar,
-//VG-aoter//        SplineVparBoundary,
-//VG-aoter//        SplineVparBoundary,
-//VG-aoter//        ddc::SplineSolver::LAPACK,
-//VG-aoter//        IdxRangeSpTor2DV2D>;
 
 
 //-----------------------------------------------------
