@@ -142,7 +142,7 @@ struct GridMu : UniformGridBase<Mu>
 
 
 //-----------------------------------------------------
-// Define all IdxRange 
+// Define all IdxRange
 //  to describe the wole index range (or a sub-index range)
 //-----------------------------------------------------
 using IdxRangeTor1 = IdxRange<GridTor1>;
@@ -156,9 +156,9 @@ using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor
 using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 // ---> Useful domain decompositions
 using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
-using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>; 
-using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>; 
-using IdxRangeV2D =  ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>; 
+using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>;
+using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
 using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
 
 
@@ -389,8 +389,8 @@ using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
 
-// 2D spline builder and evaluator in Tor2D assuming that: 
-//  - Tor2D is (Tor1,Tor2) 
+// 2D spline builder and evaluator in Tor2D assuming that:
+//  - Tor2D is (Tor1,Tor2)
 using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
@@ -407,9 +407,9 @@ using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         GridTor2>;
 using SplineTor2DBuilder = SplineTor1Tor2Builder;
 
-// Batched 2D spline builder and evaluator in Tor2D assuming that: 
-//  - Tor2D is (Tor1,Tor2) 
-//  - distribution functions is saved as (Species, Tor2D, Vpar, Mu) 
+// Batched 2D spline builder and evaluator in Tor2D assuming that:
+//  - Tor2D is (Tor1,Tor2)
+//  - distribution functions is saved as (Species, Tor2D, Vpar, Mu)
 using SplineTor2DBatchedBuilder = get_spline_batched_builder2d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesTor1,
@@ -434,7 +434,7 @@ using SplineTor2DBatchedEvaluator = get_spline_batched_evaluator2d_t<
         ddc::PeriodicExtrapolationRule<Tor2>,
         IdxRangeSpV2DTor2D>;
 
-// 1D spline builder and evaluator in vpar direction 
+// 1D spline builder and evaluator in vpar direction
 using SplineVparBuilder = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
         Kokkos::DefaultExecutionSpace::memory_space,
@@ -453,7 +453,7 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-// 1D spline builder and evaluator in mu direction 
+// 1D spline builder and evaluator in mu direction
 using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesMu,
