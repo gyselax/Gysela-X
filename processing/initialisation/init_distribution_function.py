@@ -44,7 +44,8 @@ def init_Maxwellian(ds_magnetconf):
                        ds_magnetconf.sizes['mu'])
     ds_fdistribu = xr.Dataset(coords=toroidal_coords,
                               data_vars = {
-                                  'distribution_function': 
+                                  'time_saved': ((), 0.),
+                                  'fdistribu_sptor2Dv2D': 
                                   (['species','tor1','tor2', 'vpar', 'mu'],
                                    np.zeros(shape_fdistribu, dtype=float)) 
                               })
@@ -64,7 +65,7 @@ def init_Maxwellian(ds_magnetconf):
 
     # Initialise the distribution function as a Maxwellian
     #  f = ns * / ( sqrt(2* pi) * vTs)**3 with vTs = sqrt(Ts/ms)  
-    ds_fdistribu['distribution_function'] = ((N_sptor2D / (2 * np.pi * T_sptor2D)**1.5).broadcast_like(ds_fdistribu) *
+    ds_fdistribu['fdistribu_sptor2Dv2D'] = ((N_sptor2D / (2 * np.pi * T_sptor2D)**1.5).broadcast_like(ds_fdistribu) *
         np.exp(-energy))
 
     final_time = time.time()

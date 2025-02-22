@@ -121,7 +121,7 @@ data:
     type: array
     subtype: double
     size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
-  fdistribu:
+  fdistribu_sptor2Dv2D:
     type: array
     subtype: double
     size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
@@ -209,13 +209,13 @@ plugins:
       on_event: [read_fdistribu]
       communicator: $MPI_COMM_WORLD
       datasets:
-        fdistribu:
+        fdistribu_sptor2Dv2D:
           type: array
           subtype: double
-          size: [ '$species_extents[0]', '$grid_tor2_extents[0]', '$grid_tor1_extents[0]', '$grid_vpar_extents[0]', '$grid_mu_extents[0]' ]
+          size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]', '$grid_vpar_extents[0]', '$grid_mu_extents[0]' ]
       read:
         time_saved: ~
-        fdistribu:
+        fdistribu_sptor2Dv2D:
           dataset_selection:
             size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
             start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
@@ -225,10 +225,10 @@ plugins:
       collision_policy: skip_and_warn
       communicator: $MPI_COMM_WORLD
       datasets:
-        fdistribu:
+        fdistribu_sptor2Dv2D:
           type: array
           subtype: double
-          size: [ '$species_extents[0]', '$grid_tor2_extents[0]', '$grid_tor1_extents[0]', '$grid_vpar_extents[0]', '$grid_mu_extents[0]' ]
+          size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]', '$grid_vpar_extents[0]', '$grid_mu_extents[0]' ]
       write:
        iter_saved: ~
        time_saved: ~
@@ -252,7 +252,7 @@ plugins:
        density_sptor2D: ~
        temperature_sptor2D: ~
        Upar_sptor2D: ~
-       fdistribu:
+       fdistribu_sptor2Dv2D:
          dataset_selection:
            size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]

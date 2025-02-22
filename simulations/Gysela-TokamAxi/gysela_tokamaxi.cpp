@@ -252,19 +252,19 @@ int main(int argc, char** argv)
             .with("temperature_sptor2D", temperature_torCS_host)
             .with("Upar_sptor2D", Upar_torCS_host);
 
-    //VG////----------------------------------------------
-    //VG//// - Read the distribution function (sp, tor2, tor1, vpar, mu)
-    //VG//// [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
-    //VG////----------------------------------------------
-    //VG//DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
-    //VG//double time_saved;
-    //VG//ddc::PdiEvent("read_fdistribu")
-    //VG//        .with("time_saved", time_saved)
-    //VG//        .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+    //----------------------------------------------
+    // - Read the distribution function (sp, tor1, tor2, vpar, mu)
+    // [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
+    //----------------------------------------------
+    DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
+    PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
+    double time_saved;
+    ddc::PdiEvent("read_fdistribu")
+            .with("time_saved", time_saved)
+            .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
-    //VG//steady_clock::time_point const end_read = steady_clock::now();
-    //VG//double const time_read = std::chrono::duration<double>(end_read - start_read).count();
+    steady_clock::time_point const end_read = steady_clock::now();
+    double const time_read = std::chrono::duration<double>(end_read - start_read).count();
 
     //VG////------------------------------------------------------
     //VG//// Initialisation of the distribution function layouts
@@ -459,7 +459,7 @@ int main(int argc, char** argv)
     //VG//steady_clock::time_point const end_write = steady_clock::now();
     //VG//double const time_write = std::chrono::duration<double>(end_write - start_write).count();
 
-    //VG//std::cout << " - Reading time : " << time_read << "s\n";
+    std::cout << " - Reading time : " << time_read << "s\n";
     //VG//std::cout << " - Initialisation time : " << time_init << "s\n";
     //VG//std::cout << " - Algorithm time : " << time_algo << "s\n";
     //VG//std::cout << " - Writing time : " << time_write << "s\n";
