@@ -466,7 +466,24 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-// 1D spline builder and evaluator in mu direction
+// Batched 1D spline builder and evaluator in vpar direction
+using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesVpar,
+        GridVpar,
+        SplineVparBoundary,
+        SplineVparBoundary,
+        ddc::SplineSolver::LAPACK,
+        IdxRangeSpTor2DV2D>;
+using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesVpar,
+        GridVpar,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        IdxRangeSpTor2DV2D>;
+
+// Batched 1D spline builder and evaluator in mu direction
 using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesMu,

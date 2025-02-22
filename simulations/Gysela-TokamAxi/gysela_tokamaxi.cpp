@@ -165,15 +165,15 @@ int main(int argc, char** argv)
     //VG//        extrapolation_tor1_min,
     //VG//        extrapolation_tor1_max);
 
-    //VG//// Create splines operators in vpar direction batched over all other directions
-    //VG//// --> Create extrapolation rules
-    //VG//ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-    //VG//        ddc::coordinate(idxrange_glob_vpar.front()));
-    //VG//ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-    //VG//        ddc::coordinate(idxrange_glob_vpar.back()));
-    //VG//// --> Create builder and evaluator
-    //VG//SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    // Create splines operators in vpar direction batched over all other directions
+    // --> Create extrapolation rules
+    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
+            ddc::coordinate(idxrange_glob_vpar.front()));
+    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
+            ddc::coordinate(idxrange_glob_vpar.back()));
+    // --> Create builder and evaluator
+    SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
+    SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
@@ -281,58 +281,58 @@ int main(int argc, char** argv)
     DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
 
-    //VG////---------------------------------------------
-    //VG//// Initialisation of the advection operators
-    //VG////----------------------------------------------
-    //VG//// Create a timestepper to calculate the foot of the characteristics in the advection
-    //VG//Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(idxrange_glob_vpar);
+    //---------------------------------------------
+    // Initialisation of the advection operators
+    //----------------------------------------------
+    // Create a timestepper to calculate the foot of the characteristics in the advection
+    Euler<FieldMemVpar<CoordVpar>, DFieldMemVpar> characteristic_timestepper(idxrange_glob_vpar);
 
-    //VG//// Create a builder and evaluator for splines in the vpar direction without a batch direction
-    //VG////  This is used for the null advection field which only depends on the vpar direction
-    //VG//SplineVparBuilder spline_builder_adv_field_vpar(idxrange_glob_vpar);
-    //VG//SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    // Create a builder and evaluator for splines in the vpar direction without a batch direction
+    //  This is used for the null advection field which only depends on the vpar direction
+    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_glob_vpar);
+    SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
-    //VG//// Uninitialised advection field A(vpar)
-    //VG//DFieldMemVpar null_advection_field_alloc(idxrange_glob_vpar);
-    //VG//DFieldVpar null_advection_field(get_field(null_advection_field_alloc));
-    //VG//DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min_alloc(
-    //VG//        spline_builder_adv_field_vpar.batched_derivs_xmin_domain());
-    //VG//DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max_alloc(
-    //VG//        spline_builder_adv_field_vpar.batched_derivs_xmax_domain());
-    //VG//DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min(
-    //VG//        null_advection_field_deriv_vpar_min_alloc);
-    //VG//DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max(
-    //VG//        null_advection_field_deriv_vpar_max_alloc);
-    //VG//// initialise the advection field A(vpar) = 0.0
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        idxrange_glob_vpar,
-    //VG//        KOKKOS_LAMBDA(IdxVpar idx) { null_advection_field(idx) = 0.0; });
-    //VG//// initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        get_idx_range(null_advection_field_deriv_vpar_min),
-    //VG//        KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
-    //VG//            null_advection_field_deriv_vpar_min(idx) = 0.0;
-    //VG//        });
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        get_idx_range(null_advection_field_deriv_vpar_max),
-    //VG//        KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
-    //VG//            null_advection_field_deriv_vpar_max(idx) = 0.0;
-    //VG//        });
+    // Uninitialised advection field A(vpar)
+    DFieldMemVpar null_advection_field_alloc(idxrange_glob_vpar);
+    DFieldVpar null_advection_field(get_field(null_advection_field_alloc));
+    DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min_alloc(
+            spline_builder_adv_field_vpar.batched_derivs_xmin_domain());
+    DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max_alloc(
+            spline_builder_adv_field_vpar.batched_derivs_xmax_domain());
+    DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min(
+            null_advection_field_deriv_vpar_min_alloc);
+    DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max(
+            null_advection_field_deriv_vpar_max_alloc);
+    // initialise the advection field A(vpar) = 0.0
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_glob_vpar,
+            KOKKOS_LAMBDA(IdxVpar idx) { null_advection_field(idx) = 0.0; });
+    // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            get_idx_range(null_advection_field_deriv_vpar_min),
+            KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
+                null_advection_field_deriv_vpar_min(idx) = 0.0;
+            });
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            get_idx_range(null_advection_field_deriv_vpar_max),
+            KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
+                null_advection_field_deriv_vpar_max(idx) = 0.0;
+            });
 
-    //VG//// Create a vpar advection operator
-    //VG//// --> Create a spline interpolator in vpar direction
-    //VG//// [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
-    //VG////        Must be replaced by spline_builder_vpar, spline_eval_vpar
-    //VG//PreallocatableSplineInterpolator const
-    //VG//        spline_interpolator_vpar(spline_builder_vpar, spline_eval_vpar);
-    //VG//AdvectionVpar vpar_advection(
-    //VG//        spline_interpolator_vpar,
-    //VG//        spline_builder_adv_field_vpar,
-    //VG//        spline_eval_adv_field_vpar,
-    //VG//        characteristic_timestepper);
+    // Create a vpar advection operator
+    // --> Create a spline interpolator in vpar direction
+    // [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
+    //        Must be replaced by spline_builder_vpar, spline_eval_vpar
+    PreallocatableSplineInterpolator const
+            spline_interpolator_vpar(spline_builder_vpar, spline_eval_vpar);
+    AdvectionVpar vpar_advection(
+            spline_interpolator_vpar,
+            spline_builder_adv_field_vpar,
+            spline_eval_adv_field_vpar,
+            characteristic_timestepper);
 
     //VG////----------------------------------------------
     //VG//// Initialisation of the collision operator
@@ -400,14 +400,14 @@ int main(int argc, char** argv)
     for (; iter_run < nbiter; ++iter_run) {
         cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
 
-    //VG//    // Advection in vpar direction on dt/0.5
-    //VG//    // [TODO] Replace the null advection by the good one
-    //VG//    vpar_advection(
-    //VG//            fdistribu_sptor2Dv2D_tor2Dsplit,
-    //VG//            null_advection_field,
-    //VG//            0.5 * deltat,
-    //VG//            get_const_field(null_advection_field_deriv_vpar_min),
-    //VG//            get_const_field(null_advection_field_deriv_vpar_max));
+        // Advection in vpar direction on dt/0.5
+        // [TODO] Replace the null advection by the good one
+        vpar_advection(
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                null_advection_field,
+                0.5 * deltat,
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
@@ -426,14 +426,14 @@ int main(int argc, char** argv)
     //VG//    // Collision operator on dt
     //VG//    collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
 
-    //VG//    // Advection in vpar direction on dt/0.5
-    //VG//    // [TODO] Replace the null advection by the good one
-    //VG//    vpar_advection(
-    //VG//            fdistribu_sptor2Dv2D_tor2Dsplit,
-    //VG//            null_advection_field,
-    //VG//            0.5 * deltat,
-    //VG//            get_const_field(null_advection_field_deriv_vpar_min),
-    //VG//            get_const_field(null_advection_field_deriv_vpar_max));
+        // Advection in vpar direction on dt/0.5
+        // [TODO] Replace the null advection by the good one
+        vpar_advection(
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                null_advection_field,
+                0.5 * deltat,
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
     //VG//    // [TODO] Compute the three fluid moments
 
