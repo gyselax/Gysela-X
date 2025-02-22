@@ -266,20 +266,20 @@ int main(int argc, char** argv)
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
 
-    //VG////------------------------------------------------------
-    //VG//// Initialisation of the distribution function layouts
-    //VG////------------------------------------------------------
-    //VG//steady_clock::time_point const start_init = steady_clock::now();
-    //VG//// fdistribu on the Tor2DDistributed layout
-    //VG//auto fdistribu_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
-    //VG//DFieldSpTor2DV2D fdistribu_sptor2Dv2D_tor2Dsplit
-    //VG//        = get_field(fdistribu_sptor2Dv2D_tor2Dsplit_alloc);
+    //------------------------------------------------------
+    // Initialisation of the distribution function layouts
+    //------------------------------------------------------
+    steady_clock::time_point const start_init = steady_clock::now();
+    // fdistribu on the Tor2DDistributed layout
+    auto fdistribu_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
+    DFieldSpTor2DV2D fdistribu_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_sptor2Dv2D_tor2Dsplit_alloc);
 
-    //VG//// uninitialised allfdistribu on the V2DDistributed layout
-    //VG//DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
-    //VG//DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
+    // uninitialised allfdistribu on the V2DDistributed layout
+    DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
 
     //VG////---------------------------------------------
     //VG//// Initialisation of the advection operators
@@ -383,22 +383,22 @@ int main(int argc, char** argv)
     //VG//CollisionOperator collision_operator(collision_configuration);
 
 
-    //VG//steady_clock::time_point const end_init = steady_clock::now();
-    //VG//double const time_init = std::chrono::duration<double>(end_init - start_init).count();
+    steady_clock::time_point const end_init = steady_clock::now();
+    double const time_init = std::chrono::duration<double>(end_init - start_init).count();
 
-    //VG////----------------------------------------------
-    //VG//// Algorithm
-    //VG////----------------------------------------------
-    //VG//// ---> Algorithm time loop
-    //VG//long int iter_globsimu(0); // [TODO] Read this value from HDF5 file
-    //VG//double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
-    //VG//ddc::expose_to_pdi("iter_start", iter_globsimu);
+    //----------------------------------------------
+    // Algorithm
+    //----------------------------------------------
+    // ---> Algorithm time loop
+    long int iter_globsimu(0); // [TODO] Read this value from HDF5 file
+    double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
+    ddc::expose_to_pdi("iter_start", iter_globsimu);
 
-    //VG//steady_clock::time_point const start_algo = steady_clock::now();
+    steady_clock::time_point const start_algo = steady_clock::now();
 
-    //VG//int iter_run = 0;
-    //VG//for (; iter_run < nbiter; ++iter_run) {
-    //VG//    cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
+    int iter_run = 0;
+    for (; iter_run < nbiter; ++iter_run) {
+        cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
 
     //VG//    // Advection in vpar direction on dt/0.5
     //VG//    // [TODO] Replace the null advection by the good one
@@ -409,19 +409,19 @@ int main(int argc, char** argv)
     //VG//            get_const_field(null_advection_field_deriv_vpar_min),
     //VG//            get_const_field(null_advection_field_deriv_vpar_max));
 
-    //VG//    // Get the values of allfdistribu on the V2DDistributed layout
-    //VG//    transpose(
-    //VG//            Kokkos::DefaultExecutionSpace(),
-    //VG//            fdistribu_spv2Dtor2D_v2Dsplit,
-    //VG//            get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+        // Get the values of allfdistribu on the V2DDistributed layout
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
     //VG//    // [TODO] Advection in (r,theta) direction on dt
 
-    //VG//    // Get the values of allfdistribu on the Tor2DDistributed layout
-    //VG//    transpose(
-    //VG//            Kokkos::DefaultExecutionSpace(),
-    //VG//            fdistribu_sptor2Dv2D_tor2Dsplit,
-    //VG//            get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+        // Get the values of allfdistribu on the Tor2DDistributed layout
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
     //VG//    // Collision operator on dt
     //VG//    collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
@@ -437,32 +437,32 @@ int main(int argc, char** argv)
 
     //VG//    // [TODO] Compute the three fluid moments
 
-    //VG//    time_globsimu = time_globsimu + deltat;
-    //VG//    iter_globsimu = iter_globsimu + 1;
-    //VG//}
+        time_globsimu = time_globsimu + deltat;
+        iter_globsimu = iter_globsimu + 1;
+    }
 
-    //VG//steady_clock::time_point const end_algo = steady_clock::now();
-    //VG//double const time_algo = std::chrono::duration<double>(end_algo - start_algo).count();
+    steady_clock::time_point const end_algo = steady_clock::now();
+    double const time_algo = std::chrono::duration<double>(end_algo - start_algo).count();
 
-    //VG////----------------------------------------------
-    //VG//// Save the HDF5 restart file write_restart_filename
-    //VG////----------------------------------------------
-    //VG//steady_clock::time_point const start_write = steady_clock::now();
-    //VG//ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
-    //VG//ddc::PdiEvent("write_restart")
-    //VG//        .with("iter_saved", iter_globsimu)
-    //VG//        .with("time_saved", time_globsimu)
-    //VG//        .with("density_sptor2D", density_torCS_host)
-    //VG//        .with("temperature_sptor2D", temperature_torCS_host)
-    //VG//        .with("Upar_sptor2D", Upar_torCS_host)
-    //VG//        .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-    //VG//steady_clock::time_point const end_write = steady_clock::now();
-    //VG//double const time_write = std::chrono::duration<double>(end_write - start_write).count();
+    //----------------------------------------------
+    // Save the HDF5 restart file write_restart_filename
+    //----------------------------------------------
+    steady_clock::time_point const start_write = steady_clock::now();
+    ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
+    ddc::PdiEvent("write_restart")
+            .with("iter_saved", iter_globsimu)
+            .with("time_saved", time_globsimu)
+            .with("density_sptor2D", density_torCS_host)
+            .with("temperature_sptor2D", temperature_torCS_host)
+            .with("Upar_sptor2D", Upar_torCS_host)
+            .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+    steady_clock::time_point const end_write = steady_clock::now();
+    double const time_write = std::chrono::duration<double>(end_write - start_write).count();
 
     std::cout << " - Reading time : " << time_read << "s\n";
-    //VG//std::cout << " - Initialisation time : " << time_init << "s\n";
-    //VG//std::cout << " - Algorithm time : " << time_algo << "s\n";
-    //VG//std::cout << " - Writing time : " << time_write << "s\n";
+    std::cout << " - Initialisation time : " << time_init << "s\n";
+    std::cout << " - Algorithm time : " << time_algo << "s\n";
+    std::cout << " - Writing time : " << time_write << "s\n";
 
     PDI_finalize();
 
