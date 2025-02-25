@@ -32,31 +32,31 @@ int main(int argc, char** argv)
 
     PDI_init(conf_gyselax);
 
-    std::string readRestartFileName = "GyselaX_TokamAxi_00000.h5";
-    std::string writeRestartFileName = "GyselaX_TokamAxi_00001.h5";
-    int64_t read_restart_filename_size = readRestartFileName.size();
-    int64_t write_restart_filename_size = writeRestartFileName.size();
+    std::string read_input_filename = "GyselaX_TokamAxi_00000.h5";
+    std::string write_output_filename = "GyselaX_TokamAxi_00001.h5";
+    int64_t read_input_filename_size = read_input_filename.size();
+    int64_t write_output_filename_size = write_output_filename.size();
 
-    std::cout << " Read " << readRestartFileName << std::endl;
+    std::cout << " Read " << read_input_filename << std::endl;
 
     PDI_multi_expose(
             "restartFile",
-            "read_restart_filename_size",
-            &read_restart_filename_size,
+            "read_input_filename_size",
+            &read_input_filename_size,
             PDI_OUT,
-            "read_restart_filename",
-            readRestartFileName.c_str(),
+            "read_input_filename",
+            read_input_filename.c_str(),
             PDI_OUT,
-            "write_restart_filename_size",
-            &write_restart_filename_size,
+            "write_output_filename_size",
+            &write_output_filename_size,
             PDI_OUT,
-            "write_restart_filename",
-            writeRestartFileName.c_str(),
+            "write_output_filename",
+            write_output_filename.c_str(),
             PDI_OUT,
             NULL);
 
     //----------------------------------------------
-    // Read information from the HDF5 file read_restart_filename
+    // Read information from the HDF5 file read_input_filename
     //----------------------------------------------
     steady_clock::time_point const start_read = steady_clock::now();
     // - Read species info
@@ -125,11 +125,9 @@ int main(int argc, char** argv)
     expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
     expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
-    ddc::PdiEvent("write_species");
-    ddc::PdiEvent("write_mesh");
-    ddc::PdiEvent("write_magnetic_config");
+    ddc::PdiEvent("write_fixed_quantities");
 
-    std::cout << " Write " << writeRestartFileName << std::endl;
+    std::cout << " Write " << write_output_filename << std::endl;
 
     PDI_finalize();
     MPI_Finalize();

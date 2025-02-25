@@ -393,6 +393,7 @@ int main(int argc, char** argv)
     long int iter_globsimu(0); // [TODO] Read this value from HDF5 file
     double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
     ddc::expose_to_pdi("iter_start", iter_globsimu);
+    ddc::PdiEvent("write_fixed_quantities");
 
     steady_clock::time_point const start_algo = steady_clock::now();
 
@@ -449,7 +450,7 @@ int main(int argc, char** argv)
     //----------------------------------------------
     steady_clock::time_point const start_write = steady_clock::now();
     ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
-    ddc::PdiEvent("write_restart")
+    ddc::PdiEvent("write_changed_quantities")
             .with("iter_saved", iter_globsimu)
             .with("time_saved", time_globsimu)
             .with("density_sptor2D", density_torCS_host)
