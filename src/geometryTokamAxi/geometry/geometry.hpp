@@ -388,6 +388,7 @@ using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 // ---- BSplines ----
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
+using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
 
 // 2D spline builder and evaluator in Tor2D assuming that:
 //  - Tor2D is (Tor1,Tor2)
@@ -405,12 +406,24 @@ using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         ddc::SplineSolver::LAPACK,
         GridTor1,
         GridTor2>;
-using SplineTor2DBuilder = SplineTor1Tor2Builder;
+using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
+        Kokkos::DefaultExecutionSpace,
+        typename Kokkos::DefaultExecutionSpace::memory_space,
+        BSplinesTor1,
+        BSplinesTor2,
+        GridTor1,
+        GridTor2,
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        GridTor1,
+        GridTor2>;
 
 // Batched 2D spline builder and evaluator in Tor2D assuming that:
 //  - Tor2D is (Tor1,Tor2)
 //  - distribution functions is saved as (Species, Tor2D, Vpar, Mu)
-using SplineTor2DBatchedBuilder = get_spline_batched_builder2d_t<
+using SplineTor1Tor2BatchedBuilder = get_spline_batched_builder2d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesTor1,
         BSplinesTor2,
@@ -422,7 +435,7 @@ using SplineTor2DBatchedBuilder = get_spline_batched_builder2d_t<
         SplineTor2Boundary,
         ddc::SplineSolver::LAPACK,
         IdxRangeSpV2DTor2D>;
-using SplineTor2DBatchedEvaluator = get_spline_batched_evaluator2d_t<
+using SplineTor1Tor2BatchedEvaluator = get_spline_batched_evaluator2d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesTor1,
         BSplinesTor2,
@@ -453,7 +466,24 @@ using SplineVparEvaluator = ddc::SplineEvaluator<
         ddc::ConstantExtrapolationRule<Vpar>,
         GridVpar>;
 
-// 1D spline builder and evaluator in mu direction
+// Batched 1D spline builder and evaluator in vpar direction
+using SplineVparBatchedBuilder = get_spline_batched_builder1d_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesVpar,
+        GridVpar,
+        SplineVparBoundary,
+        SplineVparBoundary,
+        ddc::SplineSolver::LAPACK,
+        IdxRangeSpTor2DV2D>;
+using SplineVparBatchedEvaluator = get_spline_batched_evaluator1d_t<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesVpar,
+        GridVpar,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        ddc::ConstantExtrapolationRule<Vpar>,
+        IdxRangeSpTor2DV2D>;
+
+// Batched 1D spline builder and evaluator in mu direction
 using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         Kokkos::DefaultExecutionSpace,
         BSplinesMu,
@@ -463,6 +493,16 @@ using SplineMuBatchedBuilder = get_spline_batched_builder1d_t<
         ddc::SplineSolver::LAPACK,
         IdxRangeSpTor2DV2D>;
 
+
+// Tor2D spline representation
+using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
+using SplineTor2DBuilder = SplineTor1Tor2Builder;
+using SplineTor2DEvaluator = SplineTor1Tor2Evaluator;
+using SplineTor2DBatchedBuilder = SplineTor1Tor2BatchedBuilder;
+using SplineTor2DBatchedEvaluator = SplineTor1Tor2BatchedEvaluator;
+
+using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
+using SplineTor2D = DField<IdxRangeBSTor2D>;
 
 //-----------------------------------------------------
 // --> MPI Layouts

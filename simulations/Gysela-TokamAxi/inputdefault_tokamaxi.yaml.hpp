@@ -14,7 +14,7 @@ Collisions:
 
 Algorithm:
   deltat: 0.125
-  nbiter: 10
+  nbiter: 2
 
 Output:
   time_diag: 0.25
