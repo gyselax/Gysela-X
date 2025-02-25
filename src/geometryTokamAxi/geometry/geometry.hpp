@@ -388,7 +388,7 @@ using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 // ---- BSplines ----
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
 using IdxRangeBSTor2 = IdxRange<BSplinesTor2>;
-using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1,BSplinesTor2>;
+using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
 
 // 2D spline builder and evaluator in Tor2D assuming that:
 //  - Tor2D is (Tor1,Tor2)

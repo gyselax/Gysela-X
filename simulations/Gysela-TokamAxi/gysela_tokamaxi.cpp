@@ -415,7 +415,7 @@ int main(int argc, char** argv)
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
-    //VG//    // [TODO] Advection in (r,theta) direction on dt
+        //VG//    // [TODO] Advection in (r,theta) direction on dt
 
         // Get the values of allfdistribu on the Tor2DDistributed layout
         transpose(
@@ -423,8 +423,8 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
-    //VG//    // Collision operator on dt
-    //VG//    collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+        //VG//    // Collision operator on dt
+        //VG//    collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
 
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
@@ -435,7 +435,7 @@ int main(int argc, char** argv)
                 get_const_field(null_advection_field_deriv_vpar_min),
                 get_const_field(null_advection_field_deriv_vpar_max));
 
-    //VG//    // [TODO] Compute the three fluid moments
+        //VG//    // [TODO] Compute the three fluid moments
 
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;
