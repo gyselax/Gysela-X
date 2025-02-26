@@ -3,9 +3,9 @@
 #pragma once
 
 constexpr char const* const params_yaml = R"PDI_CFG(
-InputFileNames:
-  read_restart : GyselaX_TokamAxi_00000.h5
-  write_restart : GyselaX_TokamAxi_00001.h5
+FileNames:
+  read_input : GyselaX_TokamAxi_00000.h5
+  write_output : GyselaX_TokamAxi_00001.h5
 
 Collisions:
   interspecies : true

@@ -40,7 +40,7 @@ int main(int argc, char** argv)
     std::cout << " Read " << read_input_filename << std::endl;
 
     PDI_multi_expose(
-            "restartFile",
+            "ReadFileNames",
             "read_input_filename_size",
             &read_input_filename_size,
             PDI_OUT,

@@ -60,25 +60,25 @@ int main(int argc, char** argv)
     // Extract information from the YAML file
     //----------------------------------------------
     //  - Input and output file names info
-    std::string readRestartFileName(PCpp_string(conf_gyselax, ".InputFileNames.read_restart"));
-    cout << "Input read restart: " << readRestartFileName << endl;
-    std::string writeRestartFileName(PCpp_string(conf_gyselax, ".InputFileNames.write_restart"));
-    cout << "Input write restart: " << writeRestartFileName << endl;
-    int64_t read_restart_filename_size = readRestartFileName.size();
-    int64_t write_restart_filename_size = writeRestartFileName.size();
+    std::string read_input_filename(PCpp_string(conf_gyselax, ".FileNames.read_input"));
+    cout << "Input file name: " << read_input_filename << endl;
+    std::string write_output_filename(PCpp_string(conf_gyselax, ".FileNames.write_output"));
+    cout << "Output file name: " << write_output_filename << endl;
+    int64_t read_input_filename_size = read_input_filename.size();
+    int64_t write_output_filename_size = write_output_filename.size();
     PDI_multi_expose(
-            "restartFile",
-            "read_restart_filename_size",
-            &read_restart_filename_size,
+            "ReadFileNames",
+            "read_input_filename_size",
+            &read_input_filename_size,
             PDI_OUT,
-            "read_restart_filename",
-            readRestartFileName.c_str(),
+            "read_input_filename",
+            read_input_filename.c_str(),
             PDI_OUT,
-            "write_restart_filename_size",
-            &write_restart_filename_size,
+            "write_output_filename_size",
+            &write_output_filename_size,
             PDI_OUT,
-            "write_restart_filename",
-            writeRestartFileName.c_str(),
+            "write_output_filename",
+            write_output_filename.c_str(),
             PDI_OUT,
             NULL);
 
@@ -95,7 +95,7 @@ int main(int argc, char** argv)
     ddc::expose_to_pdi("nbstep_diag", nbstep_diag);
 
     //----------------------------------------------
-    // Read information from the HDF5 file read_restart_filename
+    // Read information from the HDF5 file read_input_filename
     //----------------------------------------------
     steady_clock::time_point const start_read = steady_clock::now();
     // - Read species info
@@ -337,37 +337,38 @@ int main(int argc, char** argv)
     //VG////----------------------------------------------
     //VG//// Initialisation of the collision operator
     //VG////----------------------------------------------
-    //VG//// Create and initialise a collision operator
-    //VG//int const Ntor1 = idxrange_glob_tor1.size();
-    //VG//IdxTor1 idx_glob_tor1(int(Ntor1 * rhopeak));
-    //VG//double const rpeak = ddc::coordinate(idx_glob_tor1);
-    //VG//double const q_rpeak = safety_factor_tor1_host(idx_glob_tor1);
-    //VG//double const R0 = R_coord_host(idxrange_glob_tor1.front(), idxrange_glob_tor2.front());
-    //VG//IdxRangeTor1 idxrange_tor1split(idxrange_sptor2Dv2D_tor2Dsplit);
+    // Create and initialise a collision operator
+    int const Ntor1 = idxrange_glob_tor1.size();
+    IdxTor1 idx_glob_tor1(int(Ntor1 * rhopeak));
+    double const rpeak = ddc::coordinate(idx_glob_tor1);
+    double const q_rpeak = safety_factor_tor1_host(idx_glob_tor1);
+    double const R0 = R_coord_host(idxrange_glob_tor1.front(), idxrange_glob_tor2.front());
+    IdxRangeTor1 idxrange_tor1split(idxrange_sptor2Dv2D_tor2Dsplit);
 
-    //VG//DFieldMemVpar const coeff_intdvpar(
-    //VG//        neumann_spline_quadrature_coefficients<
-    //VG//                Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
-    //VG//DFieldMemMu const coeff_intdmu(
-    //VG//        simpson_trapezoid_quadrature_coefficients_1d<
-    //VG//                Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
-    //VG//// --> Initialisation of the magnetic configuration: B norm and Bstar_s
-    //VG//IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
-    //VG//DFieldTor2D B_norm(get_field(B_norm_alloc));
-    //VG//ddc::parallel_deepcopy(B_norm, B_norm_host[idxrange_tor2Dsplit]);
-    //VG//// [TODO]: Bstar_s is forced equal to B but in the future
-    //VG////         Bstar_s should be an input variable of the constructor
-    //VG//IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
-    //VG//DFieldSpTor2DVpar Bstar_s(get_field(Bstar_s_alloc));
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        idxrange_Bstar,
-    //VG//        KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-    //VG//            IdxTor2D idx_tor2Dsplit(idx_Bstar);
-    //VG//            Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
-    //VG//        });
+    DFieldMemVpar const coeff_intdvpar(
+            neumann_spline_quadrature_coefficients<
+                    Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
+    //VG// [QUESTION] Why do we use trapezoid quadrature and not spline here ?
+    DFieldMemMu const coeff_intdmu(
+            simpson_trapezoid_quadrature_coefficients_1d<
+                    Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
+    // --> Initialisation of the magnetic configuration: B norm and Bstar_s
+    IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
+    DFieldTor2D B_norm(get_field(B_norm_alloc));
+    ddc::parallel_deepcopy(B_norm, B_norm_host[idxrange_tor2Dsplit]);
+    // [TODO]: Bstar_s is forced equal to B but in the future
+    //         Bstar_s should be an input variable of the constructor
+    IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
+    DFieldSpTor2DVpar Bstar_s(get_field(Bstar_s_alloc));
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_Bstar,
+            KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
+                IdxTor2D idx_tor2Dsplit(idx_Bstar);
+                Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
+            });
 
     //VG//CollisionConfiguration const collision_configuration(
     //VG//        conf_gyselax,
@@ -446,7 +447,7 @@ int main(int argc, char** argv)
     double const time_algo = std::chrono::duration<double>(end_algo - start_algo).count();
 
     //----------------------------------------------
-    // Save the HDF5 restart file write_restart_filename
+    // Save the HDF5 restart file write_output_filename
     //----------------------------------------------
     steady_clock::time_point const start_write = steady_clock::now();
     ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);

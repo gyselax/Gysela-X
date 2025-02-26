@@ -223,7 +223,7 @@ plugins:
     ##-- Write fixed quantities in the output file
     - file: '${write_output_filename}'
       on_event: [write_fixed_quantities]
-      collision_policy: skip_and_warn
+      collision_policy: replace_and_warn
       communicator: $MPI_COMM_WORLD
       write:
       #--> Species info
@@ -247,9 +247,9 @@ plugins:
        dPsidr_tor1: ~
        current_tor1: ~
 
-    ##-- Write evolving quantities in the output file
+    ##-- Write changed quantities in the output file
     - file: '${write_output_filename}'
-      on_event: [write_evolving_quantities]
+      on_event: [write_changed_quantities]
       collision_policy: write_into
       communicator: $MPI_COMM_WORLD
       datasets:

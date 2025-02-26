@@ -140,7 +140,6 @@ struct GridMu : UniformGridBase<Mu>
 {
 };
 
-
 //-----------------------------------------------------
 // Define all IdxRange
 //  to describe the wole index range (or a sub-index range)
