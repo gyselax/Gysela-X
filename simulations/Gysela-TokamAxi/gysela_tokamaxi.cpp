@@ -155,16 +155,6 @@ int main(int argc, char** argv)
             extrapolation_tor2,
             extrapolation_tor2);
 
-    //VG//// Create splines operators in (rho,theta) direction batched over all other directions
-    //VG//// --> Create extrapolation rules
-    //VG//// --> Create builder and evaluator
-    //VG//SplineTor2Tor1BuilderBatched spline_builder_tor2tor1batched(idxrange_spv2Dtor2D_v2Dsplit);
-    //VG//SplineTor2Tor1EvaluatorBatched spline_evaluator_tor2tor1batched(
-    //VG//        extrapolation_tor2,
-    //VG//        extrapolation_tor2,
-    //VG//        extrapolation_tor1_min,
-    //VG//        extrapolation_tor1_max);
-
     // Create splines operators in vpar direction batched over all other directions
     // --> Create extrapolation rules
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
@@ -215,12 +205,6 @@ int main(int argc, char** argv)
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
-    //VG//DFieldMemtor2d R_coord_tor2d_alloc(idxrange_glob_tor2d);
-    //VG//DFieldtor2d R_coord_tor2d = get_field(R_coord_tor2d_alloc);
-    //VG//transpose_layout(Kokkos::DefaultExecutionSpace(), R_coord_tor2d, get_const_field(R_coord));
-    //VG//DFieldMemtor2d Z_coord_tor2d_alloc(idxrange_glob_tor2d);
-    //VG//DFieldtor2d Z_coord_tor2d = get_field(Z_coord_tor2d_alloc);
-    //VG//transpose_layout(Kokkos::DefaultExecutionSpace(), Z_coord_tor2d, get_const_field(Z_coord));
 
     //------------------------------------------------------
     // Definition of the mapping
@@ -334,9 +318,9 @@ int main(int argc, char** argv)
             spline_eval_adv_field_vpar,
             characteristic_timestepper);
 
-    //VG////----------------------------------------------
-    //VG//// Initialisation of the collision operator
-    //VG////----------------------------------------------
+    //----------------------------------------------
+    // Initialisation of the collision operator
+    //----------------------------------------------
     // Create and initialise a collision operator
     int const Ntor1 = idxrange_glob_tor1.size();
     IdxTor1 idx_glob_tor1(int(Ntor1 * rhopeak));
