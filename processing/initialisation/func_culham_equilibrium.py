@@ -317,23 +317,58 @@ def contravariant_coefficients(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime
 
     return g_rr, g_rtheta, g_thetatheta
 
+
 # Compute the norm of a vector A
 # Inputs contravariant components of vec_A & covariant metric
 # Output: A_norm = \sqrt{ \sum_{i=0:2,j=0:2} A^i *A^j * g_ij }
-def compute_norm(vec_A, cov_metric):
+def compute_norm_atpoint(contra_vecA, co_metric):
 
-    Anorm = 0
+    # Ensure contra_vecA is a numpy array
+    contra_vecA = np.array(contra_vecA)
+    
+    # Compute the squared norm using matrix multiplication
+    Anorm_squared = contra_vecA @ co_metric @ contra_vecA
+    
+    # Take the square root to get the norm
+    Anorm_atpoint = np.sqrt(Anorm_squared)
 
-    for i in range(3):
-        for j in range(3):
-            Anorm += vec_A[i]*vec_A[j]*cov_metric[i,j]
+    return Anorm_atpoint
 
-    Anorm = np.sqrt(Anorm)
+
+# Compute the norm of a vector A
+# Inputs contravariant components of vec_A & covariant metric
+# Output: A_norm = \sqrt{ \sum_{i=0:2,j=0:2} A^i *A^j * g_ij }
+def compute_norm_novecto(contra_vecA, co_metric):
+
+    shape_co_metric = np.shape(co_metric)
+    nb_dims = len(shape_co_metric)-2
+    nb_grid_tor3 = shape_co_metric[-1] if nb_dims > 2 else 1
+    shape_Anorm = shape_co_metric[2:]
+    Anorm = np.zeros(shape_Anorm, dtype=float)
+    for ir in range(shape_Anorm[0]):
+        for itheta in range(shape_Anorm[1]):
+            for iphi in range(nb_grid_tor3):
+                indices = (ir, itheta, iphi) if nb_grid_tor3>1 else (ir, itheta)
+                co_metric_ijk = co_metric[:, :, *indices]
+                Anorm[indices] = compute_norm_atpoint(contra_vecA[:, *indices], co_metric_ijk)
 
     return Anorm
 
 
-# Compute Jacobian = determinant
+def compute_norm(contra_vecA, co_metric):
+    # Ensure inputs are numpy arrays
+    contra_vecA = np.array(contra_vecA)
+    co_metric = np.array(co_metric)
+
+    # Compute the squared norm using einsum for vectorized matrix multiplication
+    Anorm_squared = np.einsum('i...,ij...,j...->...', contra_vecA, co_metric, contra_vecA)
+    
+    # Compute the norm by taking the square root
+    Anorm = np.sqrt(Anorm_squared)
+
+    return Anorm
+
+
 # Computation of the magnetic field in a Culham configuration, i.e:
 #    vec_B = B0*R0*(f(r) gradphi x gradr + g(r) gradphi)
 #  Therefore, the contravariant coordinates of the magnetic field are given by:
@@ -342,16 +377,64 @@ def compute_norm(vec_A, cov_metric):
 #    - B.gradphi =  B0*R0*g(r)*gradphi.gradphi
 #  Rk: J is the jacobian of the metric tensor {g_ij},
 #      i.e J^{-1}=gradphi x gradr.gradtheta
-def compute_magnetic_field_contra(R0, f_loc, g_loc, contra_metric):
+def compute_magnetic_field_contra_novecto(R0, f_func, g_func, contra_metric):
+
+    # Ensure f_loc and g_loc are a numpy array
+    f_func = np.array(f_func)
+    g_func = np.array(g_func)
+
+    shape_contra_metric = np.shape(contra_metric)
+    nb_dims = len(shape_contra_metric)-2
+    nb_grid_tor3 = shape_contra_metric[-1] if nb_dims > 2 else 1
+    shape_B_contra = shape_contra_metric[1:]
+    B_contra = np.zeros(shape_B_contra, dtype=float)
+
+    for ir in range(shape_B_contra[1]):
+        for itheta in range(shape_B_contra[2]):
+            for iphi in range(nb_grid_tor3):
+                indices = (ir, itheta, iphi) if nb_grid_tor3>1 else (ir, itheta)
+                Jacobian = 1.0/np.sqrt(np.linalg.det(contra_metric[:, :, *indices]))
+                B_contra[1, *indices] = R0 * f_func[ir] / Jacobian
+                gradphi2 = contra_metric[2, 2, *indices]
+                B_contra[2, *indices] = R0 * g_func[ir] * gradphi2
+
+    return B_contra
 
 
-    Jacobian = 1.0/np.sqrt(np.linalg.det(contra_metric))
-    gradphi2 = contra_metric[2,2]
+# Computation of the magnetic field in a Culham configuration, i.e:
+#    vec_B = B0*R0*(f(r) gradphi x gradr + g(r) gradphi)
+#  Therefore, the contravariant coordinates of the magnetic field are given by:
+#    - B.gradr = 0
+#    - B.gradtheta = B0*R0*f(r)*gradphi x gradr.gradtheta
+#    - B.gradphi =  B0*R0*g(r)*gradphi.gradphi
+#  Rk: J is the jacobian of the metric tensor {g_ij},
+#      i.e J^{-1}=gradphi x gradr.gradtheta
+def compute_magnetic_field_contra(R0, f_func, g_func, contra_metric):
 
-    vec_B = np.zeros(3)
+    # Ensure f_func and g_func are numpy arrays
+    f_func = np.array(f_func)
+    g_func = np.array(g_func)
 
-    vec_B[1] = R0 * f_loc / Jacobian
-    vec_B[2] = R0 * g_loc * gradphi2
+    # Get dimensions
+    shape_contra_metric = np.shape(contra_metric)
+    nb_dims = len(shape_contra_metric) - 2
+    nb_grid_tor3 = shape_contra_metric[-1] if nb_dims > 2 else 1
 
+    # Initialize B_contra
+    shape_B_contra = shape_contra_metric[1:]
+    B_contra = np.zeros(shape_B_contra, dtype=float)
 
-    return vec_B
+    # Compute B_contra (by using vectorized operations)
+    if nb_grid_tor3 > 1:
+        Jacobian = 1.0 / np.sqrt(np.linalg.det(contra_metric.transpose(2, 3, 4, 0, 1)))
+        gradphi2 = contra_metric[2, 2]
+        B_contra[1] = R0 * f_func[:, None, None] / Jacobian
+        B_contra[2] = R0 * g_func[:, None, None] * gradphi2
+    else:
+        Jacobian = 1.0 / np.sqrt(np.linalg.det(contra_metric.transpose(2, 3, 0, 1)))
+        gradphi2 = contra_metric[2, 2]
+        B_contra[1] = R0 * f_func[:, None] / Jacobian
+        B_contra[2] = R0 * g_func[:, None] * gradphi2
+
+    return B_contra
+
