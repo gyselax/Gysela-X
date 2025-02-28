@@ -370,19 +370,18 @@ int main(int argc, char** argv)
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
 
-    //VG//CollisionConfiguration const collision_configuration(
-    //VG//        conf_gyselax,
-    //VG//        idxrange_sptor2Dv2D_tor2Dsplit,
-    //VG//        get_const_field(coeff_intdmu),
-    //VG//        get_const_field(coeff_intdvpar),
-    //VG//        get_const_field(B_norm),
-    //VG//        get_const_field(Bstar_s),
-    //VG//        rpeak,
-    //VG//        q_rpeak,
-    //VG//        R0);
+    CollisionConfiguration const collision_configuration(
+            conf_gyselax,
+            idxrange_sptor2Dv2D_tor2Dsplit,
+            get_const_field(coeff_intdmu),
+            get_const_field(coeff_intdvpar),
+            get_const_field(B_norm),
+            get_const_field(Bstar_s),
+            rpeak,
+            q_rpeak,
+            R0);
 
-    //VG//CollisionOperator collision_operator(collision_configuration);
-
+    CollisionOperator collision_operator(collision_configuration);
 
     steady_clock::time_point const end_init = steady_clock::now();
     double const time_init = std::chrono::duration<double>(end_init - start_init).count();
