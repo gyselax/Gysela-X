@@ -15,6 +15,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::speciesinfo
   gslx::timestepper
   gslx::utils
+  gyselax::bstar_tokamaxi
   gyselax::geometry_collisions_tokamaxi
   gyselax::geometry_tokamaxi
 
