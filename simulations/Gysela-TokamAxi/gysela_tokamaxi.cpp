@@ -424,8 +424,8 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
-        //VG//    // Collision operator on dt
-        //VG//    collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+        // Collision operator on dt
+        collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
 
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
