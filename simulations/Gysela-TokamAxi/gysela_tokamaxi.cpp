@@ -7,8 +7,8 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-#include "bsl_advection_1d.hpp"
 #include "BstareqB.hpp"
+#include "bsl_advection_1d.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"

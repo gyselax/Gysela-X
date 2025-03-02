@@ -6,7 +6,7 @@
 #include "iBstar.hpp"
 #include "species_info.hpp"
 
-/// Bstar operator where Bstar_s(tor2D,vpar) = B(tor2D) where Bstar_s is Bstar for each species s 
+/// Bstar operator where Bstar_s(tor2D,vpar) = B(tor2D) where Bstar_s is Bstar for each species s
 //   and B the magnetic field
 class BstarEqB : public IBstar
 {

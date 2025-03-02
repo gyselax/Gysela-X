@@ -4,15 +4,10 @@
 
 #include "BstareqB.hpp"
 
-BstarEqB::BstarEqB(
-        DFieldTor2D magnetic_field)
-    : m_magnetic_field(get_idx_range(magnetic_field))
-{
-}
+BstarEqB::BstarEqB(DFieldTor2D magnetic_field) : m_magnetic_field(get_idx_range(magnetic_field)) {}
 
 DFieldSpTor2DVpar BstarEqB::operator()(DFieldSpTor2DVpar Bstar_s) const
 {
-
     IdxRangeSpTor2DVpar idxrange_Bstar(get_idx_range(Bstar_s));
     ddc::parallel_for_each(
             Kokkos::DefaultExecutionSpace(),
