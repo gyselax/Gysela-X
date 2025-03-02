@@ -57,20 +57,20 @@ public:
      * TODO(Etienne M): Change that when the simulation ends up using
      * Sp,R,Theta,Vpar,Mu.
      */
-    using IdxRangeThetaRType = IdxRange<GridThetaType, GridRType>;
+    using IdxRangeRThetaType = IdxRange<GridRType, GridThetaType>;
     /**
      * @brief Sp,Vpar index range.
      * TODO(Etienne M): Change that when the simulation ends up using
      * Sp,R,Theta,Vpar,Mu.
      */
-    using IdxRangeSpThetaRVparType = IdxRange<GridSpType, GridThetaType, GridRType, GridVparType>;
+    using IdxRangeSpRThetaVparType = IdxRange<GridSpType, GridRType, GridThetaType, GridVparType>;
     /**
      * @brief Distribution function index range.
      * TODO(Etienne M): Change that when the simulation ends up using
      * Sp,R,Theta,Vpar,Mu.
      */
     using IdxRangeDistributionFunctionType
-            = IdxRange<GridSpType, GridThetaType, GridRType, GridVparType, GridMuType>;
+            = IdxRange<GridSpType, GridRType, GridThetaType, GridVparType, GridMuType>;
 
     /**
      * @brief Container for the operator input data.
@@ -79,8 +79,8 @@ public:
             IdxRangeDistributionFunctionType,
             GridSpType,
             GridPhiType,
-            GridThetaType,
             GridRType,
+            GridThetaType,
             GridVparType,
             GridMuType>;
 
@@ -94,9 +94,9 @@ public:
      * @param coeff_intdmu quadrature coefficients.
      * @param coeff_intdvpar quadrature coefficients.
      * @param[in] B_norm The norm of the magnetic field defined over the polar
-     * slice.
+     * (r,theta) slice.
      * @param[in] Bstar_s Bstar defined on the coordinates
-     * (species,r,theta,theta,vpar).
+     * (species,r,theta,vpar).
      * @param[in] rpeak rpeak the radial reference position r = rpeak.
      * @param[in] q_rpeak q_rpeak the safety factor value at r = rpeak.
      * @param[in] R0 R0 the major radius at the magnetic axis.
@@ -106,8 +106,8 @@ public:
             IdxRangeDistributionFunctionType index_range_fdistribution,
             DConstField<IdxRangeMuType> coeff_intdmu,
             DConstField<IdxRangeVparType> coeff_intdvpar,
-            DConstField<IdxRangeThetaRType> B_norm,
-            DConstField<IdxRangeSpThetaRVparType> Bstar_s,
+            DConstField<IdxRangeRThetaType> B_norm,
+            DConstField<IdxRangeSpRThetaVparType> Bstar_s,
             double rpeak,
             double q_rpeak,
             double R0)
@@ -149,8 +149,8 @@ protected:
      * @param[in] nustar0_rpeak the value of nustar at r = rpeak
      */
     void do_configuration_data_initialisation(
-            DConstField<IdxRangeThetaRType> input_B_norm,
-            DConstField<IdxRangeSpThetaRVparType> input_Bstar_s,
+            DConstField<IdxRangeRThetaType> input_B_norm,
+            DConstField<IdxRangeSpRThetaVparType> input_Bstar_s,
             double rpeak,
             double q_rpeak,
             double R0,

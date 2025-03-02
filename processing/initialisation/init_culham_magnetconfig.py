@@ -57,6 +57,9 @@ def init_mesh(dic_mesh):
         coords[name]['grid'] = mut.get_greville_points(coords[name]['breakpoints'],
                                                        param_dims[name]['boundary'],
                                                        spline_degree = param_dims[name]['spline_degree'])
+        grid = coords[name]['grid']
+        dx = (grid[1:]-grid[:-1])
+        print(name, min(dx), max(dx), max(dx)-min(dx))
 
     # Create the xarray Dataset with the extracted coordinates
     ds_mesh = xr.Dataset(
