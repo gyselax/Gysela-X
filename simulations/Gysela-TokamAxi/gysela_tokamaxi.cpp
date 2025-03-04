@@ -316,7 +316,6 @@ int main(int argc, char** argv)
             simpson_trapezoid_quadrature_coefficients_1d<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
     // --> Initialisation of the magnetic configuration: B norm and Bstar_s
-
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
@@ -325,14 +324,16 @@ int main(int argc, char** argv)
     //         Bstar_s should be an input variable of the constructor
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
-    DFieldSpTor2DVpar Bstar_s(get_field(Bstar_s_alloc));
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_Bstar,
-            KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-                IdxTor2D idx_tor2Dsplit(idx_Bstar);
-                Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
-            });
+    BstarEqB Bstar_s(B_norm);
+    Bstar_s(get_field(Bstar_s_alloc));
+    //VG//DFieldSpTor2DVpar Bstar_s(get_field(Bstar_s_alloc));
+    //VG//ddc::parallel_for_each(
+    //VG//        Kokkos::DefaultExecutionSpace(),
+    //VG//        idxrange_Bstar,
+    //VG//        KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
+    //VG//            IdxTor2D idx_tor2Dsplit(idx_Bstar);
+    //VG//            Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
+    //VG//        });
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,

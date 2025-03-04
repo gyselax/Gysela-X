@@ -19,7 +19,7 @@ public:
      * @brief The constructor for the BstarEqB class.
      * @param[in] magnetic_field The magnetic field
      */
-    BstarEqB(DFieldTor2D magnetic_field);
+    BstarEqB(DFieldTor2D const magnetic_field);
 
     ~BstarEqB() override = default;
 
