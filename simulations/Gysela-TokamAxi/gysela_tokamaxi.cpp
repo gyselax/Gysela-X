@@ -332,10 +332,6 @@ int main(int argc, char** argv)
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
-    //[TODO: begin] (forced B to be equal to 1)
-    //VG//ddc::parallel_fill(B_norm, 1.);
-    //VG//ddc::parallel_fill(Bstar_s, 1.);
-    //[TODO: end]
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,
