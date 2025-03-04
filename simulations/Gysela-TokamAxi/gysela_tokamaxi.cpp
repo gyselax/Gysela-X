@@ -7,7 +7,7 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-#include "BstareqB.hpp"
+#include "BstarTokamAxi.hpp"
 #include "bsl_advection_1d.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
@@ -324,8 +324,8 @@ int main(int argc, char** argv)
     //         Bstar_s will be correctly computed
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
-    BstarEqB Bstar_eq_B(B_norm);
-    DFieldSpTor2DVpar Bstar_s = Bstar_eq_B(get_field(Bstar_s_alloc));
+    BstarTokamAxi Bstar_tokamaxi(B_norm);
+    DFieldSpTor2DVpar Bstar_s = Bstar_tokamaxi(get_field(Bstar_s_alloc));
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,

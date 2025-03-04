@@ -2,6 +2,7 @@
 
 add_library("bstar_tokamaxi" STATIC
     BstareqB.cpp
+    BstarTokamAxi.cpp
 )
 
 target_include_directories("bstar_tokamaxi"
