@@ -285,23 +285,11 @@ int main(int argc, char** argv)
     DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max(
             null_advection_field_deriv_vpar_max_alloc);
     // initialise the advection field A(vpar) = 0.0
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_vpar,
-            KOKKOS_LAMBDA(IdxVpar idx) { null_advection_field(idx) = 0.0; });
+    // [TODO] Replace the null advection field by the correct one
+    ddc::parallel_fill(null_advection_field, 0.0);
     // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            get_idx_range(null_advection_field_deriv_vpar_min),
-            KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
-                null_advection_field_deriv_vpar_min(idx) = 0.0;
-            });
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            get_idx_range(null_advection_field_deriv_vpar_max),
-            KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
-                null_advection_field_deriv_vpar_max(idx) = 0.0;
-            });
+    ddc::parallel_fill(null_advection_field_deriv_vpar_min, 0.0);
+    ddc::parallel_fill(null_advection_field_deriv_vpar_max, 0.0);
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
@@ -327,16 +315,11 @@ int main(int argc, char** argv)
             simpson_trapezoid_quadrature_coefficients_1d<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
     // --> Initialisation of the magnetic configuration: B norm and Bstar_s
+
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
     ddc::parallel_deepcopy(B_norm, B_norm_host[idxrange_tor2Dsplit]);
-    //baoter (forced B to be equal to 1)
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_tor2Dsplit,
-            KOKKOS_LAMBDA(IdxTor2D const idx_B) { B_norm(idx_B) = 1.; });
-    //eaoter
     // [TODO]: Bstar_s is forced equal to B but in the future
     //         Bstar_s should be an input variable of the constructor
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
@@ -349,7 +332,10 @@ int main(int argc, char** argv)
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
-
+    //[TODO: begin] (forced B to be equal to 1)
+    ddc::parallel_fill(B_norm, 1.); 
+    ddc::parallel_fill(Bstar_s, 1.); 
+    //[TODO: end]
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,
