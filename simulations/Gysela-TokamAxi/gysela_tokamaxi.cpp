@@ -324,8 +324,8 @@ int main(int argc, char** argv)
     //         Bstar_s should be an input variable of the constructor
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
-    BstarEqB Bstar_s(B_norm);
-    Bstar_s(get_field(Bstar_s_alloc));
+    BstarEqB Bstar_eq_B(B_norm);
+    DFieldSpTor2DVpar Bstar_s = Bstar_eq_B(get_field(Bstar_s_alloc));
     //VG//DFieldSpTor2DVpar Bstar_s(get_field(Bstar_s_alloc));
     //VG//ddc::parallel_for_each(
     //VG//        Kokkos::DefaultExecutionSpace(),
