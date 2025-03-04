@@ -83,9 +83,6 @@ int main(int argc, char** argv)
             PDI_OUT,
             NULL);
 
-    // - Collisions Info
-    double const rhopeak = PCpp_double(conf_gyselax, ".Collisions.rhopeak");
-
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
@@ -289,23 +286,11 @@ int main(int argc, char** argv)
     DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max(
             null_advection_field_deriv_vpar_max_alloc);
     // initialise the advection field A(vpar) = 0.0
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_vpar,
-            KOKKOS_LAMBDA(IdxVpar idx) { null_advection_field(idx) = 0.0; });
+    // [TODO] Replace the null advection field by the correct one
+    ddc::parallel_fill(null_advection_field, 0.0);
     // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            get_idx_range(null_advection_field_deriv_vpar_min),
-            KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
-                null_advection_field_deriv_vpar_min(idx) = 0.0;
-            });
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            get_idx_range(null_advection_field_deriv_vpar_max),
-            KOKKOS_LAMBDA(Idx<ddc::Deriv<Vpar>> idx) {
-                null_advection_field_deriv_vpar_max(idx) = 0.0;
-            });
+    ddc::parallel_fill(null_advection_field_deriv_vpar_min, 0.0);
+    ddc::parallel_fill(null_advection_field_deriv_vpar_max, 0.0);
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
@@ -323,13 +308,6 @@ int main(int argc, char** argv)
     // Initialisation of the collision operator
     //----------------------------------------------
     // Create and initialise a collision operator
-    int const Ntor1 = idxrange_glob_tor1.size();
-    IdxTor1 idx_glob_tor1(int(Ntor1 * rhopeak));
-    double const rpeak = ddc::coordinate(idx_glob_tor1);
-    double const q_rpeak = safety_factor_tor1_host(idx_glob_tor1);
-    double const R0 = R_coord_host(idxrange_glob_tor1.front(), idxrange_glob_tor2.front());
-    IdxRangeTor1 idxrange_tor1split(idxrange_sptor2Dv2D_tor2Dsplit);
-
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
@@ -338,6 +316,7 @@ int main(int argc, char** argv)
             simpson_trapezoid_quadrature_coefficients_1d<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
     // --> Initialisation of the magnetic configuration: B norm and Bstar_s
+
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
@@ -354,17 +333,13 @@ int main(int argc, char** argv)
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
-
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,
             get_const_field(coeff_intdmu),
             get_const_field(coeff_intdvpar),
             get_const_field(B_norm),
-            get_const_field(Bstar_s),
-            rpeak,
-            q_rpeak,
-            R0);
+            get_const_field(Bstar_s));
 
     CollisionOperator collision_operator(collision_configuration);
 
@@ -409,9 +384,6 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
-        // Collision operator on dt
-        collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
-
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
         vpar_advection(
@@ -422,6 +394,9 @@ int main(int argc, char** argv)
                 get_const_field(null_advection_field_deriv_vpar_max));
 
         //VG//    // [TODO] Compute the three fluid moments
+
+        // Collision operator on dt
+        collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
 
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;

@@ -61,7 +61,7 @@ def init_Maxwellian(ds_magnetconf):
     B_norm_expanded = B_norm.broadcast_like(ds_fdistribu)
 
     # Calculate energy = ((vpar - Upar)**2 + (2* mu * B_norm / ms)) / 2 vTs**2 with vTs = sqrt(Ts/ms)  
-    energy = 0.5 * (vpar_expanded - Upar_expanded)**2 - mu_expanded * B_norm_expanded
+    energy = 0.5 * (vpar_expanded - Upar_expanded)**2 + mu_expanded * B_norm_expanded
 
     # Initialise the distribution function as a Maxwellian
     #  f = ns * / ( sqrt(2* pi) * vTs)**3 with vTs = sqrt(Ts/ms)  
