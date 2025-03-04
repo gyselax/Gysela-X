@@ -97,9 +97,6 @@ public:
      * (r,theta) slice.
      * @param[in] Bstar_s Bstar defined on the coordinates
      * (species,r,theta,vpar).
-     * @param[in] rpeak rpeak the radial reference position r = rpeak.
-     * @param[in] q_rpeak q_rpeak the safety factor value at r = rpeak.
-     * @param[in] R0 R0 the major radius at the magnetic axis.
      */
     CollisionConfiguration(
             PC_tree_t const& yaml_input_file,
@@ -107,10 +104,7 @@ public:
             DConstField<IdxRangeMuType> coeff_intdmu,
             DConstField<IdxRangeVparType> coeff_intdvpar,
             DConstField<IdxRangeRThetaType> B_norm,
-            DConstField<IdxRangeSpRThetaVparType> Bstar_s,
-            double rpeak,
-            double q_rpeak,
-            double R0)
+            DConstField<IdxRangeSpRThetaVparType> Bstar_s)
         : m_operator_quantities {
                 yaml_input_file,
                 index_range_fdistribution,
@@ -120,10 +114,7 @@ public:
         do_configuration_data_initialisation(
                 B_norm,
                 Bstar_s,
-                rpeak,
-                q_rpeak,
-                R0,
-                PCpp_double(yaml_input_file, ".Collisions.nustar0_rpeak"));
+                PCpp_double(yaml_input_file, ".Collisions.nu_ref"));
     }
 
     /**
@@ -143,18 +134,12 @@ protected:
      *
      * @param[in] input_B_norm
      * @param[in] input_Bstar_s
-     * @param[in] rpeak the radial reference position r = rpeak
-     * @param[in] q_rpeak the safety factor value at r = rpeak
-     * @param[in] R0 the major radius at the magnetic axis
-     * @param[in] nustar0_rpeak the value of nustar at r = rpeak
+     * @param[in] nu_ref the collision reference value
      */
     void do_configuration_data_initialisation(
             DConstField<IdxRangeRThetaType> input_B_norm,
             DConstField<IdxRangeSpRThetaVparType> input_Bstar_s,
-            double rpeak,
-            double q_rpeak,
-            double R0,
-            double nustar0_rpeak)
+            double const nu_ref)
     {
         {
             CollisionConfigurationDataType::transpose_replicate_deep_copy(
@@ -175,18 +160,12 @@ protected:
         }
 
         {
-            /* Computation of the radial profile of AD
+
+            /* [TODO] According to P. Donnel, the coeff_AD value defined in Fortran code as 
              *  @f[ AD(rpeak) = \sqrt(2)*eps_rpeak^(3/2)/(q_rpeak R0)*nustar0_rpeak @f]
              * where R0, q_rpeak, nustar0_rpeak are given as input data and
              * eps_rpeak = eps(rpeak) with eps(r) = r/R0 is the aspect ratio.
-            */
-            double const eps_rpeak = rpeak / R0;
-            double const coeff_AD_rpeak = std::sqrt(2.0) * eps_rpeak * std::sqrt(eps_rpeak)
-                                          * nustar0_rpeak / (q_rpeak * R0);
-
-            /* [TODO] According to Peter D., the places where coeff_AD is needed
-             * can resynthesise the quantities from a scalar and some other
-             * fields that koliop is already aware of. This change has not
+             * can be replaced by a scalar fields that koliop is already aware of. This change has not
              * landed in Gysela Fortran yet. For koliop to make do with a scalar
              * and not a radial profile, it would require koliop to modify its
              * interface and the Cpar koliop operator computation to be modified
@@ -196,7 +175,7 @@ protected:
             ddc::parallel_fill(
                     Kokkos::DefaultExecutionSpace(),
                     get_field(m_operator_quantities.m_coeff_AD_allocation),
-                    coeff_AD_rpeak);
+                    nu_ref);
         }
 
         Kokkos::fence();

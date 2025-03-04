@@ -82,9 +82,6 @@ int main(int argc, char** argv)
             PDI_OUT,
             NULL);
 
-    // - Collisions Info
-    double const rhopeak = PCpp_double(conf_gyselax, ".Collisions.rhopeak");
-
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
@@ -322,13 +319,6 @@ int main(int argc, char** argv)
     // Initialisation of the collision operator
     //----------------------------------------------
     // Create and initialise a collision operator
-    int const Ntor1 = idxrange_glob_tor1.size();
-    IdxTor1 idx_glob_tor1(int(Ntor1 * rhopeak));
-    double const rpeak = ddc::coordinate(idx_glob_tor1);
-    double const q_rpeak = safety_factor_tor1_host(idx_glob_tor1);
-    double const R0 = R_coord_host(idxrange_glob_tor1.front(), idxrange_glob_tor2.front());
-    IdxRangeTor1 idxrange_tor1split(idxrange_sptor2Dv2D_tor2Dsplit);
-
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
@@ -341,6 +331,14 @@ int main(int argc, char** argv)
     DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
     ddc::parallel_deepcopy(B_norm, B_norm_host[idxrange_tor2Dsplit]);
+    //baoter (forced B to be equal to 1)
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_tor2Dsplit,
+            KOKKOS_LAMBDA(IdxTor2D const idx_B) {
+                B_norm(idx_B) = 1.;
+            });
+    //eaoter
     // [TODO]: Bstar_s is forced equal to B but in the future
     //         Bstar_s should be an input variable of the constructor
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
@@ -360,10 +358,7 @@ int main(int argc, char** argv)
             get_const_field(coeff_intdmu),
             get_const_field(coeff_intdvpar),
             get_const_field(B_norm),
-            get_const_field(Bstar_s),
-            rpeak,
-            q_rpeak,
-            R0);
+            get_const_field(Bstar_s));
 
     CollisionOperator collision_operator(collision_configuration);
 
