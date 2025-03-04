@@ -4,7 +4,10 @@
 
 #include "BstareqB.hpp"
 
-BstarEqB::BstarEqB(DFieldTor2D const magnetic_field) : m_magnetic_field(get_idx_range(magnetic_field)) {}
+BstarEqB::BstarEqB(DFieldTor2D const magnetic_field)
+    : m_magnetic_field(get_idx_range(magnetic_field))
+{
+}
 
 DFieldSpTor2DVpar BstarEqB::operator()(DFieldSpTor2DVpar const Bstar_s) const
 {
