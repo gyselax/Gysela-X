@@ -335,9 +335,7 @@ int main(int argc, char** argv)
     ddc::parallel_for_each(
             Kokkos::DefaultExecutionSpace(),
             idxrange_tor2Dsplit,
-            KOKKOS_LAMBDA(IdxTor2D const idx_B) {
-                B_norm(idx_B) = 1.;
-            });
+            KOKKOS_LAMBDA(IdxTor2D const idx_B) { B_norm(idx_B) = 1.; });
     //eaoter
     // [TODO]: Bstar_s is forced equal to B but in the future
     //         Bstar_s should be an input variable of the constructor

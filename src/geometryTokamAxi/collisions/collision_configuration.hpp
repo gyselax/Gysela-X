@@ -160,7 +160,6 @@ protected:
         }
 
         {
-
             /* [TODO] According to P. Donnel, the coeff_AD value defined in Fortran code as 
              *  @f[ AD(rpeak) = \sqrt(2)*eps_rpeak^(3/2)/(q_rpeak R0)*nustar0_rpeak @f]
              * where R0, q_rpeak, nustar0_rpeak are given as input data and
