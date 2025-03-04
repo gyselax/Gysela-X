@@ -321,19 +321,11 @@ int main(int argc, char** argv)
     DFieldTor2D B_norm(get_field(B_norm_alloc));
     ddc::parallel_deepcopy(B_norm, B_norm_host[idxrange_tor2Dsplit]);
     // [TODO]: Bstar_s is forced equal to B but in the future
-    //         Bstar_s should be an input variable of the constructor
+    //         Bstar_s will be correctly computed
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
     BstarEqB Bstar_eq_B(B_norm);
     DFieldSpTor2DVpar Bstar_s = Bstar_eq_B(get_field(Bstar_s_alloc));
-    //VG//DFieldSpTor2DVpar Bstar_s(get_field(Bstar_s_alloc));
-    //VG//ddc::parallel_for_each(
-    //VG//        Kokkos::DefaultExecutionSpace(),
-    //VG//        idxrange_Bstar,
-    //VG//        KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-    //VG//            IdxTor2D idx_tor2Dsplit(idx_Bstar);
-    //VG//            Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
-    //VG//        });
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,
