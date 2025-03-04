@@ -9,8 +9,7 @@ FileNames:
 
 Collisions:
   interspecies : true
-  nustar0_rpeak : 0.
-  rhopeak : 0.5
+  nu_ref : 0.
 
 Algorithm:
   deltat: 0.125
