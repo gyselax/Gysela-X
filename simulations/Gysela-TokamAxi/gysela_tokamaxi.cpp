@@ -333,8 +333,8 @@ int main(int argc, char** argv)
                 Bstar_s(idx_Bstar) = B_norm(idx_tor2Dsplit);
             });
     //[TODO: begin] (forced B to be equal to 1)
-    ddc::parallel_fill(B_norm, 1.); 
-    ddc::parallel_fill(Bstar_s, 1.); 
+    //VG//ddc::parallel_fill(B_norm, 1.);
+    //VG//ddc::parallel_fill(Bstar_s, 1.);
     //[TODO: end]
     CollisionConfiguration const collision_configuration(
             conf_gyselax,

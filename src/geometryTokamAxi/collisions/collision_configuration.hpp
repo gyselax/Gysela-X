@@ -145,6 +145,19 @@ protected:
             CollisionConfigurationDataType::transpose_replicate_deep_copy(
                     get_field(m_operator_quantities.m_B_norm_allocation),
                     input_B_norm);
+            //[DELETE: begin]
+            IdxRangeRThetaType idxrange_B(get_idx_range(input_B_norm));
+            ddc::parallel_for_each(
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_B,
+                    KOKKOS_LAMBDA(typename IdxRangeRThetaType::discrete_element_type idx) {
+                        double diff = m_operator_quantities.m_B_norm_allocation(idx)
+                                      - input_B_norm(idx);
+                        if (diff > 0.) {
+                            Kokkos::printf("error B = %lf\n", diff);
+                        };
+                    });
+            //[DELETE: end]
         }
 
         {
@@ -157,6 +170,20 @@ protected:
             CollisionConfigurationDataType::transpose_replicate_deep_copy(
                     get_field(m_operator_quantities.m_Bstar_s_allocation),
                     input_Bstar_s);
+
+            //[DELETE: begin]
+            IdxRangeSpRThetaVparType idxrange_Bstar(get_idx_range(input_Bstar_s));
+            ddc::parallel_for_each(
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_Bstar,
+                    KOKKOS_LAMBDA(typename IdxRangeSpRThetaVparType::discrete_element_type idx) {
+                        double diff = input_Bstar_s(idx)
+                                      - m_operator_quantities.m_Bstar_s_allocation(idx);
+                        if (diff > 0.) {
+                            Kokkos::printf("error Bstar_s = %lf\n", diff);
+                        }
+                    });
+            //[DELETE: end]
         }
 
         {
@@ -175,6 +202,20 @@ protected:
                     Kokkos::DefaultExecutionSpace(),
                     get_field(m_operator_quantities.m_coeff_AD_allocation),
                     nu_ref);
+
+            //[DELETE: begin]
+            IdxRange<GridRType> idxrange_AD(
+                    get_idx_range(m_operator_quantities.m_coeff_AD_allocation));
+            ddc::parallel_for_each(
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_AD,
+                    KOKKOS_LAMBDA(typename IdxRange<GridRType>::discrete_element_type idx) {
+                        double diff = nu_ref - m_operator_quantities.m_coeff_AD_allocation(idx);
+                        if (diff < 0.) {
+                            Kokkos::printf("error nu_ref = %lf\n", diff);
+                        }
+                    });
+            //[DELETE: end]
         }
 
         Kokkos::fence();
