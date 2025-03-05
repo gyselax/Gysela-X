@@ -8,10 +8,12 @@
 BstarTokamAxi::BstarTokamAxi(DFieldTor2D magnetic_field)
     : m_magnetic_field(get_idx_range(magnetic_field))
 {
+    ddc::parallel_deepcopy(m_magnetic_field, magnetic_field);
 }
 
 /** 
-*  @f$\hatBparstar(r,\theta,\vpar) = \hatB(r,\theta) + 
+*  Compute Bstar as
+*   @f$\hatBparstar(r,\theta,\vpar) = \hatB(r,\theta) + 
 *     \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
 */
 DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
@@ -24,12 +26,16 @@ DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
                 IdxSp idx_kinsp(idx_Bstar);
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
+                IdxVpar idx_vpar(idx_Bstar);
                 double Bij = m_magnetic_field(idx_tor2Dsplit);
                 double hat_Zs = ddc::discrete_space<Species>().charges()(idx_kinsp);
                 double hat_As = ddc::discrete_space<Species>().masses()(idx_kinsp);
-                double vecb_cdot_vecJ = 0.; //[TODO] Compute correctly
-                double vpars = 0.; //[TODO] Compute correctly 
-                Bstar_s(idx_Bstar) = Bij + Kokkos::sqrt(hat_As) * vpars * vecb_cdot_vecJ / (hat_Zs * Bij);
+                //[TODO:begin] Compute correctly \vecb\cdot\hatvecJ
+                double vecb_cdot_vecJ = 0.;
+                //[TODO:end]
+                CoordVpar const vpars = ddc::coordinate(idx_vpar);
+                Bstar_s(idx_Bstar)
+                        = Bij + Kokkos::sqrt(hat_As) * vpars * vecb_cdot_vecJ / (hat_Zs * Bij);
             });
 
     return Bstar_s;
