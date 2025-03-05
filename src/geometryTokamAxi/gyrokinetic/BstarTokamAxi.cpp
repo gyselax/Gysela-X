@@ -24,11 +24,12 @@ DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
                 IdxSp idx_kinsp(idx_Bstar);
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
+                double Bij = m_magnetic_field(idx_tor2Dsplit);
                 double hat_Zs = ddc::discrete_space<Species>().charges()(idx_kinsp);
                 double hat_As = ddc::discrete_space<Species>().masses()(idx_kinsp);
                 double vecb_cdot_vecJ = 0.; //[TODO] Compute correctly
-                Bstar_s(idx_Bstar) = m_magnetic_field(idx_tor2Dsplit)
-                                     + Kokkos::sqrt(hat_As / hat_Zs) * vecb_cdot_vecJ;
+                double vpars = 0.; //[TODO] Compute correctly 
+                Bstar_s(idx_Bstar) = Bij + Kokkos::sqrt(hat_As) * vpars * vecb_cdot_vecJ / (hat_Zs * Bij);
             });
 
     return Bstar_s;
