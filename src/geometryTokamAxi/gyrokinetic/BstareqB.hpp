@@ -10,16 +10,12 @@
 //   and B the magnetic field
 class BstarEqB : public IBstar
 {
-private:
-    // Magnetic field B on the 2D poloidal cross-section in toroidal coordinates
-    DFieldMemTor2D m_magnetic_field;
-
 public:
     /**
      * @brief The constructor for the BstarEqB class.
      * @param[in] magnetic_field The magnetic field
      */
-    BstarEqB(DFieldTor2D const magnetic_field);
+    BstarEqB(DConstFieldTor2D magnetic_field);
 
     ~BstarEqB() override = default;
 

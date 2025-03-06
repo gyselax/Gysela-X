@@ -324,7 +324,7 @@ int main(int argc, char** argv)
     //         Bstar_s will be correctly computed
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
-    BstarTokamAxi Bstar_tokamaxi(B_norm);
+    BstarTokamAxi Bstar_tokamaxi(get_const_field(B_norm));
     DFieldSpTor2DVpar Bstar_s = Bstar_tokamaxi(get_field(Bstar_s_alloc));
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
