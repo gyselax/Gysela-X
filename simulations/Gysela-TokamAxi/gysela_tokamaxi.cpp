@@ -320,8 +320,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D B_norm_alloc(idxrange_tor2Dsplit);
     DFieldTor2D B_norm(get_field(B_norm_alloc));
     ddc::parallel_deepcopy(B_norm, B_norm_host[idxrange_tor2Dsplit]);
-    // [TODO]: Bstar_s is forced equal to B but in the future
-    //         Bstar_s will be correctly computed
+    // [TODO]: Bstar_s - Attention vecb_cdot_vecJ is forced to 0 
     IdxRangeSpTor2DVpar idxrange_Bstar(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstar_s_alloc(idxrange_Bstar);
     BstarTokamAxi Bstar_tokamaxi(get_const_field(B_norm));
