@@ -5,7 +5,7 @@
 #include "BstarTokamAxi.hpp"
 #include "species_info.hpp"
 
-BstarTokamAxi::BstarTokamAxi(DFieldTor2D magnetic_field)
+BstarTokamAxi::BstarTokamAxi(DConstFieldTor2D magnetic_field)
     : m_magnetic_field(get_idx_range(magnetic_field))
 {
     ddc::parallel_deepcopy(m_magnetic_field, magnetic_field);
