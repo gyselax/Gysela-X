@@ -4,7 +4,7 @@
 
 #include "BstareqB.hpp"
 
-BstarEqB::BstarEqB(DFieldTor2D const magnetic_field)
+BstarEqB::BstarEqB(DConstFieldTor2D magnetic_field)
     : m_magnetic_field(get_idx_range(magnetic_field))
 {
     ddc::parallel_deepcopy(m_magnetic_field, magnetic_field);
