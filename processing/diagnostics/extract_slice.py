@@ -22,7 +22,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 from yaml.loader import SafeLoader
 
-import function_utils as fut
+import utils.function_utils as fut
 
 if __name__ == '__main__':
     parser = ArgumentParser(description="Extract slice from 5D distribution function")

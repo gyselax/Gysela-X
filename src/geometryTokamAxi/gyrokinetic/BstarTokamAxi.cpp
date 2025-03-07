@@ -5,10 +5,7 @@
 #include "BstarTokamAxi.hpp"
 #include "species_info.hpp"
 
-BstarTokamAxi::BstarTokamAxi(DConstFieldTor2D magnetic_field)
-    : IBstar(magnetic_field)
-{
-}
+BstarTokamAxi::BstarTokamAxi(DConstFieldTor2D magnetic_field) : IBstar(magnetic_field) {}
 
 /** 
 *  Compute Bstar as

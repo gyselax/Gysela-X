@@ -4,10 +4,7 @@
 
 #include "BstareqB.hpp"
 
-BstarEqB::BstarEqB(DConstFieldTor2D magnetic_field)
-    : IBstar(magnetic_field)
-{
-}
+BstarEqB::BstarEqB(DConstFieldTor2D magnetic_field) : IBstar(magnetic_field) {}
 
 DFieldSpTor2DVpar BstarEqB::operator()(DFieldSpTor2DVpar const Bstar_s) const
 {
