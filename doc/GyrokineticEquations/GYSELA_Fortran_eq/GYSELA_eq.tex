@@ -1,0 +1,278 @@
+\documentclass[12pt,a4paper,english]{article} 
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{amssymb}
+
+%--> paper format
+\usepackage[a4paper,top=2.cm,bottom=2.cm,left=2.cm,right=2.cm]{geometry} 
+
+%*****************************************
+% PREAMBULE
+%*****************************************
+%---> For GYSELA name
+\newcommand{\gysela}{\textsc{Gysela }}
+
+%---> mathematic operators
+\newcommand{\grad}{\vecnabla}
+\newcommand{\norm}[1]{\|{#1}\|}
+\newcommand{\vecnabla}{{\pmb\nabla}}
+
+
+%---> unit vectors
+\newcommand{\er}{\mathbf e_r}
+\newcommand{\etheta}{\mathbf e_\theta}
+\newcommand{\ephi}{\mathbf e_\varphi}
+
+%--> Poisson Brackets
+\newcommand{\PoissBrack}[1]{\left[#1\right]}
+\newcommand{\PoissBrackgyro}[1]{\left[#1\right]_{\rm GC}}
+
+%--> GYSELA equations
+\newcommand{\Bparstar}{B_{\|s}^*}
+\newcommand{\Bparstarindx}[1]{B_{\|s,{#1}}^*}
+\newcommand{\Deltar}{\Delta r}
+\newcommand{\Fbars}{\bar{F}_s}
+\newcommand{\Fbarseq}{\bar{F}_{s,{\rm eq}}}
+\newcommand{\gradpar}{\grad_{\|}^{\ast}}
+\newcommand{\gyroop}{\mathcal{J}_\mu.}
+\newcommand{\gyrooperator}{\mathcal{J}_\mu}
+\newcommand{\gyroops}{\mathcal{J}_{\mu_s}.}
+\newcommand{\gyropot}{\gyroop\pot}
+\newcommand{\Kshear}{K_{\rm shear}}
+\newcommand{\KgradB}{K_{\nabla B}}
+\newcommand{\ms}{m_s}
+\newcommand{\mus}{\mu_s}
+\newcommand{\nG}[1]{n_{G#1}}
+\newcommand{\npol}[1]{n_{{\rm pol},#1}}
+\newcommand{\nszero}{n_{s_0}}
+\newcommand{\Omeganorm}{\Omega_{c_0}}
+\newcommand{\phibar}{\bar{\phi}}
+\newcommand{\pot}{\phi}
+\newcommand{\potbar}{\bar{\pot}}
+\newcommand{\qs}{q_s}
+\newcommand{\rotb}{\rot \vecb}
+\newcommand{\vGpar}{v_{G\|}}
+\newcommand{\vGparj}{v_{G\|,j}}
+\newcommand{\vGperp}{v_{G\perp}}
+\newcommand{\vecA}{\mathbf{A}}
+\newcommand{\vecB}{\mathbf{B}}
+\newcommand{\vecb}{\mathbf{b}}
+\newcommand{\vecbstar}{\mathbf{b}_s^{\ast}}
+\newcommand{\vece}{\mathbf{e}}
+\newcommand{\vecJ}{\mathbf{J}}
+\newcommand{\vecv}{\mathbf{v}}
+\newcommand{\vecx}{\mathbf{x}}
+\newcommand{\vecxG}{\mathbf{x}_G}
+\newcommand{\vnorm}{v_{T_{s0}}}
+\newcommand{\vperp}{v_\perp}
+\newcommand{\xGi}{x_G^i}
+
+%---> jacobian
+\newcommand{\jacobs}{{\cal J}_{\rm x}}
+\newcommand{\jacobv}{{\cal J}_{\rm v}}
+\newcommand{\jacobspace}{{\cal J}_{\rm x}(r,\theta)}
+\newcommand{\jacobvel}{{\cal J}_{\rm v}(r,\theta,\vGpar)}
+
+%-----> for derivatives
+\newcommand{\ddt}[1]{\frac{{\rm d}#1}{{\rm d}t}}
+\newcommand{\deriv}[2]{\frac{\partial{#1}}{\partial{#2}}}
+\newcommand{\partialxj}{\,\partial_{x^j}}
+
+%---> gradient definitions
+\newcommand{\gradB}{\grad B}
+\newcommand{\gradF}{\grad F}
+\newcommand{\gradG}{\grad G}
+\newcommand{\gradphi}{\grad \varphi}
+\newcommand{\gradr}{\grad r}
+\newcommand{\gradtheta}{\grad \theta}
+\newcommand{\gradx}{\grad x^1}
+\newcommand{\gradxi}{\grad x^i}
+\newcommand{\gradxGi}{\grad x_G^i}
+\newcommand{\gradxj}{\grad x^j}
+\newcommand{\gradxk}{\grad x^k}
+\newcommand{\grady}{\grad x^2}
+\newcommand{\gradz}{\grad x^3}
+
+%-----> for the integrals
+\newcommand{\dd}{\:{\rm d}}
+
+%---> covariant and contravariant metric tensors and coordinates
+\newcommand{\cotensor}{\{g_{ij}\}}
+\newcommand{\contratensor}{\{g^{ij}\}}
+\newcommand{\hatxGi}{\hat{x}_G^i}
+\newcommand{\hatx}{\hat{x}}
+\newcommand{\hatxi}{\hat{x}^i}
+\newcommand{\hatgradxi}{\hat{\grad}x^i}
+\newcommand{\muJgradxi}{\mu_0\vecJ\cdot\gradxi}
+\newcommand{\muJgradxGi}{\mu_0\vecJ\cdot\gradxGi}
+\newcommand{\vecbstari}{\mathbf{b}_s^{\ast i}}
+\newcommand{\Bgradxi}{B\cdot\grad x^i}
+
+%*****************************************
+% DOCUMENT
+%*****************************************
+\begin{document}
+\title{GYSELA Vlasov equation}
+\author{V. Grandgirard}
+\maketitle
+
+%-------------------------------------------------------------------
+% --> Toroidal geometry with simplified magnetic configuration
+%-------------------------------------------------------------------
+\section{Toroidal geometry with simplified magnetic configuration}
+\label{sec:Geometry_and_B}
+
+% ------> Toroidal coordinate system
+%-------------------------------------
+\subsection{Toroidal coordinate system}
+\label{sec:Toroidal_coordinate}
+Let us introduce the notations used in the paper. We consider a set of coordinates labelled $\{x^i\}$, the metric tensor $\cotensor$ is the product of the transposed Jacobian matrix $J^T$ and the Jacobian matrix $J$, {\it i.e} \mbox{$\cotensor=J^T\,J$}. For a set of cartesian coordinates $X^i$, the elements $J_{ij}$ of the Jacobian matrix are defined as \mbox{$J_{ij}=\partialxj X^i$}. Let $g$ represents the determinant of the metric tensor ({\it i.e} $g=\det\cotensor$), then the Jacobian in space $\jacobs$ is defined as $\jacobs = \sqrt{g}$ and is equal to \mbox{$\jacobs =  \left[\left(\gradx\times\grady\right)\cdot\gradz\right]^{-1}$}, {\it i.e} the volume element is $\jacobs \dd^3\vecx$. The tensor $\contratensor$ is the inverse of the tensor $\cotensor$. The element of the contravariant metric tensor verifies the relation $g^{ij}=\gradxi\cdot\gradxj$. With these notations, each vector $\vecA$ can be defined in terms of its covariant components $A_i$ as $\vecA = A_i\gradxi$ and the equivalent norm is given by $\norm{\vecA} = \sqrt{(A_1)^2g^{11}+(A_2)^2g^{22}+(A_3)^2g^{33}}$.\
+At present, in the code, the coordinate system used is the toroidal one, {\it i.e} the set of coordinates $(x^1,x^2,x^3)$ is equal to $(r,\theta,\varphi)$ where $r$ is the radial position, $\theta$ is the poloidal angle and $\varphi$ the toroidal angle. Therefore, $g^{11}=g^{rr} = 1$, $g^{22}=g^{\theta\theta}=1/r^2$, $g^{33}=g^{\varphi\varphi}=1/R^2$ and $g^{ij}=0$ for all $i\neq j$. $R(r,\theta) = R_0+r\cos\theta$ with $R_0$ the major radius of the torus at the magnetic axis. The Jacobian $\jacobs$ is then equal to $\jacobs=rR$.
+
+%------> Magnetic magnetic configuration
+%-------------------------------------
+\subsection{Simplified magnetic configuration}
+\label{sec:Simplified_Magnetic_Field}
+The general form of the magnetic field in an axisymmetric tokamak is
+\begin{equation}
+  \label{eq:B_expression}
+  \mathbf{B}=I(\chi)\vecnabla\varphi+\vecnabla\varphi\times\vecnabla\chi
+\end{equation}
+where $\chi$ is the opposite of the poloidal magnetic flux, which is a label of magnetic flux surfaces,
+$\varphi$ is the geometric angle in the (axisymmetric) toroidal direction and $I$ is a flux function.
+We can define a poloidal angle $\theta$ such that the safety factor $q$ is only a function of $\chi$,
+\begin{equation}
+  \label{eq:safety_factor}
+  q(\chi)\equiv\frac{\mathbf{B}\cdot\vecnabla\varphi}{\mathbf{B}\cdot\vecnabla\theta}
+\end{equation}
+The safety factor $q$ describes the pitch of the magnetic field lines, and can be understood as the 
+number of toroidal revolutions performed for one poloidal revolution following a magnetic field line.
+An adequate system of toroidal coordinates in tokamak geometry can then be defined by $(\chi,\theta,\varphi)$.
+Note that the poloidal angle obtained here is not the geometric poloidal angle and depends on the structure
+of the magnetic field. This corresponds to so-called \emph{flux coordinates}, designed for the magnetic field
+lines to be straight on a given flux-surface. 
+As manipulating a flux as a variable is not always practical, the coordinate $\chi$ can be replaced by
+a radial coordinate $r$, also a label of flux surfaces, such that $\chi$ is a function of $r$ only.
+For the coordinate system $(r,\theta,\varphi)$, the metric tensor is
+\begin{equation}
+  \label{eq:metric_tensor}
+  g^{ij}=
+  \begin{pmatrix}
+    \left|\vecnabla r\right|^2 & \vecnabla r\cdot\vecnabla\theta & 0 \\
+    \vecnabla r\cdot\vecnabla\theta &  \left|\vecnabla \theta\right|^2 & 0\\
+    0 & 0 & \frac{1}{R^2}
+  \end{pmatrix}
+\end{equation}
+In \gysela code, a simplified magnetic geometry is adopted, where the poloidal cross-sections of the magnetic surfaces are taken as circular and concentric. The magnetic field $\vecB$ is defined as
+\begin{equation}
+  \label{eq:gys_B}
+  \vecB = \frac{B_0 R_0}{R(r,\theta)}\left[\zeta(r)\etheta+\ephi\right] \quad\text{with}\quad\zeta(r)=\frac{r}{qR_0}
+\end{equation}
+where $B_0$ and $R_0$ correspond to the magnetic field and the major radius of the torus computed at the magnetic axis while $R(r,\cos\theta)=R_0+r\cos\theta$. The vectors $\vece_\theta=r\gradtheta$ and $\vece_\varphi=R\gradphi$ are the unit vectors in the poloidal and toroidal periodic directions. Let us notice that with this choice of angles the local field line pitch $\vecB\cdot\vecnabla\varphi/\vecB\cdot\vecnabla\theta$ does not only depend on $r$ but also on $\theta$ as
+\begin{equation*}
+  \frac{\vecB\cdot\vecnabla\varphi}{\vecB\cdot\vecnabla\theta} = q(r)\frac{R_0}{R(r,\theta)} 
+\end{equation*}
+In this special case of circular concentric surfaces, $\vecnabla r\cdot\vecnabla\theta=0$ and the metric tensor \eqref{eq:metric_tensor} is diagonal and the Jacobian of the metric reads
+\begin{equation}
+  \label{eq:jacobian}
+  \jacobspace=\frac{1}{\mathbf{B}\cdot\vecnabla\theta}
+\end{equation}
+In the circular concentric case, the contravariant and covariant components of the magnetic field can be expressed as
+\begin{equation*}
+\begin{matrix}
+  B^r =0, & B^\theta =\jacobspace^{-1}, & B^\varphi =I/R^2 \\
+  B_r =0, & B_\theta=g^{rr}\jacobspace/R^2, & B_\varphi =I 
+\end{matrix}
+\end{equation*}
+In the code, the radial safety factor profile $q(r)$ is defined by three parameters $q_1$, $q_2$, and $q_3$ as $q(r) =  q_1 + q_2\exp\left(q_3\log(r/a)\right)$.
+
+%------> Current definition
+\subsection{Current definition}
+\label{sec:Current}
+As first approximation, the current is decoupled from the field and the magnetic field is assumed to satisfy the Amp\`ere equation, but not the force balance equation. Then the Amp\`ere equation leads to a current of the form:
+\begin{equation}
+  \label{eq:gys_curr}
+  \mu_0 \vecJ = \mu_0 J_T R \gradphi \quad\text{with}\quad \mu_0 J_T = \frac{B_0 R_0}{R} \frac{\zeta}{r}\left(1+\frac{r}{\zeta}\frac{\rm{d}\zeta}{\rm{dr}}-\frac{r}{R}\cos\theta\right)
+\end{equation}
+
+%--------------------------------------------
+% --> The gyrokinetic Vlasov equation
+%--------------------------------------------
+\section{Gyrokinetic Vlasov equation}
+\label{sec:GK_Vlasov_equation}
+At the opposite of $\delta f$ codes, \gysela is a full-$f$ code, namely the full guiding-center distribution function $\Fbars$ is evolved for each species $s$ with no separation between equilibrium and perturbation. Let us consider the gyro-center coordinate system $(\vecxG,\vGpar,\mu)$ where $\vecxG$ corresponds to 3D space coordinates, $\vGpar$ is the velocity parallel to the magnetic field line and $\mus=\ms\vGperp^2/(2B)$ the magnetic moment. Conventional covariant and contravariant notations are adopted in the following. 
+In \gysela code, the non-linear time evolution of $\Fbars$ is governed by the 5D collisional gyrokinetic equation (described by Brizard and Hahm)
+\begin{equation}
+  \label{eq:GK_Boltzmann}
+  \Bparstar \deriv{\Fbars}{t} + \vecnabla\cdot\left(\Bparstar \ddt{\vecxG} \Fbars\right) + \deriv{\:}{\vGpar}\left(\Bparstar \ddt{\vGpar} \Fbars\right) = \mathcal{R}hs(\Fbars)
+\end{equation}
+with the right hand side $\mathcal{R}hs$ defined as
+\begin{equation*}
+  \mathcal{R}hs(\Fbars) = \Bparstar\left(\mathcal{D}_r(\Fbars) + \mathcal{K}(\Fbars) + \mathcal{C}(\Fbars) + \mathcal{S}\right)
+\end{equation*}
+where $\mathcal{D}_r$ and $\mathcal{K}$ are respectively a diffusion term and a Krook operator applied on a radial buffer region, $\mathcal{C}$ corresponds to a collision operator and $\mathcal{S}$ refers to source terms.\\
+\noindent Let us define the Poisson brackets as $[F,G]=\vecb\cdot\left(\gradF\times \gradG\right)$, and the parallel projection as $\gradpar F=\vecbstar\cdot\gradF$. Let $b_k$ represents the covariant components of the unitary magnetic field vector $\vecb=\vecB/\norm{B}$ and $\jacobs$ the jacobian in space of the system. Then it can be easily checked that $[F,G]=\jacobs^{-1}\epsilon^{ijk}\partial_i F \partial_j G b_k$ where  $\epsilon^{ijk}$ is the Levi-Civita symbol and $\vecbstar\cdot\gradF=\vecbstari\partial_iF$. 
+By using this formalism, the evolution of the gyro-center coordinates of species $s$, involved in the Boltzmann equation \eqref{eq:GK_Boltzmann} above, are given (within the electrostatic limit) by:
+\begin{eqnarray}
+  \ddt{\xGi} &=& \vGpar\vecbstar\cdot\gradxGi + \vecv_{E\times B_s}\cdot\gradxGi + \vecv_{D_s}\cdot\gradxGi \label{eq:dxGdt_gys}\\
+  \ms\ddt{\vGpar} &=& -\mus\vecbstar\cdot\grad B - \qs\vecbstar\cdot\grad\potbar + \KgradB\frac{\ms\vGpar}{B} \vecv_{E\times Bs}\cdot\grad B \label{eq:dvGpardt_gys}
+\end{eqnarray}
+where $\vecbstar$ is defined as
+\begin{equation*}
+  \vecbstar \equiv \frac{\vecB}{\Bparstar} + \frac{m_s\vGpar}{q_s\Bparstar B}\grad\times\vecB \qquad\text{with}\qquad \Bparstar \equiv B+\frac{m_s}{q_s}\vGpar\vecb\cdot\left(\grad\times\vecb\right) 
+\end{equation*}
+Here, $\potbar=\gyropot$ is the gyro-average of the fluctuating electrostatic potential $\pot$. It corresponds to an average over a cyclotron motion: $\gyroop \pot=\oint_0^{2\pi} \pot\frac{\dd\varphi_c}{2\pi}$, where $\varphi_c$ stands for the cyclotron phase.
+The $i$-th contravariant components of the `$\mathbf E\times\mathbf B$' drift are given by
+\begin{equation}
+  \label{eq:vExB_gys}
+  \vecv_{E\times B_s}\cdot\gradxGi = \vecv^i_{E\times B_s} = \frac{1}{\Bparstar}\PoissBrack{\potbar,\xGi} 
+\end{equation}
+and the $i$-th contravariant components of the `grad--B' and `curvature' drifts read (at low $\beta= nT/(B^2/2\mu_0)$ limit)
+\begin{equation}
+  \label{eq:vD_gys}
+  \vecv_{D_s}\cdot\gradxGi = \vecv^i_{D_s} = \KgradB\:\left(\frac{\ms\vGpar^2+\mus B}{\qs\Bparstar B}\right)\PoissBrack{B,\xGi}
+\end{equation}
+The constant $\KgradB$ has been added for tests in the code. $\KgradB$ is equal to $1$ if the curvature of the magnetic field is taken into account and $0$ otherwise.  
+Besides, using the fact that the axi-symmetric equilibrium is determined by three of the ideal MagnetoHydroDynamic (MHD) equations $\grad p = \vecJ\times\vecB$, $\grad\times\vecB = \mu_0\vecJ$ and $\grad\cdot\vecB = 0$, the $i$-th contravariant components of $\vecbstar$ appearing in equation \eqref{eq:dxGdt_gys} read
+\begin{equation}
+  \label{eq:bstar_gradxi_gys}
+    \vecbstar\cdot\gradxGi  = \vecbstari =\frac{\Bgradxi}{\Bparstar}+\frac{\ms\vGpar}{\qs\Bparstar} \frac{\muJgradxGi}{B}
+\end{equation}
+
+%------------------------------------------------------
+% --> The Poisson equation for full-kinetic electrons
+%------------------------------------------------------
+\section{The Poisson equation for full-kinetic electrons}
+\label{sec:Poisson_KE_equation}
+The quasi-neutrality equation in the case of full kinetic electrons reads
+\begin{equation}
+  \label{eq:FKE_QN}
+  \sum_i Z_i \left(\nG{i}+\npol{i}\right)=\nG{e}+\npol{e}
+\end{equation}
+where the gyrocentre and polarization densities are defined, respectively, by
+\begin{equation}
+  \label{eq:QN_densities}
+  \nG{s} = \int {\rm d}\vecv\: \gyroops\delta\Fbars \quad;\quad \npol{s} = \vecnabla_\perp\cdot\left(\frac{n_{s_0}}{B_0\Omega_s}\vecnabla_\perp\pot\right)
+\end{equation}
+Namely, considering $s$ as any species,
+\begin{equation}
+  \label{eq:FKE_QN_two}
+  -\sum_s \vecnabla_\perp\cdot\left(\frac{n_{s_0}}{B_0\Omega_s}\vecnabla_\perp\phi\right)
+  = \sum_s \int J_{0_s} (f_s-f_{s0}) \dd^3v
+\end{equation}
+Note that, for real-mass electrons, both the gyro-average and the polarization density can be neglected for electrons.
+
+%------------------------------------------------------
+% --> Normalisation
+%------------------------------------------------------
+\section{Normalisation}
+\label{sec:Normalisation}
+The \gysela code is written in SI units and uses a thermal energy scale in electron volts ($1eV=1.6022~10^{-19}J$). 
+The four fundamental dimensional normalizing quantities are: a reference ionic mass $m_0 = A_0 m_p$ (kilogram), a reference ionic charge $q_0=Z_0 e$ (Coulomb), a reference magnetic induction $B_0$ (Tesla) and a reference thermal energy $T_0$ ($eV$). 
+Here, $A_0$ and $Z_0$ are the (dimensionless) mass number and charge state of the Hydrogen and $e$ the modulus of the electron charge.
+The reference ion cyclotron frequency $\Omeganorm$, the reference thermal speed $v_{T_0}$ and the reference Larmor-radius $\rho_0$ are defined as $\Omeganorm = Z_0\:e\:B_0/m_0$, $v_{T_0} = \sqrt{T_0/m_0}$ and $\rho_0 = v_{T_0}/\Omeganorm$.
+Then, the normalized quantities used in the code (denoted with a hat symbol) are the following: 
+$A_s = A_0\hat{A_s}$ with $m_s = m_0 \hat{A_s}$, $q_s = Z_0\:e\:\hat{Z_s}$, $l = \rho_0\:\hat{l}$, $t = \hat{t}/\Omeganorm$, $B = B_0\hat{B}$, $T_s = T_0\hat{T_s}$, $v_s = \vnorm\:\hat{v_s}$ with \mbox{$\vnorm=v_{T_0}/\sqrt{\hat{A_s}}$}, $\mu_s = (T_0/B_0)\hat{\mu_s}$ and $\pot = (T_0/Z_0\:e)\:\hat{\phi}$ with $m_s$, $q_s$, $T_s$, $v_s$, $\mu_s$ being respectively the mass, charge, temperature, velocities and magnetic momentum associated to species $s$ while $l$ and $t$ denote length and time.
+
+\end{document}
