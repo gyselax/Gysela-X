@@ -84,6 +84,8 @@ int main(int argc, char** argv)
             ddc::discrete_space<BSplinesTor2>().break_point_domain());
     expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
     expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
+    expose_mesh_to_pdi("tor1", idxrange_glob_tor1);
+    expose_mesh_to_pdi("tor2", idxrange_glob_tor2);
     ddc::PdiEvent("write_mesh");
 
     std::cout << " Write " << writeFileName << std::endl;

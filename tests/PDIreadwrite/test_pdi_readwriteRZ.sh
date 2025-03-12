@@ -19,10 +19,10 @@ then
 fi
 
 TMPDIR="$(mktemp -p "${PWD}" -d run-XXXXXXXXXX)"
-function finish {
-  rm -rf "${TMPDIR}"
-}
-trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
+#VG#function finish {
+#VG#  rm -rf "${TMPDIR}"
+#VG#}
+#VG#trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
 
