@@ -65,8 +65,6 @@ def init_mesh(dic_mesh):
     ds_mesh = xr.Dataset(
         data_vars={
         **{f'breakpoints_{name}': coords[name]['breakpoints']
-            for name in coords.keys()},
-        **{f'grid_{name}': coords[name]['grid']
             for name in coords.keys()}
         },
         coords={name: coords[name]['grid'] for name in coords.keys()}

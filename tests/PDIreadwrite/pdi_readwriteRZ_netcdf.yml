@@ -7,8 +7,6 @@ metadata:
   #-- Mesh: breakpoints and grid
   breakpoints_tor1_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_tor2_extents: { type: array, subtype: size_t, size: 1 }
-  grid_tor1_extents: { type: array, subtype: size_t, size: 1 }
-  grid_tor2_extents: { type: array, subtype: size_t, size: 1 }
   tor1_extents: { type: array, subtype: size_t, size: 1 }
   tor2_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_tor1:
@@ -19,14 +17,6 @@ metadata:
     type: array
     subtype: double
     size: [ '$breakpoints_tor2_extents[0]' ]
-  grid_tor1:
-    type: array
-    subtype: double
-    size: [ '$grid_tor1_extents[0]' ]
-  grid_tor2:
-    type: array
-    subtype: double
-    size: [ '$grid_tor2_extents[0]' ]
   tor1:
     type: array
     subtype: double
@@ -56,25 +46,21 @@ plugins:
       on_event: [read_tor1_extents]
       read:
         breakpoints_tor1_extents: {size_of: breakpoints_tor1}
-        grid_tor1_extents: {size_of: grid_tor1}
         tor1_extents: {size_of: tor1}
     - file: '${read_filename}'
       on_event: [read_tor1]
       read:
         breakpoints_tor1: ~
-        grid_tor1: ~
         tor1: ~
     - file: '${read_filename}'
       on_event: [read_tor2_extents]
       read:
         breakpoints_tor2_extents: {size_of: breakpoints_tor2}
-        grid_tor2_extents: {size_of: grid_tor2}
         tor2_extents: {size_of: tor2}
     - file: '${read_filename}'
       on_event: [read_tor2]
       read:
         breakpoints_tor2: ~
-        grid_tor2: ~
         tor2: ~
 
     #-- Read R and Z
@@ -98,10 +84,6 @@ plugins:
           dimensions: ["tor1"]
         tor2:
           dimensions: ["tor2"]
-        grid_tor1:
-          dimensions: ["tor1"]
-        grid_tor2:
-          dimensions: ["tor2"]
         R_coord:
           dimensions: ["tor1","tor2"]
         Z_coord:
@@ -109,8 +91,6 @@ plugins:
       write:
        breakpoints_tor1: ~
        breakpoints_tor2: ~
-       grid_tor1: ~
-       grid_tor2: ~
        tor1: ~
        tor2: ~
        R_coord: ~

@@ -37,10 +37,10 @@ metadata:
   breakpoints_tor2_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_vpar_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_mu_extents: { type: array, subtype: size_t, size: 1 }
-  grid_tor1_extents: { type: array, subtype: size_t, size: 1 }
-  grid_tor2_extents: { type: array, subtype: size_t, size: 1 }
-  grid_vpar_extents: { type: array, subtype: size_t, size: 1 }
-  grid_mu_extents: { type: array, subtype: size_t, size: 1 }
+  tor1_extents: { type: array, subtype: size_t, size: 1 }
+  tor2_extents: { type: array, subtype: size_t, size: 1 }
+  vpar_extents: { type: array, subtype: size_t, size: 1 }
+  mu_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_tor1:
     type: array
     subtype: double
@@ -57,70 +57,70 @@ metadata:
     type: array
     subtype: double
     size: [ '$breakpoints_mu_extents[0]' ]
-  grid_tor1:
+  tor1:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]' ]
-  grid_tor2:
+    size: [ '$tor1_extents[0]' ]
+  tor2:
     type: array
     subtype: double
-    size: [ '$grid_tor2_extents[0]' ]
-  grid_vpar:
+    size: [ '$tor2_extents[0]' ]
+  vpar:
     type: array
     subtype: double
-    size: [ '$grid_vpar_extents[0]' ]
-  grid_mu:
+    size: [ '$vpar_extents[0]' ]
+  mu:
     type: array
     subtype: double
-    size: [ '$grid_mu_extents[0]' ]
+    size: [ '$mu_extents[0]' ]
 
   #-- Magnetic config: R_coord and Z_coord
   R_coord:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
   Z_coord:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
   
   #-- Magnetic config: B_norm
   B_norm:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
 
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]' ]
+    size: [ '$tor1_extents[0]' ]
 
   #-- Magnetic config: dPsidr_tor1
   dPsidr_tor1:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]' ]
+    size: [ '$tor1_extents[0]' ]
 
   #-- Magnetic config: current_tor1
   current_tor1:
     type: array
     subtype: double
-    size: [ '$grid_tor1_extents[0]' ]
+    size: [ '$tor1_extents[0]' ]
 
 data:
   density_sptor2D:
     type: array
     subtype: double
-    size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
   temperature_sptor2D:
     type: array
     subtype: double
-    size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
   Upar_sptor2D:
     type: array
     subtype: double
-    size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]' ]
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
   fdistribu_sptor2Dv2D:
     type: array
     subtype: double
@@ -148,42 +148,42 @@ plugins:
       on_event: [read_tor1_extents]
       read:
         breakpoints_tor1_extents: {size_of: breakpoints_tor1}
-        grid_tor1_extents: {size_of: grid_tor1}
+        tor1_extents: {size_of: tor1}
     - file: '${read_input_filename}'
       on_event: [read_tor1]
       read:
         breakpoints_tor1: ~
-        grid_tor1: ~
+        tor1: ~
     - file: '${read_input_filename}'
       on_event: [read_tor2_extents]
       read:
         breakpoints_tor2_extents: {size_of: breakpoints_tor2}
-        grid_tor2_extents: {size_of: grid_tor2}
+        tor2_extents: {size_of: tor2}
     - file: '${read_input_filename}'
       on_event: [read_tor2]
       read:
         breakpoints_tor2: ~
-        grid_tor2: ~
+        tor2: ~
     - file: '${read_input_filename}'
       on_event: [read_vpar_extents]
       read:
         breakpoints_vpar_extents: {size_of: breakpoints_vpar}
-        grid_vpar_extents: {size_of: grid_vpar}
+        vpar_extents: {size_of: vpar}
     - file: '${read_input_filename}'
       on_event: [read_vpar]
       read:
         breakpoints_vpar: ~
-        grid_vpar: ~
+        vpar: ~
     - file: '${read_input_filename}'
       on_event: [read_mu_extents]
       read:
         breakpoints_mu_extents: {size_of: breakpoints_mu}
-        grid_mu_extents: {size_of: grid_mu}
+        mu_extents: {size_of: mu}
     - file: '${read_input_filename}'
       on_event: [read_mu]
       read:
         breakpoints_mu: ~
-        grid_mu: ~
+        mu: ~
 
     #-- Read magnetic config
     - file: '${read_input_filename}'
@@ -212,7 +212,7 @@ plugins:
         fdistribu_sptor2Dv2D:
           type: array
           subtype: double
-          size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]', '$grid_vpar_extents[0]', '$grid_mu_extents[0]' ]
+          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
       read:
         time_saved: ~
         fdistribu_sptor2Dv2D:
@@ -235,10 +235,10 @@ plugins:
        breakpoints_tor2: ~
        breakpoints_vpar: ~
        breakpoints_mu: ~
-       grid_tor1: ~
-       grid_tor2: ~
-       grid_vpar: ~
-       grid_mu: ~
+       tor1: ~
+       tor2: ~
+       vpar: ~
+       mu: ~
       #--> Magnetic configuration info
        R_coord: ~
        Z_coord: ~
@@ -256,7 +256,7 @@ plugins:
         fdistribu_sptor2Dv2D:
           type: array
           subtype: double
-          size: [ '$species_extents[0]', '$grid_tor1_extents[0]', '$grid_tor2_extents[0]', '$grid_vpar_extents[0]', '$grid_mu_extents[0]' ]
+          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
       write:
        iter_saved: ~
        time_saved: ~
