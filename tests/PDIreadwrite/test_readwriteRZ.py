@@ -39,8 +39,6 @@ def compute_example_circular2D_RZ(verbose=True):
         {
             "breakpoints_tor1": breakpoints_tor1,
             "breakpoints_tor2": breakpoints_tor2,
-            "grid_tor1": grid_tor1,
-            "grid_tor2": grid_tor2,
             "R_coord": (("tor1", "tor2"), R_coord),
             "Z_coord": (("tor1", "tor2"), Z_coord),
         },

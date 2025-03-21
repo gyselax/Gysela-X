@@ -3,19 +3,20 @@ set -xe
 
 if [ $# -lt 3 ] || [ $# -gt 5 ]
 then
-    echo "Usage: $0 <GYSELAX_SRCDIR> <TEST_EXEC> <PYTHON3_EXE> [<RELATIVE_TOLERANCE> <ABSOLUTE_TOLERANCE>]"
+    echo "Usage: $0 <GYSELAX_SRCDIR> <TEST_EXEC> <PDI_YAML> <PYTHON3_EXE> [<RELATIVE_TOLERANCE> <ABSOLUTE_TOLERANCE>]"
     exit 1
 fi
 GYSELAX_SRCDIR="$1"
 TEST_EXEC="$2"
-PYTHON3_EXE="$3"
+PDI_YAML="$3"
+PYTHON3_EXE="$4"
 if [ -n "$4" ]
 then
-  RELATIVE_TOLERANCE="$4"
+  RELATIVE_TOLERANCE="$5"
 fi
-if [ -n "$5" ]
+if [ -n "$6" ]
 then
-  ABSOLUTE_TOLERANCE="$5"
+  ABSOLUTE_TOLERANCE="$6"
 fi
 
 TMPDIR="$(mktemp -p "${PWD}" -d run-XXXXXXXXXX)"
@@ -29,5 +30,5 @@ cd ${TMPDIR}
 GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
 GYSELAX_TEST_DIR="${GYSELAX_SRCDIR}/tests/PDIreadwrite"
 ${PYTHON3_EXE} ${GYSELAX_TEST_DIR}/test_readwriteRZ.py coordinatesRZ_00000.nc -v
-${TEST_EXEC}
+${TEST_EXEC} ${PDI_YAML}
 ${PYTHON3_EXE} ${GYSELAX_PROCESS_DIR}/utils/compare_files.py coordinatesRZ_00000.nc coordinatesRZ_00001.nc --absolute=1.e-20 -v

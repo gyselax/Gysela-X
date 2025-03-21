@@ -14,14 +14,13 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
-#include "pdi_readwriteRZ_out.yml.hpp"
 
 int main(int argc, char** argv)
 {
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
     MPI_Init(&argc, &argv);
-    PC_tree_t conf_RZ = PC_parse_string(PDI_CFG);
+    PC_tree_t conf_RZ = PC_parse_path(argv[1]);
 
     PDI_init(conf_RZ);
 
@@ -84,6 +83,8 @@ int main(int argc, char** argv)
             ddc::discrete_space<BSplinesTor2>().break_point_domain());
     expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
     expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
+    expose_mesh_to_pdi("tor1", idxrange_glob_tor1);
+    expose_mesh_to_pdi("tor2", idxrange_glob_tor2);
     ddc::PdiEvent("write_mesh");
 
     std::cout << " Write " << writeFileName << std::endl;
