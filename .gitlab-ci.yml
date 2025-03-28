@@ -39,6 +39,7 @@ cmake_debug_tests:
   timeout: 2 hours
   variables:
     GIT_SUBMODULE_STRATEGY: recursive
+  image: ghcr.io/gyselax/gyselalibxx_env
   script: |
     set -x
     git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/
