@@ -19,6 +19,10 @@
  *   - 2D in velocity space $(v_\parallel,\mu)$
  */
 
+struct Tor1_cov;
+struct Tor2_cov;
+struct Tor3_cov;
+
 /**
  * @brief Define first direction of the toroidal system $(\rho,\theta)$
  */
@@ -29,6 +33,15 @@ struct Tor1
      * Here, not periodic.
      */
     static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = false;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Tor1_cov;
 };
 using Rho = Tor1;
 
@@ -42,8 +55,61 @@ struct Tor2
      * Here, periodic.
      */
     static bool constexpr PERIODIC = true;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = false;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Tor2_cov;
 };
 using Theta = Tor2;
+
+/**
+ * @brief Define the covariant form of the first direction of the toroidal system $(\rho,\theta)$
+ */
+struct Tor1_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Tor1;
+};
+using Rho_cov = Tor1_cov;
+
+/**
+ * @brief Define the covariant form of the second direction of the toroidal system $(\rho,\theta)$ that is periodic.
+ */
+struct Tor2_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, periodic.
+     */
+    static bool constexpr PERIODIC = true;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Tor2;
+};
+using Theta_cov = Tor2_cov;
 
 struct R
 {
@@ -52,6 +118,15 @@ struct R
      * Here, not periodic.
      */
     static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = R;
 };
 
 struct Z
@@ -61,6 +136,15 @@ struct Z
      * Here, not periodic.
      */
     static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = R;
 };
 
 /**
