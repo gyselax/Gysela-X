@@ -43,7 +43,8 @@ cmake_debug_tests:
   script: |
     set -x
     git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/vendor/kokkos
+    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/vendor/*
+    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/.git
     rm -rf build || true
     mkdir build
     cd build
