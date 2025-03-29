@@ -39,7 +39,7 @@ def plot_profiles( ds_gysela, figure_name ):
     ax12.set_ylabel("$U_{\parallel, e} / v_{Te}^{ref}$", fontsize = 20)
 
     ax13 = fig1.add_subplot(313)
-    ax13.plot(ds_gysela.grid_tor1.data, ds_gysela.temparature_sptor2D.data[:,0])
+    ax13.plot(ds_gysela.grid_tor1.data, ds_gysela.temperature_sptor2D.data[:,0])
     ax13.set_ylabel("$T_e / T_e^{ref}$", fontsize = 20)
 
     print('--> Saving of the figure {}'.format(figure_name))
@@ -65,7 +65,7 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
           data_vars=dict(
           density_sptor2D=(['species','tor1','tor2'], h5f['density_sptor2D'][()]),
           Upar_sptor2D=(['species','tor1','tor2'], h5f['Upar_sptor2D'][()]),
-          temparature_sptor2D=(['species','tor1','tor2'], h5f['temperature_sptor2D'][()]),
+          temperature_sptor2D=(['species','tor1','tor2'], h5f['temperature_sptor2D'][()]),
           fdistribu_sptor2Dv2D=(['species', 'tor1', 'tor2', 'vpar', 'mu'], h5f['fdistribu_sptor2Dv2D'][()] )
           ),
           coords=dict(
