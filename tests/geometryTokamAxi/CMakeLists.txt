@@ -14,7 +14,7 @@ target_link_libraries(unit_tests_geometryTokamAxi
         gslx::utils
         gyselax::fluidmoments_tokamaxi
         gyselax::geometry_tokamaxi
-        gyselax::initialization_tokamaxi
+        gyselax::initialisation_tokamaxi
 )
 
 add_subdirectory(test_readwrite)

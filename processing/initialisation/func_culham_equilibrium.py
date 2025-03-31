@@ -420,7 +420,7 @@ def compute_magnetic_field_contra(R0, f_func, g_func, contra_metric):
     nb_dims = len(shape_contra_metric) - 2
     nb_grid_tor3 = shape_contra_metric[-1] if nb_dims > 2 else 1
 
-    # Initialize B_contra
+    # Initialise B_contra
     shape_B_contra = shape_contra_metric[1:]
     B_contra = np.zeros(shape_B_contra, dtype=float)
 
