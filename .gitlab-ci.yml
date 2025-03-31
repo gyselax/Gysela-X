@@ -46,10 +46,11 @@ cmake_debug_tests:
     git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/
     git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/.git
     git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/vendor/kokkos
+    . ${CI_PROJECT_DIR}/gyselalibxx/toolchains/xeon.persee/environment.sh
     rm -rf build || true
     mkdir build
     cd build
-    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/docker.gyselalibxx_env/tests_toolchain.cmake ..
+    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/xeon.persee/debug_toolchain.cmake ..
     cmake --build . -j 4
     ctest -j 2 --timeout 5 --output-junit tests.xml --output-on-failure
   artifacts:
