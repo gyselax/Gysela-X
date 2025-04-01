@@ -96,7 +96,7 @@ static void ComputeFluidMoments(
     IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
     IdxRangeV2D idxrange_v2d(get_idx_range(allfdistribu));
 
-    // Initialization of the quadrature coefficients for integration in vpar, mu
+    // Initialisation of the quadrature coefficients for integration in vpar, mu
     DFieldMemV2D quadrature_coeffs_v2d_alloc(
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_v2d));
     Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
@@ -178,7 +178,7 @@ static void TestMaxwellianTokamAxi()
     IdxRangeTor2D idxrange_tor2d(ddc::select<GridTor2, GridTor1>(idxrange_spv2dtor2d));
     IdxRangeV2D idxrange_v2d(ddc::select<GridVpar, GridMu>(idxrange_spv2dtor2d));
 
-    // Initialization of the density, mean velocity and temperature
+    // Initialisation of the density, mean velocity and temperature
     DFieldMemSpTor2D_host density_host_alloc("density_host", idxrange_sptor2d);
     DFieldSpTor2D_host density_host = get_field(density_host_alloc);
     DFieldMemSpTor2D_host mean_velocity_host_alloc("mean_velocity_host", idxrange_sptor2d);
@@ -187,7 +187,7 @@ static void TestMaxwellianTokamAxi()
     DFieldSpTor2D_host temperature_host = get_field(temperature_host_alloc);
     InitFluidMoments(density_host, mean_velocity_host, temperature_host);
 
-    // Initialization of the magnetic field
+    // Initialisation of the magnetic field
     DFieldMemTor2D_host magnetic_field_host_alloc("magnetic_field_host", idxrange_tor2d);
     DFieldTor2D_host magnetic_field_host = get_field(magnetic_field_host_alloc);
     ddc::parallel_fill(Kokkos::DefaultHostExecutionSpace(), magnetic_field_host, 1.);
@@ -196,7 +196,7 @@ static void TestMaxwellianTokamAxi()
             get_field(magnetic_field_host));
     DFieldTor2D magnetic_field = get_field(magnetic_field_alloc);
 
-    // Initialization of the distribution function as a Maxwellian
+    // Initialisation of the distribution function as a Maxwellian
     DFieldMemSpV2DTor2D allfequilibrium_alloc(idxrange_spv2dtor2d);
     DFieldSpV2DTor2D allfequilibrium = get_field(allfequilibrium_alloc);
     MaxwellianEquilibrium const init_fequilibrium(

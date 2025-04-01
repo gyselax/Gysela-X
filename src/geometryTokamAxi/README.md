@@ -6,4 +6,4 @@ The `geometryTokamAxi` folder contains all the code describing methods which are
 
 - [geometry](./geometry/README.md) : All the dimension tags used for a simulation in the geometry.
 
-- [initialization](./initialization/README.md) : Methods related to the initialisation of the TokamAxi geometry.
+- [initialisation](./initialization/README.md) : Methods related to the initialisation of the TokamAxi geometry.

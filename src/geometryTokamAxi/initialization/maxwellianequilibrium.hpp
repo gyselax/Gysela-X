@@ -6,7 +6,7 @@
 #include "iequilibrium.hpp"
 #include "species_info.hpp"
 
-/// Equilibrium operator as normalized Maxwellian. This initializes all species.
+/// Equilibrium operator as normalised Maxwellian. This initialises all species.
 class MaxwellianEquilibrium : public IEquilibrium
 {
     // equilibrium density of all kinetic species
@@ -39,7 +39,7 @@ public:
     ~MaxwellianEquilibrium() override = default;
 
     /**
-     * @brief Initializes allfequilibrium as a Maxwellian.
+     * @brief Initialises allfequilibrium as a Maxwellian.
      * @param[out] allfequilibrium A Field containing a Maxwellian distribution function.
      * @return A Field containing a Maxwellian distribution function.
      */
@@ -48,7 +48,7 @@ public:
 
     /**
      * @brief Compute a Maxwellian distribution function.
-     * The normalized Maxwellian distribution function is defined as 
+     * The normalised Maxwellian distribution function is defined as 
      *  $fM(r,theta,vpar,mu) = (2*PI*T(r,theta))**(-1.5)*n(r,theta)*exp(-E)$ with
      *  - $n$ the density, $T$ the temperature and $u$ the mean velocity
      *  - $B$ the magnetic field and

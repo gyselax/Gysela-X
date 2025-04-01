@@ -15,6 +15,24 @@ indentation:
   script: |
     ./bin/indent -td
 
+spelling:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  needs: []
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+  before_script: |
+    apt-get update -qy
+    apt-get install -y wget
+    mkdir typos
+    cd typos
+    wget -qO- https://github.com/crate-ci/typos/releases/download/v1.30.3/typos-v1.30.3-x86_64-unknown-linux-musl.tar.gz | gunzip | tar xvf -
+    cd ..
+  script: |
+    cp gyselalibxx/.typos.toml .typos.toml
+    ./typos/typos ./CMakeLists.txt ./bin ./doc ./docs ./processing ./README.md ./simulations ./src ./tests/
+
 cppcheck_static_analysis:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"

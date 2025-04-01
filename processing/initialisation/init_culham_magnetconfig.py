@@ -32,7 +32,7 @@ def init_mesh(dic_mesh):
     param_dims['vpar'] = {'endpoint': True, 'boundary': 'HERMITE', 'spline_degree':3}
     param_dims['mu'] = {'endpoint': True, 'boundary': 'HERMITE', 'spline_degree':3}
 
-    # Initialize lists for coordinates and their properties
+    # Initialise lists for coordinates and their properties
     coords = {}
     nb_bkpoints = {}
 
@@ -43,7 +43,7 @@ def init_mesh(dic_mesh):
             nb_bkpoints[name] = dic_mesh[key] + 1       # Store number of breakpoints
         elif 'min_' in key:  # Check for minimum values
             name = key.split('min_')[1]        # Extract coordinate name
-            coords[name] = {'min': dic_mesh[key]}  # Initialize min value
+            coords[name] = {'min': dic_mesh[key]}  # Initialise min value
         elif 'max_' in key:  # Check for maximum values
             name = key.split('max_')[1]      # Extract coordinate name
             coords[name]['max'] = dic_mesh[key]  # Add max value
@@ -119,7 +119,7 @@ def init_poloidalCSprofiles(tor1_values, tor2_values, ds_species_info, q0, qa):
     ])
 
     # Initialisation of the mean velocity (Upar)
-    # [TODO] See how Upar must be initialized
+    # [TODO] See how Upar must be initialised
     Upar_sptor1tor2 = np.zeros((nspecies, len(tor1_values), len(tor2_values)), dtype=float)
     
     # Deduce the averaged pressure (p) profile

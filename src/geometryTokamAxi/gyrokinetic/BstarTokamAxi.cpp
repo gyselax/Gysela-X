@@ -15,7 +15,7 @@ BstarTokamAxi::BstarTokamAxi(DConstFieldTor2D magnetic_field) : IBstar(magnetic_
 DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
 {
     IdxRangeSpTor2DVpar idxrange_Bstar(get_idx_range(Bstar_s));
-
+    DConstFieldTor2D Bij_proxy = get_field(m_magnetic_field);
     ddc::parallel_for_each(
             Kokkos::DefaultExecutionSpace(),
             idxrange_Bstar,
@@ -23,9 +23,9 @@ DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
                 IdxSp idx_kinsp(idx_Bstar);
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 IdxVpar idx_vpar(idx_Bstar);
-                double Bij = m_magnetic_field(idx_tor2Dsplit);
-                double hat_Zs = ddc::discrete_space<Species>().charges()(idx_kinsp);
-                double hat_As = ddc::discrete_space<Species>().masses()(idx_kinsp);
+                double Bij = Bij_proxy(idx_tor2Dsplit);
+                double hat_Zs = charge(idx_kinsp);
+                double hat_As = mass(idx_kinsp);
                 //[TODO:begin] Compute correctly \vecb\cdot\hatvecJ
                 double vecb_cdot_vecJ = 0.;
                 //[TODO:end]
