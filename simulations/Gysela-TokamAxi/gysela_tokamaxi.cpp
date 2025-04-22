@@ -160,8 +160,8 @@ int main(int argc, char** argv)
     ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
             ddc::coordinate(idxrange_glob_vpar.back()));
     // --> Create builder and evaluator
-    SplineVparBatchedBuilder spline_builder_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-    SplineVparBatchedEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    SplineVparBuilder spline_builder_vpar(ddc::select<GridVpar>(idxrange_sptor2Dv2D_tor2Dsplit));
+    SplineVparEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
@@ -278,9 +278,9 @@ int main(int argc, char** argv)
     DFieldMemVpar null_advection_field_alloc(idxrange_glob_vpar);
     DFieldVpar null_advection_field(get_field(null_advection_field_alloc));
     DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmin_domain());
+            spline_builder_adv_field_vpar.batched_derivs_xmin_domain(idxrange_glob_vpar));
     DFieldMem<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmax_domain());
+            spline_builder_adv_field_vpar.batched_derivs_xmax_domain(idxrange_glob_vpar));
     DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_min(
             null_advection_field_deriv_vpar_min_alloc);
     DField<IdxRange<ddc::Deriv<Vpar>>> null_advection_field_deriv_vpar_max(
@@ -296,8 +296,10 @@ int main(int argc, char** argv)
     // --> Create a spline interpolator in vpar direction
     // [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
     //        Must be replaced by spline_builder_vpar, spline_eval_vpar
-    PreallocatableSplineInterpolator const
-            spline_interpolator_vpar(spline_builder_vpar, spline_eval_vpar);
+    PreallocatableSplineInterpolator const spline_interpolator_vpar(
+            spline_builder_vpar,
+            spline_eval_vpar,
+            idxrange_sptor2Dv2D_tor2Dsplit);
     AdvectionVpar vpar_advection(
             spline_interpolator_vpar,
             spline_builder_adv_field_vpar,
