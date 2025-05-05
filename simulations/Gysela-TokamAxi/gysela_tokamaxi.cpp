@@ -12,6 +12,7 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
+#include "discrete_to_cartesian.hpp"
 #include "euler.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
@@ -207,7 +208,7 @@ int main(int argc, char** argv)
     //------------------------------------------------------
     // Definition of the mapping
     //------------------------------------------------------
-    using Mapping = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+    using Mapping2D = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
 
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
@@ -217,11 +218,12 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Mapping
-            mapping(get_const_field(spline_R),
+    const Mapping2D
+            mapping_2d(get_const_field(spline_R),
                     get_const_field(spline_Z),
                     spline_evaluator_tor2d,
                     idx_range_glob_singular_point);
+    ToroidalToPseudoCylindrical<Mapping2D, Phi> mapping(mapping_2d);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
