@@ -24,7 +24,7 @@ struct Tor2_cov;
 struct Tor3_cov;
 
 /**
- * @brief Define first direction of the toroidal system $(\rho,\theta)$
+ * @brief Define first direction of the toroidal system $(\rho, \theta, \varphi)$
  */
 struct Tor1
 {
@@ -46,7 +46,7 @@ struct Tor1
 using Rho = Tor1;
 
 /**
- * @brief Define the second direction of the toroidal system $(\rho,\theta)$ that is periodic.
+ * @brief Define the second direction of the toroidal system $(\rho, \theta, \varphi)$ that is periodic.
  */
 struct Tor2
 {
@@ -68,7 +68,29 @@ struct Tor2
 using Theta = Tor2;
 
 /**
- * @brief Define the covariant form of the first direction of the toroidal system $(\rho,\theta)$
+ * @brief Define the third direction of the toroidal system $(\rho,\theta, \varphi)$ that is periodic.
+ */
+struct Tor3
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, periodic.
+     */
+    static bool constexpr PERIODIC = true;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = false;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Tor3_cov;
+};
+using Phi = Tor3;
+
+/**
+ * @brief Define the covariant form of the first direction of the toroidal system $(\rho, \theta, \varphi)$
  */
 struct Tor1_cov
 {
@@ -90,7 +112,7 @@ struct Tor1_cov
 using Rho_cov = Tor1_cov;
 
 /**
- * @brief Define the covariant form of the second direction of the toroidal system $(\rho,\theta)$ that is periodic.
+ * @brief Define the covariant form of the second direction of the toroidal system $(\rho, \theta, \varphi)$ that is periodic.
  */
 struct Tor2_cov
 {
@@ -110,6 +132,28 @@ struct Tor2_cov
     using Dual = Tor2;
 };
 using Theta_cov = Tor2_cov;
+
+/**
+ * @brief Define the covariant form of the third direction of the toroidal system $(\rho, \theta, \varphi)$ that is periodic.
+ */
+struct Tor3_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, periodic.
+     */
+    static bool constexpr PERIODIC = true;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Tor3;
+};
+using Phi_cov = Tor3_cov;
 
 struct R
 {

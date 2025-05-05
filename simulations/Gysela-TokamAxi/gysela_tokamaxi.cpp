@@ -12,7 +12,6 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_to_cartesian.hpp"
 #include "euler.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
@@ -27,6 +26,7 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
+#include "toroidal_to_pseudocylindrical.hpp"
 #include "transpose.hpp"
 
 using std::cerr;
