@@ -18,8 +18,7 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
-#include "pdi_out.yml.hpp"
-#include "species_init.hpp"
+#include "pdi_magnetconfig.yml.hpp"
 
 using std::chrono::steady_clock;
 
@@ -33,7 +32,7 @@ int main(int argc, char** argv)
     PDI_init(conf_gyselax);
 
     std::string read_input_filename = "GyselaX_TokamAxi_00000.h5";
-    std::string write_output_filename = "GyselaX_TokamAxi_00001.h5";
+    std::string write_output_filename = "GyselaX_TokamAxi_magnetconfig.h5";
     int64_t read_input_filename_size = read_input_filename.size();
     int64_t write_output_filename_size = write_output_filename.size();
 
@@ -59,8 +58,6 @@ int main(int argc, char** argv)
     // Read information from the HDF5 file read_input_filename
     //----------------------------------------------
     steady_clock::time_point const start_read = steady_clock::now();
-    // - Read species info
-    IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
 
     //----------------------------------------------
     // Initialisation of the IdxRange
@@ -74,16 +71,6 @@ int main(int argc, char** argv)
             GridTor2,
             BSplinesTor2,
             SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    IdxRangeVpar const idxrange_glob_vpar = init_spline_dependent_idx_range<
-            GridVpar,
-            BSplinesVpar,
-            SplineInterpPointsVpar>(conf_gyselax, "vpar");
-    IdxRangeMu const idxrange_glob_mu = init_spline_dependent_idx_range<
-            GridMu,
-            BSplinesMu,
-            SplineInterpPointsMu>(conf_gyselax, "mu");
-
-    // TODO: How to create a DField (3,3,Tor1,Tor2) ?
 
     // -- Deduction of the useful global IdxRange
     IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);
@@ -108,6 +95,11 @@ int main(int argc, char** argv)
             .with("current_tor1", current_tor1_host);
 
     //----------------------------------------------
+    // - Read metric tensor
+    //----------------------------------------------
+
+
+    //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
     //----------------------------------------------
     expose_mesh_to_pdi(
@@ -118,12 +110,6 @@ int main(int argc, char** argv)
             "breakpoints_tor2",
             ddc::discrete_space<BSplinesTor2>().break_point_domain());
     expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
-    expose_mesh_to_pdi(
-            "breakpoints_vpar",
-            ddc::discrete_space<BSplinesVpar>().break_point_domain());
-    expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
-    expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
-    expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
     ddc::PdiEvent("write_fixed_quantities");
 

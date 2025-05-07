@@ -170,35 +170,35 @@ def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta)
                 R_coord[indices] = culham.R(ri, thetaj, R0, E_tor1, T_tor1, Delta_tor1)
                 Z_coord[indices] = culham.Z(ri, thetaj, R0, E_tor1, T_tor1, Delta_tor1)
     
-    # Compute the covariant and contravariant matrices
+    # Compute the covariant and contravariant metric tensor
     shape_cocontra = (3, 3, nb_grid_tor1, nb_grid_tor2, nb_grid_tor3)
-    CovariantRZphi = np.zeros(shape_cocontra, dtype=float)
-    ContravariantRZphi = np.zeros(shape_cocontra, dtype=float)
+    CovariantMetricTensor = np.zeros(shape_cocontra, dtype=float)
+    ContravariantMetricTensor = np.zeros(shape_cocontra, dtype=float)
     for ir, ri in enumerate(tor1_values):
         for itheta, thetaj in enumerate(tor2_values):
             for iphi in range(nb_grid_tor3):
                 cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients \
                                                  (ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
                 indices = (ir, itheta, iphi)
-                CovariantRZphi[0, 0][indices] = cov_r2
-                CovariantRZphi[1, 1][indices] = cov_theta2
-                CovariantRZphi[0, 1][indices] = cov_rtheta
-                CovariantRZphi[1, 0][indices] = cov_rtheta
-                CovariantRZphi[2, 2][indices] = R_coord[indices]**2
+                CovariantMetricTensor[0, 0][indices] = cov_r2
+                CovariantMetricTensor[1, 1][indices] = cov_theta2
+                CovariantMetricTensor[0, 1][indices] = cov_rtheta
+                CovariantMetricTensor[1, 0][indices] = cov_rtheta
+                CovariantMetricTensor[2, 2][indices] = R_coord[indices]**2
 
                 contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients \
                                                           (ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1)
-                ContravariantRZphi[0, 0][indices] = contra_r2
-                ContravariantRZphi[1, 1][indices] = contra_theta2
-                ContravariantRZphi[0, 1][indices] = contra_rtheta
-                ContravariantRZphi[1, 0][indices] = contra_rtheta
-                ContravariantRZphi[2, 2][indices] = 1 / (R_coord[indices]**2)
+                ContravariantMetricTensor[0, 0][indices] = contra_r2
+                ContravariantMetricTensor[1, 1][indices] = contra_theta2
+                ContravariantMetricTensor[0, 1][indices] = contra_rtheta
+                ContravariantMetricTensor[1, 0][indices] = contra_rtheta
+                ContravariantMetricTensor[2, 2][indices] = 1 / (R_coord[indices]**2)
 
     if nb_grid_tor3==1:
         R_coord = R_coord.squeeze()
         Z_coord = Z_coord.squeeze()
-        ContravariantRZphi = ContravariantRZphi.squeeze()
-        CovariantRZphi = CovariantRZphi.squeeze()
+        ContravariantMetricTensor = ContravariantMetricTensor.squeeze()
+        CovariantMetricTensor = CovariantMetricTensor.squeeze()
     
     # Save the Xarray.Dataset containing all the information on the Culham geometry
     # -> Determine toroidal coordinates and metrics
@@ -222,8 +222,10 @@ def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta)
     # -> Save the co and contravariant matrices
     ds_culham_geometry = ds_culham_geometry.assign_coords(metric1=('metric1',metric_array))
     ds_culham_geometry = ds_culham_geometry.assign_coords(metric2=('metric2',metric_array))
-    ds_culham_geometry = ds_culham_geometry.assign(CovariantRZphi=(metric_coord, CovariantRZphi[:len(metric_array),:len(metric_array), ...])) 
-    ds_culham_geometry = ds_culham_geometry.assign(ContravariantRZphi=(metric_coord, ContravariantRZphi[:len(metric_array),:len(metric_array), ...]))
+    ds_culham_geometry = ds_culham_geometry.assign(
+        CovariantMetricTensor=(metric_coord, CovariantMetricTensor[:len(metric_array),:len(metric_array), ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        ContravariantMetricTensor=(metric_coord, ContravariantMetricTensor[:len(metric_array),:len(metric_array), ...]))
 
     return ds_culham_geometry
 
@@ -238,8 +240,8 @@ def init_culham_magneticfield(ds_culham_geometry):
     current_tor1 = R0 * func_g_tor1 
 
     B_contra = culham.compute_magnetic_field_contra(R0, func_f_tor1, func_g_tor1, 
-                                                    ds_culham_geometry['ContravariantRZphi'].values)
-    B_norm = culham.compute_norm(B_contra, ds_culham_geometry['CovariantRZphi'].values)
+                                                    ds_culham_geometry['ContravariantMetricTensor'].values)
+    B_norm = culham.compute_norm(B_contra, ds_culham_geometry['CovariantMetricTensor'].values)
 
     tor_coord = [key for key in ds_culham_geometry.coords.keys() if key.startswith('tor')]
     ds_magnetconf = ds_culham_geometry[tor_coord]

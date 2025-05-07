@@ -83,8 +83,6 @@ int main(int argc, char** argv)
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
 
-    // TODO: How to create a DField (3,3,Tor1,Tor2) ?
-
     // -- Deduction of the useful global IdxRange
     IdxRangeTor2D const idxrange_glob_tor2D(idxrange_glob_tor1, idxrange_glob_tor2);
 
