@@ -80,6 +80,7 @@ int main(int argc, char** argv)
     // -- Read R_coord and Z_coord
     // -- Read B_norm
     //----------------------------------------------
+    //VG//double R0;
     DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2D);
@@ -87,6 +88,7 @@ int main(int argc, char** argv)
     DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
     DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
     ddc::PdiEvent("read_magnetic_config")
+            //.with("R0", R0)
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
             .with("B_norm", B_norm_host)
@@ -97,7 +99,37 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read metric tensor
     //----------------------------------------------
+    DFieldMemTor2D_host MetricTensor_11_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host MetricTensor_12_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host MetricTensor_21_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host MetricTensor_22_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host MetricTensor_33_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host InverseMetricTensor_11_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host InverseMetricTensor_12_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host InverseMetricTensor_21_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host InverseMetricTensor_22_host(idxrange_glob_tor2D);
+    DFieldMemTor2D_host InverseMetricTensor_33_host(idxrange_glob_tor2D);
+    ddc::PdiEvent("read_metric_tensor")
+            .with("CovariantMetricTensor_11", MetricTensor_11_host)
+            .with("CovariantMetricTensor_12", MetricTensor_12_host)
+            .with("CovariantMetricTensor_21", MetricTensor_21_host)
+            .with("CovariantMetricTensor_22", MetricTensor_22_host)
+            .with("CovariantMetricTensor_33", MetricTensor_33_host)
+            .with("ContravariantMetricTensor_11", InverseMetricTensor_11_host)
+            .with("ContravariantMetricTensor_12", InverseMetricTensor_12_host)
+            .with("ContravariantMetricTensor_21", InverseMetricTensor_21_host)
+            .with("ContravariantMetricTensor_22", InverseMetricTensor_22_host)
+            .with("ContravariantMetricTensor_33", InverseMetricTensor_33_host);
 
+    //----------------------------------------------
+    // Check computation of the magnetic field
+    //----------------------------------------------
+    DFieldMemTor2D_host Bnorm_computed_alloc_host(idxrange_glob_tor2D);
+    DFieldTor2D_host Bnorm_computed_host(Bnorm_computed_alloc_host);
+    ddc::for_each(idxrange_glob_tor2D, [&](IdxTor2D const idx_tor2d) {
+       Bnorm_computed_host(idx_tor2d) = B_norm_host(idx_tor2d);
+    });
+    ddc::expose_to_pdi("B_norm", Bnorm_computed_host);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)

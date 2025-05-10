@@ -219,13 +219,35 @@ def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta)
     # -> Save R and Z
     ds_culham_geometry = ds_culham_geometry.assign(R_coord=(tor_coord, R_coord))
     ds_culham_geometry = ds_culham_geometry.assign(Z_coord=(tor_coord, Z_coord))
-    # -> Save the co and contravariant matrices
+    # -> Save the co and contravariant metric tensor
     ds_culham_geometry = ds_culham_geometry.assign_coords(metric1=('metric1',metric_array))
     ds_culham_geometry = ds_culham_geometry.assign_coords(metric2=('metric2',metric_array))
     ds_culham_geometry = ds_culham_geometry.assign(
         CovariantMetricTensor=(metric_coord, CovariantMetricTensor[:len(metric_array),:len(metric_array), ...])) 
     ds_culham_geometry = ds_culham_geometry.assign(
         ContravariantMetricTensor=(metric_coord, ContravariantMetricTensor[:len(metric_array),:len(metric_array), ...]))
+    #VG [begin: just for test. Waiting the possibility to directly read CovariantMetricTensor in DDC]
+    ds_culham_geometry = ds_culham_geometry.assign(
+        CovariantMetricTensor_11=(tor_coord, CovariantMetricTensor[0,0, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        CovariantMetricTensor_12=(tor_coord, CovariantMetricTensor[0,1, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        CovariantMetricTensor_21=(tor_coord, CovariantMetricTensor[1,0, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        CovariantMetricTensor_22=(tor_coord, CovariantMetricTensor[1,1, ...]))
+    ds_culham_geometry = ds_culham_geometry.assign(
+        CovariantMetricTensor_33=(tor_coord, CovariantMetricTensor[2,2, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        ContravariantMetricTensor_11=(tor_coord, ContravariantMetricTensor[0,0, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        ContravariantMetricTensor_12=(tor_coord, ContravariantMetricTensor[0,1, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        ContravariantMetricTensor_21=(tor_coord, ContravariantMetricTensor[1,0, ...])) 
+    ds_culham_geometry = ds_culham_geometry.assign(
+        ContravariantMetricTensor_22=(tor_coord, ContravariantMetricTensor[1,1, ...]))
+    ds_culham_geometry = ds_culham_geometry.assign(
+        ContravariantMetricTensor_33=(tor_coord, ContravariantMetricTensor[2,2, ...])) 
+    #VG [end: just for test]
 
     return ds_culham_geometry
 

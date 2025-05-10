@@ -189,6 +189,7 @@ plugins:
     - file: '${read_input_filename}'
       on_event: [read_magnetic_config]
       read:
+        #VG#R0: ~
         R_coord: ~
         Z_coord: ~
         B_norm: ~
