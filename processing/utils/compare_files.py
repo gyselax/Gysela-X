@@ -21,8 +21,8 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
         comparison_results = {}
         all_identical = True
         for key in common_keys:
-            data1 = file1[key][:]
-            data2 = file2[key][:]
+            data1 = file1[key][()]
+            data2 = file2[key][()]
 
             if absolute_tolerance is not None:
                 if np.allclose(data1, data2, atol=absolute_tolerance):

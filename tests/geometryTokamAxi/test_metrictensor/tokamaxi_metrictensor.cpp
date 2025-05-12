@@ -80,7 +80,7 @@ int main(int argc, char** argv)
     // -- Read R_coord and Z_coord
     // -- Read B_norm
     //----------------------------------------------
-    //VG//double R0;
+    double R0;
     DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2D);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2D);
@@ -88,7 +88,7 @@ int main(int argc, char** argv)
     DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
     DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
     ddc::PdiEvent("read_magnetic_config")
-            //.with("R0", R0)
+            .with("R0", R0)
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
             .with("B_norm", B_norm_host)
