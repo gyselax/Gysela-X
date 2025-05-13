@@ -16,8 +16,9 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::timestepper
   gslx::utils
   gyselax::bstar_tokamaxi
-  gyselax::geometry_collisions_tokamaxi
+  gyselax::collisions_tokamaxi
   gyselax::geometry_tokamaxi
+  gyselax::mapping_tokamaxi
 
   PDI::pdi
   paraconf::paraconf
