@@ -19,6 +19,7 @@
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "pdi_magnetconfig.yml.hpp"
+#include "toroidal_to_pseudocylindrical.hpp"
 
 using std::chrono::steady_clock;
 
@@ -121,12 +122,36 @@ int main(int argc, char** argv)
             .with("ContravariantMetricTensor_22", InverseMetricTensor_22_host)
             .with("ContravariantMetricTensor_33", InverseMetricTensor_33_host);
 
+    //VG////------------------------------------------------------
+    //VG//// Definition of the 3D mapping for the transformation coordinates (R, Z, phi) from (X,) 
+    //VG////------------------------------------------------------
+    //VG//using Mapping2D = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+
+    //VG//auto R_coord = ddc::
+    //VG//        create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
+    //VG//auto Z_coord = ddc::
+    //VG//        create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
+    //VG//SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
+    //VG//SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
+    //VG//spline_builder_tor2d(get_field(spline_R_alloc), get_const_field(R_coord));
+    //VG//spline_builder_tor2d(get_field(spline_Z_alloc), get_const_field(Z_coord));
+    //VG//IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
+    //VG//IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
+    //VG//const Mapping2D
+    //VG//        mapping_2d(get_const_field(spline_R_alloc),
+    //VG//                get_const_field(spline_Z_alloc),
+    //VG//                spline_evaluator_tor2d,
+    //VG//                idx_range_glob_singular_point);
+    //VG//ToroidalToPseudoCylindrical<Mapping2D, Phi> mapping(mapping_2d);
+
     //----------------------------------------------
     // Check computation of the magnetic field
     //----------------------------------------------
     DFieldMemTor2D_host Bnorm_computed_alloc_host(idxrange_glob_tor2D);
     DFieldTor2D_host Bnorm_computed_host(Bnorm_computed_alloc_host);
     ddc::for_each(idxrange_glob_tor2D, [&](IdxTor2D const idx_tor2d) {
+       IdxTor1 const idx_tor1(idx_tor2d);
+       //[TODO] Write the true formula for B
        Bnorm_computed_host(idx_tor2d) = B_norm_host(idx_tor2d);
     });
     ddc::expose_to_pdi("B_norm", Bnorm_computed_host);
