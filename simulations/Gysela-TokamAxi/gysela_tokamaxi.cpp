@@ -191,19 +191,23 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
-    DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
-    DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
+    DVectorFieldTor2DMem_host<Rho,Theta,Phi> B_contra_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
+            .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_host))
+            .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_host))
+            .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_host))
             .with("B_norm", B_norm_host)
-            .with("safety_factor_tor1", safety_factor_tor1_host)
-            .with("dPsidr_tor1", dPsidr_tor1_host)
-            .with("current_tor1", current_tor1_host);
+            .with("safety_factor_tor1", safety_factor_tor1_host);
     auto R_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
+
+    //------------------------------------------------------
+    // Test B norm computation
+    //------------------------------------------------------
 
     //------------------------------------------------------
     // Definition of the mapping
@@ -218,11 +222,11 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Mapping2D mapping_2d(
-            get_const_field(spline_R_alloc),
-            get_const_field(spline_Z_alloc),
-            spline_evaluator_tor2d,
-            idx_range_glob_singular_point);
+    const Mapping2D
+            mapping_2d(get_const_field(spline_R_alloc),
+                    get_const_field(spline_Z_alloc),
+                    spline_evaluator_tor2d,
+                    idx_range_glob_singular_point);
     ToroidalToPseudoCylindrical<Mapping2D, Phi> mapping(mapping_2d);
 
     //----------------------------------------------

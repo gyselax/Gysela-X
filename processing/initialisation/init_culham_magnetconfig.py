@@ -270,6 +270,9 @@ def init_culham_magneticfield(ds_culham_geometry):
     ds_magnetconf = ds_magnetconf.assign(dPsidr_tor1=('tor1', dPsidr_tor1)) 
     ds_magnetconf = ds_magnetconf.assign(current_tor1=('tor1', current_tor1)) 
     ds_magnetconf = ds_magnetconf.assign(B_contra=(['metric1'] + tor_coord, B_contra))
+    ds_magnetconf = ds_magnetconf.assign(B_tor1_contra=(tor_coord, B_contra[0,:,:]))
+    ds_magnetconf = ds_magnetconf.assign(B_tor2_contra=(tor_coord, B_contra[1,:,:]))
+    ds_magnetconf = ds_magnetconf.assign(B_tor3_contra=(tor_coord, B_contra[2,:,:]))
     ds_magnetconf = ds_magnetconf.assign(B_norm=(tor_coord, B_norm)) 
 
     return ds_magnetconf 

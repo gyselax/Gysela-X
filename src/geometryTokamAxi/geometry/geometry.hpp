@@ -9,6 +9,8 @@
 #include "mpilayout.hpp"
 #include "non_uniform_interpolation_points.hpp"
 #include "species_info.hpp"
+#include "vector_field.hpp"
+#include "vector_field_mem.hpp"
 
 /*
  * @file geometry.hpp
@@ -507,6 +509,25 @@ using DFieldSpTor2DVpar = FieldSpTor2DVpar<double>;
 template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
+
+
+//-----------------------------------------------------
+// Define Vector Field
+//-----------------------------------------------------
+using VectorIndexSetTor3D = VectorIndexSet<Tor1, Tor2, Tor3>;
+using VectorIndexSetTor3D_cov = VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>;
+
+template <class... Dims>
+using DVectorFieldTor2DMem_host = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+
+template <class... Dims>
+using DVectorFieldTor2D_host = host_t<VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+
+template <class... Dims>
+using DVectorFieldTor2DMem = VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
+using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
 
 
 //-----------------------------------------------------
