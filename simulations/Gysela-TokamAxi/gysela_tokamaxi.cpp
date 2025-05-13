@@ -218,11 +218,11 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Mapping2D
-            mapping_2d(get_const_field(spline_R),
-                    get_const_field(spline_Z),
-                    spline_evaluator_tor2d,
-                    idx_range_glob_singular_point);
+    const Mapping2D mapping_2d(
+            get_const_field(spline_R_alloc),
+            get_const_field(spline_Z_alloc),
+            spline_evaluator_tor2d,
+            idx_range_glob_singular_point);
     ToroidalToPseudoCylindrical<Mapping2D, Phi> mapping(mapping_2d);
 
     //----------------------------------------------

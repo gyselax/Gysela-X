@@ -123,7 +123,7 @@ int main(int argc, char** argv)
             .with("ContravariantMetricTensor_33", InverseMetricTensor_33_host);
 
     //VG////------------------------------------------------------
-    //VG//// Definition of the 3D mapping for the transformation coordinates (R, Z, phi) from (X,) 
+    //VG//// Definition of the 3D mapping for the transformation coordinates (R, Z, phi) from (X,)
     //VG////------------------------------------------------------
     //VG//using Mapping2D = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
 
@@ -150,9 +150,9 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Bnorm_computed_alloc_host(idxrange_glob_tor2D);
     DFieldTor2D_host Bnorm_computed_host(Bnorm_computed_alloc_host);
     ddc::for_each(idxrange_glob_tor2D, [&](IdxTor2D const idx_tor2d) {
-       IdxTor1 const idx_tor1(idx_tor2d);
-       //[TODO] Write the true formula for B
-       Bnorm_computed_host(idx_tor2d) = B_norm_host(idx_tor2d);
+        IdxTor1 const idx_tor1(idx_tor2d);
+        //[TODO] Write the true formula for B
+        Bnorm_computed_host(idx_tor2d) = B_norm_host(idx_tor2d);
     });
     ddc::expose_to_pdi("B_norm", Bnorm_computed_host);
 

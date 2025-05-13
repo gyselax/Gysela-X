@@ -190,7 +190,7 @@ public:
         ddcHelper::get<Z, Phi_cov>(J_3d) = 0;
         ddcHelper::get<Phi, Rho_cov>(J_3d) = 0;
         ddcHelper::get<Phi, Theta_cov>(J_3d) = 0;
-        ddcHelper::get<Phi, Phi_cov>(J_3d) = ddc::get<R>(coord2d) ;
+        ddcHelper::get<Phi, Phi_cov>(J_3d) = ddc::get<R>(coord2d);
         return J_3d;
     }
 
