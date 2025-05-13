@@ -17,6 +17,7 @@
 #include "geometry.hpp"
 #include "input.hpp"
 #include "inputdefault_tokamaxi.yaml.hpp"
+#include "metric_tensor_evaluator.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
@@ -27,7 +28,7 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
-#include "toroidal_to_pseudocylindrical.hpp"
+#include "toroidal_to_cartesian.hpp"
 #include "transpose.hpp"
 
 using std::cerr;
@@ -191,7 +192,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
-    DVectorFieldTor2DMem_host<Rho,Theta,Phi> B_contra_host(idxrange_glob_tor2d);
+    DVectorFieldMemTor2D_host<Rho,Theta,Phi> B_contra_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
@@ -205,13 +206,9 @@ int main(int argc, char** argv)
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
 
-    //------------------------------------------------------
-    // Test B norm computation
-    //------------------------------------------------------
-
-    //------------------------------------------------------
-    // Definition of the mapping
-    //------------------------------------------------------
+    //-------------------------------------------------------------
+    // Definition of the mapping and the metric tensor evaluator
+    //-------------------------------------------------------------
     using Mapping2D = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
 
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
@@ -227,7 +224,12 @@ int main(int argc, char** argv)
                     get_const_field(spline_Z_alloc),
                     spline_evaluator_tor2d,
                     idx_range_glob_singular_point);
-    ToroidalToPseudoCylindrical<Mapping2D, Phi> mapping(mapping_2d);
+
+    auto mapping = get_toroidal_to_cartesian_mapping(mapping_2d);
+
+    //------------------------------------------------------
+    // Test B norm computation
+    //------------------------------------------------------
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar

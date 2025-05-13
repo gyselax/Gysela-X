@@ -19,7 +19,6 @@
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "pdi_magnetconfig.yml.hpp"
-#include "toroidal_to_pseudocylindrical.hpp"
 
 using std::chrono::steady_clock;
 

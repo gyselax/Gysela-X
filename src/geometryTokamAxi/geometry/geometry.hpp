@@ -193,6 +193,69 @@ struct Z
     using Dual = R;
 };
 
+struct Zeta
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     */
+    static bool constexpr PERIODIC = true;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Zeta;
+};
+
+
+// CARTESIAN SPACE ------------------------------------------------------------------
+/**
+ * @brief Define non periodic real X dimension.
+ */
+struct X
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = X;
+};
+
+/**
+ * @brief Define non periodic real Y dimension.
+ */
+struct Y
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Y;
+};
+
+
+// VELOCITY SPACE ------------------------------------------------------------------
 /**
  * @brief Define non periodic parallel velocity @f$v_\parallel@f$.
  */
@@ -518,13 +581,13 @@ using VectorIndexSetTor3D = VectorIndexSet<Tor1, Tor2, Tor3>;
 using VectorIndexSetTor3D_cov = VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>;
 
 template <class... Dims>
-using DVectorFieldTor2DMem_host = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+using DVectorFieldMemTor2D_host = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
 
 template <class... Dims>
 using DVectorFieldTor2D_host = host_t<VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
 
 template <class... Dims>
-using DVectorFieldTor2DMem = VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+using DVectorFieldMemTor2D = VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
 using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
