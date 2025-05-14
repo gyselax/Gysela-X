@@ -205,11 +205,13 @@ int main(int argc, char** argv)
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
+    //VG//DVectorFieldTor2D<Rho,Theta,Phi>  B_contra = ddc::
+    //VG//        create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_host));
 
     //-------------------------------------------------------------
     // Definition of the mapping and the metric tensor evaluator
     //-------------------------------------------------------------
-    using Mapping2D = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+    using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
 
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
@@ -219,17 +221,25 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Mapping2D
+    const Curvilinear2DToRZ
             mapping_2d(get_const_field(spline_R_alloc),
                     get_const_field(spline_Z_alloc),
                     spline_evaluator_tor2d,
                     idx_range_glob_singular_point);
 
-    auto mapping = get_toroidal_to_cartesian_mapping(mapping_2d);
+   //VG//CombinedMapping mapping = get_toroidal_to_cartesian_mapping(mapping_2d);
 
+    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
+    //VG//MetricTensorEvaluator<ToroidalToCylindricalMapping, Coord<Rho, Theta, Phi>> get_metric(mapping);
+    
     //------------------------------------------------------
     // Test B norm computation
     //------------------------------------------------------
+    //VG//DFieldMem<IdxRangeTor2D> B_norm_comp(idxrange_glob_tor2d);
+    //VG//norm(Kokkos::DefaultExecutionSpace(),
+    //VG//     get_field(B_norm_comp),
+    //VG//     get_metric,
+    //VG//     get_const_field(B_contra_host));
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
