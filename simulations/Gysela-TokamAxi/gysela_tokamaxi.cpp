@@ -236,11 +236,26 @@ int main(int argc, char** argv)
     //------------------------------------------------------
     // Test B norm computation
     //------------------------------------------------------
-    DFieldMem<IdxRangeTor2D> B_norm_comp(idxrange_glob_tor2d);
+    auto B_norm_tmp = ddc::
+            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_norm_host));
+    DFieldMemTor2D B_norm_comp_alloc(idxrange_glob_tor2d);
+    DFieldTor2D B_norm_comp = get_field(B_norm_comp_alloc);
     norm(Kokkos::DefaultExecutionSpace(),
-         get_field(B_norm_comp),
+         B_norm_comp,
          get_metric,
          get_const_field(B_contra));
+    double max_error = ddc::parallel_transform_reduce(
+        idxrange_glob_tor2d,
+        0.0,
+        ddc::reducer::max<double>(),
+        KOKKOS_LAMBDA(IdxTor2D const itor2d) {
+            return Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
+        });
+    std::cout << "max_error = " << max_error << std::endl;
+    
+    DFieldMemTor2D_host B_norm_comp_alloc_host(idxrange_glob_tor2d);
+    DFieldTor2D_host B_norm_comp_host = get_field(B_norm_comp_alloc_host);
+    ddc::parallel_deepcopy(B_norm_comp_host, B_norm_comp);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
