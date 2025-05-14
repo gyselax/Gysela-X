@@ -24,6 +24,8 @@
 struct Tor1_cov;
 struct Tor2_cov;
 struct Tor3_cov;
+struct R_cov;
+struct Zeta_cov;
 
 /**
  * @brief Define first direction of the toroidal system $(\rho, \theta, \varphi)$
@@ -166,13 +168,13 @@ struct R
     static bool constexpr PERIODIC = false;
 
     /// A boolean indicating if dimension describes a covariant coordinate.
-    static bool constexpr IS_COVARIANT = true;
+    static bool constexpr IS_COVARIANT = false;
 
     /// A boolean indicating if dimension describes a contravariant coordinate.
     static bool constexpr IS_CONTRAVARIANT = true;
 
     /// A type-alias mapping to the covariant counterpart.
-    using Dual = R;
+    using Dual = R_cov;
 };
 
 struct Z
@@ -190,7 +192,7 @@ struct Z
     static bool constexpr IS_CONTRAVARIANT = true;
 
     /// A type-alias mapping to the covariant counterpart.
-    using Dual = R;
+    using Dual = Z;
 };
 
 struct Zeta
@@ -201,15 +203,56 @@ struct Zeta
     static bool constexpr PERIODIC = true;
 
     /// A boolean indicating if dimension describes a covariant coordinate.
-    static bool constexpr IS_COVARIANT = true;
+    static bool constexpr IS_COVARIANT = false;
 
     /// A boolean indicating if dimension describes a contravariant coordinate.
     static bool constexpr IS_CONTRAVARIANT = true;
 
     /// A type-alias mapping to the covariant counterpart.
-    using Dual = Zeta;
+    using Dual = Zeta_cov;
 };
 
+/**
+ * @brief Define the covariant form of the first direction of the cylindrical system $(R, Z, \zeta)$
+ */
+struct R_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = R;
+};
+
+/**
+ * @brief Define the covariant form of the third direction of the cylindrical system $(R, Z, \zeta)$
+ */
+struct Zeta_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Zeta;
+};
 
 // CARTESIAN SPACE ------------------------------------------------------------------
 /**

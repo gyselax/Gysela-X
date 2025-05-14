@@ -7,23 +7,56 @@
 #include "tensor.hpp"
 
 /**
- * @brief A class describing a coordinate change from a toroidal system of coordinates
- * to a cylindrical system of coordinates. The toroidal coordinates are described by a
- * polar plane @f$(\rho, \theta) \f$ and a perpendicular dimension @f$ \phi @f$. The
- * cylindrical coordinates are @f$ (R, Z, \zeta) @f$. @f$ (R, Z) @f$ describe a Cartesian
- * slice. @f$(\rho, \theta) \f$ are therefore defined from this slice with a 2D
- * coordinate change operator. @f$ \zeta @f$ is chosen to be equal to @f$ -\phi @f$ to
- * preserve the orientation of the axes (following the right-hand rule).
+ * @brief A class describing the 3D mapping from toroidal coordinates 
+ * @f$(\rho, \theta, \varphi) @f$ to cartesian coordinates @f$(x, y, z)@f$.
+ * This mapping can be seen as a combined mapping of the two following mapping
+ *   - CylindricalToCartesian: @f$ (R, Z, \zeta) \to (x, y, z)@f$
+ *   - ToroidalToCylindrical: @f$(\rho, \theta, \varphi) \to (R, Z, \zeta)@f$ with @f$\zeta = -varphi@f$
+ * where the mapping from @f$(\rho, \theta) \to (R, Z)@f$ is defined as a 2D generic mapping from 
+ * curvilinear to (R, Z) coordinates that are considered as cartesian coordinates.  
+ *
+ * The mapping is defined as:
+ * @f$ x(\rho, \theta, \varphi) = R(\rho, \theta) \cos(\varphi), @f$
+ * 
+ * @f$ y(\rho, \theta, \varphi) = R(\rho, \theta) \sin(\varphi), @f$
+ * 
+ * @f$ z(\rho, \theta, \varphi) = Z(\rho, \theta) @f$
+ * 
+ * The Jacobian matrix coefficients are defined as follow
+ * @f$ J^x_{\;\rho}({\rho, \theta, \varphi)} = \cos(\varphi) \partial_\rho R(\rho, \theta) @f$ 
+ * 
+ * @f$ J^x_{\;\theta}({\rho, \theta, \varphi)} = \cos(\varphi) \partial_\theta R(\rho, \theta) @f$ 
+ * 
+ * @f$ J^x_{\;\varphi}({\rho, \theta, \varphi)} = - R(\rho, \theta) \sin(\varphi) @f$
+ *  
+ * @f$ J^y_{\;\rho}({\rho, \theta, \varphi)} = \sin(\varphi) \partial_\rho R(\rho, \theta) @f$
+ *  
+ * @f$ J^y_{\;\theta}({\rho, \theta, \varphi)} = \sin(\varphi) \partial_\theta R(\rho, \theta) @f$ 
+ * 
+ * @f$ J^y_{\;\varphi}({\rho, \theta, \varphi)} = - R(\rho, \theta) \cos(\varphi) @f$
+ * 
+ * @f$ J^z_{\;\rho}({\rho, \theta, \varphi)} = \partial_\rho Z(\rho, \theta) @f$ 
+ * 
+ * @f$ J^z_{\;\theta}({\rho, \theta, \varphi)} = \partial_\theta Z(\rho, \theta) @f$ 
+ * 
+ * @f$ J^z_{\;\varphi}({\rho, \theta, \varphi)} = 0 @f$ 
+ *
+ * and the matrix determinant: @f$ \det(J) = - R(\rho, \theta) \det(J_{RZ}) @f$ where
+ * @f$ J_{RZ} @f$ is the Jacobian matrix of the 2D mapping from @f$(\rho, \theta) \to (R, Z)@f$.
  *
  * @tparam Curvilinear2DToCartesian An operator describing the coordinate change from
  *      @f$(\rho, \theta) \f$ to @f$ (R, Z) @f$.
- * @tparam Phi The toroidal component of the toroidal coordinates.
- * @tparam CoordGeom 
+ * @tparam Phi The toroidal angle of the toroidal coordinates.
+ * @tparam X The first component of the cartesian coordinates
+ * @tparam Y The second component of the cartesian coordinates 
  */
 template <class Curvilinear2DToCartesian, class Phi, class X, class Y>
 class ToroidalToCartesian
 {
-    //VG//static_assert(Phi::IS_CONTRAVARIANT);
+    static_assert(is_mapping_v<Curvilinear2DToCartesian>);
+    static_assert(Phi::IS_CONTRAVARIANT);
+    static_assert(X::IS_CONTRAVARIANT);
+    static_assert(Y::IS_CONTRAVARIANT);
 
 public:
     /// @brief Indicate the first cartesian coordinate.
@@ -209,6 +242,16 @@ public:
             //Compute the (3,3) coefficient of the Jacobian matrix, i.e J^z_phi.
             return 0;
         }
+    }
+
+    /**
+     * @brief Get the mapping describing the polar plane.
+     *
+     * @return The mapping describing the polar plane.
+     */
+    Curvilinear2DToCartesian get_mapping_2d() const
+    {
+        return m_mapping_2d;
     }
 };
 
