@@ -624,7 +624,8 @@ using VectorIndexSetTor3D = VectorIndexSet<Tor1, Tor2, Tor3>;
 using VectorIndexSetTor3D_cov = VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>;
 
 template <class... Dims>
-using DVectorFieldMemTor2D_host = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+using DVectorFieldMemTor2D_host
+        = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
 
 template <class... Dims>
 using DVectorFieldTor2D_host = host_t<VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
@@ -636,19 +637,22 @@ template <class... Dims>
 using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
-using DVectorFieldMemSpTor2DVpar = VectorFieldMem<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
+using DVectorFieldMemSpTor2DVpar
+        = VectorFieldMem<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
 using DVectorFieldSpTor2DVpar = VectorField<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
-using DVectorFieldMemSpTor2DV2D = VectorFieldMem<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+using DVectorFieldMemSpTor2DV2D
+        = VectorFieldMem<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
 using DVectorFieldSpTor2DV2D = VectorField<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
-using DVectorFieldMemSpV2DTor2D = VectorFieldMem<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+using DVectorFieldMemSpV2DTor2D
+        = VectorFieldMem<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
 using DVectorFieldSpV2DTor2D = VectorField<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;

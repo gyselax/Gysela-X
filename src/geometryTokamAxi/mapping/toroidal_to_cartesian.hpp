@@ -118,8 +118,8 @@ public:
      */
     KOKKOS_FUNCTION CoordResult operator()(CoordArg const& coord) const
     {
-        Coord<R,Z> coord_RZ = m_mapping_2d(CoordArg2D(coord));
-        Coord<R,Phi> coord_RPhi(ddc::select<R>(coord_RZ), ddc::select<Phi>(coord));
+        Coord<R, Z> coord_RZ = m_mapping_2d(CoordArg2D(coord));
+        Coord<R, Phi> coord_RPhi(ddc::select<R>(coord_RZ), ddc::select<Phi>(coord));
         CircularToCartesian<R, Phi, X, Y> circular_to_cartesian_mapping;
         return CoordResult(circular_to_cartesian_mapping(coord_RZ), ddc::select<Z>(coord_RZ));
     }
@@ -182,7 +182,7 @@ public:
         const double R_value = ddc::get<R>(m_mapping_2d(CoordArg2D(coord)));
         ddcHelper::get<X, Rho_cov>(J_3d) = cos_phi * ddcHelper::get<R, Rho_cov>(J_2d);
         ddcHelper::get<X, Theta_cov>(J_3d) = cos_phi * ddcHelper::get<R, Theta_cov>(J_2d);
-        ddcHelper::get<X, Phi_cov>(J_3d) = -R_value * sin_phi; 
+        ddcHelper::get<X, Phi_cov>(J_3d) = -R_value * sin_phi;
         ddcHelper::get<Y, Rho_cov>(J_3d) = sin_phi * ddcHelper::get<R, Rho_cov>(J_2d);
         ddcHelper::get<Y, Theta_cov>(J_3d) = sin_phi * ddcHelper::get<R, Theta_cov>(J_2d);
         ddcHelper::get<Y, Phi_cov>(J_3d) = R_value * cos_phi;
@@ -213,7 +213,7 @@ public:
         const double R_value = ddc::get<R>(m_mapping_2d(coord2d));
         const double phi_value = ddc::get<Phi>(coord);
         const double cos_phi = Kokkos::cos(phi_value);
-        const double sin_phi = Kokkos::sin(phi_value);       
+        const double sin_phi = Kokkos::sin(phi_value);
         if constexpr (std::is_same_v<IndexTag1, X> && std::is_same_v<IndexTag2, Rho_cov>) {
             //Compute the (1,1) coefficient of the Jacobian matrix, i.e J^x_rho.
             return cos_phi * m_mapping_2d.template jacobian_component<R, Rho_cov>(coord2d);
@@ -222,7 +222,7 @@ public:
             return cos_phi * m_mapping_2d.template jacobian_component<R, Theta_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, X> && std::is_same_v<IndexTag2, Phi_cov>) {
             //Compute the (1,3) coefficient of the Jacobian matrix, i.e J^x_phi.
-            return -R_value * sin_phi; 
+            return -R_value * sin_phi;
         } else if constexpr (std::is_same_v<IndexTag1, Y> && std::is_same_v<IndexTag2, Rho_cov>) {
             //Compute the (2,1) coefficient of the Jacobian matrix, i.e J^y_rho.
             return sin_phi * m_mapping_2d.template jacobian_component<R, Rho_cov>(coord2d);
