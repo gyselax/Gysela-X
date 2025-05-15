@@ -25,10 +25,13 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_out.yml.hpp"
+#include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
+#include "spline_interpolator_2d.hpp"
+#include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
 #include "toroidal_metric_tensor_evaluator.hpp"
@@ -312,8 +315,8 @@ int main(int argc, char** argv)
     // Create a timestepper to calculate the foot of the characteristics in the advection
     Euler<FieldMemSpTor2DV2D<CoordVpar>, DFieldMemSpTor2DV2D> characteristic_timestepper(idxrange_sptor2Dv2D_tor2Dsplit);
 
-    // Create a builder and evaluator for splines in the vpar direction without a batch direction
-    //  This is used for the null advection field which only depends on the vpar direction
+    // Create a builder and evaluator for splines in the vpar direction 
+    // TODO : Only one SplineVparBuilder should be kept
     SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
     SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
@@ -350,6 +353,32 @@ int main(int argc, char** argv)
             spline_builder_adv_field_vpar,
             spline_eval_adv_field_vpar,
             characteristic_timestepper);
+
+    // Create a (tor1,tor2) advection operator
+    // --> Create a spline interpolator in vpar direction
+    PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
+            spline_builder_tor2d,
+            spline_evaluator_tor2d,
+            idxrange_sptor2Dv2D_tor2Dsplit);
+
+    RK4<FieldMemSpV2DTor2D<CoordTor1Tor2>,
+        DVectorFieldMemSpV2DTor2D<X, Y>,
+        Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
+
+    Coord<R,Z> mapping2d_center = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
+    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(ddc::get<R>(mapping2d_center), ddc::get<Z>(mapping2d_center));
+    SplinePolarFootFinder find_feet(
+            time_stepper,
+            mapping_2d,
+            logical_to_pseudocartesian_mapping,
+            spline_builder_tor2d,
+            spline_evaluator_tor2d);
+
+    //VG//AdvectionTor1Tor2 polar_advection(
+    //VG//        spline_interpolator_vpar,
+    //VG//        spline_builder_adv_field_vpar,
+    //VG//        spline_eval_adv_field_vpar,
+    //VG//        characteristic_timestepper);
 
     //-------------------------------------------------------------------    
     // Initialisation of the electrostatic potential
@@ -486,7 +515,6 @@ int main(int argc, char** argv)
             });
         
         // Advection in vpar direction on dt/0.5
-        // [TODO] Replace the null advection by the good one
         vpar_advection(
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 advectionvpar_field,

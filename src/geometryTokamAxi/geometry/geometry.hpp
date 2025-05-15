@@ -641,6 +641,18 @@ using DVectorFieldMemSpTor2DVpar = VectorFieldMem<double, IdxRangeSpTor2DVpar, V
 template <class... Dims>
 using DVectorFieldSpTor2DVpar = VectorField<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
 
+template <class... Dims>
+using DVectorFieldMemSpTor2DV2D = VectorFieldMem<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
+using DVectorFieldSpTor2DV2D = VectorField<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
+using DVectorFieldMemSpV2DTor2D = VectorFieldMem<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
+using DVectorFieldSpV2DTor2D = VectorField<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+
 //-----------------------------------------------------
 // --> Splines definition
 //-----------------------------------------------------
