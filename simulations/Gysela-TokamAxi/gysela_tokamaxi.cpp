@@ -244,6 +244,7 @@ int main(int argc, char** argv)
          B_norm_comp,
          get_metric,
          get_const_field(B_contra));
+
     double max_error = ddc::parallel_transform_reduce(
         idxrange_glob_tor2d,
         0.0,
