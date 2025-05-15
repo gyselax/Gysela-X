@@ -475,8 +475,8 @@ int main(int argc, char** argv)
                 DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.);
                 DVector<Rho_cov, Theta_cov, Phi_cov> Identity_phi_cov(0., 0., 1.);
                 double vE_gradrho_point = calculate_poisson_bracket(gradPhi_cov_point, Identity_rho_cov, B_contra_point, coord_point); 
-                double vE_gradtheta_point = 0.; //TODO calculate_poisson_bracket(gradPhi_cov_point, Identity_theta_cov, B_contra_point, coord_point); 
-                double vE_gradphi_point = 0.; //TODO calculate_poisson_bracket(gradPhi_cov_point, Identity_phi_cov, B_contra_point, coord_point); 
+                double vE_gradtheta_point = calculate_poisson_bracket(gradPhi_cov_point, Identity_theta_cov, B_contra_point, coord_point); 
+                double vE_gradphi_point = calculate_poisson_bracket(gradPhi_cov_point, Identity_phi_cov, B_contra_point, coord_point); 
                 DVector<Rho, Theta, Phi> vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point);
                 double vE_dot_gradB = tensor_mul(
                        index<'i'>(vE_contra_point), 
