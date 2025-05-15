@@ -527,8 +527,8 @@ int main(int argc, char** argv)
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
         vpar_advection(
-                fdistribu_spv2Dtor2D_v2Dsplit,
-                advection_tor2d_field,
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                advectionvpar_field,
                 0.5 * deltat,
                 get_const_field(advectionvpar_field_deriv_vpar_min),
                 get_const_field(advectionvpar_field_deriv_vpar_max));
