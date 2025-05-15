@@ -513,6 +513,7 @@ int main(int argc, char** argv)
                 double mus = ddc::coordinate(IdxMu(isptor2dv2d));  
                 double qs = charge(IdxSp(isptor2dv2d));
                 double ms = mass(IdxSp(isptor2dv2d)); 
+		double inv_ms = 1. / ms;
                 DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
                 double bstars_dot_gradPhi = tensor_mul(
                        index<'i'>(bstar_contra_point), 
@@ -530,7 +531,8 @@ int main(int argc, char** argv)
                        index<'i'>(vE_contra_point), 
                        index<'i'>(gradB_cov_point));
                 double Bnorm_point = norm(get_metric(coord_point), B_contra(itor2d));
-                advectionvpar_field(isptor2dv2d) = - mus * bstars_dot_gradB - qs * bstars_dot_gradPhi + ms * vpars * vE_dot_gradB / Bnorm_point;
+		double inv_Bnorm_point = 1./Bnorm_point;
+                advectionvpar_field(isptor2dv2d) = - mus *inv_ms * bstars_dot_gradB - qs * inv_ms * bstars_dot_gradPhi + vpars * vE_dot_gradB * inv_Bnorm_point;
             });
         
         // Advection in vpar direction on dt/0.5
@@ -595,12 +597,12 @@ int main(int argc, char** argv)
 
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
-        //VG//vpar_advection(
-        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG//        advectionvpar_field,
-        //VG//        0.5 * deltat,
-        //VG//        get_const_field(advectionvpar_field_deriv_vpar_min),
-        //VG//        get_const_field(advectionvpar_field_deriv_vpar_max));
+        vpar_advection(
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                advection_tor2d_field,
+                0.5 * deltat,
+                get_const_field(advectionvpar_field_deriv_vpar_min),
+                get_const_field(advectionvpar_field_deriv_vpar_max));
 
         //VG//    // [TODO] Compute the three fluid moments
 
