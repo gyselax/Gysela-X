@@ -39,7 +39,7 @@ using std::chrono::steady_clock;
 // Define aliases for operators
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
-        IdxRangeSpTor2DVpar,
+        IdxRangeSpTor2DV2D,
         IdxRangeSpTor2DV2D,
         SplineVparBuilder,
         SplineVparEvaluator>;
@@ -327,6 +327,10 @@ int main(int argc, char** argv)
     ddc::parallel_fill(null_advection_field_deriv_vpar_min, 0.0);
     ddc::parallel_fill(null_advection_field_deriv_vpar_max, 0.0);
 
+    DFieldMemTor2D electrostatic_field_alloc(idxrange_sptor2D);
+    DFieldTor2D electrostatic_field(get_field(electrostatic_field_alloc));
+     // [TODO] Replace the null electrostatic potential
+
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
     // [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
@@ -392,12 +396,12 @@ int main(int argc, char** argv)
 
         // Advection in vpar direction on dt/0.5
         // [TODO] Replace the null advection by the good one
-        //VG//vpar_advection(
-        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG//        null_advection_field,
-        //VG//        0.5 * deltat,
-        //VG//        get_const_field(null_advection_field_deriv_vpar_min),
-        //VG//        get_const_field(null_advection_field_deriv_vpar_max));
+        vpar_advection(
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                null_advection_field,
+                0.5 * deltat,
+                get_const_field(null_advection_field_deriv_vpar_min),
+                get_const_field(null_advection_field_deriv_vpar_max));
 
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
