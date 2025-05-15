@@ -308,28 +308,40 @@ int main(int argc, char** argv)
     SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
     SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
+    //-------------------------------------------------------------------    
+    // Initialisation of the Advection field for vpar advection
+    //-------------------------------------------------------------------    
     // Uninitialised advection field A(vpar)
-    DFieldMemSpTor2DV2D null_advection_field_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D null_advection_field(get_field(null_advection_field_alloc));
+    DFieldMemSpTor2DV2D advectionvpar_field_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldSpTor2DV2D advectionvpar_field(get_field(advectionvpar_field_alloc));
     using IdxRangeSpTor2DMuAdvecVpar = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> null_advection_field_deriv_vpar_min_alloc(
+    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_min_alloc(
             spline_builder_adv_field_vpar.batched_derivs_xmin_domain(idxrange_sptor2Dv2D_tor2Dsplit));
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> null_advection_field_deriv_vpar_max_alloc(
+    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_max_alloc(
             spline_builder_adv_field_vpar.batched_derivs_xmax_domain(idxrange_sptor2Dv2D_tor2Dsplit));
-    DField<IdxRangeSpTor2DMuAdvecVpar> null_advection_field_deriv_vpar_min(
-            null_advection_field_deriv_vpar_min_alloc);
-    DField<IdxRangeSpTor2DMuAdvecVpar> null_advection_field_deriv_vpar_max(
-            null_advection_field_deriv_vpar_max_alloc);
+    DField<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_min(
+            advectionvpar_field_deriv_vpar_min_alloc);
+    DField<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_max(
+            advectionvpar_field_deriv_vpar_max_alloc);
     // initialise the advection field A(vpar) = 0.0
     // [TODO] Replace the null advection field by the correct one
-    ddc::parallel_fill(null_advection_field, 0.0);
+    ddc::parallel_fill(advectionvpar_field, 0.0);
     // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    ddc::parallel_fill(null_advection_field_deriv_vpar_min, 0.0);
-    ddc::parallel_fill(null_advection_field_deriv_vpar_max, 0.0);
+    ddc::parallel_fill(advectionvpar_field_deriv_vpar_min, 0.0);
+    ddc::parallel_fill(advectionvpar_field_deriv_vpar_max, 0.0);
 
-    DFieldMemTor2D electrostatic_field_alloc(idxrange_sptor2D);
-    DFieldTor2D electrostatic_field(get_field(electrostatic_field_alloc));
      // [TODO] Replace the null electrostatic potential
+    DFieldMemTor2D electrostatic_potential_alloc(idxrange_sptor2D);
+    DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
+    ddc::parallel_fill(electrostatic_potential, 0.0);
+
+    ddc::parallel_for_each(
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_sptor2d_reduce,
+            KOKKOS_LAMBDA(IdxSpTor2DV2D const isptor2dv2d) {
+                IdxTor2D itor2d(isptor2dv2d);
+                
+            });
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
@@ -398,10 +410,10 @@ int main(int argc, char** argv)
         // [TODO] Replace the null advection by the good one
         vpar_advection(
                 fdistribu_sptor2Dv2D_tor2Dsplit,
-                null_advection_field,
+                advectionvpar_field,
                 0.5 * deltat,
-                get_const_field(null_advection_field_deriv_vpar_min),
-                get_const_field(null_advection_field_deriv_vpar_max));
+                get_const_field(advectionvpar_field_deriv_vpar_min),
+                get_const_field(advectionvpar_field_deriv_vpar_max));
 
         // Get the values of allfdistribu on the V2DDistributed layout
         transpose(
@@ -421,10 +433,10 @@ int main(int argc, char** argv)
         // [TODO] Replace the null advection by the good one
         //VG//vpar_advection(
         //VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG//        null_advection_field,
+        //VG//        advectionvpar_field,
         //VG//        0.5 * deltat,
-        //VG//        get_const_field(null_advection_field_deriv_vpar_min),
-        //VG//        get_const_field(null_advection_field_deriv_vpar_max));
+        //VG//        get_const_field(advectionvpar_field_deriv_vpar_min),
+        //VG//        get_const_field(advectionvpar_field_deriv_vpar_max));
 
         //VG//    // [TODO] Compute the three fluid moments
 
