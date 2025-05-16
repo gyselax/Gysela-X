@@ -407,7 +407,8 @@ int main(int argc, char** argv)
     IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
-    ddc::parallel_fill(electrostatic_potential, 0.0); //TODO
+    //[TODO] See if this initialisation must be keep as soon as the Poisson solver is added
+    ddc::parallel_fill(electrostatic_potential, 0.0);
 
     //----------------------------------------------
     // Initialisation of the collision operator
@@ -474,6 +475,7 @@ int main(int argc, char** argv)
         cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
 
         // Computation of Grad Phi covariant components
+        // [TODO] Move this computation in a separate file
         std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dPhi_drho
                 = creator_partial_derivative_rho.create_instance(
                         get_const_field(electrostatic_potential));
@@ -496,6 +498,7 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
+        // [TODO] Move this initialisation in a separate file
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_sptor2Dv2D_tor2Dsplit,
@@ -566,6 +569,7 @@ int main(int argc, char** argv)
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
+        // [TODO] Move this initialisation in a separate file
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_spv2Dtor2D_v2Dsplit,
@@ -632,6 +636,9 @@ int main(int argc, char** argv)
                     ddcHelper::get<Theta>(advection_tor2d_field)(ispv2dtor2d)
                             = ddcHelper::get<Theta>(advection_tor2d_field_point);
                 });
+
+        // ---> Advection in (r,theta) direction on dt
+        // [TODO] Add the call to advection_tor2D
 
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the Tor2DDistributed layout
