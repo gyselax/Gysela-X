@@ -381,14 +381,14 @@ int main(int argc, char** argv)
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
             ddc::get<R>(mapping2d_center),
             ddc::get<Z>(mapping2d_center));
-    //VG//SplinePolarFootFinder find_feet(
-    //VG//        time_stepper,
-    //VG//        mapping_2d,
-    //VG//        logical_to_pseudocartesian_mapping,
-    //VG//        spline_builder_tor2d,
-    //VG//        spline_evaluator_tor2d);
+    //VG: TODO//SplinePolarFootFinder find_feet(
+    //VG: TODO//        time_stepper,
+    //VG: TODO//        mapping_2d,
+    //VG: TODO//        logical_to_pseudocartesian_mapping,
+    //VG: TODO//        spline_builder_tor2d,
+    //VG: TODO//        spline_evaluator_tor2d);
 
-    //VG//BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
+    //VG: TODO//BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
 
     //-------------------------------------------------------------------
     // Initialisation of the Advection field for (tor1, tor2) advection
@@ -397,6 +397,7 @@ int main(int argc, char** argv)
     DVectorFieldSpV2DTor2D<Rho, Theta> advection_tor2d_field(
             get_field(advection_tor2d_field_alloc));
     // initialise the advection field A(tor1, tor2) = 0.0
+    // [TODO] Could be simplified when a parallel_fill is available for a VectorField
     ddc::parallel_fill(ddcHelper::get<Rho>(advection_tor2d_field), 0.0);
     ddc::parallel_fill(ddcHelper::get<Theta>(advection_tor2d_field), 0.0);
 
