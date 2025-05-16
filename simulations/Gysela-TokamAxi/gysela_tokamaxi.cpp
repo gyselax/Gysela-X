@@ -216,11 +216,11 @@ int main(int argc, char** argv)
     DVectorFieldTor2D<Rho, Theta, Phi> B_contra = ddcHelper::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_host));
 
-    //-------------------------------------------------------------
-    // Definition of the mapping and the metric tensor evaluator
-    //-------------------------------------------------------------
+    //-------------------------------------------------------------------
+    // Definition of the 3D mapping and the metric tensor evaluator
+    // for the transformation coordinates (rho, theta, phi) to (x, y, z)
+    //-------------------------------------------------------------------
     using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
-
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
