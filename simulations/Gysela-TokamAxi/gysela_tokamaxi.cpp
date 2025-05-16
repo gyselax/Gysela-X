@@ -574,13 +574,17 @@ int main(int argc, char** argv)
                     //--> Compute the metric tensor
                     CoordTor1Tor2 coord_point = ddc::coordinate(itor2d);
                     Tensor metric_tensor_point = get_metric(coord_point);
-                    //--> Compute bstars contravariant components
+                    //--> Compute Bstar
                     DVector<Rho, Theta, Phi> Bstar_contra_point = Bstar_contra(isptor2dvpar);
                     double Bstar_norm_point = norm(metric_tensor_point, Bstar_contra_point);
-                    DVector<Rho, Theta, Phi> bstar_contra_point
-                            = Bstar_contra_point / Bstar_norm_point;
-                    //--> vE.gradx^i = 1/Bstars [Phi, x^i]
-                    // [TODO] Could be improved with a tensor in calculate_poisson_bracket
+                    //--> bstars.gradx^i with x^i = (rho,theta)
+                    double bstar_gradrho
+                            = ddcHelper::get<Rho>(Bstar_contra_point) / Bstar_norm_point;
+                    double bstar_gradtheta
+                            = ddcHelper::get<Theta>(Bstar_contra_point) / Bstar_norm_point;
+                    DVector<Rho, Theta> bstar_gradtor2d_point(bstar_gradrho, bstar_gradtheta);
+                    //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
+                    // [TODO] Could be improved when it will be possible to use calculate_poisson_bracket with a Tensor
                     DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
                     DVector<Rho, Theta, Phi> B_contra_point = B_contra(itor2d);
                     double vE_gradrho_point = calculate_poisson_bracket(
@@ -593,13 +597,7 @@ int main(int argc, char** argv)
                             Identity_theta_cov,
                             B_contra_point,
                             coord_point);
-                    double vE_gradphi_point = calculate_poisson_bracket(
-                            gradPhi_cov_point,
-                            Identity_phi_cov,
-                            B_contra_point,
-                            coord_point);
-                    DVector<Rho, Theta, Phi>
-                            vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point);
+                    DVector<Rho, Theta> vE_gradtor2d_point(vE_gradrho_point, vE_gradtheta_point);
                     // --> Compute covariant coordinates of B
                     DVector<Rho_cov, Theta_cov, Phi_cov> B_cov_point = tensor_mul(
                             index<'i', 'j'>(metric_tensor_point),
@@ -623,17 +621,11 @@ int main(int argc, char** argv)
                             Identity_theta_cov,
                             B_contra_point,
                             coord_point);
-                    double vD_gradphi_point = calculate_poisson_bracket(
-                            B_cov_point,
-                            Identity_phi_cov,
-                            B_contra_point,
-                            coord_point);
-                    DVector<Rho, Theta, Phi>
-                            vD_contra_point(vD_gradrho_point, vD_gradtheta_point, vD_gradphi_point);
+                    DVector<Rho, Theta> vD_gradtor2d_point(vD_gradrho_point, vD_gradtheta_point);
                     //--> Compute Adv(rho,theta) = vpars * bstars - vE - vD
-                    DVector<Rho, Theta, Phi> advection_tor2d_field_point
-                            = vpars * bstar_contra_point - vE_contra_point
-                              + coeff_vD * vD_contra_point;
+                    DVector<Rho, Theta> advection_tor2d_field_point
+                            = vpars * bstar_gradtor2d_point - vE_gradtor2d_point
+                              + coeff_vD * vD_gradtor2d_point;
                     ddcHelper::get<Rho>(advection_tor2d_field)(ispv2dtor2d)
                             = ddcHelper::get<Rho>(advection_tor2d_field_point);
                     ddcHelper::get<Theta>(advection_tor2d_field)(ispv2dtor2d)
