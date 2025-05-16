@@ -89,7 +89,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
-    DVectorFieldMemTor2D_host<Rho,Theta,Phi> B_contra_host(idxrange_glob_tor2d);
+    DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
             .with("R0", R0)
             .with("R_coord", R_coord_host)
@@ -103,7 +103,7 @@ int main(int argc, char** argv)
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
-    DVectorFieldTor2D<Rho,Theta,Phi>  B_contra = ddcHelper::
+    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = ddcHelper::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_host));
 
     //----------------------------------------------
@@ -159,11 +159,11 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Curvilinear2DToRZ
-            mapping_2d(get_const_field(spline_R_alloc),
-                    get_const_field(spline_Z_alloc),
-                    spline_evaluator_tor2d,
-                    idx_range_glob_singular_point);
+    const Curvilinear2DToRZ mapping_2d(
+            get_const_field(spline_R_alloc),
+            get_const_field(spline_Z_alloc),
+            spline_evaluator_tor2d,
+            idx_range_glob_singular_point);
     using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
     ToroidalToCartesianMapping mapping(mapping_2d);
     MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
@@ -175,28 +175,29 @@ int main(int argc, char** argv)
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_norm_host));
     DFieldMemTor2D B_norm_comp_alloc(idxrange_glob_tor2d);
     DFieldTor2D B_norm_comp = get_field(B_norm_comp_alloc);
-    norm(Kokkos::DefaultExecutionSpace(),
-         B_norm_comp,
-         get_metric,
-         get_const_field(B_contra));
+    norm(Kokkos::DefaultExecutionSpace(), B_norm_comp, get_metric, get_const_field(B_contra));
     double max_error = ddc::parallel_transform_reduce(
-        idxrange_glob_tor2d,
-        0.0,
-        ddc::reducer::max<double>(),
-        KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-            return Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
-        });
+            idxrange_glob_tor2d,
+            0.0,
+            ddc::reducer::max<double>(),
+            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
+                return Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
+            });
     std::cout << "max_error = " << max_error << std::endl;
-    
+
     ddc::parallel_for_each(
-        Kokkos::DefaultExecutionSpace(),
-        idxrange_glob_tor2d,
-        KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-                double const error = Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d)); 
-                if (error > 1.e-5){
-                        Kokkos::printf("B_norm = %e - B_norm_comp = %e - diff = %e\n",
-                               B_norm_tmp(itor2d), B_norm_comp(itor2d), error);}
-        });
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_glob_tor2d,
+            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
+                double const error = Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
+                if (error > 1.e-5) {
+                    Kokkos::
+                            printf("B_norm = %e - B_norm_comp = %e - diff = %e\n",
+                                   B_norm_tmp(itor2d),
+                                   B_norm_comp(itor2d),
+                                   error);
+                }
+            });
     DFieldMemTor2D_host B_norm_comp_alloc_host(idxrange_glob_tor2d);
     DFieldTor2D_host B_norm_comp_host = get_field(B_norm_comp_alloc_host);
     ddc::parallel_deepcopy(B_norm_comp_host, B_norm_comp);
