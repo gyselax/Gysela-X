@@ -376,11 +376,11 @@ int main(int argc, char** argv)
         DVectorFieldMemSpV2DTor2D<X, Y>,
         Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
 
-    Coord<R, Z> mapping2d_center
+    Coord<R, Z> mapping2d_centre
             = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
-            ddc::get<R>(mapping2d_center),
-            ddc::get<Z>(mapping2d_center));
+            ddc::get<R>(mapping2d_centre),
+            ddc::get<Z>(mapping2d_centre));
     //VG: TODO//SplinePolarFootFinder find_feet(
     //VG: TODO//        time_stepper,
     //VG: TODO//        mapping_2d,
