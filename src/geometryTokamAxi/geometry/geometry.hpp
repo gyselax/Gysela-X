@@ -9,6 +9,8 @@
 #include "mpilayout.hpp"
 #include "non_uniform_interpolation_points.hpp"
 #include "species_info.hpp"
+#include "vector_field.hpp"
+#include "vector_field_mem.hpp"
 
 /*
  * @file geometry.hpp
@@ -22,6 +24,8 @@
 struct Tor1_cov;
 struct Tor2_cov;
 struct Tor3_cov;
+struct R_cov;
+struct Zeta_cov;
 
 /**
  * @brief Define first direction of the toroidal system $(\rho, \theta, \varphi)$
@@ -164,13 +168,13 @@ struct R
     static bool constexpr PERIODIC = false;
 
     /// A boolean indicating if dimension describes a covariant coordinate.
-    static bool constexpr IS_COVARIANT = true;
+    static bool constexpr IS_COVARIANT = false;
 
     /// A boolean indicating if dimension describes a contravariant coordinate.
     static bool constexpr IS_CONTRAVARIANT = true;
 
     /// A type-alias mapping to the covariant counterpart.
-    using Dual = R;
+    using Dual = R_cov;
 };
 
 struct Z
@@ -188,9 +192,113 @@ struct Z
     static bool constexpr IS_CONTRAVARIANT = true;
 
     /// A type-alias mapping to the covariant counterpart.
+    using Dual = Z;
+};
+
+struct Zeta
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     */
+    static bool constexpr PERIODIC = true;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = false;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Zeta_cov;
+};
+
+/**
+ * @brief Define the covariant form of the first direction of the cylindrical system $(R, Z, \zeta)$
+ */
+struct R_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
     using Dual = R;
 };
 
+/**
+ * @brief Define the covariant form of the third direction of the cylindrical system $(R, Z, \zeta)$
+ */
+struct Zeta_cov
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = false;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Zeta;
+};
+
+// CARTESIAN SPACE ------------------------------------------------------------------
+/**
+ * @brief Define non periodic real X dimension.
+ */
+struct X
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = X;
+};
+
+/**
+ * @brief Define non periodic real Y dimension.
+ */
+struct Y
+{
+    /**
+     * @brief Define periodicity of the dimension.
+     * Here, not periodic.
+     */
+    static bool constexpr PERIODIC = false;
+
+    /// A boolean indicating if dimension describes a covariant coordinate.
+    static bool constexpr IS_COVARIANT = true;
+
+    /// A boolean indicating if dimension describes a contravariant coordinate.
+    static bool constexpr IS_CONTRAVARIANT = true;
+
+    /// A type-alias mapping to the covariant counterpart.
+    using Dual = Y;
+};
+
+
+// VELOCITY SPACE ------------------------------------------------------------------
 /**
  * @brief Define non periodic parallel velocity @f$v_\parallel@f$.
  */
@@ -507,6 +615,26 @@ using DFieldSpTor2DVpar = FieldSpTor2DVpar<double>;
 template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
+
+
+//-----------------------------------------------------
+// Define Vector Field
+//-----------------------------------------------------
+using VectorIndexSetTor3D = VectorIndexSet<Tor1, Tor2, Tor3>;
+using VectorIndexSetTor3D_cov = VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>;
+
+template <class... Dims>
+using DVectorFieldMemTor2D_host
+        = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+
+template <class... Dims>
+using DVectorFieldTor2D_host = host_t<VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+
+template <class... Dims>
+using DVectorFieldMemTor2D = VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
+using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
 
 
 //-----------------------------------------------------

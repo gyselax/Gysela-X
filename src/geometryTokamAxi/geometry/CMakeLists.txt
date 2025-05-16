@@ -7,6 +7,7 @@ target_include_directories("geometry_tokamaxi"
 )
 target_link_libraries("geometry_tokamaxi" INTERFACE
     DDC::core
+    gslx::data_types
     gslx::speciesinfo
     gslx::mpi_parallelisation
 )

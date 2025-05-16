@@ -84,6 +84,22 @@ metadata:
     subtype: double
     size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
   
+  #-- Magnetic config: B_contra
+  B_tor1_contra:
+    type: array
+    subtype: double
+    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  B_tor2_contra:
+    type: array
+    subtype: double
+    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  B_tor3_contra:
+    type: array
+    subtype: double
+    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
+
   #-- Magnetic config: B_norm
   B_norm:
     type: array
@@ -92,18 +108,6 @@ metadata:
 
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]' ]
-
-  #-- Magnetic config: dPsidr_tor1
-  dPsidr_tor1:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]' ]
-
-  #-- Magnetic config: current_tor1
-  current_tor1:
     type: array
     subtype: double
     size: [ '$tor1_extents[0]' ]
@@ -192,10 +196,11 @@ plugins:
         #VG#R0: ~
         R_coord: ~
         Z_coord: ~
+        B_tor1_contra: ~
+        B_tor2_contra: ~
+        B_tor3_contra: ~
         B_norm: ~
         safety_factor_tor1: ~
-        dPsidr_tor1: ~
-        current_tor1: ~
     
     #-- Read profiles
     - file: '${read_input_filename}'
@@ -243,10 +248,11 @@ plugins:
       #--> Magnetic configuration info
        R_coord: ~
        Z_coord: ~
+       B_tor1_contra: ~
+       B_tor2_contra: ~
+       B_tor3_contra: ~
        B_norm: ~
        safety_factor_tor1: ~
-       dPsidr_tor1: ~
-       current_tor1: ~
 
     ##-- Write changed quantities in the output file
     - file: '${write_output_filename}'

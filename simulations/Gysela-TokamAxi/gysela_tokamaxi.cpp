@@ -27,7 +27,8 @@
 #include "species_info.hpp"
 #include "species_init.hpp"
 #include "spline_interpolator.hpp"
-#include "toroidal_to_pseudocylindrical.hpp"
+#include "toroidal_metric_tensor_evaluator.hpp"
+#include "toroidal_to_cartesian.hpp"
 #include "transpose.hpp"
 
 using std::cerr;
@@ -191,25 +192,27 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
-    DFieldMemTor1_host dPsidr_tor1_host(idxrange_glob_tor1);
-    DFieldMemTor1_host current_tor1_host(idxrange_glob_tor1);
+    DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
+            .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_host))
+            .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_host))
+            .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_host))
             .with("B_norm", B_norm_host)
-            .with("safety_factor_tor1", safety_factor_tor1_host)
-            .with("dPsidr_tor1", dPsidr_tor1_host)
-            .with("current_tor1", current_tor1_host);
+            .with("safety_factor_tor1", safety_factor_tor1_host);
     auto R_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
+    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = ddcHelper::
+            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_host));
 
-    //------------------------------------------------------
-    // Definition of the mapping
-    //------------------------------------------------------
-    using Mapping2D = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
-
+    //-------------------------------------------------------------------
+    // Definition of the 3D mapping and the metric tensor evaluator
+    // for the transformation coordinates (rho, theta, phi) to (x, y, z)
+    //-------------------------------------------------------------------
+    using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
@@ -218,12 +221,39 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Mapping2D mapping_2d(
+    const Curvilinear2DToRZ mapping_2d(
             get_const_field(spline_R_alloc),
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
-    ToroidalToPseudoCylindrical<Mapping2D, Phi> mapping(mapping_2d);
+
+    //VG//CombinedMapping mapping = get_toroidal_to_cartesian_mapping(mapping_2d);
+
+    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
+    ToroidalToCartesianMapping mapping(mapping_2d);
+    MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
+
+    //------------------------------------------------------
+    // Test B norm computation
+    //------------------------------------------------------
+    auto B_norm_tmp = ddc::
+            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_norm_host));
+    DFieldMemTor2D B_norm_comp_alloc(idxrange_glob_tor2d);
+    DFieldTor2D B_norm_comp = get_field(B_norm_comp_alloc);
+    norm(Kokkos::DefaultExecutionSpace(), B_norm_comp, get_metric, get_const_field(B_contra));
+
+    double max_error = ddc::parallel_transform_reduce(
+            idxrange_glob_tor2d,
+            0.0,
+            ddc::reducer::max<double>(),
+            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
+                return Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
+            });
+    std::cout << "max_error = " << max_error << std::endl;
+
+    DFieldMemTor2D_host B_norm_comp_alloc_host(idxrange_glob_tor2d);
+    DFieldTor2D_host B_norm_comp_host = get_field(B_norm_comp_alloc_host);
+    ddc::parallel_deepcopy(B_norm_comp_host, B_norm_comp);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
