@@ -373,7 +373,7 @@ int main(int argc, char** argv)
             idxrange_sptor2Dv2D_tor2Dsplit);
 
     RK4<FieldMemSpV2DTor2D<CoordTor1Tor2>,
-        DVectorFieldMemSpV2DTor2D<X, Y>,
+        DVectorFieldMemSpV2DTor2D<X_pC, Y_pC>,
         Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
 
     Coord<R, Z> mapping2d_centre
@@ -381,14 +381,14 @@ int main(int argc, char** argv)
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
-    //VG: TODO//SplinePolarFootFinder find_feet(
-    //VG: TODO//        time_stepper,
-    //VG: TODO//        mapping_2d,
-    //VG: TODO//        logical_to_pseudocartesian_mapping,
-    //VG: TODO//        spline_builder_tor2d,
-    //VG: TODO//        spline_evaluator_tor2d);
+    SplinePolarFootFinder find_feet(
+            time_stepper,
+            mapping_2d,
+            logical_to_pseudocartesian_mapping,
+            spline_builder_tor2d,
+            spline_evaluator_tor2d);
 
-    //VG: TODO//BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
+    BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
 
     //-------------------------------------------------------------------
     // Initialisation of the Advection field for (tor1, tor2) advection
