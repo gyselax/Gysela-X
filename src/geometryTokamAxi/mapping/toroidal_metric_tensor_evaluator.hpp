@@ -30,7 +30,7 @@ class MetricTensorEvaluator<
     static_assert(is_mapping_v<Mapping>);
     static_assert(is_mapping_v<Curvilinear2DToCartesian>);
     static_assert(is_curvilinear_2d_mapping_v<Curvilinear2DToCartesian>);
-    static_assert(has_jacobian_v<Curvilinear2DToCartesian, PositionCoordinate>);
+    static_assert(has_jacobian_v<Curvilinear2DToCartesian>);
     static_assert(
             (is_covariant_vector_index_set_v<ddc::to_type_seq_t<typename Mapping::CoordResult>>)&&(
                     is_contravariant_vector_index_set_v<
@@ -119,8 +119,7 @@ public:
         using CartDims = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordResult>;
         using CartDims_cov = vector_index_set_dual_t<CartDims>;
         IdentityTensor<double, CartDims, CartDims> id;
-        InverseJacobianMatrix<Curvilinear2DToCartesian, CoordArg> get_inverse_jacobian(
-                m_mapping_2d);
+        InverseJacobianMatrix<Curvilinear2DToCartesian> get_inverse_jacobian(m_mapping_2d);
         DTensor<Dims2D, CartDims_cov> inv_J = get_inverse_jacobian(coord);
         DTensor<Dims2D, Dims2D> G_inv_2D
                 = tensor_mul(index<'i', 'j'>(inv_J), index<'j', 'k'>(id), index<'l', 'k'>(inv_J));

@@ -370,25 +370,22 @@ int main(int argc, char** argv)
     PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
-            idxrange_sptor2Dv2D_tor2Dsplit);
-
+            idxrange_spv2Dtor2D_v2Dsplit);
     RK4<FieldMemSpV2DTor2D<CoordTor1Tor2>,
-        DVectorFieldMemSpV2DTor2D<X, Y>,
+        DVectorFieldMemSpV2DTor2D<X_pC, Y_pC>,
         Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
-
     Coord<R, Z> mapping2d_centre
             = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
-    //VG: TODO//SplinePolarFootFinder find_feet(
-    //VG: TODO//        time_stepper,
-    //VG: TODO//        mapping_2d,
-    //VG: TODO//        logical_to_pseudocartesian_mapping,
-    //VG: TODO//        spline_builder_tor2d,
-    //VG: TODO//        spline_evaluator_tor2d);
-
-    //VG: TODO//BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
+    SplinePolarFootFinder find_feet(
+            time_stepper,
+            mapping_2d,
+            logical_to_pseudocartesian_mapping,
+            spline_builder_tor2d,
+            spline_evaluator_tor2d);
+    BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
 
     //-------------------------------------------------------------------
     // Initialisation of the Advection field for (tor1, tor2) advection
@@ -407,7 +404,8 @@ int main(int argc, char** argv)
     IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
-    ddc::parallel_fill(electrostatic_potential, 0.0); //TODO
+    //[TODO] See if this initialisation must be keep as soon as the Poisson solver is added
+    ddc::parallel_fill(electrostatic_potential, 0.0);
 
     //----------------------------------------------
     // Initialisation of the collision operator
@@ -474,6 +472,7 @@ int main(int argc, char** argv)
         cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
 
         // Computation of Grad Phi covariant components
+        // [TODO] Move this computation in a separate file
         std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dPhi_drho
                 = creator_partial_derivative_rho.create_instance(
                         get_const_field(electrostatic_potential));
@@ -496,6 +495,7 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
+        // [TODO] Move this initialisation in a separate file
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_sptor2Dv2D_tor2Dsplit,
@@ -566,6 +566,7 @@ int main(int argc, char** argv)
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
+        // [TODO] Move this initialisation in a separate file
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_spv2Dtor2D_v2Dsplit,
@@ -632,6 +633,15 @@ int main(int argc, char** argv)
                     ddcHelper::get<Theta>(advection_tor2d_field)(ispv2dtor2d)
                             = ddcHelper::get<Theta>(advection_tor2d_field_point);
                 });
+
+        // ---> Advection in (r,theta) direction on dt
+        // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
+        DVector<R, Z> advection_tor2d_field_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
+        tor2d_advection(
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                advection_tor2d_field,
+                advection_tor2d_field_centre,
+                deltat);
 
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the Tor2DDistributed layout
