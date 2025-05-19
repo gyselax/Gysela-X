@@ -371,11 +371,9 @@ int main(int argc, char** argv)
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             idxrange_sptor2Dv2D_tor2Dsplit);
-
     RK4<FieldMemSpV2DTor2D<CoordTor1Tor2>,
         DVectorFieldMemSpV2DTor2D<X_pC, Y_pC>,
         Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
-
     Coord<R, Z> mapping2d_centre
             = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
@@ -387,7 +385,6 @@ int main(int argc, char** argv)
             logical_to_pseudocartesian_mapping,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
-
     BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
 
     //-------------------------------------------------------------------
@@ -639,6 +636,11 @@ int main(int argc, char** argv)
 
         // ---> Advection in (r,theta) direction on dt
         // [TODO] Add the call to advection_tor2D
+        tor2d_advection(
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                advection_tor2d_field,
+//VG//                advection_tor2d_field_centre,
+                deltat);
 
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the Tor2DDistributed layout
