@@ -370,7 +370,7 @@ int main(int argc, char** argv)
     PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
-            idxrange_sptor2Dv2D_tor2Dsplit);
+            idxrange_spv2Dtor2D_v2Dsplit);
     RK4<FieldMemSpV2DTor2D<CoordTor1Tor2>,
         DVectorFieldMemSpV2DTor2D<X_pC, Y_pC>,
         Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
@@ -634,12 +634,13 @@ int main(int argc, char** argv)
                             = ddcHelper::get<Theta>(advection_tor2d_field_point);
                 });
 
+        DVector<R, Z> advection_tor2d_field_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
         // ---> Advection in (r,theta) direction on dt
         // [TODO] Add the call to advection_tor2D
         tor2d_advection(
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 advection_tor2d_field,
-//VG//                advection_tor2d_field_centre,
+                advection_tor2d_field_centre,
                 deltat);
 
         //---------------------------------------------------------------
