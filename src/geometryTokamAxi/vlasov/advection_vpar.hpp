@@ -67,7 +67,8 @@ public:
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov,
             DFieldSpTor2DV2D advection_field_vpar) const
     {
-        IdxRangeSpTor2DV2D const idxrange_sptor2Dv2D_tor2Dsplit = get_idx_range(advection_field_vpar);
+        IdxRangeSpTor2DV2D const idxrange_sptor2Dv2D_tor2Dsplit
+                = get_idx_range(advection_field_vpar);
 
         DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.);
         DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.);

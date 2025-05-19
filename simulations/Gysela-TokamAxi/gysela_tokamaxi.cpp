@@ -7,8 +7,8 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-#include "advection_vpar.hpp"
 #include "BstarTokamAxi.hpp"
+#include "advection_vpar.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -238,7 +238,8 @@ int main(int argc, char** argv)
 
     using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
     ToroidalToCartesianMapping mapping(mapping_2d);
-    using ToroidalToCartesianMetricTensorEvaluator = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
+    using ToroidalToCartesianMetricTensorEvaluator
+            = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
     // Maths operators
@@ -314,7 +315,8 @@ int main(int argc, char** argv)
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
-    AdvectionFieldVpar<ToroidalToCartesianMapping, ToroidalToCartesianMetricTensorEvaluator> advection_vpar(mapping);
+    AdvectionFieldVpar<ToroidalToCartesianMapping, ToroidalToCartesianMetricTensorEvaluator>
+            advection_vpar(mapping);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
     Euler<FieldMemSpTor2DV2D<CoordVpar>, DFieldMemSpTor2DV2D> characteristic_timestepper(
@@ -494,7 +496,12 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-        advection_vpar.compute_advection_field(B_contra, Bstar_contra, gradB_cov, gradPhi_cov, advectionvpar_field);
+        advection_vpar.compute_advection_field(
+                B_contra,
+                Bstar_contra,
+                gradB_cov,
+                gradPhi_cov,
+                advectionvpar_field);
 
         // --> Advection in vpar direction on dt/0.5
         vpar_advection(
