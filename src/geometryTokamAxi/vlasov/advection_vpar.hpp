@@ -7,13 +7,13 @@
 #include "lie_poisson_bracket.hpp"
 #include "vector_index_tools.hpp"
 
-template <class ToroidalToCartesianMapping, class MetricTensorToroidalToCartesianEvaluator>
+template <class ToroidalToCartesianMapping, class ToroidalToCartesianMetricTensorEvaluator>
 class AdvectionFieldVpar
 {
 private:
     ToroidalToCartesianMapping const& m_mapping;
-    MetricTensorToroidalToCartesianEvaluator const& m_get_metric;
-    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> const& m_calculate_poisson_bracket;
+    ToroidalToCartesianMetricTensorEvaluator m_get_metric;
+    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> m_calculate_poisson_bracket;
 
 public:
     explicit AdvectionFieldVpar(ToroidalToCartesianMapping const& mapping)
@@ -60,15 +60,14 @@ public:
     //VG//        spline_eval_adv_field_vpar,
     //VG//        characteristic_timestepper);
 
-
-    void compute_advection_field_vpar(
+    void compute_advection_field(
             DVectorFieldTor2D<Rho, Theta, Phi> B_contra,
             DVectorFieldSpTor2DVpar<Rho, Theta, Phi> Bstar_contra,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov,
             DFieldSpTor2DV2D advection_field_vpar) const
     {
-        IdxRangeSpTor2DV2D const idxrange_sptor2Dv2D_tor2Dsplit;
+        IdxRangeSpTor2DV2D const idxrange_sptor2Dv2D_tor2Dsplit = get_idx_range(advection_field_vpar);
 
         DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.);
         DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.);

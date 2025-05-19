@@ -7,8 +7,8 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-#include "BstarTokamAxi.hpp"
 #include "advection_vpar.hpp"
+#include "BstarTokamAxi.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -238,14 +238,10 @@ int main(int argc, char** argv)
 
     using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
     ToroidalToCartesianMapping mapping(mapping_2d);
-    MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
+    using ToroidalToCartesianMetricTensorEvaluator = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
+    ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
     // Maths operators
-    IdentityTensor<
-            double,
-            VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
-            VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-            identity;
     DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.);
     DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.);
     DVector<Rho_cov, Theta_cov, Phi_cov> Identity_phi_cov(0., 0., 1.);
@@ -318,6 +314,8 @@ int main(int argc, char** argv)
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
+    AdvectionFieldVpar<ToroidalToCartesianMapping, ToroidalToCartesianMetricTensorEvaluator> advection_vpar(mapping);
+
     // Create a timestepper to calculate the foot of the characteristics in the advection
     Euler<FieldMemSpTor2DV2D<CoordVpar>, DFieldMemSpTor2DV2D> characteristic_timestepper(
             idxrange_sptor2Dv2D_tor2Dsplit);
@@ -496,56 +494,7 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-        // [TODO] Move this initialisation in a separate file
-        ddc::parallel_for_each(
-                Kokkos::DefaultExecutionSpace(),
-                idxrange_sptor2Dv2D_tor2Dsplit,
-                KOKKOS_LAMBDA(IdxSpTor2DV2D const isptor2dv2d) {
-                    IdxTor2D itor2d(isptor2dv2d);
-                    IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
-                    DVector<Rho, Theta, Phi> Bstar_contra_point = Bstar_contra(isptor2dvpar);
-                    CoordTor1Tor2 coord_point = ddc::coordinate(itor2d);
-                    double Bstar_norm_point = norm(get_metric(coord_point), Bstar_contra_point);
-                    DVector<Rho, Theta, Phi> bstar_contra_point
-                            = Bstar_contra_point / Bstar_norm_point;
-                    DVector<Rho_cov, Theta_cov, Phi_cov> gradB_cov_point = gradB_cov(itor2d);
-                    double bstars_dot_gradB = tensor_mul(
-                            index<'i'>(bstar_contra_point),
-                            index<'i'>(gradB_cov_point));
-                    double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
-                    double mus = ddc::coordinate(IdxMu(isptor2dv2d));
-                    double qs = charge(IdxSp(isptor2dv2d));
-                    double ms = mass(IdxSp(isptor2dv2d));
-                    DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
-                    double bstars_dot_gradPhi = tensor_mul(
-                            index<'i'>(bstar_contra_point),
-                            index<'i'>(gradPhi_cov_point));
-                    // vE.gradx^i = 1/Bstars [Phi,x^i]
-                    DVector<Rho, Theta, Phi> B_contra_point = B_contra(itor2d);
-                    double vE_gradrho_point = calculate_poisson_bracket(
-                            gradPhi_cov_point,
-                            Identity_rho_cov,
-                            B_contra_point,
-                            coord_point);
-                    double vE_gradtheta_point = calculate_poisson_bracket(
-                            gradPhi_cov_point,
-                            Identity_theta_cov,
-                            B_contra_point,
-                            coord_point);
-                    double vE_gradphi_point = calculate_poisson_bracket(
-                            gradPhi_cov_point,
-                            Identity_phi_cov,
-                            B_contra_point,
-                            coord_point);
-                    DVector<Rho, Theta, Phi>
-                            vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point);
-                    double vE_dot_gradB
-                            = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
-                    double Bnorm_point = norm(get_metric(coord_point), B_contra(itor2d));
-                    advectionvpar_field(isptor2dv2d) = -mus * bstars_dot_gradB
-                                                       - qs * bstars_dot_gradPhi
-                                                       + ms * vpars * vE_dot_gradB / Bnorm_point;
-                });
+        advection_vpar.compute_advection_field(B_contra, Bstar_contra, gradB_cov, gradPhi_cov, advectionvpar_field);
 
         // --> Advection in vpar direction on dt/0.5
         vpar_advection(
