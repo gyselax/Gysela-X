@@ -19,6 +19,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gyselax::collisions_tokamaxi
   gyselax::geometry_tokamaxi
   gyselax::mapping_tokamaxi
+  gyselax::vlasov_tokamaxi
 
   PDI::pdi
   paraconf::paraconf

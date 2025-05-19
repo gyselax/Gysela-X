@@ -8,6 +8,7 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
+#include "advection_vpar.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
