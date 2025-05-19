@@ -119,8 +119,7 @@ public:
         using CartDims = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordResult>;
         using CartDims_cov = vector_index_set_dual_t<CartDims>;
         IdentityTensor<double, CartDims, CartDims> id;
-        InverseJacobianMatrix<Curvilinear2DToCartesian> get_inverse_jacobian(
-                m_mapping_2d);
+        InverseJacobianMatrix<Curvilinear2DToCartesian> get_inverse_jacobian(m_mapping_2d);
         DTensor<Dims2D, CartDims_cov> inv_J = get_inverse_jacobian(coord);
         DTensor<Dims2D, Dims2D> G_inv_2D
                 = tensor_mul(index<'i', 'j'>(inv_J), index<'j', 'k'>(id), index<'l', 'k'>(inv_J));

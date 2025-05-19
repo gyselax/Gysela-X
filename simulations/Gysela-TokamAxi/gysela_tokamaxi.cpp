@@ -634,9 +634,9 @@ int main(int argc, char** argv)
                             = ddcHelper::get<Theta>(advection_tor2d_field_point);
                 });
 
-        DVector<R, Z> advection_tor2d_field_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
         // ---> Advection in (r,theta) direction on dt
-        // [TODO] Add the call to advection_tor2D
+        // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
+        DVector<R, Z> advection_tor2d_field_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
         tor2d_advection(
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 advection_tor2d_field,
