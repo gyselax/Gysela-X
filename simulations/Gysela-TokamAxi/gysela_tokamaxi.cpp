@@ -313,11 +313,43 @@ int main(int argc, char** argv)
     DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
 
+    //-------------------------------------------------------------------
+    // Computation of Grad B
+    //-------------------------------------------------------------------
+    IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
+    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dB_drho
+            = creator_partial_derivative_rho.create_instance(get_const_field(B_norm));
+    IPartialDerivative<IdxRangeTor2D, Rho> const& dB_drho = *ptr_dB_drho;
+    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dB_dtheta
+            = creator_partial_derivative_theta.create_instance(get_const_field(B_norm));
+    IPartialDerivative<IdxRangeTor2D, Theta> const& dB_dtheta = *ptr_dB_dtheta;
+
+    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc(
+            idxrange_tor2D);
+    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
+            = get_field(gradB_cov_alloc);
+    dB_drho(ddcHelper::get<Rho_cov>(gradB_cov));
+    dB_dtheta(ddcHelper::get<Theta_cov>(gradB_cov));
+    ddc::parallel_fill(ddcHelper::get<Phi_cov>(gradB_cov), 0.0);
+
+    //-------------------------------------------------------------------
+    // Initialisation of the electrostatic potential
+    //-------------------------------------------------------------------
+    DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
+    DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
+    //[TODO] See if this initialisation must be keep as soon as the Poisson solver is added
+    ddc::parallel_fill(electrostatic_potential, 0.0);
+
+    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
+            idxrange_tor2D);
+    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
+            = get_field(gradPhi_cov_alloc);
+
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
     AdvectionVparField<ToroidalToCartesianMapping, ToroidalToCartesianMetricTensorEvaluator>
-            advection_vpar_field(mapping);
+            advection_vpar_field(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
     Euler<FieldMemSpTor2DV2D<CoordVpar>, DFieldMemSpTor2DV2D> characteristic_timestepper(
@@ -389,6 +421,7 @@ int main(int argc, char** argv)
             spline_evaluator_tor2d);
     BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
 
+
     //-------------------------------------------------------------------
     // Initialisation of the Advection field for (tor1, tor2) advection
     //-------------------------------------------------------------------
@@ -400,14 +433,6 @@ int main(int argc, char** argv)
     ddc::parallel_fill(ddcHelper::get<Rho>(advection_tor2d_field), 0.0);
     ddc::parallel_fill(ddcHelper::get<Theta>(advection_tor2d_field), 0.0);
 
-    //-------------------------------------------------------------------
-    // Initialisation of the electrostatic potential
-    //-------------------------------------------------------------------
-    IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
-    DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
-    DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
-    //[TODO] See if this initialisation must be keep as soon as the Poisson solver is added
-    ddc::parallel_fill(electrostatic_potential, 0.0);
 
     //----------------------------------------------
     // Initialisation of the collision operator
@@ -439,22 +464,6 @@ int main(int argc, char** argv)
 
     CollisionOperator collision_operator(collision_configuration);
 
-    // Computation of Grad B
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dB_drho
-            = creator_partial_derivative_rho.create_instance(get_const_field(B_norm));
-    IPartialDerivative<IdxRangeTor2D, Rho> const& dB_drho = *ptr_dB_drho;
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dB_dtheta
-            = creator_partial_derivative_theta.create_instance(get_const_field(B_norm));
-    IPartialDerivative<IdxRangeTor2D, Theta> const& dB_dtheta = *ptr_dB_dtheta;
-
-    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc(
-            idxrange_tor2D);
-    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
-            = get_field(gradB_cov_alloc);
-    dB_drho(ddcHelper::get<Rho_cov>(gradB_cov));
-    dB_dtheta(ddcHelper::get<Theta_cov>(gradB_cov));
-    ddc::parallel_fill(ddcHelper::get<Phi_cov>(gradB_cov), 0.0);
-
     steady_clock::time_point const end_init = steady_clock::now();
     double const time_init = std::chrono::duration<double>(end_init - start_init).count();
 
@@ -483,10 +492,6 @@ int main(int argc, char** argv)
                 = creator_partial_derivative_theta.create_instance(
                         get_const_field(electrostatic_potential));
         IPartialDerivative<IdxRangeTor2D, Theta> const& dPhi_dtheta = *ptr_dPhi_dtheta;
-        DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-                gradPhi_cov_alloc(idxrange_tor2D);
-        DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
-                = get_field(gradPhi_cov_alloc);
         dPhi_drho(ddcHelper::get<Rho_cov>(gradPhi_cov));
         dPhi_dtheta(ddcHelper::get<Theta_cov>(gradPhi_cov));
         ddc::parallel_fill(
@@ -497,7 +502,7 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-        advection_vpar_field(B_contra, Bstar_contra, gradB_cov, gradPhi_cov, advectionvpar_field);
+        advection_vpar_field(advectionvpar_field);
 
         // --> Advection in vpar direction on dt/0.5
         vpar_advection(

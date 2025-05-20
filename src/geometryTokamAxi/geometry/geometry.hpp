@@ -637,6 +637,9 @@ template <class... Dims>
 using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
+using DVectorConstFieldTor2D = VectorConstField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
 using DVectorFieldMemSpTor2DVpar
         = VectorFieldMem<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
 
