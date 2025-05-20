@@ -3,10 +3,28 @@
 #include <ddc/ddc.hpp>
 
 #include "ddc_alias_inline_functions.hpp"
+#include "ddc_aliases.hpp"
 #include "geometry.hpp"
 #include "indexed_tensor.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "toroidal_metric_tensor_evaluator.hpp"
+#include "toroidal_to_cartesian.hpp"
 #include "vector_index_tools.hpp"
+
+
+//TODO: EB//template <class CurvilinearMapping, class IdxRangeType>
+//TODO: EB//class AdvectionVparField
+//TODO: EB//{
+//TODO: EB//private:
+//TODO: EB//    using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping, Phi, X, Y>;
+//TODO: EB//    using SpatialCoord = CoordTor2D;    //VG// TODO: DELETE
+//TODO: EB//    //VG//using SpatialCoord = std::conditional_t<ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeType>>, CoordTor3D, CoordTor2D>;
+//TODO: EB//    using ToroidalToCartesianMetricTensorEvaluator = MetricTensorEvaluator<ToroidalToCartesianMapping, SpatialCoord>;
+//TODO: EB//
+//TODO: EB//    ToroidalToCartesianMapping const& m_mapping;
+//TODO: EB//    ToroidalToCartesianMetricTensorEvaluator m_get_metric;
+//TODO: EB//    LiePoissonBracket<ToroidalToCartesianMapping, SpatialCoord> m_calculate_poisson_bracket;
+//TODO: EB//
 
 template <class ToroidalToCartesianMapping, class ToroidalToCartesianMetricTensorEvaluator>
 class AdvectionVparField
@@ -14,7 +32,7 @@ class AdvectionVparField
 private:
     ToroidalToCartesianMapping const& m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
-    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> m_calculate_poisson_bracket;
+    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor2D> m_calculate_poisson_bracket;
 
     DVectorFieldTor2D<Rho, Theta, Phi> const& m_B_contra;
     DVectorFieldSpTor2DVpar<Rho, Theta, Phi> const& m_Bstar_contra;

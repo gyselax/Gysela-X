@@ -328,6 +328,8 @@ struct Mu
 using CoordTor1 = Coord<Tor1>;
 using CoordTor2 = Coord<Tor2>;
 using CoordTor1Tor2 = Coord<Tor1, Tor2>;
+using CoordTor2D = Coord<Tor1, Tor2>;
+using CoordTor3D = Coord<Tor1, Tor2, Tor3>;
 using CoordVpar = Coord<Vpar>;
 using CoordMu = Coord<Mu>;
 
@@ -367,6 +369,9 @@ struct GridTor1 : NonUniformGridBase<Tor1>
 {
 };
 struct GridTor2 : NonUniformGridBase<Tor2>
+{
+};
+struct GridPhi : UniformGridBase<Phi>
 {
 };
 struct GridVpar : UniformGridBase<Vpar>
