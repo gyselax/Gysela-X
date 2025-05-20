@@ -243,12 +243,13 @@ int main(int argc, char** argv)
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
     // Maths operators
-    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.);
-    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.);
-    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_phi_cov(0., 0., 1.);
+    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.); //TODO: DELETE
+    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.); //TODO: DELETE
+    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_phi_cov(0., 0., 1.); //TODO: DELETE
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
-    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> calculate_poisson_bracket(mapping);
+    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> calculate_poisson_bracket(
+            mapping); //TODO: DELETE
 
     //-------------------------------------------------------------------
     // Computation of norm of B (required for collision operator)
@@ -315,8 +316,8 @@ int main(int argc, char** argv)
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
-    AdvectionFieldVpar<ToroidalToCartesianMapping, ToroidalToCartesianMetricTensorEvaluator>
-            advection_vpar(mapping);
+    AdvectionVparField<ToroidalToCartesianMapping, ToroidalToCartesianMetricTensorEvaluator>
+            advection_vpar_field(mapping);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
     Euler<FieldMemSpTor2DV2D<CoordVpar>, DFieldMemSpTor2DV2D> characteristic_timestepper(
@@ -496,12 +497,7 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-        advection_vpar.compute_advection_field(
-                B_contra,
-                Bstar_contra,
-                gradB_cov,
-                gradPhi_cov,
-                advectionvpar_field);
+        advection_vpar_field(B_contra, Bstar_contra, gradB_cov, gradPhi_cov, advectionvpar_field);
 
         // --> Advection in vpar direction on dt/0.5
         vpar_advection(

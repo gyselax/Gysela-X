@@ -8,7 +8,7 @@
 #include "vector_index_tools.hpp"
 
 template <class ToroidalToCartesianMapping, class ToroidalToCartesianMetricTensorEvaluator>
-class AdvectionFieldVpar
+class AdvectionVparField
 {
 private:
     ToroidalToCartesianMapping const& m_mapping;
@@ -16,7 +16,7 @@ private:
     LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> m_calculate_poisson_bracket;
 
 public:
-    explicit AdvectionFieldVpar(ToroidalToCartesianMapping const& mapping)
+    explicit AdvectionVparField(ToroidalToCartesianMapping const& mapping)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping) {};
@@ -60,7 +60,7 @@ public:
     //VG//        spline_eval_adv_field_vpar,
     //VG//        characteristic_timestepper);
 
-    void compute_advection_field(
+    void operator()(
             DVectorFieldTor2D<Rho, Theta, Phi> B_contra,
             DVectorFieldSpTor2DVpar<Rho, Theta, Phi> Bstar_contra,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov,
