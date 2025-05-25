@@ -371,6 +371,9 @@ struct GridTor1 : NonUniformGridBase<Tor1>
 struct GridTor2 : NonUniformGridBase<Tor2>
 {
 };
+struct GridTor3 : NonUniformGridBase<Tor3>
+{
+};
 struct GridPhi : UniformGridBase<Phi>
 {
 };
@@ -387,6 +390,7 @@ struct GridMu : UniformGridBase<Mu>
 //-----------------------------------------------------
 using IdxRangeTor1 = IdxRange<GridTor1>;
 using IdxRangeTor2 = IdxRange<GridTor2>;
+using IdxRangeTor3 = IdxRange<GridTor3>;
 using IdxRangeVpar = IdxRange<GridVpar>;
 using IdxRangeMu = IdxRange<GridMu>;
 // --- Define the two domain decomposition used for distribution functions
@@ -400,7 +404,7 @@ using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpa
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
 using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
-
+using IdxRangeTor3D = IdxRange<GridTor1, GridTor2, GridTor3>;
 
 //-----------------------------------------------------
 // Define for each dimension combinaisons:

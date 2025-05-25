@@ -12,7 +12,10 @@
 #include "vector_index_tools.hpp"
 
 
-template <class CurvilinearMapping, class IdxRangeB> // Template parameters can be auto-deduced from constructor arguments
+template <
+        class CurvilinearMapping,
+        class
+        IdxRangeAdvecFieldVpar> // Template parameters can be auto-deduced from constructor arguments
 class AdvectionVparField
 {
     // Check that template parameters match expectations
@@ -20,28 +23,28 @@ class AdvectionVparField
     static_assert(
             (std::is_same_v<typename CurvilinearMapping::CoordArg, CoordTor2D>)&&(
                     std::is_same_v<typename CurvilinearMapping::CoordResult, Coord<R, Z>>),
-            "Expecting a mapping from r, theta to R,Z");
-    static_assert(ddc::is_discrete_domain_v<IdxRangeB>);
-    //VG//static_assert(std::is_same_v<IdxRangeTor2D> || std::is_same_v<IdxRangeTor3D>);
+            "Expecting a mapping from (rho, theta) to (R,Z)");
+    static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldVpar>);
 
 private:
-    static constexpr bool is_axisymmetric = !ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeB>>;
+    static constexpr bool is_axisymmetric
+            = !ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeAdvecFieldVpar>>;
 
     // Choose types based on whether this is the 5D or the axisymmetric case
-    using CoordSpatial = CoordTor2D; //VG// TODO: DELETE
-    //VG//using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
+    using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
+    using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
+
+    using IdxRangeBstar = IdxRangeSpTor2DVpar; //VG// TODO: DELETE
+    using IdxRangeB = ddc::remove_dims_of_t<IdxRangeBstar, Species, GridVpar, GridMu>;
+    using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
+    using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
+    using IdxBstar = typename IdxRangeBstar::discrete_element_type;
+    using IdxB = typename IdxRangeB::discrete_element_type;
 
     //VG//using IdxRangeFDistrib
     //VG//        = std::conditional_t<is_axisymmetric, IdxRangeSpTor2DV2D, IdxRangeSpTor3DV2D>;
-    //VG//using IdxRangeBstar
-    //VG//        = std::conditional_t<is_axisymmetric, IdxRangeSpTor2DVpar, IdxRangeSpTor3DVpar>;
-    //VG//using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
-    using IdxRangeFDistrib = IdxRangeSpTor2DV2D; //VG// TODO: DELETE
-    using IdxRangeBstar = IdxRangeSpTor2DVpar; //VG// TODO: DELETE
-    using IdxRangeSpatial = IdxRangeTor2D; //VG// TODO: DELETE
-    using IdxFDistrib = typename IdxRangeFDistrib::discrete_element_type;
-    using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
-    using IdxBstar = typename IdxRangeBstar::discrete_element_type;
+    //VG:TODO DELETE//using IdxRangeFDistrib = IdxRangeSpTor2DV2D; //VG// TODO: DELETE
+    //VG:TODO DELETE//using IdxFDistrib = typename IdxRangeFDistrib::discrete_element_type;
 
     using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping, Phi, X, Y>;
     using ToroidalToCartesianMetricTensorEvaluator
@@ -54,7 +57,7 @@ private:
     DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& m_B_contra;
     DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& m_Bstar_contra;
     DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradB_cov;
-    DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradPhi_cov;
+    DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradPhi_cov;
 
 public:
     explicit AdvectionVparField(
@@ -62,7 +65,8 @@ public:
             DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& B_contra,
             DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& Bstar_contra,
             DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& gradB_cov,
-            DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& gradPhi_cov)
+            DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
+                    gradPhi_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -120,11 +124,11 @@ public:
 
     void operator()(DFieldSpTor2DV2D advection_field_vpar) const
     {
-        IdxRangeFDistrib idxrange_sptor2dv2d = get_idx_range(advection_field_vpar);
+        IdxRangeAdvecFieldVpar idxrange_sptor2dv2d = get_idx_range(advection_field_vpar);
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_sptor2dv2d,
-                KOKKOS_LAMBDA(IdxFDistrib const isptor2dv2d) {
+                KOKKOS_LAMBDA(IdxAdvecFieldVpar const isptor2dv2d) {
                     advection_field_vpar(isptor2dv2d) = (*this)(isptor2dv2d);
                 });
     }

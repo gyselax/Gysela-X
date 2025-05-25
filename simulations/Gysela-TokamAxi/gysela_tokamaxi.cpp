@@ -348,7 +348,7 @@ int main(int argc, char** argv)
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
-    AdvectionVparField<Curvilinear2DToRZ, IdxRangeTor2D>
+    AdvectionVparField<Curvilinear2DToRZ, IdxRangeSpTor2DV2D>
             advection_vpar_field(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
