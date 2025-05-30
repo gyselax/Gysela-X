@@ -103,8 +103,9 @@ int main(int argc, char** argv)
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
-    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = ddcHelper::
+    auto B_contra_alloc = ddcHelper::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_host));
+    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = get_field(B_contra_alloc);
 
     //----------------------------------------------
     // - Read metric tensor
