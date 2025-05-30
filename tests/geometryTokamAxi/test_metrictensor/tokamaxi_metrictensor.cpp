@@ -172,8 +172,9 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Check computation of the magnetic field
     //----------------------------------------------
-    auto B_norm_tmp = ddc::
+    auto B_norm_alloc = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_norm_host));
+    DFieldTor2D B_norm_tmp = get_field(B_norm_alloc);
     DFieldMemTor2D B_norm_comp_alloc(idxrange_glob_tor2d);
     DFieldTor2D B_norm_comp = get_field(B_norm_comp_alloc);
     norm(Kokkos::DefaultExecutionSpace(), B_norm_comp, get_metric, get_const_field(B_contra));
