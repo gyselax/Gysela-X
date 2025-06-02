@@ -8,7 +8,7 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
-#include "advection_vpar.hpp"
+#include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -357,7 +357,7 @@ int main(int argc, char** argv)
     //----------------------------------------------
     using IdxRangeB = IdxRangeTor2D;
     using IdxRangeAdvecVpar = IdxRangeSpTor2DV2D;
-    AdvectionVparField<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecVpar>
+    AdvectionFieldVpar<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecVpar>
             advection_vpar_field(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection

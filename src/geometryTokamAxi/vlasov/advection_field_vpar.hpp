@@ -4,6 +4,7 @@
 
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
+#include "deriv_details.hpp"
 #include "geometry.hpp"
 #include "indexed_tensor.hpp"
 #include "lie_poisson_bracket.hpp"
@@ -13,7 +14,7 @@
 
 
 template <class CurvilinearMapping, class IdxRangeB, class IdxRangeAdvecFieldVpar>
-class AdvectionVparField
+class AdvectionFieldVpar
 {
     // Check that template parameters match expectations
     static_assert(is_mapping_v<CurvilinearMapping>);
@@ -31,10 +32,15 @@ private:
     // Choose types based on whether this is the 5D or the axisymmetric case
     using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
     using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
-    using IdxRangeBstar = ddc::detail::convert_type_seq_to_discrete_domain_t<type_seq_cat_t<
-            ddc::detail::TypeSeq<Species>,
-            ddc::to_type_seq_t<IdxRangeB>,
-            ddc::detail::TypeSeq<GridVpar>>>;
+    using IdxRangeBstar = std::conditional_t<
+            is_B_3D,
+            IdxRange<Species, GridTor1, GridTor2, GridTor3, GridVpar>,
+            IdxRange<
+                    Species,
+                    GridTor1,
+                    GridTor2,
+                    GridVpar>>; //VG [TODO] Replace as soon as corrected in `deriv_details.hpp` by
+    //VG// using IdxRangeBstar = detail::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
@@ -59,7 +65,7 @@ private:
     DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradPhi_cov;
 
 public:
-    explicit AdvectionVparField(
+    explicit AdvectionFieldVpar(
             ToroidalToCartesianMapping const& mapping,
             DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& B_contra,
             DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& Bstar_contra,
@@ -114,6 +120,19 @@ public:
                 coord_point);
         DVector<Rho, Theta, Phi>
                 vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point);
+        //VG: [TODO] Could be simplified by (as soon as possible in gyselalibxx):
+        //VG: [TODO] IdentityTensor<
+        //VG: [TODO]     double,
+        //VG: [TODO]     VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
+        //VG: [TODO]     VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+        //VG: [TODO]     identity;
+        //VG: [TODO] DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = m_gradPhi_cov(itor2d);
+        //VG: [TODO] DVector<Rho, Theta, Phi> B_contra_point = m_B_contra(itor2d);
+        //VG: [TODO] DVector<Rho_cov, Theta_cov, Phi_cov> vE_contra_point = m_calculate_poisson_bracket(
+        //VG: [TODO]         gradPhi_cov_point,
+        //VG: [TODO]         identity,
+        //VG: [TODO]         B_contra_point,
+        //VG: [TODO]         coord_point);
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         return -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
