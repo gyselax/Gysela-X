@@ -89,19 +89,19 @@ public:
         DVector<Rho_cov, Theta_cov, Phi_cov> const Identity_phi_cov(0., 0., 1.);
         DVector<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isptor2dvpar);
         CoordSpatial coord_point = ddc::coordinate(itor2d);
+        //--> Bstar norm (by using the contravariant components of Bstar)
         double Bstar_norm_point = norm(m_get_metric(coord_point), Bstar_contra_point);
+        //--> bstars.gradx^i
         DVector<Rho, Theta, Phi> bstar_contra_point = Bstar_contra_point / Bstar_norm_point;
+        //--> bstar.gradB
         DVector<Rho_cov, Theta_cov, Phi_cov> gradB_cov_point = m_gradB_cov(itor2d);
         double bstars_dot_gradB
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradB_cov_point));
-        double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
-        double mus = ddc::coordinate(IdxMu(isptor2dv2d));
-        double qs = charge(IdxSp(isptor2dv2d));
-        double ms = mass(IdxSp(isptor2dv2d));
+        //--> bstar.gradPhi
         DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = m_gradPhi_cov(itor2d);
         double bstars_dot_gradPhi
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
-        // vE.gradx^i = 1/Bstars [Phi,x^i]
+        //--> vE.gradx^i = 1/Bstars [Phi,x^i]
         DVector<Rho, Theta, Phi> B_contra_point = m_B_contra(itor2d);
         double vE_gradrho_point = m_calculate_poisson_bracket(
                 gradPhi_cov_point,
@@ -119,8 +119,7 @@ public:
                 B_contra_point,
                 coord_point);
         DVector<Rho, Theta, Phi>
-                vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point);
-        //VG: [TODO] Could be simplified by (as soon as possible in gyselalibxx):
+                vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point); //VG: [TODO] Could be simplified by (as soon as possible in gyselalibxx):
         //VG: [TODO] IdentityTensor<
         //VG: [TODO]     double,
         //VG: [TODO]     VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
@@ -133,25 +132,33 @@ public:
         //VG: [TODO]         identity,
         //VG: [TODO]         B_contra_point,
         //VG: [TODO]         coord_point);
+        //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
+        //--> Return:  -mus * bstars.gradB - qs * bstars.gradPhi + ms * vpars * vE.gradB / Bnorm     
+        double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
+        double mus = ddc::coordinate(IdxMu(isptor2dv2d));
+        double qs = charge(IdxSp(isptor2dv2d));
+        double ms = mass(IdxSp(isptor2dv2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         return -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
                + ms * vpars * vE_dot_gradB / Bnorm_point;
     }
 
 
-    void operator()(DFieldSpTor2DV2D advection_field_vpar) const
+    void operator()(DFieldSpTor2DV2D advectionfield_vpar) const
     {
-        IdxRangeAdvecFieldVpar idxrange_sptor2dv2d = get_idx_range(advection_field_vpar);
+        IdxRangeAdvecFieldVpar idxrange_sptor2dv2d = get_idx_range(advectionfield_vpar);
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_sptor2dv2d,
                 KOKKOS_LAMBDA(IdxAdvecFieldVpar const isptor2dv2d) {
-                    advection_field_vpar(isptor2dv2d) = (*this)(isptor2dv2d);
+                    advectionfield_vpar(isptor2dv2d) = (*this)(isptor2dv2d);
                 });
     }
 };
 
+
+//VG [TODO] Create a class AdvectionVpar including the following steps
 //VG//SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
 //VG//SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 

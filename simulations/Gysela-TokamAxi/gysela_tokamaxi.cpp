@@ -8,6 +8,7 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
+#include "advection_field_rhotheta.hpp"
 #include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
@@ -372,7 +373,7 @@ int main(int argc, char** argv)
     // Initialisation of the Advection field for vpar advection
     //-------------------------------------------------------------------
     DFieldMemSpTor2DV2D advectionfield_vpar_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D advectionfield_vpar(get_field(advectionvpar_field_alloc));
+    DFieldSpTor2DV2D advectionfield_vpar(get_field(advectionfield_vpar_alloc));
     using IdxRangeSpTor2DMuAdvecVpar
             = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
     DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionfield_vpar_deriv_vpar_min_alloc(
