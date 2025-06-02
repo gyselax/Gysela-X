@@ -328,6 +328,8 @@ struct Mu
 using CoordTor1 = Coord<Tor1>;
 using CoordTor2 = Coord<Tor2>;
 using CoordTor1Tor2 = Coord<Tor1, Tor2>;
+using CoordTor2D = Coord<Tor1, Tor2>;
+using CoordTor3D = Coord<Tor1, Tor2, Tor3>;
 using CoordVpar = Coord<Vpar>;
 using CoordMu = Coord<Mu>;
 
@@ -369,6 +371,12 @@ struct GridTor1 : NonUniformGridBase<Tor1>
 struct GridTor2 : NonUniformGridBase<Tor2>
 {
 };
+struct GridTor3 : NonUniformGridBase<Tor3>
+{
+};
+struct GridPhi : UniformGridBase<Phi>
+{
+};
 struct GridVpar : UniformGridBase<Vpar>
 {
 };
@@ -382,6 +390,7 @@ struct GridMu : UniformGridBase<Mu>
 //-----------------------------------------------------
 using IdxRangeTor1 = IdxRange<GridTor1>;
 using IdxRangeTor2 = IdxRange<GridTor2>;
+using IdxRangeTor3 = IdxRange<GridTor3>;
 using IdxRangeVpar = IdxRange<GridVpar>;
 using IdxRangeMu = IdxRange<GridMu>;
 // --- Define the two domain decomposition used for distribution functions
@@ -395,7 +404,7 @@ using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpa
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
 using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
-
+using IdxRangeTor3D = IdxRange<GridTor1, GridTor2, GridTor3>;
 
 //-----------------------------------------------------
 // Define for each dimension combinaisons:
@@ -635,6 +644,9 @@ using DVectorFieldMemTor2D = VectorFieldMem<double, IdxRangeTor2D, VectorIndexSe
 
 template <class... Dims>
 using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+
+template <class... Dims>
+using DVectorConstFieldTor2D = VectorConstField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
 
 template <class... Dims>
 using DVectorFieldMemSpTor2DVpar

@@ -7,8 +7,8 @@ add_executable(test_tokamaxi_metrictensor
 target_link_libraries(test_tokamaxi_metrictensor
     PUBLIC
         gslx::utils
+	gyselax::coord_transformations_tokamaxi
         gyselax::geometry_tokamaxi
-	gyselax::mapping_tokamaxi
 )
 
 install(TARGETS test_tokamaxi_metrictensor)
