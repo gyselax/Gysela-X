@@ -14,8 +14,8 @@
 
 template <
         class CurvilinearMapping,
-        class
-        IdxRangeAdvecFieldVpar> // Template parameters can be auto-deduced from constructor arguments
+        class IdxRangeB,
+        class IdxRangeAdvecFieldVpar> 
 class AdvectionVparField
 {
     // Check that template parameters match expectations
@@ -29,6 +29,8 @@ class AdvectionVparField
 private:
     static constexpr bool is_axisymmetric
             = !ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeAdvecFieldVpar>>;
+    static constexpr bool is_B_3D
+            = ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeB>>;
 
     // Choose types based on whether this is the 5D or the axisymmetric case
     using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
