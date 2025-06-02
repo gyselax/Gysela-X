@@ -10,7 +10,7 @@ target_link_libraries("vlasov_tokamaxi"
     INTERFACE
         DDC::core
 	gslx::data_types
-	gslx::mapping
+	gslx::coord_transformations
         gslx::speciesinfo
         gslx::utils
         gyselax::geometry_tokamaxi

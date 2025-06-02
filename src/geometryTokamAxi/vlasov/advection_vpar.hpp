@@ -12,10 +12,7 @@
 #include "vector_index_tools.hpp"
 
 
-template <
-        class CurvilinearMapping,
-        class IdxRangeB,
-        class IdxRangeAdvecFieldVpar> 
+template <class CurvilinearMapping, class IdxRangeB, class IdxRangeAdvecFieldVpar>
 class AdvectionVparField
 {
     // Check that template parameters match expectations
@@ -29,15 +26,15 @@ class AdvectionVparField
 private:
     static constexpr bool is_axisymmetric
             = !ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeAdvecFieldVpar>>;
-    static constexpr bool is_B_3D
-            = ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeB>>;
+    static constexpr bool is_B_3D = ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeB>>;
 
     // Choose types based on whether this is the 5D or the axisymmetric case
     using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
     using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
-
-    using IdxRangeBstar = IdxRangeSpTor2DVpar; //VG// TODO: DELETE
-    using IdxRangeB = ddc::remove_dims_of_t<IdxRangeBstar, Species, GridVpar, GridMu>;
+    using IdxRangeBstar = ddc::detail::convert_type_seq_to_discrete_domain_t<type_seq_cat_t<
+            ddc::detail::TypeSeq<Species>,
+            ddc::to_type_seq_t<IdxRangeB>,
+            ddc::detail::TypeSeq<GridVpar>>>;
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;

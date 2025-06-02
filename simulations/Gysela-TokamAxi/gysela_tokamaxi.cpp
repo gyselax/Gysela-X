@@ -51,7 +51,8 @@ using AdvectionVpar = BslAdvection1D<
         IdxRangeSpTor2DV2D,
         IdxRangeSpTor2DV2D,
         SplineVparBuilder,
-        SplineVparEvaluator>;
+        SplineVparEvaluator,
+        EulerBuilder>;
 
 int main(int argc, char** argv)
 {
@@ -214,8 +215,9 @@ int main(int argc, char** argv)
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_host));
     auto Z_coord = ddc::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_host));
-    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = ddcHelper::
+    auto B_contra_alloc = ddcHelper::
             create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_host));
+    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = get_field(B_contra_alloc);
 
     //-------------------------------------------------------------------
     // Definition of the 3D mapping and the metric tensor evaluator
@@ -243,6 +245,11 @@ int main(int argc, char** argv)
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
     // Maths operators
+    //IdentityTensor<
+    //        double,
+    //        VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
+    //        VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+    //        identity;
     DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.); //TODO: DELETE
     DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.); //TODO: DELETE
     DVector<Rho_cov, Theta_cov, Phi_cov> Identity_phi_cov(0., 0., 1.); //TODO: DELETE
@@ -348,12 +355,13 @@ int main(int argc, char** argv)
     //---------------------------------------------
     // Initialisation of the advection operators
     //----------------------------------------------
-    AdvectionVparField<Curvilinear2DToRZ, IdxRangeSpTor2DV2D>
+    using IdxRangeB = IdxRangeTor2D;
+    using IdxRangeAdvecVpar = IdxRangeSpTor2DV2D;
+    AdvectionVparField<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecVpar>
             advection_vpar_field(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
-    Euler<FieldMemSpTor2DV2D<CoordVpar>, DFieldMemSpTor2DV2D> characteristic_timestepper(
-            idxrange_sptor2Dv2D_tor2Dsplit);
+    EulerBuilder characteristic_timestepper;
 
     // Create a builder and evaluator for splines in the vpar direction
     // TODO : Only one SplineVparBuilder should be kept
@@ -405,15 +413,14 @@ int main(int argc, char** argv)
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             idxrange_spv2Dtor2D_v2Dsplit);
-    RK4<FieldMemSpV2DTor2D<CoordTor1Tor2>,
-        DVectorFieldMemSpV2DTor2D<X_pC, Y_pC>,
-        Kokkos::DefaultExecutionSpace> const time_stepper(idxrange_spv2Dtor2D_v2Dsplit);
+    RK4Builder const time_stepper;
     Coord<R, Z> mapping2d_centre
             = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
     SplinePolarFootFinder find_feet(
+            idxrange_spv2Dtor2D_v2Dsplit,
             time_stepper,
             mapping_2d,
             logical_to_pseudocartesian_mapping,

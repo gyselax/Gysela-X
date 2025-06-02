@@ -249,7 +249,7 @@ public:
      *
      * @return The mapping describing the polar plane.
      */
-    Curvilinear2DToCartesian get_mapping_2d() const
+    KOKKOS_INLINE_FUNCTION Curvilinear2DToCartesian get_mapping_2d() const
     {
         return m_mapping_2d;
     }

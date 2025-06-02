@@ -9,8 +9,8 @@ target_include_directories("mapping_tokamaxi"
 target_link_libraries("mapping_tokamaxi"
     INTERFACE
         DDC::core
+        gslx::coord_transformations
         gslx::data_types
-        gslx::mapping
         gslx::math_tools
         gslx::utils
 )

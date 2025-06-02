@@ -6,11 +6,11 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   DDC::pdi
   gslx::advection
   gslx::collisions
+  gslx::coord_transformations
   gslx::interpolation
   gslx::io
   gslx::mpi_parallelisation
   gslx::paraconfpp
-  gslx::mapping
   gslx::quadrature
   gslx::speciesinfo
   gslx::timestepper
