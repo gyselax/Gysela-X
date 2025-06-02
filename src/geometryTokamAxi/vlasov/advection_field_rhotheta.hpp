@@ -75,7 +75,7 @@ public:
         , m_gradB_cov(gradB_cov)
         , m_gradPhi_cov(gradPhi_cov) {};
 
-    KOKKOS_FUNCTION DVector<Rho,Theta> operator()(IdxSpV2DTor2D const ispv2dtor2d) const
+    KOKKOS_FUNCTION DVector<Rho, Theta> operator()(IdxSpV2DTor2D const ispv2dtor2d) const
     {
         IdxTor2D itor2d(ispv2dtor2d);
         IdxSpTor2DVpar isptor2dvpar(ispv2dtor2d);
@@ -86,21 +86,19 @@ public:
         //--> Bstar norm (by using the contravariant components of Bstar)
         double Bstar_norm_point = norm(m_get_metric(coord_point), Bstar_contra_point);
         //--> bstars.gradx^i with x^i = (rho,theta)
-        double bstar_gradrho
-                = ddcHelper::get<Rho>(Bstar_contra_point) / Bstar_norm_point;
-        double bstar_gradtheta
-                = ddcHelper::get<Theta>(Bstar_contra_point) / Bstar_norm_point;
+        double bstar_gradrho = ddcHelper::get<Rho>(Bstar_contra_point) / Bstar_norm_point;
+        double bstar_gradtheta = ddcHelper::get<Theta>(Bstar_contra_point) / Bstar_norm_point;
         DVector<Rho, Theta> bstar_gradtor2d_point(bstar_gradrho, bstar_gradtheta);
         //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
         // [TODO] Could be improved when it will be possible to use calculate_poisson_bracket with a Tensor
         DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = m_gradPhi_cov(itor2d);
         DVector<Rho, Theta, Phi> B_contra_point = m_B_contra(itor2d);
-        double vE_gradrho_point = calculate_poisson_bracket(
+        double vE_gradrho_point = m_calculate_poisson_bracket(
                 gradPhi_cov_point,
                 Identity_rho_cov,
                 B_contra_point,
                 coord_point);
-        double vE_gradtheta_point = calculate_poisson_bracket(
+        double vE_gradtheta_point = m_calculate_poisson_bracket(
                 gradPhi_cov_point,
                 Identity_theta_cov,
                 B_contra_point,
@@ -116,34 +114,38 @@ public:
         //VG//double ms = mass(IdxSp(ispv2dtor2d));
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
-        double Bnorm_point = norm(m_get_metric_tensor(coord_point), m_B_contra(itor2d));
-        double coeff_vD = (vpars * vpars + mus * Bnorm_point)
-                          / (Bstar_norm_point * Bnorm_point);
-        double vD_gradrho_point = calculate_poisson_bracket(
+        double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
+        double coeff_vD = (vpars * vpars + mus * Bnorm_point) / (Bstar_norm_point * Bnorm_point);
+        double vD_gradrho_point = m_calculate_poisson_bracket(
                 B_cov_point,
                 Identity_rho_cov,
                 B_contra_point,
                 coord_point);
-        double vD_gradtheta_point = calculate_poisson_bracket(
+        double vD_gradtheta_point = m_calculate_poisson_bracket(
                 B_cov_point,
                 Identity_theta_cov,
                 B_contra_point,
                 coord_point);
         DVector<Rho, Theta> vD_gradtor2d_point(vD_gradrho_point, vD_gradtheta_point);
         //--> Compute Adv(rho,theta) = vpars * bstars - vE - vD
-        DVector<Rho, Theta> advectionfield_rhotheta_point = vpars * bstar_gradtor2d_point - vE_gradtor2d_point + coeff_vD * vD_gradtor2d_point;
+        DVector<Rho, Theta> advectionfield_rhotheta_point = vpars * bstar_gradtor2d_point
+                                                            - vE_gradtor2d_point
+                                                            + coeff_vD * vD_gradtor2d_point;
         return advectionfield_rhotheta_point;
     }
 
 
-    void operator()(DVectorFieldSpTor2DV2D<Rho,Theta> advectionfield_rhotheta) const
+    void operator()(DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_rhotheta) const
     {
-        IdxRangeAdvecFieldRhoTheta idxrange_sptor2dv2d = get_idx_range(advectionfield_rhotheta);
+        IdxRangeAdvecFieldRhoTheta idxrange_spv2dtor2d = get_idx_range(advectionfield_rhotheta);
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
-                idxrange_sptor2dv2d,
+                idxrange_spv2dtor2d,
                 KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const ispv2dtor2d) {
-                    advectionfield_rhotheta(ispv2dtor2d) = (*this)(ispv2dtor2d);
+                    auto advecfield_tor2d_point = (*this)(ispv2dtor2d);
+                    //VG: [TODO] See if possible to simplify
+                    ddcHelper::get<Rho>(advectionfield_rhotheta)(ispv2dtor2d) = ddcHelper::get<Rho>(advecfield_tor2d_point);
+                    ddcHelper::get<Theta>(advectionfield_rhotheta)(ispv2dtor2d) = ddcHelper::get<Theta>(advecfield_tor2d_point);
                 });
     }
 };

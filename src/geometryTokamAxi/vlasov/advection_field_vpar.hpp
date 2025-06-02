@@ -118,8 +118,10 @@ public:
                 Identity_phi_cov,
                 B_contra_point,
                 coord_point);
-        DVector<Rho, Theta, Phi>
-                vE_contra_point(vE_gradrho_point, vE_gradtheta_point, vE_gradphi_point); //VG: [TODO] Could be simplified by (as soon as possible in gyselalibxx):
+        DVector<Rho, Theta, Phi> vE_contra_point(
+                vE_gradrho_point,
+                vE_gradtheta_point,
+                vE_gradphi_point); //VG: [TODO] Could be simplified by (as soon as possible in gyselalibxx):
         //VG: [TODO] IdentityTensor<
         //VG: [TODO]     double,
         //VG: [TODO]     VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
@@ -134,7 +136,7 @@ public:
         //VG: [TODO]         coord_point);
         //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
-        //--> Return:  -mus * bstars.gradB - qs * bstars.gradPhi + ms * vpars * vE.gradB / Bnorm     
+        //--> Return:  -mus * bstars.gradB - qs * bstars.gradPhi + ms * vpars * vE.gradB / Bnorm
         double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
         double mus = ddc::coordinate(IdxMu(isptor2dv2d));
         double qs = charge(IdxSp(isptor2dv2d));

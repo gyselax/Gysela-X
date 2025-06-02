@@ -354,13 +354,29 @@ int main(int argc, char** argv)
             = get_field(gradPhi_cov_alloc);
 
     //---------------------------------------------
-    // Initialisation of the advection operators
+    // Initialisation of the advection field operators
     //----------------------------------------------
     using IdxRangeB = IdxRangeTor2D;
     using IdxRangeAdvecVpar = IdxRangeSpTor2DV2D;
     AdvectionFieldVpar<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecVpar>
             advection_field_vpar(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
+    DFieldMemSpTor2DV2D advecfield_vpar_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldSpTor2DV2D advecfield_vpar(get_field(advecfield_vpar_alloc));
+    ddc::parallel_fill(advecfield_vpar, 0.0);
 
+    using IdxRangeAdvecRhoTheta = IdxRangeSpV2DTor2D;
+    AdvectionFieldRhoTheta<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecRhoTheta>
+            advection_field_tor2d(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
+    // initialise the advection field A(tor1, tor2) = 0.0
+    DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
+    // [TODO] Could be simplified when a parallel_fill is available for a VectorField
+    ddc::parallel_fill(ddcHelper::get<Rho>(advecfield_tor2d), 0.0);
+    ddc::parallel_fill(ddcHelper::get<Theta>(advecfield_tor2d), 0.0);
+
+    //-------------------------------------------------------------------
+    // Initialisation of vpar advection operators
+    //-------------------------------------------------------------------
     // Create a timestepper to calculate the foot of the characteristics in the advection
     EulerBuilder characteristic_timestepper;
 
@@ -369,26 +385,21 @@ int main(int argc, char** argv)
     SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
     SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
-    //-------------------------------------------------------------------
-    // Initialisation of the Advection field for vpar advection
-    //-------------------------------------------------------------------
-    DFieldMemSpTor2DV2D advectionfield_vpar_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D advectionfield_vpar(get_field(advectionfield_vpar_alloc));
     using IdxRangeSpTor2DMuAdvecVpar
             = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionfield_vpar_deriv_vpar_min_alloc(
+    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min_alloc(
             spline_builder_adv_field_vpar.batched_derivs_xmin_domain(
                     idxrange_sptor2Dv2D_tor2Dsplit));
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionfield_vpar_deriv_vpar_max_alloc(
+    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max_alloc(
             spline_builder_adv_field_vpar.batched_derivs_xmax_domain(
                     idxrange_sptor2Dv2D_tor2Dsplit));
-    DField<IdxRangeSpTor2DMuAdvecVpar> advectionfield_vpar_deriv_vpar_min(
-            advectionfield_vpar_deriv_vpar_min_alloc);
-    DField<IdxRangeSpTor2DMuAdvecVpar> advectionfield_vpar_deriv_vpar_max(
-            advectionfield_vpar_deriv_vpar_max_alloc);
+    DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min(
+            advecfield_vpar_deriv_vpar_min_alloc);
+    DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max(
+            advecfield_vpar_deriv_vpar_max_alloc);
     // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    ddc::parallel_fill(advectionfield_vpar_deriv_vpar_min, 0.0);
-    ddc::parallel_fill(advectionfield_vpar_deriv_vpar_max, 0.0);
+    ddc::parallel_fill(advecfield_vpar_deriv_vpar_min, 0.0);
+    ddc::parallel_fill(advecfield_vpar_deriv_vpar_max, 0.0);
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
@@ -398,7 +409,7 @@ int main(int argc, char** argv)
             spline_builder_vpar,
             spline_eval_vpar,
             idxrange_sptor2Dv2D_tor2Dsplit);
-    AdvectionVpar vpar_advection(
+    AdvectionVpar advection_vpar(
             spline_interpolator_vpar,
             spline_builder_adv_field_vpar,
             spline_eval_adv_field_vpar,
@@ -420,24 +431,21 @@ int main(int argc, char** argv)
             ddc::get<Z>(mapping2d_centre));
     SplinePolarFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
-            time_stepper,
+            time_stepper, //VG: [QUESTION] Normal to have a time stepper different than the time stepper in vpar direction
             mapping_2d,
             logical_to_pseudocartesian_mapping,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
-    BslAdvectionPolar tor2d_advection(spline_interpolator_tor2d, find_feet, mapping_2d);
+    BslAdvectionPolar advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_2d);
 
 
     //-------------------------------------------------------------------
     // Initialisation of the Advection field for (tor1, tor2) advection
     //-------------------------------------------------------------------
-    DVectorFieldMemSpV2DTor2D<Rho, Theta> advection_tor2d_field_alloc(idxrange_spv2Dtor2D_v2Dsplit);
-    DVectorFieldSpV2DTor2D<Rho, Theta> advection_tor2d_field(
-            get_field(advection_tor2d_field_alloc));
     // initialise the advection field A(tor1, tor2) = 0.0
     // [TODO] Could be simplified when a parallel_fill is available for a VectorField
-    ddc::parallel_fill(ddcHelper::get<Rho>(advection_tor2d_field), 0.0);
-    ddc::parallel_fill(ddcHelper::get<Theta>(advection_tor2d_field), 0.0);
+    ddc::parallel_fill(ddcHelper::get<Rho>(advecfield_tor2d), 0.0);
+    ddc::parallel_fill(ddcHelper::get<Theta>(advecfield_tor2d), 0.0);
 
 
     //----------------------------------------------
@@ -508,15 +516,15 @@ int main(int argc, char** argv)
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-        advection_field_vpar(advectionfield_vpar);
+        advection_field_vpar(advecfield_vpar);
 
         // --> Advection in vpar direction on dt/0.5
-        vpar_advection(
+        advection_vpar(
                 fdistribu_sptor2Dv2D_tor2Dsplit,
-                advectionfield_vpar,
+                advecfield_vpar,
                 0.5 * deltat,
-                get_const_field(advectionfield_vpar_deriv_vpar_min),
-                get_const_field(advectionfield_vpar_deriv_vpar_max));
+                get_const_field(advecfield_vpar_deriv_vpar_min),
+                get_const_field(advecfield_vpar_deriv_vpar_max));
 
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the V2DDistributed layout
@@ -530,81 +538,15 @@ int main(int argc, char** argv)
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
-        // [TODO] Move this initialisation in a separate file
-        ddc::parallel_for_each(
-                Kokkos::DefaultExecutionSpace(),
-                idxrange_spv2Dtor2D_v2Dsplit,
-                KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                    IdxTor2D itor2d(ispv2dtor2d);
-                    IdxSpTor2DVpar isptor2dvpar(ispv2dtor2d);
-                    //--> Compute the metric tensor
-                    CoordTor1Tor2 coord_point = ddc::coordinate(itor2d);
-                    Tensor metric_tensor_point = get_metric(coord_point);
-                    //--> Compute Bstar
-                    DVector<Rho, Theta, Phi> Bstar_contra_point = Bstar_contra(isptor2dvpar);
-                    double Bstar_norm_point = norm(metric_tensor_point, Bstar_contra_point);
-                    //--> bstars.gradx^i with x^i = (rho,theta)
-                    double bstar_gradrho
-                            = ddcHelper::get<Rho>(Bstar_contra_point) / Bstar_norm_point;
-                    double bstar_gradtheta
-                            = ddcHelper::get<Theta>(Bstar_contra_point) / Bstar_norm_point;
-                    DVector<Rho, Theta> bstar_gradtor2d_point(bstar_gradrho, bstar_gradtheta);
-                    //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
-                    // [TODO] Could be improved when it will be possible to use calculate_poisson_bracket with a Tensor
-                    DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
-                    DVector<Rho, Theta, Phi> B_contra_point = B_contra(itor2d);
-                    double vE_gradrho_point = calculate_poisson_bracket(
-                            gradPhi_cov_point,
-                            Identity_rho_cov,
-                            B_contra_point,
-                            coord_point);
-                    double vE_gradtheta_point = calculate_poisson_bracket(
-                            gradPhi_cov_point,
-                            Identity_theta_cov,
-                            B_contra_point,
-                            coord_point);
-                    DVector<Rho, Theta> vE_gradtor2d_point(vE_gradrho_point, vE_gradtheta_point);
-                    // --> Compute covariant coordinates of B
-                    DVector<Rho_cov, Theta_cov, Phi_cov> B_cov_point = tensor_mul(
-                            index<'i', 'j'>(metric_tensor_point),
-                            index<'j'>(B_contra(itor2d)));
-                    //--> vD.gradx^i = (vpars^2 + mus B)/(Bpars B) [B, x^i]
-                    // [TODO] --> Check if normalisation in Zs and As is missing
-                    //VG//double qs = charge(IdxSp(ispv2dtor2d));
-                    //VG//double ms = mass(IdxSp(ispv2dtor2d));
-                    double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
-                    double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
-                    double Bnorm_point = norm(metric_tensor_point, B_contra(itor2d));
-                    double coeff_vD = (vpars * vpars + mus * Bnorm_point)
-                                      / (Bstar_norm_point * Bnorm_point);
-                    double vD_gradrho_point = calculate_poisson_bracket(
-                            B_cov_point,
-                            Identity_rho_cov,
-                            B_contra_point,
-                            coord_point);
-                    double vD_gradtheta_point = calculate_poisson_bracket(
-                            B_cov_point,
-                            Identity_theta_cov,
-                            B_contra_point,
-                            coord_point);
-                    DVector<Rho, Theta> vD_gradtor2d_point(vD_gradrho_point, vD_gradtheta_point);
-                    //--> Compute Adv(rho,theta) = vpars * bstars - vE - vD
-                    DVector<Rho, Theta> advection_tor2d_field_point
-                            = vpars * bstar_gradtor2d_point - vE_gradtor2d_point
-                              + coeff_vD * vD_gradtor2d_point;
-                    ddcHelper::get<Rho>(advection_tor2d_field)(ispv2dtor2d)
-                            = ddcHelper::get<Rho>(advection_tor2d_field_point);
-                    ddcHelper::get<Theta>(advection_tor2d_field)(ispv2dtor2d)
-                            = ddcHelper::get<Theta>(advection_tor2d_field_point);
-                });
+        advection_field_tor2d(advecfield_tor2d);
 
         // ---> Advection in (r,theta) direction on dt
         // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
-        DVector<R, Z> advection_tor2d_field_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
-        tor2d_advection(
+        DVector<R, Z> advecfield_tor2d_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
+        advection_tor2d(
                 fdistribu_spv2Dtor2D_v2Dsplit,
-                advection_tor2d_field,
-                advection_tor2d_field_centre,
+                advecfield_tor2d,
+                advecfield_tor2d_centre,
                 deltat);
 
         //---------------------------------------------------------------
@@ -618,12 +560,12 @@ int main(int argc, char** argv)
         //---------------------------------------------------------------
         // Advection in vpar direction on dt/0.5
         //---------------------------------------------------------------
-        vpar_advection(
+        advection_vpar(
                 fdistribu_sptor2Dv2D_tor2Dsplit,
-                advectionfield_vpar,
+                advecfield_vpar,
                 0.5 * deltat,
-                get_const_field(advectionfield_vpar_deriv_vpar_min),
-                get_const_field(advectionfield_vpar_deriv_vpar_max));
+                get_const_field(advecfield_vpar_deriv_vpar_min),
+                get_const_field(advecfield_vpar_deriv_vpar_max));
 
         //VG//    // [TODO] Compute the three fluid moments
 
