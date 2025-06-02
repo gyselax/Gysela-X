@@ -1,3 +1,14 @@
+types:
+  tor1tor2_double: &tor1tor2_double 
+    type: array
+    subtype: double
+    size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  sptor1tor2_double: &sptor1tor2_double 
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+    
 metadata:
   read_filename_size: size_t
   read_filename: {type: array, subtype: char, size: "$read_filename_size"}
@@ -26,15 +37,8 @@ metadata:
     subtype: double
     size: [ '$tor2_extents[0]' ]
 
-  R_coord:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
-
-  Z_coord:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+  R_coord: tor1tor2_double
+  Z_coord: tor1tor2_double
 
 data:
 
