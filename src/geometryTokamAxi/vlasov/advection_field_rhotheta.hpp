@@ -144,8 +144,10 @@ public:
                 KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const ispv2dtor2d) {
                     auto advecfield_tor2d_point = (*this)(ispv2dtor2d);
                     //VG: [TODO] See if possible to simplify
-                    ddcHelper::get<Rho>(advectionfield_rhotheta)(ispv2dtor2d) = ddcHelper::get<Rho>(advecfield_tor2d_point);
-                    ddcHelper::get<Theta>(advectionfield_rhotheta)(ispv2dtor2d) = ddcHelper::get<Theta>(advecfield_tor2d_point);
+                    ddcHelper::get<Rho>(advectionfield_rhotheta)(ispv2dtor2d)
+                            = ddcHelper::get<Rho>(advecfield_tor2d_point);
+                    ddcHelper::get<Theta>(advectionfield_rhotheta)(ispv2dtor2d)
+                            = ddcHelper::get<Theta>(advecfield_tor2d_point);
                 });
     }
 };
