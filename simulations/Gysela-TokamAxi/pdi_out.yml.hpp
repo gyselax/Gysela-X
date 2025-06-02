@@ -2,6 +2,17 @@
 #pragma once
 
 constexpr char const* const PDI_CFG = R"PDI_CFG(
+types:
+  tor1tor2_double: &tor1tor2_double 
+    type: array
+    subtype: double
+    size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  sptor1tor2_double: &sptor1tor2_double 
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+    
 metadata:
   read_input_filename_size: size_t
   read_input_filename: {type: array, subtype: char, size: "$read_input_filename_size"}
@@ -75,36 +86,16 @@ metadata:
     size: [ '$mu_extents[0]' ]
 
   #-- Magnetic config: R_coord and Z_coord
-  R_coord:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
-  Z_coord:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+  R_coord: tor1tor2_double
+  Z_coord: tor1tor2_double
   
   #-- Magnetic config: B_contra
-  B_tor1_contra:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-
-  B_tor2_contra:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-
-  B_tor3_contra:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
+  B_tor1_contra: tor1tor2_double
+  B_tor2_contra: tor1tor2_double
+  B_tor3_contra: tor1tor2_double
 
   #-- Magnetic config: B_norm
-  B_norm:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+  B_norm: tor1tor2_double
 
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1:
@@ -113,18 +104,9 @@ metadata:
     size: [ '$tor1_extents[0]' ]
 
 data:
-  density_sptor2D:
-    type: array
-    subtype: double
-    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
-  temperature_sptor2D:
-    type: array
-    subtype: double
-    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
-  Upar_sptor2D:
-    type: array
-    subtype: double
-    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+  density_sptor2D: sptor1tor2_double
+  temperature_sptor2D: sptor1tor2_double
+  Upar_sptor2D: sptor1tor2_double
   fdistribu_sptor2Dv2D:
     type: array
     subtype: double
