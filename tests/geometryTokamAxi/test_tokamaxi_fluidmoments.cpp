@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "ddc_alias_inline_functions.hpp"
+#include "BstareqB.hpp"
 #include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "maxwellianequilibrium.hpp"
@@ -102,13 +103,15 @@ static void ComputeFluidMoments(
     Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_v2d_alloc));
 
-    FluidMoments moments(integrate_v2d);
+    // Initialisation of Bstar = B
+    BstarEqB Bstar_op(get_const_field(magnetic_field));
+    DFieldSpTor2DVpar Bstar = Bstar_op(Bstar);
+
+    FluidMoments moments(integrate_v2d, get_const_field(Bstar));
     moments(density_res,
-            get_const_field(magnetic_field),
             get_const_field(allfdistribu),
             FluidMoments::s_density);
     moments(mean_velocity_res,
-            get_const_field(magnetic_field),
             get_const_field(allfdistribu),
             get_const_field(density_res),
             FluidMoments::s_velocity);

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 
-#include <ddc/ddc.hpp>
 
 #include "fluid_moments.hpp"
 
 FluidMoments::FluidMoments(
-        Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D, Kokkos::DefaultExecutionSpace::memory_space>
-                integrate_v2d)
+        Quadrature<IdxRangeV2D, IdxRangeFdistribu, Kokkos::DefaultExecutionSpace::memory_space>
+                integrate_v2d, DConstFieldSpTor2DVpar Bstar)
     : m_integrate_v2d(integrate_v2d)
+    , m_Bstar(Bstar)
 {
 }
 
@@ -17,18 +17,16 @@ FluidMoments::FluidMoments(
 */
 void FluidMoments::operator()(
         DFieldSpTor2D const density,
-        DConstFieldTor2D const magnetic_field,
         DConstFieldSpV2DTor2D const allfdistribu,
         FluidMoments::MomentDensity)
 {
-    IdxRangeSpV2DTor2D idxrange_spv2dtor2d(get_idx_range(allfdistribu));
     m_integrate_v2d(
             Kokkos::DefaultExecutionSpace(),
             density,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-                return jacobian_velocity * allfdistribu(ispv2dtor2d);
+            KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                IdxBstar const idx_bstar(idx_fdistribu);
+                double const jacobian_velocity = 2. * M_PI * m_Bstar(idx_bstar);
+                return jacobian_velocity * allfdistribu(idx_fdistribu);
             });
 }
 
@@ -38,7 +36,6 @@ void FluidMoments::operator()(
 */
 void FluidMoments::operator()(
         DFieldSpTor2D const mean_velocity,
-        DConstFieldTor2D const magnetic_field,
         DConstFieldSpV2DTor2D const allfdistribu,
         DConstFieldSpTor2D const density,
         FluidMoments::MomentVelocity)
@@ -47,20 +44,20 @@ void FluidMoments::operator()(
     m_integrate_v2d(
             Kokkos::DefaultExecutionSpace(),
             mean_velocity,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxVpar const ivpar(ispv2dtor2d);
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const jacobian_velocity = 2. * M_PI * magnetic_field(itor2d);
-                return jacobian_velocity * ddc::coordinate(ivpar) * allfdistribu(ispv2dtor2d);
+            KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                IdxVpar const ivpar(idx_fdistribu);
+                IdxBstar const idx_bstar(idx_fdistribu);
+                double const jacobian_velocity = 2. * M_PI * m_Bstar(idx_bstar);
+                return jacobian_velocity * ddc::coordinate(ivpar) * allfdistribu(idx_fdistribu);
             });
 
     // --> Computation of Upar = n*Upar / n
-    IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
+    IdxRangeMoment idxrange_moment(get_idx_range(allfdistribu));
     ddc::parallel_for_each(
             Kokkos::DefaultExecutionSpace(),
-            idxrange_sptor2d,
-            KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
-                mean_velocity(isptor2d) = mean_velocity(isptor2d) / density(isptor2d);
+            idxrange_moment,
+            KOKKOS_LAMBDA(IdxMoment const idx_moment) {
+                mean_velocity(idx_moment) = mean_velocity(idx_moment) / density(idx_moment);
             });
 }
 
@@ -70,7 +67,7 @@ void FluidMoments::operator()(
 */
 void FluidMoments::operator()(
         DFieldSpTor2D const temperature,
-        DConstFieldTor2D const magnetic_field,
+        DConstFieldTor2D magnetic_field,
         DConstFieldSpV2DTor2D const allfdistribu,
         DConstFieldSpTor2D const density,
         DConstFieldSpTor2D const mean_velocity,
@@ -86,17 +83,17 @@ void FluidMoments::operator()(
     m_integrate_v2d(
             Kokkos::DefaultExecutionSpace(),
             temperature,
-            KOKKOS_LAMBDA(IdxSpV2DTor2D const ispv2dtor2d) {
-                IdxSp const isp(ispv2dtor2d);
-                IdxVpar const ivpar(ispv2dtor2d);
-                IdxMu const imu(ispv2dtor2d);
-                IdxTor2D const itor2d(ispv2dtor2d);
-                double const B = magnetic_field(itor2d);
-                double const vpar_minus_Upar = ddc::coordinate(ivpar) - mean_velocity(isp, itor2d);
+            KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                IdxBstar const idx_Bstar(idx_fdistribu);
+                IdxMoment const idx_moment(idx_fdistribu);
+                IdxB const idx_B(idx_fdistribu);
+                IdxVpar const ivpar(idx_fdistribu);
+                IdxMu const imu(idx_fdistribu);
+                double const vpar_minus_Upar = ddc::coordinate(ivpar) - mean_velocity(idx_moment);
                 double const mu = ddc::coordinate(imu);
-                double const jacobian_velocity = 2. * M_PI * B;
-                return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * B) / 3.
-                       * allfdistribu(ispv2dtor2d);
+                double const jacobian_velocity = 2. * M_PI * m_Bstar(idx_Bstar);
+                return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * magnetic_field(idx_B)) / 3.
+                       * allfdistribu(idx_fdistribu);
             });
 
     IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
