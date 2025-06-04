@@ -72,7 +72,9 @@ public:
      *
      * @param[in] integrate_v2d A quadrature method which integrates over the velocity space.
      */
-    FluidMoments(Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d, DConstFieldSpTor2DVpar Bstar);
+    FluidMoments(
+            Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d,
+            DConstFieldSpTor2DVpar Bstar);
 
     ~FluidMoments() = default;
 
@@ -114,7 +116,7 @@ public:
      */
     void operator()(
             DFieldSpTor2D temperature,
-            DConstFieldTor2D magnetic_field,   //TODO : Should be deduced from Bstar
+            DConstFieldTor2D magnetic_field, //TODO : Should be deduced from Bstar
             DConstFieldSpV2DTor2D allfdistribu,
             DConstFieldSpTor2D density,
             DConstFieldSpTor2D mean_velocity,

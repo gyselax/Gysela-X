@@ -7,8 +7,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include "ddc_alias_inline_functions.hpp"
 #include "BstareqB.hpp"
+#include "ddc_alias_inline_functions.hpp"
 #include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "maxwellianequilibrium.hpp"
@@ -110,9 +110,7 @@ static void ComputeFluidMoments(
     DFieldSpTor2DVpar Bstar(get_field(Bstar_alloc));
     Bstar_builder(Bstar);
     FluidMoments moments(integrate_v2d, get_const_field(Bstar));
-    moments(density_res,
-            get_const_field(allfdistribu),
-            FluidMoments::s_density);
+    moments(density_res, get_const_field(allfdistribu), FluidMoments::s_density);
     moments(mean_velocity_res,
             get_const_field(allfdistribu),
             get_const_field(density_res),

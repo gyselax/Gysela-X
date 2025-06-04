@@ -5,7 +5,8 @@
 
 FluidMoments::FluidMoments(
         Quadrature<IdxRangeV2D, IdxRangeFdistribu, Kokkos::DefaultExecutionSpace::memory_space>
-                integrate_v2d, DConstFieldSpTor2DVpar Bstar)
+                integrate_v2d,
+        DConstFieldSpTor2DVpar Bstar)
     : m_integrate_v2d(integrate_v2d)
     , m_Bstar(Bstar)
 {
@@ -92,7 +93,8 @@ void FluidMoments::operator()(
                 double const vpar_minus_Upar = ddc::coordinate(ivpar) - mean_velocity(idx_moment);
                 double const mu = ddc::coordinate(imu);
                 double const jacobian_velocity = 2. * M_PI * m_Bstar(idx_Bstar);
-                return jacobian_velocity * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * magnetic_field(idx_B)) / 3.
+                return jacobian_velocity
+                       * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * magnetic_field(idx_B)) / 3.
                        * allfdistribu(idx_fdistribu);
             });
 
