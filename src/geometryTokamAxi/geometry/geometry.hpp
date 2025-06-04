@@ -8,6 +8,7 @@
 #include "ddc_helper.hpp"
 #include "mpilayout.hpp"
 #include "non_uniform_interpolation_points.hpp"
+#include "polar_bsplines.hpp"
 #include "species_info.hpp"
 #include "vector_field.hpp"
 #include "vector_field_mem.hpp"
@@ -343,6 +344,9 @@ struct BSplinesTor1 : ddc::NonUniformBSplines<Tor1, BSDegreeTor1>
 {
 };
 struct BSplinesTor2 : ddc::NonUniformBSplines<Tor2, BSDegreeTor2>
+{
+};
+struct PolarBSplinesTor1Tor2 : PolarBSplines<BSplinesTor1, BSplinesTor2, 1>
 {
 };
 struct BSplinesVpar : ddc::NonUniformBSplines<Vpar, BSDegreeVpar>
