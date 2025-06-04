@@ -6,7 +6,7 @@
 
 BstarEqB::BstarEqB(DConstFieldTor2D magnetic_field) : IBstar(magnetic_field) {}
 
-DFieldSpTor2DVpar BstarEqB::operator()(DFieldSpTor2DVpar const Bstar_s) const
+void BstarEqB::operator()(DFieldSpTor2DVpar const Bstar_s) const
 {
     IdxRangeSpTor2DVpar idxrange_Bstar(get_idx_range(Bstar_s));
     DConstFieldTor2D magnetic_field_proxy = m_magnetic_field;
@@ -17,6 +17,4 @@ DFieldSpTor2DVpar BstarEqB::operator()(DFieldSpTor2DVpar const Bstar_s) const
                 IdxTor2D idx_tor2Dsplit(idx_Bstar);
                 Bstar_s(idx_Bstar) = magnetic_field_proxy(idx_tor2Dsplit);
             });
-
-    return Bstar_s;
 }

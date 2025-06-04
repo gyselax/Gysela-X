@@ -456,8 +456,9 @@ int main(int argc, char** argv)
     ddc::parallel_deepcopy(get_field(Bnorm_coll_alloc), B_norm[idxrange_tor2Dsplit]);
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc(idxrange_Bstar_coll);
-    BstarTokamAxi Bstar_tokamaxi(get_const_field(Bnorm_coll_alloc));
-    DFieldSpTor2DVpar Bstars_coll = Bstar_tokamaxi(get_field(Bstars_coll_alloc));
+    DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
+    BstarTokamAxi Bstar_tokamaxi_builder(get_const_field(Bnorm_coll_alloc));
+    Bstar_tokamaxi_builder(Bstars_coll);
 
     CollisionConfiguration const collision_configuration(
             conf_gyselax,

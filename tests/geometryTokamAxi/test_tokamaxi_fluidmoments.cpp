@@ -104,9 +104,11 @@ static void ComputeFluidMoments(
             get_const_field(quadrature_coeffs_v2d_alloc));
 
     // Initialisation of Bstar = B
-    BstarEqB Bstar_op(get_const_field(magnetic_field));
-    DFieldSpTor2DVpar Bstar = Bstar_op(Bstar);
-
+    BstarEqB Bstar_builder(get_const_field(magnetic_field));
+    IdxRangeSpTor2DVpar idxrange_Bstar(get_idx_range(allfdistribu));
+    DFieldMemSpTor2DVpar Bstar_alloc(idxrange_Bstar);
+    DFieldSpTor2DVpar Bstar(get_field(Bstar_alloc));
+    Bstar_builder(Bstar);
     FluidMoments moments(integrate_v2d, get_const_field(Bstar));
     moments(density_res,
             get_const_field(allfdistribu),

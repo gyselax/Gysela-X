@@ -24,5 +24,5 @@ public:
      * @param[out] Field containing Bstar_s = Bstar(species, tor2D, vpar).
      * @return A Field containing Bstar(species, tor2D, vpar).
      */
-    DFieldSpTor2DVpar operator()(DFieldSpTor2DVpar Bstar_s) const override;
+    void operator()(DFieldSpTor2DVpar Bstar_s) const override;
 };
