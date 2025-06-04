@@ -28,7 +28,9 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_out.yml.hpp"
+#include "polarpoissonlikesolver.hpp"
 #include "rk4.hpp"
+#include "RZ_metric_tensor_evaluator.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
@@ -54,6 +56,13 @@ using AdvectionVpar = BslAdvection1D<
         SplineVparBuilder,
         SplineVparEvaluator,
         EulerBuilder>;
+
+using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
+        GridTor1,
+        GridTor2,
+        PolarBSplinesTor1Tor2,
+        SplineTor1Tor2Evaluator>;
+
 
 int main(int argc, char** argv)
 {
@@ -478,6 +487,21 @@ int main(int argc, char** argv)
 
     CollisionOperator collision_operator(collision_configuration);
 
+    //----------------------------------------------
+    // Initialisation of the poisson solver
+    //----------------------------------------------
+    SplineTor2DMem coeff_alpha_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2DMem coeff_beta_alloc(get_spline_idx_range(spline_builder_tor2d));
+    PoissonSolver const poisson_solver(
+            get_const_field(coeff_alpha_alloc),
+            get_const_field(coeff_beta_alloc),
+            mapping_2d,
+            spline_evaluator_tor2d);
+    SplineTor2DMem rhs_spline_field_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2D rhs_spline_field = get_field(rhs_spline_field_alloc);
+    DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
+    DFieldTor2D rhs(get_field(rhs_alloc));
+
     steady_clock::time_point const end_init = steady_clock::now();
     double const time_init = std::chrono::duration<double>(end_init - start_init).count();
 
@@ -573,6 +597,30 @@ int main(int argc, char** argv)
         // Collision operator on dt
         //---------------------------------------------------------------
         collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+
+        //[TODO] Check if transpose can be avoided
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the V2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+
+        spline_builder_tor2d(rhs_spline_field, get_const_field(rhs));
+        poisson_solver(
+                KOKKOS_LAMBDA(CoordTor2D const& coord) {
+                    return spline_evaluator_tor2d(coord, get_const_field(rhs_spline_field));
+                },
+                electrostatic_potential);
+
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the Tor2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;
