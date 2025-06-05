@@ -12,7 +12,7 @@ BstarTokamAxi::BstarTokamAxi(DConstFieldTor2D magnetic_field) : IBstar(magnetic_
 *   @f$\hatBparstar(r,\theta,\vpar) = \hatB(r,\theta) + 
 *     \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
 */
-DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
+void BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
 {
     IdxRangeSpTor2DVpar idxrange_Bstar(get_idx_range(Bstar_s));
     DConstFieldTor2D Bij_proxy = get_field(m_magnetic_field);
@@ -33,6 +33,4 @@ DFieldSpTor2DVpar BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
                 Bstar_s(idx_Bstar)
                         = Bij + Kokkos::sqrt(hat_As) * vpars * vecb_cdot_vecJ / (hat_Zs * Bij);
             });
-
-    return Bstar_s;
 }
