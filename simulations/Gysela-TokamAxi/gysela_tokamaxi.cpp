@@ -18,6 +18,7 @@
 #include "ddc_alias_inline_functions.hpp"
 #include "discrete_to_cartesian.hpp"
 #include "euler.hpp"
+//VG//#include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
 #include "inputdefault_tokamaxi.yaml.hpp"
@@ -246,18 +247,8 @@ int main(int argc, char** argv)
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
     // Maths operators
-    //IdentityTensor<
-    //        double,
-    //        VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
-    //        VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-    //        identity;
-    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_rho_cov(1., 0., 0.); //TODO: DELETE
-    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_theta_cov(0., 1., 0.); //TODO: DELETE
-    DVector<Rho_cov, Theta_cov, Phi_cov> Identity_phi_cov(0., 0., 1.); //TODO: DELETE
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
-    LiePoissonBracket<ToroidalToCartesianMapping, CoordTor1Tor2> calculate_poisson_bracket(
-            mapping); //TODO: DELETE
 
     //-------------------------------------------------------------------
     // Computation of norm of B (required for collision operator)
@@ -465,8 +456,9 @@ int main(int argc, char** argv)
     ddc::parallel_deepcopy(get_field(Bnorm_coll_alloc), B_norm[idxrange_tor2Dsplit]);
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc(idxrange_Bstar_coll);
-    BstarTokamAxi Bstar_tokamaxi(get_const_field(Bnorm_coll_alloc));
-    DFieldSpTor2DVpar Bstars_coll = Bstar_tokamaxi(get_field(Bstars_coll_alloc));
+    DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
+    BstarTokamAxi Bstar_tokamaxi_builder(get_const_field(Bnorm_coll_alloc));
+    Bstar_tokamaxi_builder(Bstars_coll);
 
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
@@ -568,6 +560,18 @@ int main(int argc, char** argv)
                 get_const_field(advecfield_vpar_deriv_vpar_max));
 
         //VG//    // [TODO] Compute the three fluid moments
+        //VG//DFieldMemSpTor2D density_alloc(idxrange_sptor2d);
+        //VG//DFieldSpTor2D density(density_alloc);
+        //VG//DFieldMemSpTor2D mean_velocity_alloc(idxrange_sptor2d);
+        //VG//DFieldSpTor2D mean_velocity(mean_velocity_alloc);
+        //VG//DFieldMemSpTor2D temperature_alloc(idxrange_sptor2d);
+        //VG//DFieldSpTor2D temperature(temperature_alloc);
+        //VG//ComputeFluidMoments(
+        //VG//        density,
+        //VG//        mean_velocity,
+        //VG//        temperature,
+        //VG//        magnetic_field,
+        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit);
 
         //---------------------------------------------------------------
         // Collision operator on dt

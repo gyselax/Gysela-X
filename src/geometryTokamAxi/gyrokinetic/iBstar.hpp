@@ -24,5 +24,5 @@ public:
      *                                 On output: the initialised Bstar.
      * @return The initialised Bstar.
      */
-    virtual DFieldSpTor2DVpar operator()(DFieldSpTor2DVpar Bstar) const = 0;
+    virtual void operator()(DFieldSpTor2DVpar Bstar) const = 0;
 };
