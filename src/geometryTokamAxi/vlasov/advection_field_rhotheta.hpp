@@ -32,15 +32,7 @@ private:
     // Choose types based on whether this is the 5D or the axisymmetric case
     using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
     using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
-    using IdxRangeBstar = std::conditional_t<
-            is_B_3D,
-            IdxRange<Species, GridTor1, GridTor2, GridTor3, GridVpar>,
-            IdxRange<
-                    Species,
-                    GridTor1,
-                    GridTor2,
-                    GridVpar>>; //VG [TODO] Replace as soon as corrected in `deriv_details.hpp` by
-    //VG// using IdxRangeBstar = detail::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
+    using IdxRangeBstar = ddc::cartesian_prod_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldRhoTheta = typename IdxRangeAdvecFieldRhoTheta::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
