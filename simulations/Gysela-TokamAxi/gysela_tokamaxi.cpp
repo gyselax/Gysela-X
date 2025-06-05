@@ -23,6 +23,7 @@
 #include "input.hpp"
 #include "inputdefault_tokamaxi.yaml.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "mpichargedensitycalculator.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
@@ -480,13 +481,20 @@ int main(int argc, char** argv)
     CollisionOperator collision_operator(collision_configuration);
 
     //----------------------------------------------
-    // Initialisation of the poisson solver
+    // Initialisation of the poisson solver for kinetic electrons
+    //   -\sum_s \vecnabla_\perp\cdot\left(\frac{n_{s_0}}{B_0\Omega_s}\vecnabla_\perp\phi\right)
+    //    = \sum_s \int J_{0_s} (f_s-f_{s0}) \dd^3v
+    //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho 
+    // with \phi the electrostatic potential
+    // In the kinetic electrons 
     //----------------------------------------------
     SplineTor2DMem coeff_alpha_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2D coeff_alpha(get_field(coeff_alpha_alloc));
     SplineTor2DMem coeff_beta_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2D coeff_beta(get_field(coeff_beta_alloc));
     PoissonSolver const poisson_solver(
-            get_const_field(coeff_alpha_alloc),
-            get_const_field(coeff_beta_alloc),
+            get_const_field(coeff_alpha),
+            get_const_field(coeff_beta),
             mapping_2d,
             spline_evaluator_tor2d);
     SplineTor2DMem rhs_spline_field_alloc(get_spline_idx_range(spline_builder_tor2d));
