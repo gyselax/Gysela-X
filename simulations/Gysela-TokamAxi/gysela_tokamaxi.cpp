@@ -285,13 +285,26 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     //----------------------------------------------
-    DFieldMemSpTor2D_host density_torCS_host(idxrange_glob_sptor2d);
-    DFieldMemSpTor2D_host temperature_torCS_host(idxrange_glob_sptor2d);
-    DFieldMemSpTor2D_host Upar_torCS_host(idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host density_sptor2D_host(idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host temperature_sptor2D_host(idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
-            .with("density_sptor2D", density_torCS_host)
-            .with("temperature_sptor2D", temperature_torCS_host)
-            .with("Upar_sptor2D", Upar_torCS_host);
+            .with("density_sptor2D", density_sptor2D_host)
+            .with("temperature_sptor2D", temperature_sptor2D_host)
+            .with("Upar_sptor2D", Upar_sptor2D_host);
+    
+    auto density_sptor2D_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(density_sptor2D_host));
+    DFieldSpTor2D density_sptor2D(get_field(density_sptor2D_alloc));
+    auto temperature_sptor2D_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(temperature_sptor2D_host));
+    DFieldSpTor2D temperature_sptor2D(get_field(temperature_sptor2D_alloc));
+    auto Upar_sptor2D_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(Upar_sptor2D_host));
+    DFieldSpTor2D Upar_sptor2D(get_field(Upar_sptor2D_alloc));
 
     //----------------------------------------------
     // - Read the distribution function (sp, tor1, tor2, vpar, mu)
@@ -488,19 +501,47 @@ int main(int argc, char** argv)
     // with \phi the electrostatic potential
     // In the kinetic electrons 
     //----------------------------------------------
-    SplineTor2DMem coeff_alpha_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D coeff_alpha(get_field(coeff_alpha_alloc));
-    SplineTor2DMem coeff_beta_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D coeff_beta(get_field(coeff_beta_alloc));
+    //--> \alpha(\rho,\theta,t) = \sum_i m_i n_i(\rho,\theta,t)/(e * B^2(\rho,\theta))
+    DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
+    DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
+    ddc::parallel_fill(coeff_alpha,0.);
+    IdxRangeSp idxrange_ions(idxrange_glob_kinsp); //[TODO] Select only ions
+    //[TODO]: Check normalisation for m_i/e
+    ddc::for_each(idxrange_ions, [&](IdxSp const iion) {
+        ddc::parallel_for_each(
+                Kokkos::DefaultExecutionSpace(),
+                idxrange_glob_tor2d,
+                KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
+                    coeff_alpha(idx_tor2d) += 1; //density_sptor2D(iion, idx_tor2d);
+                });
+    });
+    SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2D coeff_alpha_spline(get_field(coeff_alpha_spline_alloc));
+    spline_builder_tor2d(coeff_alpha_spline,
+            get_const_field(coeff_alpha)); // coeff_alpha_spline are the coefficients
+    // of the spline representation of the values given by coeff_alpha.
+
+    //--> \beta(\rho,\theta,t) = 0 in the case of full kinetic electrons
+    DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
+    DFieldTor2D coeff_beta(get_field(coeff_beta_alloc));
+    ddc::parallel_fill(coeff_beta,0.);
+    SplineTor2DMem coeff_beta_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2D coeff_beta_spline(get_field(coeff_beta_spline_alloc));
+    spline_builder_tor2d(coeff_beta_spline,
+            get_const_field(coeff_beta)); // coeff_beta_spline are the coefficients
+    // of the spline representation of the values given by coeff_beta.
+
     PoissonSolver const poisson_solver(
-            get_const_field(coeff_alpha),
-            get_const_field(coeff_beta),
+            get_const_field(coeff_alpha_spline),
+            get_const_field(coeff_beta_spline),
             mapping_2d,
             spline_evaluator_tor2d);
-    SplineTor2DMem rhs_spline_field_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D rhs_spline_field = get_field(rhs_spline_field_alloc);
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
+    //[TODO] Fill RHS
+    SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2D rhs_spline = get_field(rhs_spline_alloc);
+    spline_builder_tor2d(rhs_spline, get_const_field(rhs));
 
     steady_clock::time_point const end_init = steady_clock::now();
     double const time_init = std::chrono::duration<double>(end_init - start_init).count();
@@ -592,16 +633,10 @@ int main(int argc, char** argv)
                 get_const_field(advecfield_vpar_deriv_vpar_max));
 
         //VG//    // [TODO] Compute the three fluid moments
-        //VG//DFieldMemSpTor2D density_alloc(idxrange_sptor2d);
-        //VG//DFieldSpTor2D density(density_alloc);
-        //VG//DFieldMemSpTor2D mean_velocity_alloc(idxrange_sptor2d);
-        //VG//DFieldSpTor2D mean_velocity(mean_velocity_alloc);
-        //VG//DFieldMemSpTor2D temperature_alloc(idxrange_sptor2d);
-        //VG//DFieldSpTor2D temperature(temperature_alloc);
         //VG//ComputeFluidMoments(
-        //VG//        density,
-        //VG//        mean_velocity,
-        //VG//        temperature,
+        //VG//        density_sptor2D,
+        //VG//        mean_velocity_sptor2D,
+        //VG//        temperature_sptor2D,
         //VG//        magnetic_field,
         //VG//        fdistribu_sptor2Dv2D_tor2Dsplit);
 
@@ -619,10 +654,9 @@ int main(int argc, char** argv)
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
-        spline_builder_tor2d(rhs_spline_field, get_const_field(rhs));
         poisson_solver(
                 KOKKOS_LAMBDA(CoordTor2D const& coord) {
-                    return spline_evaluator_tor2d(coord, get_const_field(rhs_spline_field));
+                    return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
                 },
                 electrostatic_potential);
 
@@ -649,9 +683,9 @@ int main(int argc, char** argv)
     ddc::PdiEvent("write_changed_quantities")
             .with("iter_saved", iter_globsimu)
             .with("time_saved", time_globsimu)
-            .with("density_sptor2D", density_torCS_host)
-            .with("temperature_sptor2D", temperature_torCS_host)
-            .with("Upar_sptor2D", Upar_torCS_host)
+            .with("density_sptor2D", density_sptor2D_host)
+            .with("temperature_sptor2D", temperature_sptor2D_host)
+            .with("Upar_sptor2D", Upar_sptor2D_host)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     steady_clock::time_point const end_write = steady_clock::now();
     double const time_write = std::chrono::duration<double>(end_write - start_write).count();
