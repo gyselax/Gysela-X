@@ -15,7 +15,7 @@
  * @tparam Mapping The mapping providing the Jacobian operator.
  * @tparam PositionCoordinate The coordinate type where the metric tensor can be evaluated.
  */
-template<>
+template <>
 class MetricTensorEvaluator<DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>, CoordTor2D>
 {
     using Mapping = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
@@ -66,7 +66,8 @@ public:
      */
     KOKKOS_FUNCTION DTensor<Dims_cov, Dims_cov> operator()(CoordArg const& coord) const
     {
-        using RZDims_cov = vector_index_set_dual_t<ddc::to_type_seq_t<typename Mapping::CoordResult>>;
+        using RZDims_cov
+                = vector_index_set_dual_t<ddc::to_type_seq_t<typename Mapping::CoordResult>>;
         IdentityTensor<double, RZDims_cov, RZDims_cov> id;
         Tensor J = m_mapping.jacobian_matrix(coord);
         return tensor_mul(index<'j', 'i'>(J), index<'j', 'k'>(id), index<'k', 'l'>(J));
@@ -89,4 +90,3 @@ public:
         return tensor_mul(index<'i', 'j'>(inv_J), index<'j', 'k'>(id), index<'l', 'k'>(inv_J));
     }
 };
-

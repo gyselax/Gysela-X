@@ -404,6 +404,7 @@ using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor
 using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 // ---> Useful domain decompositions
 using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
+using IdxRangeTor2DV2D = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, Species>;
 using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>;
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
@@ -547,6 +548,26 @@ using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
 template <class ElementType>
 using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
+
+// ---- IdxTor2DV2D (used for Tor2D distributed and all V2D) ----
+using IdxTor2DV2D = typename IdxRangeTor2DV2D::discrete_element_type;
+using IdxStepTor2DV2D = typename IdxRangeTor2DV2D::discrete_vector_type;
+
+template <class ElementType>
+using FieldMemTor2DV2D = FieldMem<ElementType, IdxRangeTor2DV2D>;
+using DFieldMemTor2DV2D = FieldMemTor2DV2D<double>;
+
+template <class ElementType>
+using FieldTor2DV2D = Field<ElementType, IdxRangeTor2DV2D>;
+using DFieldTor2DV2D = FieldTor2DV2D<double>;
+
+template <class ElementType>
+using ConstFieldTor2DV2D = ConstField<ElementType, IdxRangeTor2DV2D>;
+using DConstFieldTor2DV2D = ConstFieldTor2DV2D<double>;
+
+template <class ElementType>
+using FieldMemTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeTor2DV2D>>;
+using DFieldMemTor2DV2D_host = FieldMemTor2DV2D_host<double>;
 
 // ---- Tor2D ----
 using IdxTor2D = typename IdxRangeTor2D::discrete_element_type;

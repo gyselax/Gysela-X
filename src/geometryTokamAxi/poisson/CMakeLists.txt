@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: MIT
 
-add_library("poisson_tokamaxi" INTERFACE)
+add_library("poisson_tokamaxi" STATIC
+	charge_density_calculator_tokamaxi.cpp
+	)
 
 target_include_directories("poisson_tokamaxi"
-	INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}"
+	PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
 target_link_libraries("poisson_tokamaxi"
-    INTERFACE
+	PUBLIC
         DDC::core
 	gslx::data_types
 	gslx::coord_transformations
