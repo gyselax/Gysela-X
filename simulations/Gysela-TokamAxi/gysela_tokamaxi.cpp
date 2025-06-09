@@ -674,12 +674,15 @@ int main(int argc, char** argv)
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
         charge_density_calculator(rhs, get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+
+        Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         poisson_solver(
                 KOKKOS_LAMBDA(CoordTor2D const& coord) {
                     return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
                 },
                 electrostatic_potential);
+        Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the Tor2DDistributed layout
