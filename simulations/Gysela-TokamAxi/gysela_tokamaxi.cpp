@@ -154,8 +154,7 @@ int main(int argc, char** argv)
     IdxRangeTor2D const idxrange_glob_tor2d(idxrange_glob_tor1, idxrange_glob_tor2);
     IdxRangeSpTor2D const
             idxrange_glob_sptor2d(idxrange_glob_kinsp, idxrange_glob_tor1, idxrange_glob_tor2);
-    IdxRangeV2D const
-            idxrange_glob_v2d(idxrange_glob_vpar, idxrange_glob_mu);
+    IdxRangeV2D const idxrange_glob_v2d(idxrange_glob_vpar, idxrange_glob_mu);
 
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
@@ -556,9 +555,7 @@ int main(int argc, char** argv)
             neumann_spline_quadrature_coefficients<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d, builder_vpar, builder_mu));
     DFieldMemV2D local_quadrature_coeffs(idxrange_loc_v2d);
-    ddc::parallel_deepcopy(
-            get_field(local_quadrature_coeffs),
-            quadrature_coeffs[idxrange_loc_v2d]);
+    ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
     ChargeDensityCalculatorTokamAxi const
             charge_density_calculator(MPI_COMM_WORLD, get_const_field(local_quadrature_coeffs));
