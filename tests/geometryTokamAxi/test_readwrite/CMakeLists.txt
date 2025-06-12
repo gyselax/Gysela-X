@@ -6,6 +6,7 @@ add_executable(test_tokamaxi_readwrite
 
 target_link_libraries(test_tokamaxi_readwrite
     PUBLIC
+	GTest::gmock
         gslx::utils
         gyselax::geometry_tokamaxi
 )
