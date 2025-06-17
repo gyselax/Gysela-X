@@ -145,7 +145,7 @@ public:
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_sptor2dv2d,
-                KOKKOS_LAMBDA(IdxAdvecFieldVpar const isptor2dv2d) {
+                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const isptor2dv2d) {
                     advectionfield_vpar(isptor2dv2d) = (*this)(isptor2dv2d);
                 });
     }
