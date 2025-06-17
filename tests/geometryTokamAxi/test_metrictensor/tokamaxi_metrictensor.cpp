@@ -187,19 +187,6 @@ int main(int argc, char** argv)
             });
     std::cout << "max_error = " << max_error << std::endl;
 
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_tor2d,
-            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-                double const error = Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
-                if (error > 1.e-5) {
-                    Kokkos::
-                            printf("B_norm = %e - B_norm_comp = %e - diff = %e\n",
-                                   B_norm_tmp(itor2d),
-                                   B_norm_comp(itor2d),
-                                   error);
-                }
-            });
     DFieldMemTor2D_host B_norm_comp_alloc_host(idxrange_glob_tor2d);
     DFieldTor2D_host B_norm_comp_host = get_field(B_norm_comp_alloc_host);
     ddc::parallel_deepcopy(B_norm_comp_host, B_norm_comp);
