@@ -67,6 +67,10 @@ endif()
 
 ## if tests are enabled, build the tests in `tests/`
 if("${GYSELAX_BUILD_TESTING}")
+    find_package(GTest "1.12" QUIET)
+    if(NOT "${GTest_FOUND}")
+      add_subdirectory("gyselalibxx/vendor/googletest/" "googletest") # SYSTEM)
+    endif()
     add_subdirectory(tests/)
 endif()
 
