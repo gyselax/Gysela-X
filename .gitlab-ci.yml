@@ -97,7 +97,7 @@ cmake_gpu_debug_tests:
     rm -rf build || true
     mkdir build
     cd build
-    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/v100.persee/debug_toolchain.cmake ..
+    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/v100.persee/gpu_debug.cmake ..
     cmake --build . -j 4
     ctest -j 2 --timeout 5 --output-junit tests.xml --output-on-failure
   artifacts:
