@@ -441,8 +441,19 @@ int main(int argc, char** argv)
             spline_evaluator_tor2d,
             idxrange_spv2Dtor2D_v2Dsplit);
     RK4Builder const time_stepper;
-    Coord<R, Z> mapping2d_centre
-            = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
+
+    IdxRangeTor2D idx_range_centre = idx_range_glob_singular_point.take_first(IdxStepTor2D(1,1));
+    FieldMem<Coord<R, Z>, IdxRangeTor2D> coord_centre_field_alloc(idx_range_centre);
+    Field<Coord<R, Z>, IdxRangeTor2D> coord_centre_field = get_field(coord_centre_field_alloc);
+    ddc::parallel_for_each(
+      Kokkos::DefaultExecutionSpace(),
+      idx_range_centre, 
+      KOKKOS_LAMBDA(IdxTor2D idx) {
+        coord_centre_field(idx) = mapping_2d(ddc::coordinate(idx));
+      });
+    auto coord_centre_field_cpu = ddc::create_mirror_view_and_copy(coord_centre_field);
+    Coord<R, Z> mapping2d_centre = coord_centre_field_cpu(idx_range_centre.front());
+
     CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
