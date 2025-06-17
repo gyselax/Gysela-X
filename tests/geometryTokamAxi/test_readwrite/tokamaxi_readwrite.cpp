@@ -58,7 +58,7 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Read information from the HDF5 file read_input_filename
     //----------------------------------------------
-    steady_clock::time_point const start_read = steady_clock::now();
+    steady_clock::time_point const start_test = steady_clock::now();
     // - Read species info
     IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
 
@@ -126,6 +126,10 @@ int main(int argc, char** argv)
     ddc::PdiEvent("write_fixed_quantities");
 
     std::cout << " Write " << write_output_filename << std::endl;
+
+    steady_clock::time_point const end_test = steady_clock::now();
+    double const time_test = std::chrono::duration<double>(end_test - start_test).count();
+    std::cout << " - Elapsed time : " << time_test << "s\n";
 
     PDI_finalize();
     MPI_Finalize();
