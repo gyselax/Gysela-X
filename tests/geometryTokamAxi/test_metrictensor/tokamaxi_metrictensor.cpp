@@ -60,7 +60,7 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Read information from the HDF5 file read_input_filename
     //----------------------------------------------
-    steady_clock::time_point const start_read = steady_clock::now();
+    steady_clock::time_point const start_test = steady_clock::now();
 
     //----------------------------------------------
     // Initialisation of the IdxRange
@@ -187,19 +187,6 @@ int main(int argc, char** argv)
             });
     std::cout << "max_error = " << max_error << std::endl;
 
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_tor2d,
-            KOKKOS_LAMBDA(IdxTor2D const itor2d) {
-                double const error = Kokkos::fabs(B_norm_tmp(itor2d) - B_norm_comp(itor2d));
-                if (error > 1.e-5) {
-                    Kokkos::
-                            printf("B_norm = %e - B_norm_comp = %e - diff = %e\n",
-                                   B_norm_tmp(itor2d),
-                                   B_norm_comp(itor2d),
-                                   error);
-                }
-            });
     DFieldMemTor2D_host B_norm_comp_alloc_host(idxrange_glob_tor2d);
     DFieldTor2D_host B_norm_comp_host = get_field(B_norm_comp_alloc_host);
     ddc::parallel_deepcopy(B_norm_comp_host, B_norm_comp);
@@ -220,6 +207,10 @@ int main(int argc, char** argv)
     ddc::PdiEvent("write_fixed_quantities");
 
     std::cout << " Write " << write_output_filename << std::endl;
+
+    steady_clock::time_point const end_test = steady_clock::now();
+    double const time_test = std::chrono::duration<double>(end_test - start_test).count();
+    std::cout << " - Elapsed time : " << time_test << "s\n";
 
     PDI_finalize();
     MPI_Finalize();
