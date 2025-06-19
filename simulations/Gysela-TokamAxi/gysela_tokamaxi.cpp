@@ -179,6 +179,11 @@ int main(int argc, char** argv)
             extrapolation_tor1_max,
             extrapolation_tor2,
             extrapolation_tor2);
+    SplineTor2DEvaluator_host spline_evaluator_tor2d_host(
+            extrapolation_tor1_min,
+            extrapolation_tor1_max,
+            extrapolation_tor2,
+            extrapolation_tor2);
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create extrapolation rules
@@ -239,6 +244,7 @@ int main(int argc, char** argv)
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
     using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+    using Curvilinear2DToRZ_host = DiscreteToCartesian<R, Z, SplineTor2DEvaluator_host, Tor1, Tor2>;
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
@@ -252,6 +258,16 @@ int main(int argc, char** argv)
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
+    //EB// TODO: Remove when polar bsplines can be initialised on GPU
+    auto spline_R_host = ddc::create_mirror_view_and_copy(get_field(spline_R_alloc));
+    auto spline_Z_host = ddc::create_mirror_view_and_copy(get_field(spline_Z_alloc));
+    const Curvilinear2DToRZ_host mapping_2d_host(
+            get_const_field(spline_R_host),
+            get_const_field(spline_Z_host),
+            spline_evaluator_tor2d_host,
+            idx_range_glob_singular_point);
+
+    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d_host);
 
     using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
     ToroidalToCartesianMapping mapping(mapping_2d);
