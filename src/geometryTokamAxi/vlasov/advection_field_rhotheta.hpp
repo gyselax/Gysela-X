@@ -133,7 +133,7 @@ public:
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_spv2dtor2d,
-                KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const ispv2dtor2d) {
+                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const ispv2dtor2d) {
                     auto advecfield_tor2d_point = (*this)(ispv2dtor2d);
                     //VG: [TODO] See if possible to simplify
                     ddcHelper::get<Rho>(advectionfield_rhotheta)(ispv2dtor2d)
