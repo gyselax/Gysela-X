@@ -69,10 +69,10 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
           fdistribu_sptor2Dv2D=(['species', 'tor1', 'tor2', 'vpar', 'mu'], h5f['fdistribu_sptor2Dv2D'][()] )
           ),
           coords=dict(
-            tor1=h5f['grid_tor1'][()],
-            tor2=h5f['grid_tor2'][()],
-            vpar=h5f['grid_vpar'][()],
-            mu=h5f['grid_mu'][()],
+            tor1=h5f['tor1'][()],
+            tor2=h5f['tor2'][()],
+            vpar=h5f['vpar'][()],
+            mu=h5f['mu'][()],
             species=h5f['species'][()],
           ),
           attrs=dict(description="Mesh and initial profiles of GyselaX"),
