@@ -3,10 +3,21 @@
 
 constexpr char const* const PDI_CFG = R"PDI_CFG(
 types:
+  tor1_double: &tor1_double 
+    type: array
+    subtype: double
+    size: &tor1_size [ '$tor1_extents[0]' ]
+
+  tor2_double: &tor2_double 
+    type: array
+    subtype: double
+    size: &tor2_size [ '$tor2_extents[0]' ]
+
   tor1tor2_double: &tor1tor2_double 
     type: array
     subtype: double
     size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+    dimensions: ['tor1', 'tor2']
 
   sptor1tor2_double: &sptor1tor2_double 
     type: array
@@ -68,14 +79,8 @@ metadata:
     type: array
     subtype: double
     size: [ '$breakpoints_mu_extents[0]' ]
-  tor1:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]' ]
-  tor2:
-    type: array
-    subtype: double
-    size: [ '$tor2_extents[0]' ]
+  tor1: tor1_double
+  tor2: tor2_double
   vpar:
     type: array
     subtype: double
@@ -94,19 +99,21 @@ metadata:
   B_tor2_contra: tor1tor2_double
   B_tor3_contra: tor1tor2_double
 
+
+  #-- Magnetic config: safety_factor_tor1
+  safety_factor_tor1: tor1_double
+
+data:
   #-- Magnetic config: B_norm
   B_norm: tor1tor2_double
 
-  #-- Magnetic config: safety_factor_tor1
-  safety_factor_tor1:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]' ]
-
-data:
+  #-- Fluid moments
   density_sptor2D: sptor1tor2_double
   temperature_sptor2D: sptor1tor2_double
   Upar_sptor2D: sptor1tor2_double
+  #-- Electrostatic potential
+  electrostatic_potential_tor2D: tor1tor2_double
+  #-- Distribution function
   fdistribu_sptor2Dv2D:
     type: array
     subtype: double
@@ -114,7 +121,7 @@ data:
  
 plugins:
   mpi:
-  decl_hdf5:
+  decl_netcdf:
     #-- Read species info
     - file: '${read_input_filename}'
       on_event: [read_species_extents]
@@ -233,8 +240,15 @@ plugins:
        B_tor1_contra: ~
        B_tor2_contra: ~
        B_tor3_contra: ~
-       B_norm: ~
        safety_factor_tor1: ~
+
+    ##-- Write temporarily Bnorm in the output file
+    - file: '${write_output_filename}'
+      on_event: [write_Bnorm]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      write:
+       B_norm: ~
 
     ##-- Write changed quantities in the output file
     - file: '${write_output_filename}'
@@ -252,6 +266,7 @@ plugins:
        density_sptor2D: ~
        temperature_sptor2D: ~
        Upar_sptor2D: ~
+       electrostatic_potential_tor2D: ~
        fdistribu_sptor2Dv2D:
          dataset_selection:
            size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
