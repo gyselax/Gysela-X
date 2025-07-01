@@ -137,10 +137,7 @@ public:
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double advecfield_point = -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
                + ms * vpars * vE_dot_gradB / Bnorm_point;
-	//VG//if ((Bstar_norm_point< 1.e-13) || (Bnorm_point < 1.e-13)) {
-	//VG//Kokkos::printf("Bnorm_point = %f, Bstar = %f , bstars_dot_gradB = %f, bstars_dot_gradPhi = %f\n", Bnorm_point, Bstar_norm_point, bstars_dot_gradB, bstars_dot_gradPhi);
-    	//VG//}
-	//VG//Kokkos::printf("advecfield_point = %f \n ", advecfield_point);
+	//VG//Kokkos::printf("Bnorm_point = %f, Bstar = %f , bstars_dot_gradB = %f, bstars_dot_gradPhi = %f, vE_dot_gradB = %f\n", Bnorm_point, Bstar_norm_point, bstars_dot_gradB, bstars_dot_gradPhi, vE_dot_gradB);
         return advecfield_point;
     }
 
@@ -148,6 +145,13 @@ public:
     void operator()(DFieldSpTor2DV2D advectionfield_vpar) const
     {
         IdxRangeAdvecFieldVpar idxrange_sptor2dv2d = get_idx_range(advectionfield_vpar);
+        IdxRangeTor1 idxrange_tor1_glob(idxrange_sptor2dv2d);  //VG: [TODO] Attention wrong if MPI decomposition
+        IdxTor1 idxtor1_Opoint(idxrange_tor1_glob.front());
+        double coord_tor1_min = ddc::coordinate(idxtor1_Opoint);
+        if ( coord_tor1_min==0. )
+        {
+                       
+        }
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_sptor2dv2d,
