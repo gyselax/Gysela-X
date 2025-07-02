@@ -1,0 +1,17 @@
+# Export Specification file for Gysela-TokamAxi simulations
+# This file defines the export of quantities for the Gysela-TokamAxi simulations used for diagnostics
+# and analysis. It specifies the quantities to be exported, their types (and the cycle of exports?).
+# The corresponding data will be written to HDF5 files during the simulation run under the name
+# corresponding to their variable name in the simulation (e.g., density_sptor2D.h5).
+
+ExportQuantities:
+  - name: 'density_sptor2D'
+    type: 'sptor1tor2_double'
+  - name: 'temperature_sptor2D'
+    type: 'sptor1tor2_double'
+  - name: 'Upar_sptor2D'  
+    type: 'sptor1tor2_double'
+  - name: 'fdistribu_sptor2Dv2D'
+    type: 'sptor1tor2_vpar_mu_double'
+  - name: 'time_saved'
+    type: 'double'

@@ -35,6 +35,8 @@ sys.path.append(parent)
 import init_culham_magnetconfig as init_magnetconfig
 import init_distribution_function as init_fdistribu
 
+from utils.function_utils import write_exports
+
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of GyselaX")
     parser.add_argument('-i','--input_file',
@@ -52,9 +54,15 @@ if __name__ == '__main__':
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
+    parser.add_argument('-e','--exports',
+                        action='store',
+                        nargs='?',
+                        default=Path('export_examples/exports.yaml'),
+                        help='export specifications YAML file (default: export_examples/exports.yaml)')
     args = parser.parse_args()
 
     input_YAMLfile = args.input_file
+    exports_YAMLfile = args.exports
     output_file = args.output_file
     plot_bool = args.plots
 
@@ -74,6 +82,12 @@ if __name__ == '__main__':
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
     ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
+    write_exports(
+        ds_gysela,
+        exports_YAMLfile,
+        extension='.h5',
+        other_ds=None
+    )
 
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))

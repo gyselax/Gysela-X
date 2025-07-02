@@ -21,7 +21,10 @@
 //VG//#include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
+
 #include "inputdefault_tokamaxi.yaml.hpp"
+#include "inputdefault_tokamaxi_v2.yaml.hpp"
+
 #include "lie_poisson_bracket.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
@@ -29,6 +32,9 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_out.yml.hpp"
+
+#include "pdi_out_v2.yaml.hpp"
+
 #include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
@@ -60,8 +66,11 @@ int main(int argc, char** argv)
 {
     long int iter_start;
     PC_tree_t conf_gyselax;
-    parse_executable_arguments(conf_gyselax, iter_start, argc, argv, params_yaml);
-    PC_tree_t conf_pdi = PC_parse_string(PDI_CFG);
+    parse_executable_arguments(conf_gyselax, iter_start, argc, argv, params_yaml_2);
+    // PC_tree_t conf_pdi = PC_parse_string(PDI_CFG);
+    // std::cout << "Configuration file: " << params_yaml_2 << std::endl;
+    // std::cout << "PDI configuration file: " << PDI_CFG_2 << std::endl;
+    PC_tree_t conf_pdi = PC_parse_string(PDI_CFG_2);
     PC_errhandler(PC_NULL_HANDLER);
 
     Kokkos::ScopeGuard scope(argc, argv);
@@ -77,10 +86,7 @@ int main(int argc, char** argv)
     //  - Input and output file names info
     std::string read_input_filename(PCpp_string(conf_gyselax, ".FileNames.read_input"));
     cout << "Input file name: " << read_input_filename << endl;
-    std::string write_output_filename(PCpp_string(conf_gyselax, ".FileNames.write_output"));
-    cout << "Output file name: " << write_output_filename << endl;
     int64_t read_input_filename_size = read_input_filename.size();
-    int64_t write_output_filename_size = write_output_filename.size();
     PDI_multi_expose(
             "ReadFileNames",
             "read_input_filename_size",
@@ -89,13 +95,56 @@ int main(int argc, char** argv)
             "read_input_filename",
             read_input_filename.c_str(),
             PDI_OUT,
-            "write_output_filename_size",
-            &write_output_filename_size,
-            PDI_OUT,
-            "write_output_filename",
-            write_output_filename.c_str(),
-            PDI_OUT,
             NULL);
+    // std::string write_output_filename(PCpp_string(conf_gyselax, ".FileNames.write_output"));
+    // cout << "Output file name: " << write_output_filename << endl;
+
+    std::string read_input_density(
+            PCpp_string(conf_gyselax, ".FileNames.read_input_density"));
+    cout << "Input density file name: " << read_input_density << endl;
+    std::string read_input_temperature(
+            PCpp_string(conf_gyselax, ".FileNames.read_input_temperature"));
+    cout << "Input temperature file name: " << read_input_temperature << endl;
+    std::string read_input_Upar(PCpp_string(conf_gyselax, ".FileNames.read_input_Upar"));
+    cout << "Input Upar file name: " << read_input_Upar << endl;
+    std::string read_input_fdistribu(
+            PCpp_string(conf_gyselax, ".FileNames.read_input_fdistribu"));
+    cout << "Input fdistribu file name: " << read_input_fdistribu << endl;
+
+
+    // int64_t read_input_filename_size = read_input_filename.size();
+    // int64_t write_output_filename_size = write_output_filename.size();
+    // PDI_multi_expose(
+    //         "ReadFileNames",
+    //         "read_input_filename_size",
+    //         &read_input_filename_size,
+    //         PDI_OUT,
+    //         "read_input_filename",
+    //         read_input_filename.c_str(),
+    //         PDI_OUT,
+    //         "write_output_filename_size",
+    //         &write_output_filename_size,
+    //         PDI_OUT,
+    //         "write_output_filename",
+    //         write_output_filename.c_str(),
+    //         PDI_OUT,
+    //         NULL);
+
+    // PDI_multi_expose(
+    //         "ReadFileNames",
+    //         "read_input_density",
+    //         read_input_density.c_str(),
+    //         PDI_OUT,
+    //         "read_input_temperature",
+    //         read_input_temperature.c_str(),
+    //         PDI_OUT,
+    //         "read_input_Upar",
+    //         read_input_Upar.c_str(),
+    //         PDI_OUT,
+    //         "read_input_fdistribu",
+    //         read_input_fdistribu.c_str(),
+    //         PDI_OUT,
+    //         NULL);
 
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
@@ -294,6 +343,7 @@ int main(int argc, char** argv)
             .with("time_saved", time_saved)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
+
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
 
@@ -415,11 +465,10 @@ int main(int argc, char** argv)
             spline_evaluator_tor2d,
             idxrange_spv2Dtor2D_v2Dsplit);
     RK4Builder const time_stepper;
-    Coord<R, Z> mapping2d_centre
-            = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
-    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
-            ddc::get<R>(mapping2d_centre),
-            ddc::get<Z>(mapping2d_centre));
+    Coord<R, Z> mapping2d_centre = mapping_2d.o_point();
+    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(ddc::get<R>(mapping2d_centre),
+                ddc::get<Z>(mapping2d_centre));
+    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
     SplinePolarFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
             time_stepper, //VG: [QUESTION] Normal to have a time stepper different than the time stepper in vpar direction
@@ -428,7 +477,6 @@ int main(int argc, char** argv)
             spline_builder_tor2d,
             spline_evaluator_tor2d);
     BslAdvectionPolar advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_2d);
-
 
     //-------------------------------------------------------------------
     // Initialisation of the Advection field for (tor1, tor2) advection
@@ -517,7 +565,6 @@ int main(int argc, char** argv)
                 0.5 * deltat,
                 get_const_field(advecfield_vpar_deriv_vpar_min),
                 get_const_field(advecfield_vpar_deriv_vpar_max));
-
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the V2DDistributed layout
         //---------------------------------------------------------------
@@ -525,7 +572,6 @@ int main(int argc, char** argv)
                 Kokkos::DefaultExecutionSpace(),
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
-
         //---------------------------------------------------------------
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
@@ -558,7 +604,6 @@ int main(int argc, char** argv)
                 0.5 * deltat,
                 get_const_field(advecfield_vpar_deriv_vpar_min),
                 get_const_field(advecfield_vpar_deriv_vpar_max));
-
         //VG//    // [TODO] Compute the three fluid moments
         //VG//DFieldMemSpTor2D density_alloc(idxrange_sptor2d);
         //VG//DFieldSpTor2D density(density_alloc);
