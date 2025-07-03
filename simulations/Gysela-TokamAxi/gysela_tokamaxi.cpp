@@ -628,8 +628,8 @@ int main(int argc, char** argv)
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
         advection_field_vpar(advecfield_vpar);
-        //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
-        //VG////VG//std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
+        ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
+        std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
 
         //VG////VG//// --> Advection in vpar direction on dt/0.5
         //VG////VG//advection_vpar(

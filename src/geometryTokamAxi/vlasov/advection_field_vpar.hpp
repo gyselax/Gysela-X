@@ -38,6 +38,7 @@ private:
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
 
+    using IdxRangeAdvecFieldVparWithoutTor1 = ddc::remove_dims_of_t<IdxRangeAdvecFieldVpar, GridTor1>;
     //VG//using IdxRangeFDistrib
     //VG//        = std::conditional_t<is_axisymmetric, IdxRangeSpTor2DV2D, IdxRangeSpTor3DV2D>;
     //VG:TODO DELETE//using IdxRangeFDistrib = IdxRangeSpTor2DV2D; //VG// TODO: DELETE
@@ -137,28 +138,33 @@ public:
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double advecfield_point = -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
                + ms * vpars * vE_dot_gradB / Bnorm_point;
-	//VG//Kokkos::printf("Bnorm_point = %f, Bstar = %f , bstars_dot_gradB = %f, bstars_dot_gradPhi = %f, vE_dot_gradB = %f\n", Bnorm_point, Bstar_norm_point, bstars_dot_gradB, bstars_dot_gradPhi, vE_dot_gradB);
         return advecfield_point;
     }
 
 
     void operator()(DFieldSpTor2DV2D advectionfield_vpar) const
     {
-        IdxRangeAdvecFieldVpar idxrange_sptor2dv2d = get_idx_range(advectionfield_vpar);
-        IdxRangeTor1 idxrange_tor1_glob(idxrange_sptor2dv2d);  //VG: [TODO] Attention wrong if MPI decomposition
-        IdxTor1 idxtor1_Opoint(idxrange_tor1_glob.front());
+        IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
+        IdxRangeTor1 idxrange_tor1(idxrange_advecvpar);
+
+        IdxTor1 idxtor1_Opoint(idxrange_tor1.front());
         double coord_tor1_min = ddc::coordinate(idxtor1_Opoint);
         if ( coord_tor1_min==0. )
         {
-                       
+                IdxRangeAdvecFieldVparWithoutTor1 idxrange_advecvpar_notor1(idxrange_advecvpar);
+                //VG: [TODO] Attention wrong if MPI decompositionsource gyselalibxx/toolchains/v100.persee/environment.sh 
+                IdxRangeAdvecFieldVpar const idxrange_advecvpar_no_Opoint(idxrange_tor1.remove_first(IdxStepTor1(1)), idxrange_advecvpar_notor1);
+                IdxRangeAdvecFieldVpar const idxrange_advecvpar_Opoint(idxrange_tor1.take_first(IdxStepTor1(1)),idxrange_advecvpar_notor1 );
+                IdxRangeAdvecFieldVpar const idxrange_advecvpar(idxrange_advecvpar_no_Opoint);
+                std::cout << std::scientific << "coord_tor1_min = " << coord_tor1_min << std::endl;
         }
+        //VG// TODO: Add a specific treatment for Opoint
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
-                idxrange_sptor2dv2d,
-                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const isptor2dv2d) {
-                    advectionfield_vpar(isptor2dv2d) = (*this)(isptor2dv2d);
+                idxrange_advecvpar,
+                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
+                    advectionfield_vpar(idx_advecfieldvpar) = (*this)(idx_advecfieldvpar);
                 });
-        std::cout << std::scientific << "advectionfield_vpar = " << get_const_field(advectionfield_vpar);
     }
 };
 
