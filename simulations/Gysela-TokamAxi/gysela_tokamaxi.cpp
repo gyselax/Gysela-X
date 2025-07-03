@@ -221,7 +221,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D_host R_coord_alloc_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host Z_coord_alloc_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_alloc_host(idxrange_glob_tor2d);
-    DFieldMemTor1_host safety_factor_tor1_alloc_host(idxrange_glob_tor1);   
+    DFieldMemTor1_host safety_factor_tor1_alloc_host(idxrange_glob_tor1);
     DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_alloc_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_coord", R_coord_alloc_host)
@@ -231,12 +231,15 @@ int main(int argc, char** argv)
             .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host))
             .with("B_norm", B_norm_alloc_host) //[TODO]: Must be deleted
             .with("safety_factor_tor1", safety_factor_tor1_alloc_host);
-    auto R_coord_alloc = ddc::
-            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(R_coord_alloc_host));
-    auto Z_coord_alloc = ddc::
-            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(Z_coord_alloc_host));
-    auto B_contra_alloc = ddcHelper::
-            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_contra_alloc_host));
+    auto R_coord_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(R_coord_alloc_host));
+    auto Z_coord_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(Z_coord_alloc_host));
+    auto B_contra_alloc = ddcHelper::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(B_contra_alloc_host));
     DVectorFieldTor2D<Rho, Theta, Phi> B_contra(get_field(B_contra_alloc));
 
     //-------------------------------------------------------------------
@@ -299,7 +302,8 @@ int main(int argc, char** argv)
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
                 IdxTor2D idx_B(idx_Bstar);
                 ddcHelper::get<Rho>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Rho>(B_contra)(idx_B);
-                ddcHelper::get<Theta>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Theta>(B_contra)(idx_B);
+                ddcHelper::get<Theta>(Bstar_contra)(idx_Bstar)
+                        = ddcHelper::get<Theta>(B_contra)(idx_B);
                 ddcHelper::get<Phi>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Phi>(B_contra)(idx_B);
             });
 
@@ -467,9 +471,11 @@ int main(int argc, char** argv)
     RK4Builder const time_stepper;
 
     Coord<R, Z> mapping2d_centre = mapping_2d.o_point();
-    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(ddc::get<R>(mapping2d_centre),
-        ddc::get<Z>(mapping2d_centre));
-    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
+    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
+            ddc::get<R>(mapping2d_centre),
+            ddc::get<Z>(mapping2d_centre));
+    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
+            pseudo_cart_mapping2d_centre);
     SplinePolarFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
             time_stepper, //VG: [QUESTION] Normal to have a time stepper different than the time stepper in vpar direction
@@ -598,8 +604,7 @@ int main(int argc, char** argv)
 
     DFieldTor2D_host B_norm_host = get_field(B_norm_alloc_host);
     ddc::parallel_deepcopy(B_norm_host, B_norm);
-    ddc::PdiEvent("write_Bnorm")
-            .with("B_norm", B_norm_host);
+    ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
 
     steady_clock::time_point const start_algo = steady_clock::now();
 
@@ -628,16 +633,16 @@ int main(int argc, char** argv)
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
         advection_field_vpar(advecfield_vpar);
-        ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
-        std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
+        //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
+        //VG//std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
 
-        //VG////VG//// --> Advection in vpar direction on dt/0.5
-        //VG////VG//advection_vpar(
-        //VG////VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG////VG//        advecfield_vpar,
-        //VG////VG//        0.5 * deltat,
-        //VG////VG//        get_const_field(advecfield_vpar_deriv_vpar_min),
-        //VG////VG//        get_const_field(advecfield_vpar_deriv_vpar_max));
+        // --> Advection in vpar direction on dt/0.5
+        advection_vpar(
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                advecfield_vpar,
+                0.5 * deltat,
+                get_const_field(advecfield_vpar_deriv_vpar_min),
+                get_const_field(advecfield_vpar_deriv_vpar_max));
 
         //VG////---------------------------------------------------------------
         //VG//// Get the values of allfdistribu on the V2DDistributed layout
