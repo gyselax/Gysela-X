@@ -16,8 +16,16 @@ types:
 metadata:
   read_input_filename_size: size_t
   read_input_filename: {type: array, subtype: char, size: "$read_input_filename_size"}
-  write_output_filename_size: size_t
-  write_output_filename: {type: array, subtype: char, size: "$write_output_filename_size"}
+  read_input_density_size: size_t
+  read_input_density: {type: array, subtype: char, size: "$read_input_density_size"}
+  read_input_temperature_size: size_t
+  read_input_temperature: {type: array, subtype: char, size: "$read_input_temperature_size"}
+  read_input_Upar_size: size_t
+  read_input_Upar: {type: array, subtype: char, size: "$read_input_Upar_size"}
+  read_input_fdistribu_size: size_t
+  read_input_fdistribu: {type: array, subtype: char, size: "$read_input_fdistribu_size"}
+  read_input_time_saved_size: size_t
+  read_input_time_saved: {type: array, subtype: char, size: "$read_input_time_saved_size"}
   iter_start : int
   iter_saved : int
   time_saved : double
@@ -183,61 +191,75 @@ plugins:
         B_tor3_contra: ~
         B_norm: ~
         safety_factor_tor1: ~
-    
-    #-- Read profiles
-    - file: '${read_input_filename}'
+
+    # -- Read Profiles
+    - file: '${read_input_density}'
       on_event: [read_profiles]
       read:
-        - density_sptor2D
-        - temperature_sptor2D
-        - Upar_sptor2D
+        density_sptor2D: 
+          - dataset: /timestep${iter_saved:05}/density_sptor2D
 
-    #-- Read full distribution function
-    - file: '${read_input_filename}'
-      on_event: [read_fdistribu]
-      communicator: $MPI_COMM_WORLD
-      datasets:
-        fdistribu_sptor2Dv2D:
-          type: array
-          subtype: double
-          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
+    - file: '${read_input_temperature}'
+      on_event: [read_profiles]
       read:
-        time_saved: ~
-        fdistribu_sptor2Dv2D:
-          dataset_selection:
-            size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
-            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
+        temperature_sptor2D: 
+          - dataset: /timestep${iter_saved:05}/temperature_sptor2D
 
-    ##-- Write fixed quantities in the output file
-    - file: '${write_output_filename}'
-      on_event: [write_fixed_quantities]
-      collision_policy: replace_and_warn
+    - file: '${read_input_Upar}'
+      on_event: [read_profiles]
+      read:
+        Upar_sptor2D:
+          - dataset: /timestep${iter_saved:05}/Upar_sptor2D
+
+    # -- Read time_saved 
+    - file: '${read_input_time_saved}'
+      on_event: [read_profiles]
+      read:
+        time_saved:
+          - dataset: /timestep${iter_saved:05}/time_saved
+
+    - file: '${read_input_fdistribu}'
+      on_event: [read_fdistribu]
+      read:
+        fdistribu_sptor2Dv2D:
+          - dataset: /timestep${iter_saved:05}/fdistribu_sptor2Dv2D
+            dataset_selection:
+              size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
+              start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
+
+    # --------------------------------------
+    # -- Write metadata
+    # --------------------------------------
+
+    # -- Write density
+    - file: '${read_input_density}'
+      on_event: [write_changed_quantities]
+      collision_policy: write_into
       communicator: $MPI_COMM_WORLD
       write:
-      #--> Species info
-       species: ~
-       masses: ~
-       charges: ~
-      #--> Mesh info
-       breakpoints_tor1: ~
-       breakpoints_tor2: ~
-       breakpoints_vpar: ~
-       breakpoints_mu: ~
-       tor1: ~
-       tor2: ~
-       vpar: ~
-       mu: ~
-      #--> Magnetic configuration info
-       R_coord: ~
-       Z_coord: ~
-       B_tor1_contra: ~
-       B_tor2_contra: ~
-       B_tor3_contra: ~
-       B_norm: ~
-       safety_factor_tor1: ~
+        density_sptor2D:
+          - dataset: /timestep${iter_saved:05}/density_sptor2D
 
-    ##-- Write changed quantities in the output file
-    - file: '${write_output_filename}'
+    # -- Write temperature 
+    - file: '${read_input_temperature}'
+      on_event: [write_changed_quantities]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      write:
+        temperature_sptor2D:
+          - dataset: /timestep${iter_saved:05}/temperature_sptor2D
+
+    # -- Write mean parallel velocity (Upar)
+    - file: '${read_input_Upar}'
+      on_event: [write_changed_quantities]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      write:
+        Upar_sptor2D:
+          - dataset: /timestep${iter_saved:05}/Upar_sptor2D
+
+    # -- Write full distribution function
+    - file: '${read_input_fdistribu}'
       on_event: [write_changed_quantities]
       collision_policy: write_into
       communicator: $MPI_COMM_WORLD
@@ -245,16 +267,46 @@ plugins:
         fdistribu_sptor2Dv2D:
           type: array
           subtype: double
-          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
+          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ] 
       write:
-       iter_saved: ~
-       time_saved: ~
-       density_sptor2D: ~
-       temperature_sptor2D: ~
-       Upar_sptor2D: ~
-       fdistribu_sptor2Dv2D:
-         dataset_selection:
-           size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
-           start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
+        fdistribu_sptor2Dv2D:
+          - dataset: /timestep${iter_saved:05}/fdistribu_sptor2Dv2D
+            dataset_selection:
+              size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
+              start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
+
+    # -- Write time_saved
+    - file: '${read_input_time_saved}'
+      on_event: [write_changed_quantities]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      write:
+        time_saved:
+          - dataset: /timestep${iter_saved:05}/time_saved
+
+    - file: 'initstate.h5'
+      on_event: [write_fixed_quantities]
+      collision_policy: replace_and_warn
+      communicator: $MPI_COMM_WORLD
+      write:
+        species: ~
+        masses: ~
+        charges: ~
+        breakpoints_tor1: ~
+        breakpoints_tor2: ~
+        breakpoints_vpar: ~
+        breakpoints_mu: ~
+        tor1: ~
+        tor2: ~
+        vpar: ~
+        mu: ~
+        R_coord: ~
+        Z_coord: ~
+        B_tor1_contra: ~
+        B_tor2_contra: ~
+        B_tor3_contra: ~
+        B_norm: ~
+        safety_factor_tor1: ~
+
 trace: ~
 )PDI_CFG";

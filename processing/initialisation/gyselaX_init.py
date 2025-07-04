@@ -36,6 +36,7 @@ import init_culham_magnetconfig as init_magnetconfig
 import init_distribution_function as init_fdistribu
 
 from utils.function_utils import write_exports
+from utils.function_utils import write_input_files
 
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of GyselaX")
@@ -88,11 +89,11 @@ if __name__ == '__main__':
         extension='.h5',
         other_ds=None
     )
-
+    write_input_files(ds_gysela, exports_YAMLfile, output_filename=output_file.name)
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))
     #VG#ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
-    ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' );
+    # ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' ); 
     with h5py.File(output_file, "r+") as f:
         for name, dataset in f.items():
             if 'DIMENSION_LIST' in dataset.attrs:

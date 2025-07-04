@@ -157,16 +157,20 @@ def write_exports(
     other_ds=None
 ):
     """
-    Write the export variables to the corresponding HDF5 files. The quantities
+    Write the export variables to the corresponding HDF5 or NetCDF files. The quantities
     are given by the exports_configuration_file, and are written to files named
-    <quantity_name>.h5, containing the corresponding dataset from ds_gysela.
+    <quantity_name>.h5 or <quantity_name>.nc, containing the corresponding dataset from ds_gysela,
+    under the group /timestep00000/varname.
     """
+    import yaml
     assert extension in ['.h5', '.nc'], "Extension must be either .h5 or .nc"
     # Read export configuration
     with open(exports_configuration_file, 'r') as file:
         exports_config = yaml.safe_load(file)
 
     quantities = exports_config.get('ExportQuantities', [])
+    timestep_group = "timestep00000"
+
     for entry in quantities:
         varname = entry['name']
         # Extract data from ds_gysela
@@ -175,20 +179,58 @@ def write_exports(
             # If other_ds is provided, check there
             if other_ds is not None and varname in other_ds:
                 data = other_ds[varname].data
+                da = other_ds[varname]
             else:
                 print(f"Warning: {varname} not found in other_ds, skipping.")
-            continue
-        data = ds_gysela[varname].data
-
-        # Write to HDF5 or NetCDF file based on the extension
-        if extension == '.nc':
-            # Write to NetCDF file
-            nc_filename = f"{varname}.nc"
-            ds_gysela[varname].to_netcdf(nc_filename, mode='w')
-            print(f"Wrote {varname} to {nc_filename}")
+                continue
         else:
-            # Write to HDF5 file
+            data = ds_gysela[varname].data
+            da = ds_gysela[varname]
+        
+        if extension == '.nc':
+            nc_filename = f"{varname}.nc"
+            da.to_netcdf(nc_filename, mode='w', group=f"/{timestep_group}")
+            print(f"Wrote {varname} to {nc_filename} in group /{timestep_group}")
+        else:
             h5_filename = f"{varname}.h5"
-            with h5py.File(h5_filename, 'w') as h5f:
-                h5f.create_dataset(varname, data=data)
-            print(f"Wrote {varname} to {h5_filename}")
+            dset_path = f"{timestep_group}/{varname}"
+            with h5py.File(h5_filename, 'a') as h5f:
+                grp = h5f.require_group(timestep_group)
+                if varname in grp:
+                    del grp[varname]
+                grp.create_dataset(varname, data=data)
+            print(f"Wrote {varname} to {h5_filename} at {dset_path}")
+
+def write_input_files(
+    ds_gysela,
+    exports_configuration_file,
+    output_filename="input_gyselax",
+    extension='.nc',
+    other_ds=None
+):
+    """
+    Writes one input file for all the other data needed to run GyselaX, but skips the export variables
+    defined in the exports_configuration_file.
+    """
+    # Read export configuration
+    with open(exports_configuration_file, 'r') as file:
+        exports_config = yaml.safe_load(file)
+    quantities = exports_config.get('ExportQuantities', [])
+    export_names = [entry['name'] for entry in quantities]
+    print("Export quantities to skip:")
+    for name in export_names:
+        print(f" - {name}")
+
+    ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
+    print("Variables being written to file:")
+    for var in ds_input.data_vars:
+        print(f" - {var}")
+    # Write the input file
+    if extension == '.nc':
+        ds_input.to_netcdf(output_filename, mode='w')
+        print(f"Wrote input data to {output_filename}")
+    else:
+        with h5py.File(output_filename, 'w') as h5f:
+            for varname in ds_input.data_vars:
+                h5f.create_dataset(varname, data=ds_input[varname].values)
+        print(f"Wrote input data to {output_filename}")
