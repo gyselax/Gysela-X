@@ -417,9 +417,11 @@ int main(int argc, char** argv)
     RK4Builder const time_stepper;
     Coord<R, Z> mapping2d_centre
             = mapping_2d(ddc::coordinate(idx_range_glob_singular_point.front()));
-    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
+    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
+    CircularToCartesian<Tor1, Tor2, X_pC, Y_pC> logical_to_pseudocartesian_mapping(
+            pseudo_cart_mapping2d_centre);
     SplinePolarFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
             time_stepper, //VG: [QUESTION] Normal to have a time stepper different than the time stepper in vpar direction
