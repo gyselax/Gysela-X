@@ -112,7 +112,7 @@ public:
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double coeff_vD = (vpars * vpars + mus * Bnorm_point) / (Bstar_norm_point * Bnorm_point);
-        //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx 
+        //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
         double vD_gradrho_point = m_calculate_poisson_bracket(
                 B_cov_point,
                 Identity_rho_cov,

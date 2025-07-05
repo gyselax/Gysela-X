@@ -73,7 +73,7 @@ public:
         , m_Bstar_contra(Bstar_contra)
         , m_gradB_cov(gradB_cov)
         //VG// [Question] Is the change at each iteration of gradPhi_cov taken into account in this case
-        , m_gradPhi_cov(gradPhi_cov) {}; 
+        , m_gradPhi_cov(gradPhi_cov) {};
 
     KOKKOS_FUNCTION double operator()(IdxSpTor2DV2D const isptor2dv2d) const
     {
