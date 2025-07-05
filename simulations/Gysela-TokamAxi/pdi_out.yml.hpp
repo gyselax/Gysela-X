@@ -17,7 +17,7 @@ types:
     type: array
     subtype: double
     size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
-    dimensions: ['tor1', 'tor2']
+    #VG#dimensions: ['tor1', 'tor2']
 
   sptor1tor2_double: &sptor1tor2_double 
     type: array
@@ -121,7 +121,7 @@ data:
  
 plugins:
   mpi:
-  decl_netcdf:
+  decl_hdf5:
     #-- Read species info
     - file: '${read_input_filename}'
       on_event: [read_species_extents]

@@ -612,21 +612,21 @@ int main(int argc, char** argv)
     for (; iter_run < nbiter; ++iter_run) {
         cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
 
-        //VG//// Computation of Grad Phi covariant components
-        //VG//// [TODO] Move this computation in a separate file
-        //VG//std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dPhi_drho
-        //VG//        = creator_partial_derivative_rho.create_instance(
-        //VG//                get_const_field(electrostatic_potential));
-        //VG//IPartialDerivative<IdxRangeTor2D, Rho> const& dPhi_drho = *ptr_dPhi_drho;
-        //VG//std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dPhi_dtheta
-        //VG//        = creator_partial_derivative_theta.create_instance(
-        //VG//                get_const_field(electrostatic_potential));
-        //VG//IPartialDerivative<IdxRangeTor2D, Theta> const& dPhi_dtheta = *ptr_dPhi_dtheta;
-        //VG//dPhi_drho(ddcHelper::get<Rho_cov>(gradPhi_cov));
-        //VG//dPhi_dtheta(ddcHelper::get<Theta_cov>(gradPhi_cov));
-        //VG//ddc::parallel_fill(
-        //VG//        ddcHelper::get<Phi_cov>(gradPhi_cov),
-        //VG//        0.0); //[NB] Axisymmetric assumption
+        // Computation of Grad Phi covariant components
+        // [TODO] Move this computation in a separate file
+        std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dPhi_drho
+                = creator_partial_derivative_rho.create_instance(
+                        get_const_field(electrostatic_potential));
+        IPartialDerivative<IdxRangeTor2D, Rho> const& dPhi_drho = *ptr_dPhi_drho;
+        std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dPhi_dtheta
+                = creator_partial_derivative_theta.create_instance(
+                        get_const_field(electrostatic_potential));
+        IPartialDerivative<IdxRangeTor2D, Theta> const& dPhi_dtheta = *ptr_dPhi_dtheta;
+        dPhi_drho(ddcHelper::get<Rho_cov>(gradPhi_cov));
+        dPhi_dtheta(ddcHelper::get<Theta_cov>(gradPhi_cov));
+        ddc::parallel_fill(
+                ddcHelper::get<Phi_cov>(gradPhi_cov),
+                0.0); //[NB] Axisymmetric assumption
 
         //------------------------------------------------------
         //  Advection in vpar direction on dt/0.5
@@ -644,88 +644,88 @@ int main(int argc, char** argv)
                 get_const_field(advecfield_vpar_deriv_vpar_min),
                 get_const_field(advecfield_vpar_deriv_vpar_max));
 
-        //VG////---------------------------------------------------------------
-        //VG//// Get the values of allfdistribu on the V2DDistributed layout
-        //VG////---------------------------------------------------------------
-        //VG//transpose(
-        //VG//        Kokkos::DefaultExecutionSpace(),
-        //VG//        fdistribu_spv2Dtor2D_v2Dsplit,
-        //VG//        get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the V2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
-        //VG////---------------------------------------------------------------
-        //VG//// Advection in (r,theta) direction on dt
-        //VG////---------------------------------------------------------------
-        //VG////--> Computation of the advection field for (r,theta) advection
-        //VG//advection_field_tor2d(advecfield_tor2d);
-        //VG////VG//ddc::print(std::cout << std::scientific, get_const_field(ddcHelper::get<Rho>(advecfield_tor2d)));
+        //---------------------------------------------------------------
+        // Advection in (r,theta) direction on dt
+        //---------------------------------------------------------------
+        //--> Computation of the advection field for (r,theta) advection
+        advection_field_tor2d(advecfield_tor2d);
+        //VG//ddc::print(std::cout << std::scientific, get_const_field(ddcHelper::get<Rho>(advecfield_tor2d)));
 
-        //VG//// ---> Advection in (r,theta) direction on dt
-        //VG//// [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
-        //VG//DVector<R, Z> advecfield_tor2d_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
-        //VG//advection_tor2d(
-        //VG//        fdistribu_spv2Dtor2D_v2Dsplit,
-        //VG//        advecfield_tor2d,
-        //VG//        advecfield_tor2d_centre,
-        //VG//        deltat);
+        // ---> Advection in (r,theta) direction on dt
+        // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
+        DVector<R, Z> advecfield_tor2d_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
+        advection_tor2d(
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                advecfield_tor2d,
+                advecfield_tor2d_centre,
+                deltat);
 
-        //VG////---------------------------------------------------------------
-        //VG//// Get the values of allfdistribu on the Tor2DDistributed layout
-        //VG////---------------------------------------------------------------
-        //VG//transpose(
-        //VG//        Kokkos::DefaultExecutionSpace(),
-        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG//        get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the Tor2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
-        //VG////---------------------------------------------------------------
-        //VG//// Advection in vpar direction on dt/0.5
-        //VG////---------------------------------------------------------------
-        //VG////VG//advection_vpar(
-        //VG////VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG////VG//        advecfield_vpar,
-        //VG////VG//        0.5 * deltat,
-        //VG////VG//        get_const_field(advecfield_vpar_deriv_vpar_min),
-        //VG////VG//        get_const_field(advecfield_vpar_deriv_vpar_max));
+        //---------------------------------------------------------------
+        // Advection in vpar direction on dt/0.5
+        //---------------------------------------------------------------
+        advection_vpar(
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                advecfield_vpar,
+                0.5 * deltat,
+                get_const_field(advecfield_vpar_deriv_vpar_min),
+                get_const_field(advecfield_vpar_deriv_vpar_max));
 
-        //VG////VG//    // [TODO] Compute the three fluid moments
-        //VG////VG//ComputeFluidMoments(
-        //VG////VG//        density_sptor2D,
-        //VG////VG//        mean_velocity_sptor2D,
-        //VG////VG//        temperature_sptor2D,
-        //VG////VG//        magnetic_field,
-        //VG////VG//        fdistribu_sptor2Dv2D_tor2Dsplit);
+        // [TODO] Compute the three fluid moments
+        //VG//ComputeFluidMoments(
+        //VG//        density_sptor2D,
+        //VG//        mean_velocity_sptor2D,
+        //VG//        temperature_sptor2D,
+        //VG//        magnetic_field,
+        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit);
 
-        //VG////---------------------------------------------------------------
-        //VG//// Collision operator on dt
-        //VG////---------------------------------------------------------------
-        //VG//collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+        //---------------------------------------------------------------
+        // Collision operator on dt
+        //---------------------------------------------------------------
+        collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
 
-        //VG////[TODO] Check if transpose can be avoided
-        //VG////---------------------------------------------------------------
-        //VG//// Get the values of allfdistribu on the V2DDistributed layout
-        //VG////---------------------------------------------------------------
-        //VG//transpose(
-        //VG//        Kokkos::DefaultExecutionSpace(),
-        //VG//        fdistribu_spv2Dtor2D_v2Dsplit,
-        //VG//        get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+        //[TODO] Check if transpose can be avoided
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the V2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
-        //VG//charge_density_calculator(rhs, get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+        charge_density_calculator(rhs, get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
-        //VG//Kokkos::Profiling::pushRegion("PoissonSolver");
-        //VG//spline_builder_tor2d(rhs_spline, get_const_field(rhs));
-        //VG//poisson_solver(
-        //VG//        KOKKOS_LAMBDA(CoordTor2D const& coord) {
-        //VG//            return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
-        //VG//        },
-        //VG//        electrostatic_potential);
-        //VG//Kokkos::Profiling::popRegion();
+        Kokkos::Profiling::pushRegion("PoissonSolver");
+        spline_builder_tor2d(rhs_spline, get_const_field(rhs));
+        poisson_solver(
+                KOKKOS_LAMBDA(CoordTor2D const& coord) {
+                    return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
+                },
+                electrostatic_potential);
+        Kokkos::Profiling::popRegion();
 
-        //VG////---------------------------------------------------------------
-        //VG//// Get the values of allfdistribu on the Tor2DDistributed layout
-        //VG////---------------------------------------------------------------
-        //VG//transpose(
-        //VG//        Kokkos::DefaultExecutionSpace(),
-        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit,
-        //VG//        get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the Tor2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;
