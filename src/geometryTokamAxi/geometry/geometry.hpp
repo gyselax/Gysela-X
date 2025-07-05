@@ -8,6 +8,7 @@
 #include "ddc_helper.hpp"
 #include "mpilayout.hpp"
 #include "non_uniform_interpolation_points.hpp"
+#include "polar_bsplines.hpp"
 #include "species_info.hpp"
 #include "vector_field.hpp"
 #include "vector_field_mem.hpp"
@@ -327,6 +328,9 @@ struct BSplinesTor1 : ddc::NonUniformBSplines<Tor1, BSDegreeTor1>
 struct BSplinesTor2 : ddc::NonUniformBSplines<Tor2, BSDegreeTor2>
 {
 };
+struct PolarBSplinesTor1Tor2 : PolarBSplines<BSplinesTor1, BSplinesTor2, 1>
+{
+};
 struct BSplinesVpar : ddc::NonUniformBSplines<Vpar, BSDegreeVpar>
 {
 };
@@ -382,6 +386,7 @@ using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor
 using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 // ---> Useful domain decompositions
 using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
+using IdxRangeTor2DV2D = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, Species>;
 using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpar, GridMu>;
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
@@ -525,6 +530,26 @@ using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
 template <class ElementType>
 using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
+
+// ---- IdxTor2DV2D (used for Tor2D distributed and all V2D) ----
+using IdxTor2DV2D = typename IdxRangeTor2DV2D::discrete_element_type;
+using IdxStepTor2DV2D = typename IdxRangeTor2DV2D::discrete_vector_type;
+
+template <class ElementType>
+using FieldMemTor2DV2D = FieldMem<ElementType, IdxRangeTor2DV2D>;
+using DFieldMemTor2DV2D = FieldMemTor2DV2D<double>;
+
+template <class ElementType>
+using FieldTor2DV2D = Field<ElementType, IdxRangeTor2DV2D>;
+using DFieldTor2DV2D = FieldTor2DV2D<double>;
+
+template <class ElementType>
+using ConstFieldTor2DV2D = ConstField<ElementType, IdxRangeTor2DV2D>;
+using DConstFieldTor2DV2D = ConstFieldTor2DV2D<double>;
+
+template <class ElementType>
+using FieldMemTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeTor2DV2D>>;
+using DFieldMemTor2DV2D_host = FieldMemTor2DV2D_host<double>;
 
 // ---- Tor2D ----
 using IdxTor2D = typename IdxRangeTor2D::discrete_element_type;
@@ -691,6 +716,17 @@ using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
+using SplineTor1Tor2Evaluator_host = ddc::SplineEvaluator2D<
+        Kokkos::DefaultHostExecutionSpace,
+        typename Kokkos::HostSpace,
+        BSplinesTor1,
+        BSplinesTor2,
+        GridTor1,
+        GridTor2,
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>>;
 
 // 1D spline builder and evaluator in vpar direction
 using SplineVparBuilder = ddc::SplineBuilder<
@@ -724,6 +760,7 @@ using SplineMuBuilder = ddc::SplineBuilder<
 using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
 using SplineTor2DBuilder = SplineTor1Tor2Builder;
 using SplineTor2DEvaluator = SplineTor1Tor2Evaluator;
+using SplineTor2DEvaluator_host = SplineTor1Tor2Evaluator_host;
 
 using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
 using SplineTor2D = DField<IdxRangeBSTor2D>;

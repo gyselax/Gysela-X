@@ -83,7 +83,7 @@ if __name__ == '__main__':
 
     # Read the output file name
     if args.output is None:
-      figname = '{}{}{}.png'.format(dataset_name,str_dim_select,str_select_OK)
+      figname = '{}_{}{}{}.png'.format(input_file.stem, dataset_name, str_dim_select, str_select_OK)
       figname = figname.replace('species','sp')
       figname = figname.replace('fdistribu','f')
     else:

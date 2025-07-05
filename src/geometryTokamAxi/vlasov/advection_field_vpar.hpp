@@ -32,20 +32,14 @@ private:
     // Choose types based on whether this is the 5D or the axisymmetric case
     using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
     using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
-    using IdxRangeBstar = std::conditional_t<
-            is_B_3D,
-            IdxRange<Species, GridTor1, GridTor2, GridTor3, GridVpar>,
-            IdxRange<
-                    Species,
-                    GridTor1,
-                    GridTor2,
-                    GridVpar>>; //VG [TODO] Replace as soon as corrected in `deriv_details.hpp` by
-    //VG// using IdxRangeBstar = detail::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
+    using IdxRangeBstar = ddc::cartesian_prod_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
 
+    using IdxRangeAdvecFieldVparWithoutTor1
+            = ddc::remove_dims_of_t<IdxRangeAdvecFieldVpar, GridTor1>;
     //VG//using IdxRangeFDistrib
     //VG//        = std::conditional_t<is_axisymmetric, IdxRangeSpTor2DV2D, IdxRangeSpTor3DV2D>;
     //VG:TODO DELETE//using IdxRangeFDistrib = IdxRangeSpTor2DV2D; //VG// TODO: DELETE
@@ -78,6 +72,7 @@ public:
         , m_B_contra(B_contra)
         , m_Bstar_contra(Bstar_contra)
         , m_gradB_cov(gradB_cov)
+        //VG// [Question] Is the change at each iteration of gradPhi_cov taken into account in this case
         , m_gradPhi_cov(gradPhi_cov) {};
 
     KOKKOS_FUNCTION double operator()(IdxSpTor2DV2D const isptor2dv2d) const
@@ -88,6 +83,7 @@ public:
         DVector<Rho_cov, Theta_cov, Phi_cov> const Identity_theta_cov(0., 1., 0.);
         DVector<Rho_cov, Theta_cov, Phi_cov> const Identity_phi_cov(0., 0., 1.);
         DVector<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isptor2dvpar);
+        //VG//std::cout << ddcHelper::get<Rho>(m_Bstar_contra) << std::endl;
         CoordSpatial coord_point = ddc::coordinate(itor2d);
         //--> Bstar norm (by using the contravariant components of Bstar)
         double Bstar_norm_point = norm(m_get_metric(coord_point), Bstar_contra_point);
@@ -103,6 +99,7 @@ public:
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
         //--> vE.gradx^i = 1/Bstars [Phi,x^i]
         DVector<Rho, Theta, Phi> B_contra_point = m_B_contra(itor2d);
+        //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
         double vE_gradrho_point = m_calculate_poisson_bracket(
                 gradPhi_cov_point,
                 Identity_rho_cov,
@@ -142,20 +139,47 @@ public:
         double qs = charge(IdxSp(isptor2dv2d));
         double ms = mass(IdxSp(isptor2dv2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        return -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
-               + ms * vpars * vE_dot_gradB / Bnorm_point;
+        double advecfield_point = -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
+                                  + ms * vpars * vE_dot_gradB / Bnorm_point;
+        return advecfield_point;
     }
 
 
     void operator()(DFieldSpTor2DV2D advectionfield_vpar) const
     {
-        IdxRangeAdvecFieldVpar idxrange_sptor2dv2d = get_idx_range(advectionfield_vpar);
+        IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
+        IdxRangeAdvecFieldVparWithoutTor1 const idxrange_advecvpar_notor1(idxrange_advecvpar);
+
+        IdxRangeTor1 idxrange_tor1(idxrange_advecvpar);
+        IdxTor1 idxtor1_firstpoint(idxrange_tor1.front());
+        double coord_tor1_min = ddc::coordinate(idxtor1_firstpoint);
+        //--> In the case of first point is equal to O-point, this point must be excluded
+        // because it is a singular point (Jacobian=0)
+        if (coord_tor1_min < 1.e-15) {
+            IdxRangeAdvecFieldVpar const idxrange_advecvpar_no_Opoint(
+                    idxrange_tor1.remove_first(IdxStepTor1(1)),
+                    idxrange_advecvpar_notor1);
+            idxrange_advecvpar = idxrange_advecvpar_no_Opoint;
+        }
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
-                idxrange_sptor2dv2d,
-                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const isptor2dv2d) {
-                    advectionfield_vpar(isptor2dv2d) = (*this)(isptor2dv2d);
+                idxrange_advecvpar,
+                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
+                    advectionfield_vpar(idx_advecfieldvpar) = (*this)(idx_advecfieldvpar);
                 });
+        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
+        //VG// Anyway you will have to pay ATTENTION to MPI decomposition.
+        if (coord_tor1_min < 1.e-15) {
+            IdxRangeAdvecFieldVpar const idxrange_advecvpar_Opoint(
+                    idxrange_tor1.take_first(IdxStepTor1(1)),
+                    idxrange_advecvpar_notor1);
+            ddc::parallel_for_each(
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_advecvpar_Opoint,
+                    KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
+                        advectionfield_vpar(idx_advecfieldvpar) = 0.;
+                    });
+        }
     }
 };
 
@@ -163,40 +187,3 @@ public:
 //VG [TODO] Create a class AdvectionVpar including the following steps
 //VG//SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
 //VG//SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
-
-//VG////-------------------------------------------------------------------
-//VG//// Initialisation of the Advection field for vpar advection
-//VG////-------------------------------------------------------------------
-//VG//DFieldMemSpTor2DV2D advectionvpar_field_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
-//VG//DFieldSpTor2DV2D advectionvpar_field(get_field(advectionvpar_field_alloc));
-//VG//using IdxRangeSpTor2DMuAdvecVpar
-//VG//        = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
-//VG//DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_min_alloc(
-//VG//        spline_builder_adv_field_vpar.batched_derivs_xmin_domain(
-//VG//                idxrange_sptor2Dv2D_tor2Dsplit));
-//VG//DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_max_alloc(
-//VG//        spline_builder_adv_field_vpar.batched_derivs_xmax_domain(
-//VG//                idxrange_sptor2Dv2D_tor2Dsplit));
-//VG//DField<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_min(
-//VG//        advectionvpar_field_deriv_vpar_min_alloc);
-//VG//DField<IdxRangeSpTor2DMuAdvecVpar> advectionvpar_field_deriv_vpar_max(
-//VG//        advectionvpar_field_deriv_vpar_max_alloc);
-//VG//// initialise the advection field A(vpar) = 0.0
-//VG//ddc::parallel_fill(advectionvpar_field, 0.0);
-//VG//// initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-//VG//ddc::parallel_fill(advectionvpar_field_deriv_vpar_min, 0.0);
-//VG//ddc::parallel_fill(advectionvpar_field_deriv_vpar_max, 0.0);
-
-//VG//// Create a vpar advection operator
-//VG//// --> Create a spline interpolator in vpar direction
-//VG//// [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
-//VG////        Must be replaced by spline_builder_vpar, spline_eval_vpar
-//VG//PreallocatableSplineInterpolator const spline_interpolator_vpar(
-//VG//        spline_builder_vpar,
-//VG//        spline_eval_vpar,
-//VG//        idxrange_sptor2Dv2D_tor2Dsplit);
-//VG//AdvectionVpar vpar_advection(
-//VG//        spline_interpolator_vpar,
-//VG//        spline_builder_adv_field_vpar,
-//VG//        spline_eval_adv_field_vpar,
-//VG//        characteristic_timestepper);
