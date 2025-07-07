@@ -8,6 +8,7 @@
 #include "geometry.hpp"
 #include "indexed_tensor.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "static_tensors.hpp"
 #include "toroidal_metric_tensor_evaluator.hpp"
 #include "toroidal_to_cartesian.hpp"
 #include "vector_index_tools.hpp"
@@ -38,6 +39,9 @@ private:
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
 
+    using Tor3DBasis = VectorIndexSet<Rho, Theta, Phi>;
+    using Tor3DBasis_cov = VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>;
+
     using IdxRangeAdvecFieldVparWithoutTor1
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldVpar, GridTor1>;
     //VG//using IdxRangeFDistrib
@@ -53,19 +57,18 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& m_B_contra;
-    DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& m_Bstar_contra;
-    DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradB_cov;
-    DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradPhi_cov;
+    DVectorField<IdxRangeB, Tor3DBasis> const& m_B_contra;
+    DVectorField<IdxRangeBstar, Tor3DBasis> const& m_Bstar_contra;
+    DVectorField<IdxRangeB, Tor3DBasis_cov> const& m_gradB_cov;
+    DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const& m_gradPhi_cov;
 
 public:
     explicit AdvectionFieldVpar(
             ToroidalToCartesianMapping const& mapping,
-            DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& B_contra,
-            DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& Bstar_contra,
-            DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& gradB_cov,
-            DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
-                    gradPhi_cov)
+            DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
+            DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
+            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const& gradPhi_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -79,10 +82,8 @@ public:
     {
         IdxTor2D itor2d(isptor2dv2d);
         IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
-        DVector<Rho_cov, Theta_cov, Phi_cov> const Identity_rho_cov(1., 0., 0.);
-        DVector<Rho_cov, Theta_cov, Phi_cov> const Identity_theta_cov(0., 1., 0.);
-        DVector<Rho_cov, Theta_cov, Phi_cov> const Identity_phi_cov(0., 0., 1.);
-        DVector<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isptor2dvpar);
+        IdentityTensor<double, Tor3DBasis, Tor3DBasis_cov> id;
+        DTensor<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isptor2dvpar);
         //VG//std::cout << ddcHelper::get<Rho>(m_Bstar_contra) << std::endl;
         CoordSpatial coord_point = ddc::coordinate(itor2d);
         //--> Bstar norm (by using the contravariant components of Bstar)
@@ -98,39 +99,11 @@ public:
         double bstars_dot_gradPhi
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
         //--> vE.gradx^i = 1/Bstars [Phi,x^i]
-        DVector<Rho, Theta, Phi> B_contra_point = m_B_contra(itor2d);
-        //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
-        double vE_gradrho_point = m_calculate_poisson_bracket(
+        DVector<Rho, Theta, Phi> vE_contra_point = m_calculate_poisson_bracket(
                 gradPhi_cov_point,
-                Identity_rho_cov,
-                B_contra_point,
+                id,
+                m_B_contra(itor2d),
                 coord_point);
-        double vE_gradtheta_point = m_calculate_poisson_bracket(
-                gradPhi_cov_point,
-                Identity_theta_cov,
-                B_contra_point,
-                coord_point);
-        double vE_gradphi_point = m_calculate_poisson_bracket(
-                gradPhi_cov_point,
-                Identity_phi_cov,
-                B_contra_point,
-                coord_point);
-        DVector<Rho, Theta, Phi> vE_contra_point(
-                vE_gradrho_point,
-                vE_gradtheta_point,
-                vE_gradphi_point); //VG: [TODO] Could be simplified by (as soon as possible in gyselalibxx):
-        //VG: [TODO] IdentityTensor<
-        //VG: [TODO]     double,
-        //VG: [TODO]     VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>,
-        //VG: [TODO]     VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-        //VG: [TODO]     identity;
-        //VG: [TODO] DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = m_gradPhi_cov(itor2d);
-        //VG: [TODO] DVector<Rho, Theta, Phi> B_contra_point = m_B_contra(itor2d);
-        //VG: [TODO] DVector<Rho_cov, Theta_cov, Phi_cov> vE_contra_point = m_calculate_poisson_bracket(
-        //VG: [TODO]         gradPhi_cov_point,
-        //VG: [TODO]         identity,
-        //VG: [TODO]         B_contra_point,
-        //VG: [TODO]         coord_point);
         //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
         //--> Return:  -mus * bstars.gradB - qs * bstars.gradPhi + ms * vpars * vE.gradB / Bnorm
