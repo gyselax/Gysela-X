@@ -83,7 +83,7 @@ public:
         IdxTor2D itor2d(isptor2dv2d);
         IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
         IdentityTensor<double, Tor3DBasis, Tor3DBasis_cov> id;
-        DTensor<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isptor2dvpar);
+        DVector<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isptor2dvpar);
         //VG//std::cout << ddcHelper::get<Rho>(m_Bstar_contra) << std::endl;
         CoordSpatial coord_point = ddc::coordinate(itor2d);
         //--> Bstar norm (by using the contravariant components of Bstar)
