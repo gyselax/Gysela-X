@@ -167,7 +167,7 @@ public:
             ddc::parallel_for_each(
                     Kokkos::DefaultExecutionSpace(),
                     idxrange_advector2d_Opoint,
-                    KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
+                    KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
                         ddcHelper::get<Rho>(advectionfield_tor2d)(idx_advector2d) = 0.;
                         ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d) = 0.;
                     });

@@ -176,7 +176,7 @@ public:
             ddc::parallel_for_each(
                     Kokkos::DefaultExecutionSpace(),
                     idxrange_advecvpar_Opoint,
-                    KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
+                    KOKKOS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
                         advectionfield_vpar(idx_advecfieldvpar) = 0.;
                     });
         }
