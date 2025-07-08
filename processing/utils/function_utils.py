@@ -217,14 +217,8 @@ def write_input_files(
         exports_config = yaml.safe_load(file)
     quantities = exports_config.get('ExportQuantities', [])
     export_names = [entry['name'] for entry in quantities]
-    print("Export quantities to skip:")
-    for name in export_names:
-        print(f" - {name}")
 
     ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
-    print("Variables being written to file:")
-    for var in ds_input.data_vars:
-        print(f" - {var}")
     # Write the input file
     if extension == '.nc':
         ds_input.to_netcdf(output_filename, mode='w')
