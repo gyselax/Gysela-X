@@ -661,7 +661,7 @@ int main(int argc, char** argv)
 
         // ---> Advection in (r,theta) direction on dt
         // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
-        DVector<R, Z> advecfield_tor2d_centre(mapping_2d(CoordTor1Tor2(0.0, 0.0)));
+        DVector<R, Z> advecfield_tor2d_centre(mapping_2d.o_point());
         advection_tor2d(
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 advecfield_tor2d,
