@@ -23,8 +23,7 @@ class AdvectionFieldVpar
                     std::is_same_v<typename CurvilinearMapping::CoordResult, Coord<R, Z>>),
             "Expecting a mapping from (rho, theta) to (R,Z)");
     static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldVpar>);
-    static_assert(is_accessible_v<Kokkos::DefaultExecutionSpace,
-                                  CurvilinearMapping>);
+    static_assert(is_accessible_v<Kokkos::DefaultExecutionSpace, CurvilinearMapping>);
 
 private:
     static constexpr bool is_axisymmetric
