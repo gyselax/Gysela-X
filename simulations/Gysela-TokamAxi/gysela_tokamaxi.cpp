@@ -569,11 +569,12 @@ int main(int argc, char** argv)
     // of the spline representation of the values given by coeff_beta.
 
     //--> Initialisation of the Poisson solver
-    PoissonSolver const poisson_solver(
-            get_const_field(coeff_alpha_spline),
-            get_const_field(coeff_beta_spline),
-            mapping_2d,
-            spline_evaluator_tor2d);
+    //EB//Constructor is currently causing memory issues
+    //EB//PoissonSolver const poisson_solver(
+    //EB//        get_const_field(coeff_alpha_spline),
+    //EB//        get_const_field(coeff_beta_spline),
+    //EB//        mapping_2d,
+    //EB//        spline_evaluator_tor2d);
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
 
@@ -712,11 +713,12 @@ int main(int argc, char** argv)
 
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
-        poisson_solver(
-                KOKKOS_LAMBDA(CoordTor2D const& coord) {
-                    return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
-                },
-                electrostatic_potential);
+        //EB// The function passed to poisson_solver is evaluated on CPU
+        //EB//poisson_solver(
+        //EB//        KOKKOS_LAMBDA(CoordTor2D const& coord) {
+        //EB//            return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
+        //EB//        },
+        //EB//        electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
