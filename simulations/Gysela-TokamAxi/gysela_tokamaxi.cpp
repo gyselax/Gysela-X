@@ -326,7 +326,6 @@ int main(int argc, char** argv)
     double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
     ddc::expose_to_pdi("iter_saved", iter_globsimu);
     ddc::expose_to_pdi("time_saved", time_globsimu);
-    std::cout << "Iter saved value before launching the pdi event : " << iter_globsimu << std::endl;
     DFieldMemSpTor2D_host density_torCS_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host temperature_torCS_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host Upar_torCS_host(idxrange_glob_sptor2d);
@@ -626,6 +625,14 @@ int main(int argc, char** argv)
 
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;
+		ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
+		ddc::PdiEvent("write_changed_quantities")
+				.with("iter_saved", iter_globsimu)
+				.with("time_saved", time_globsimu)
+				.with("density_sptor2D", density_torCS_host)
+				.with("temperature_sptor2D", temperature_torCS_host)
+				.with("Upar_sptor2D", Upar_torCS_host)
+				.with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     }
 
     steady_clock::time_point const end_algo = steady_clock::now();
