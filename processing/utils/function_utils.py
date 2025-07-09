@@ -161,10 +161,12 @@ def write_exports(
     are given by the exports_configuration_file, and are written to files named
     <quantity_name>.h5 or <quantity_name>.nc, containing the corresponding dataset from ds_gysela,
     under the group /timestep00000/varname.
+
+    Exception until PDI enables dataselection (MPI parallelization) for nested datasets (in hdf5 files),
+    fdistribu_sptor2Dv2D has to be written at the root of "fdistribu_sptor2Dv2D_timestep00000".
     """
-    import yaml
     assert extension in ['.h5', '.nc'], "Extension must be either .h5 or .nc"
-    # Read export configuration
+
     with open(exports_configuration_file, 'r') as file:
         exports_config = yaml.safe_load(file)
 
@@ -173,10 +175,10 @@ def write_exports(
 
     for entry in quantities:
         varname = entry['name']
-        # Extract data from ds_gysela
+
+        # Extract data from ds_gysela or fallback to other_ds
         if varname not in ds_gysela:
-            print(f"Warning: {varname} not found in ds_gysela, skipping.")
-            # If other_ds is provided, check there
+            print(f"Warning: {varname} not found in ds_gysela, checking other_ds.")
             if other_ds is not None and varname in other_ds:
                 data = other_ds[varname].data
                 da = other_ds[varname]
@@ -186,20 +188,36 @@ def write_exports(
         else:
             data = ds_gysela[varname].data
             da = ds_gysela[varname]
-        
-        if extension == '.nc':
-            nc_filename = f"{varname}.nc"
-            da.to_netcdf(nc_filename, mode='w', group=f"/{timestep_group}")
-            print(f"Wrote {varname} to {nc_filename} in group /{timestep_group}")
+
+        # Handle special exception for fdistribu_sptor2Dv2D
+        if varname == 'fdistribu_sptor2Dv2D':
+            base_filename = f"{varname}_timestep00000{extension}"
+
+            if extension == '.nc':
+                da.to_netcdf(base_filename, mode='w')
+                print(f"Wrote {varname} to {base_filename} at root group")
+            else:  # .h5
+                with h5py.File(base_filename, 'w') as h5f:
+                    if varname in h5f:
+                        del h5f[varname]
+                    h5f.create_dataset(varname, data=data)
+                print(f"Wrote {varname} to {base_filename} at root group")
+
         else:
-            h5_filename = f"{varname}.h5"
-            dset_path = f"{timestep_group}/{varname}"
-            with h5py.File(h5_filename, 'a') as h5f:
-                grp = h5f.require_group(timestep_group)
-                if varname in grp:
-                    del grp[varname]
-                grp.create_dataset(varname, data=data)
-            print(f"Wrote {varname} to {h5_filename} at {dset_path}")
+            # Default behavior
+            if extension == '.nc':
+                nc_filename = f"{varname}.nc"
+                da.to_netcdf(nc_filename, mode='w', group=f"/{timestep_group}")
+                print(f"Wrote {varname} to {nc_filename} in group /{timestep_group}")
+            else:
+                h5_filename = f"{varname}.h5"
+                dset_path = f"{timestep_group}/{varname}"
+                with h5py.File(h5_filename, 'a') as h5f:
+                    grp = h5f.require_group(timestep_group)
+                    if varname in grp:
+                        del grp[varname]
+                    grp.create_dataset(varname, data=data)
+                print(f"Wrote {varname} to {h5_filename} at {dset_path}")
 
 def write_input_files(
     ds_gysela,
@@ -228,3 +246,4 @@ def write_input_files(
             for varname in ds_input.data_vars:
                 h5f.create_dataset(varname, data=ds_input[varname].values)
         print(f"Wrote input data to {output_filename}")
+
