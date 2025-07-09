@@ -45,14 +45,14 @@ private:
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<ToroidalToCartesianMapping, CoordSpatial>;
 
-    ToroidalToCartesianMapping const& m_mapping;
+    ToroidalToCartesianMapping m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& m_B_contra;
-    DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& m_Bstar_contra;
-    DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradB_cov;
-    DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradPhi_cov;
+    DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> m_B_contra;
+    DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> m_Bstar_contra;
+    DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> m_gradB_cov;
+    DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> m_gradPhi_cov;
 
 public:
     explicit AdvectionFieldRhoTheta(
@@ -167,7 +167,7 @@ public:
             ddc::parallel_for_each(
                     Kokkos::DefaultExecutionSpace(),
                     idxrange_advector2d_Opoint,
-                    KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
+                    KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
                         ddcHelper::get<Rho>(advectionfield_tor2d)(idx_advector2d) = 0.;
                         ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d) = 0.;
                     });
