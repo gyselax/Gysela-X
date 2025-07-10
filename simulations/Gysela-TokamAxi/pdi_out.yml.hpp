@@ -111,8 +111,10 @@ data:
   density_sptor2D: sptor1tor2_double
   temperature_sptor2D: sptor1tor2_double
   Upar_sptor2D: sptor1tor2_double
+
   #-- Electrostatic potential
   electrostatic_potential_tor2D: tor1tor2_double
+
   #-- Distribution function
   fdistribu_sptor2Dv2D:
     type: array
@@ -250,7 +252,19 @@ plugins:
       write:
        B_norm: ~
 
-    ##-- Write changed quantities in the output file
+    ##-- Write changed quantities (not distributed) in the output file
+    - file: '${write_output_filename}'
+      on_event: [write_notdistrib_changed_quantities]
+      collision_policy: write_into
+      write:
+       iter_saved: ~
+       time_saved: ~
+       density_sptor2D: ~
+       temperature_sptor2D: ~
+       Upar_sptor2D: ~
+       electrostatic_potential_tor2D: ~
+
+    ##-- Write changed quantities (distributed) in the output file
     - file: '${write_output_filename}'
       on_event: [write_changed_quantities]
       collision_policy: write_into
@@ -261,12 +275,6 @@ plugins:
           subtype: double
           size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
       write:
-       iter_saved: ~
-       time_saved: ~
-       density_sptor2D: ~
-       temperature_sptor2D: ~
-       Upar_sptor2D: ~
-       electrostatic_potential_tor2D: ~
        fdistribu_sptor2Dv2D:
          dataset_selection:
            size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
