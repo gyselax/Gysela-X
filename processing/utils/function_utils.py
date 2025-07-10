@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 import yaml
+import re
+import os
 
 
 # Construct a parabolic profile
@@ -247,3 +249,30 @@ def write_input_files(
                 h5f.create_dataset(varname, data=ds_input[varname].values)
         print(f"Wrote input data to {output_filename}")
 
+def group_fdistribu_datasets(directory_path):
+    output_file = os.path.join(directory_path, "fdistribu_sptor2Dv2D.h5")
+    pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
+
+    matched_files = []
+    for filename in os.listdir(directory_path):
+        match = pattern.fullmatch(filename)
+        if match:
+            timestep = match.group(1)
+            matched_files.append((int(timestep), filename))
+
+    matched_files.sort()
+
+    with h5py.File(output_file, "w") as h5out:
+        for timestep_int, filename in matched_files:
+            timestep_str = f"timestep{timestep_int:05}"
+            filepath = os.path.join(directory_path, filename)
+            with h5py.File(filepath, "r") as h5in:
+                dataset_name = list(h5in.keys())[0]
+                grp = h5out.create_group(timestep_str)
+                h5in.copy(h5in[dataset_name], grp, name=dataset_name)
+
+    # Delete all the old files
+    for _, filename in matched_files:
+        os.remove(os.path.join(directory_path, filename))
+
+    print(f"Grouping of the fdistrtibu Datasets complete. Old files deleted. Output: {output_file}")

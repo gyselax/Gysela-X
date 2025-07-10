@@ -1,0 +1,17 @@
+import argparse
+import sys
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from utils.function_utils import group_fdistribu_datasets 
+
+def main():
+    parser = argparse.ArgumentParser(description="Group fdistribu datasets by timestep")
+    parser.add_argument("input_dir", type=str, help="Directory containing the fdistribu .h5 files")
+    args = parser.parse_args()
+
+    group_fdistribu_datasets(args.input_dir)
+
+if __name__ == "__main__":
+    main()
+
