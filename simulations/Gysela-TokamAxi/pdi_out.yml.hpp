@@ -221,7 +221,6 @@ plugins:
     - file: '${write_output_filename}'
       on_event: [write_fixed_quantities]
       collision_policy: replace_and_warn
-      communicator: $MPI_COMM_WORLD
       write:
       #--> Species info
        species: ~
@@ -248,7 +247,6 @@ plugins:
     - file: '${write_output_filename}'
       on_event: [write_Bnorm]
       collision_policy: write_into
-      communicator: $MPI_COMM_WORLD
       write:
        B_norm: ~
 
