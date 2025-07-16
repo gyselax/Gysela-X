@@ -264,16 +264,8 @@ int main(int argc, char** argv)
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
-    //EB// TODO: Remove when polar bsplines can be initialised on GPU
-    auto spline_R_host = ddc::create_mirror_view_and_copy(get_field(spline_R_alloc));
-    auto spline_Z_host = ddc::create_mirror_view_and_copy(get_field(spline_Z_alloc));
-    const Curvilinear2DToRZ_host mapping_2d_host(
-            get_const_field(spline_R_host),
-            get_const_field(spline_Z_host),
-            spline_evaluator_tor2d_host,
-            idx_range_glob_singular_point);
 
-    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d_host);
+    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
 
     using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
     ToroidalToCartesianMapping mapping(mapping_2d);
