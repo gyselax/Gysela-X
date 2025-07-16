@@ -63,6 +63,7 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
       # [TODO] Treat the 5D case with tor3
       ds_gysela = xr.Dataset(
           data_vars=dict(
+          electrostatic_potential_tor2D=(['tor1','tor2'], h5f['electrostatic_potential_tor2D'][()]),
           density_sptor2D=(['species','tor1','tor2'], h5f['density_sptor2D'][()]),
           Upar_sptor2D=(['species','tor1','tor2'], h5f['Upar_sptor2D'][()]),
           temperature_sptor2D=(['species','tor1','tor2'], h5f['temperature_sptor2D'][()]),
