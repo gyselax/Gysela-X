@@ -13,6 +13,10 @@ cd Gysela-X
 ./bin/submodules_sync
 
 ```
+## Sourcing the environment
+```
+source gyselalibxx/toolchains/<MACHINE>/environment.sh
+```
 ## Building
 
 ```
