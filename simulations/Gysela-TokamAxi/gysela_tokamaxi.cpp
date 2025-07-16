@@ -750,7 +750,7 @@ int main(int argc, char** argv)
     ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
     ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
     if (rank == 0) {
-        ddc::PdiEvent("write_nodistrib_changed_quantities")
+        ddc::PdiEvent("write_notdistrib_changed_quantities")
                 .with("iter_saved", iter_globsimu)
                 .with("time_saved", time_globsimu)
                 .with("density_sptor2D", density_sptor2D_host)
