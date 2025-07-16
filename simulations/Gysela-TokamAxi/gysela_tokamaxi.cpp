@@ -77,6 +77,9 @@ int main(int argc, char** argv)
     Kokkos::ScopeGuard scope(argc, argv);
     ddc::ScopeGuard ddc_scope(argc, argv);
     MPI_Init(&argc, &argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
     PDI_init(conf_pdi);
 
     ddc::expose_to_pdi("iter_start", iter_start);
@@ -601,11 +604,15 @@ int main(int argc, char** argv)
     long int iter_globsimu(0); // [TODO] Read this value from HDF5 file
     double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
     ddc::expose_to_pdi("iter_start", iter_globsimu);
-    ddc::PdiEvent("write_fixed_quantities");
+    if (rank == 0) {
+        ddc::PdiEvent("write_fixed_quantities");
+    }
 
     DFieldTor2D_host B_norm_host = get_field(B_norm_alloc_host);
     ddc::parallel_deepcopy(B_norm_host, B_norm);
-    ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
+    if (rank == 0) {
+        ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
+    }
 
     steady_clock::time_point const start_algo = steady_clock::now();
 
@@ -742,13 +749,16 @@ int main(int argc, char** argv)
     steady_clock::time_point const start_write = steady_clock::now();
     ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
     ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
+    if (rank == 0) {
+        ddc::PdiEvent("write_notdistrib_changed_quantities")
+                .with("iter_saved", iter_globsimu)
+                .with("time_saved", time_globsimu)
+                .with("density_sptor2D", density_sptor2D_host)
+                .with("temperature_sptor2D", temperature_sptor2D_host)
+                .with("Upar_sptor2D", Upar_sptor2D_host)
+                .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+    }
     ddc::PdiEvent("write_changed_quantities")
-            .with("iter_saved", iter_globsimu)
-            .with("time_saved", time_globsimu)
-            .with("density_sptor2D", density_sptor2D_host)
-            .with("temperature_sptor2D", temperature_sptor2D_host)
-            .with("Upar_sptor2D", Upar_sptor2D_host)
-            .with("electrostatic_potential_tor2D", electrostatic_potential_host)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     steady_clock::time_point const end_write = steady_clock::now();
     double const time_write = std::chrono::duration<double>(end_write - start_write).count();
