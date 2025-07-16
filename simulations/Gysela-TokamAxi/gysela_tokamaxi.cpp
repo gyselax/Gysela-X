@@ -64,7 +64,20 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         GridTor2,
         PolarBSplinesTor1Tor2,
         SplineTor1Tor2Evaluator>;
+class EvaluatorCall
+        {
+        SplineTor2DEvaluator_host m_spline_eval_tor2d_host;
+        host_t<SplineTor2D> m_rhs_spline_host;
+                public:
 
+        EvaluatorCall(SplineTor2DEvaluator_host spline_eval_tor2d_host, host_t<SplineTor2D> rhs_spline_h):m_spline_eval_tor2d_host(spline_eval_tor2d_host),m_rhs_spline_host(rhs_spline_h){};
+        
+        double operator()(CoordTor2D const& coord) const 
+        {
+         return m_spline_eval_tor2d_host(coord, get_const_field(m_rhs_spline_host));
+
+        };
+        };
 
 int main(int argc, char** argv)
 {
@@ -570,11 +583,11 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver
     //EB//Constructor is currently causing memory issues
-    //EB//PoissonSolver const poisson_solver(
-    //EB//        get_const_field(coeff_alpha_spline),
-    //EB//        get_const_field(coeff_beta_spline),
-    //EB//        mapping_2d,
-    //EB//        spline_evaluator_tor2d);
+    PoissonSolver const poisson_solver(
+            get_const_field(coeff_alpha_spline),
+            get_const_field(coeff_beta_spline),
+            mapping_2d,
+                spline_evaluator_tor2d);
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
 
@@ -714,11 +727,12 @@ int main(int argc, char** argv)
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         //EB// The function passed to poisson_solver is evaluated on CPU
-        //EB//poisson_solver(
-        //EB//        KOKKOS_LAMBDA(CoordTor2D const& coord) {
-        //EB//            return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
-        //EB//        },
-        //EB//        electrostatic_potential);
+        host_t<SplineTor2DMem> rhs_spline_host_alloc(get_spline_idx_range(spline_builder_tor2d));
+        host_t<SplineTor2D> rhs_spline_host = get_field(rhs_spline_host_alloc);
+        ddc::parallel_deepcopy(rhs_spline_host,rhs_spline);
+        
+        EvaluatorCall essai(spline_evaluator_tor2d_host,rhs_spline_host);
+        poisson_solver(essai,electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
