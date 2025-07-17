@@ -86,7 +86,7 @@ if __name__ == '__main__':
     write_exports(
         ds_gysela,
         exports_YAMLfile,
-        extension='.h5',
+        filename=output_file.name,
         other_ds=None
     )
     write_input_files(ds_gysela, exports_YAMLfile, output_filename=output_file.name)
