@@ -195,15 +195,16 @@ def write_exports(
             base_varname = f"{varname}_timestep00000"
             da.name = base_varname
             if extension == 'nc':
-                da.to_netcdf(filename, mode='a')
-                print(f"Wrote {varname} under the name {base_varname} to the root of {filename}")
+                base_filename = f'{varname}_timestep00000.nc'
+                da.to_netcdf(base_filename, mode='w')
+                print(f"Wrote {varname} under the name {base_varname} to the root of {base_filename}")
             else:
-                with h5py.File(filename, 'a') as h5f:
+                base_filename = f'{varname}_timestep00000.h5'
+                with h5py.File(base_filename, 'w') as h5f:
                     if varname in h5f:
                         del h5f[varname]
-                    h5f.create_dataset(base_varname, data=data)
+                    h5f.create_dataset(varname, data=data)
                 print(f"Wrote {varname} under the name {base_varname} to the root of {filename}")
-
         else:
             # Default behavior
             if extension == 'nc':
@@ -236,13 +237,25 @@ def write_input_files(
     export_names = [entry['name'] for entry in quantities]
 
     ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
+    print('Datasets to rewrite :')
+    for name in ds_input.data_vars:
+        print(f' - {name}')
     # Write the input file
     if extension == '.nc':
         ds_input.to_netcdf(output_filename, mode='a')
         print(f"Wrote input data to {output_filename}")
     else:
         with h5py.File(output_filename, 'a') as h5f:
+            # Write data variables
             for varname in ds_input.data_vars:
+                if varname in h5f:
+                    del h5f[varname]
                 h5f.create_dataset(varname, data=ds_input[varname].values)
-        print(f"Wrote input data to {output_filename}")
+            
+            # Write coordinates
+            for coordname in ds_input.coords:
+                if coordname in h5f:
+                    continue  # skip if already exists
+                coord_data = ds_input.coords[coordname].values
+                h5f.create_dataset(coordname, data=coord_data)
 

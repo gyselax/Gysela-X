@@ -4,12 +4,7 @@
 
 constexpr char const* const params_yaml = R"PDI_CFG(
 FileNames:
-  read_input : input_gyselax
-  read_input_density : density_sptor2D
-  read_input_temperature : temperature_sptor2D
-  read_input_Upar : Upar_sptor2D
-  read_input_fdistribu : fdistribu_sptor2Dv2D
-  read_input_time_saved : time_saved
+  quantities_file : quantities
 
 Collisions:
   interspecies : true

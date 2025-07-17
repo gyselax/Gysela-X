@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <cmath>
 #include <iostream>
+#include <sstream>
 
 #include <ddc/ddc.hpp>
 
@@ -81,66 +82,17 @@ int main(int argc, char** argv)
     // Extract information from the YAML file
     //----------------------------------------------
     //  - Input and output file names info
-    std::string read_input_filename(PCpp_string(conf_gyselax, ".FileNames.read_input"));
-    cout << "Input file name: " << read_input_filename << endl;
-    std::string read_input_density(
-            PCpp_string(conf_gyselax, ".FileNames.read_input_density"));
-    cout << "Input density file name: " << read_input_density << endl;
-    std::string read_input_temperature(
-            PCpp_string(conf_gyselax, ".FileNames.read_input_temperature"));
-    cout << "Input temperature file name: " << read_input_temperature << endl;
-    std::string read_input_Upar(PCpp_string(conf_gyselax, ".FileNames.read_input_Upar"));
-    cout << "Input Upar file name: " << read_input_Upar << endl;
-    std::string read_input_fdistribu(
-            PCpp_string(conf_gyselax, ".FileNames.read_input_fdistribu"));
-    cout << "Input fdistribu file name: " << read_input_fdistribu << endl;
-    std::string read_input_time_saved(
-            PCpp_string(conf_gyselax, ".FileNames.read_input_time_saved"));
-    cout << "Input time saved file name: " << read_input_time_saved << endl;
-    int64_t read_input_filename_size = read_input_filename.size();
-    int64_t read_input_density_size = read_input_density.size();
-    int64_t read_input_temperature_size = read_input_temperature.size();
-    int64_t read_input_Upar_size = read_input_Upar.size();
-    int64_t read_input_fdistribu_size = read_input_fdistribu.size();
-    int64_t read_input_time_saved_size = read_input_time_saved.size();
+    std::string quantities_file(PCpp_string(conf_gyselax, ".FileNames.quantities_file"));
+    cout << "Input/Output file name: " << quantities_file << endl;
+    int64_t quantities_file_size = quantities_file.size();
 
     PDI_multi_expose(
             "ReadFileNames",
-            "read_input_filename_size",
-            &read_input_filename_size,
+            "quantities_file_size",
+            &quantities_file_size,
             PDI_OUT,
-            "read_input_filename",
-            read_input_filename.c_str(),
-            PDI_OUT,
-            "read_input_density_size",
-            &read_input_density_size,
-            PDI_OUT,
-            "read_input_density",
-            read_input_density.c_str(),
-            PDI_OUT,
-            "read_input_temperature_size",
-            &read_input_temperature_size,
-            PDI_OUT,
-            "read_input_temperature",
-            read_input_temperature.c_str(),
-            PDI_OUT,
-            "read_input_Upar_size",
-            &read_input_Upar_size,
-            PDI_OUT,
-            "read_input_Upar",
-            read_input_Upar.c_str(),
-            PDI_OUT,
-            "read_input_fdistribu_size",
-            &read_input_fdistribu_size,
-            PDI_OUT,
-            "read_input_fdistribu",
-            read_input_fdistribu.c_str(),
-            PDI_OUT,
-            "read_input_time_saved_size",
-            &read_input_time_saved_size,
-            PDI_OUT,
-            "read_input_time_saved",
-            read_input_time_saved.c_str(),
+            "quantities_file",
+            quantities_file.c_str(),
             PDI_OUT,
             NULL);
 
@@ -342,7 +294,9 @@ int main(int argc, char** argv)
     //----------------------------------------------
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
-    ddc::PdiEvent("read_fdistribu")
+    std::ostringstream fd_name;
+	ddc::PdiEvent("read_fdistribu")
+			.with("iter_saved", iter_globsimu)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
 
@@ -632,7 +586,7 @@ int main(int argc, char** argv)
 				.with("density_sptor2D", density_torCS_host)
 				.with("temperature_sptor2D", temperature_torCS_host)
 				.with("Upar_sptor2D", Upar_torCS_host)
-				.with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+            	.with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     }
 
     steady_clock::time_point const end_algo = steady_clock::now();
