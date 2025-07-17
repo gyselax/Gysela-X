@@ -32,32 +32,27 @@ private:
     // Choose types based on whether this is the 5D or the axisymmetric case
     using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
     using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
-    using IdxRangeBstar = std::conditional_t<
-            is_B_3D,
-            IdxRange<Species, GridTor1, GridTor2, GridTor3, GridVpar>,
-            IdxRange<
-                    Species,
-                    GridTor1,
-                    GridTor2,
-                    GridVpar>>; //VG [TODO] Replace as soon as corrected in `deriv_details.hpp` by
-    //VG// using IdxRangeBstar = detail::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
+    using IdxRangeBstar = ddc::cartesian_prod_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldRhoTheta = typename IdxRangeAdvecFieldRhoTheta::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
 
+    using IdxRangeAdvecFieldRhoThetaWithoutTor1
+            = ddc::remove_dims_of_t<IdxRangeAdvecFieldRhoTheta, GridTor1>;
+
     using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping, Phi, X, Y>;
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<ToroidalToCartesianMapping, CoordSpatial>;
 
-    ToroidalToCartesianMapping const& m_mapping;
+    ToroidalToCartesianMapping m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> const& m_B_contra;
-    DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> const& m_Bstar_contra;
-    DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradB_cov;
-    DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const& m_gradPhi_cov;
+    DVectorField<IdxRangeB, VectorIndexSet<Rho, Theta, Phi>> m_B_contra;
+    DVectorField<IdxRangeBstar, VectorIndexSet<Rho, Theta, Phi>> m_Bstar_contra;
+    DVectorField<IdxRangeB, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> m_gradB_cov;
+    DVectorField<IdxRangeSpatial, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> m_gradPhi_cov;
 
 public:
     explicit AdvectionFieldRhoTheta(
@@ -73,6 +68,7 @@ public:
         , m_B_contra(B_contra)
         , m_Bstar_contra(Bstar_contra)
         , m_gradB_cov(gradB_cov)
+        //VG// [Question] Is the change at each iteration of gradPhi_cov taken into account in this case
         , m_gradPhi_cov(gradPhi_cov) {};
 
     KOKKOS_FUNCTION DVector<Rho, Theta> operator()(IdxSpV2DTor2D const ispv2dtor2d) const
@@ -116,6 +112,7 @@ public:
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double coeff_vD = (vpars * vpars + mus * Bnorm_point) / (Bstar_norm_point * Bnorm_point);
+        //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
         double vD_gradrho_point = m_calculate_poisson_bracket(
                 B_cov_point,
                 Identity_rho_cov,
@@ -135,19 +132,45 @@ public:
     }
 
 
-    void operator()(DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_rhotheta) const
+    void operator()(DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_tor2d) const
     {
-        IdxRangeAdvecFieldRhoTheta idxrange_spv2dtor2d = get_idx_range(advectionfield_rhotheta);
+        IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield_tor2d);
+        IdxRangeAdvecFieldRhoThetaWithoutTor1 const idxrange_advector2d_notor1(idxrange_advector2d);
+
+        IdxRangeTor1 idxrange_tor1(idxrange_advector2d);
+        IdxTor1 idxtor1_firstpoint(idxrange_tor1.front());
+        double coord_tor1_min = ddc::coordinate(idxtor1_firstpoint);
+        //--> In the case of first point is equal to O-point, this point must be excluded
+        // because it is a singular point (Jacobian=0)
+        if (coord_tor1_min < 1.e-15) {
+            IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_no_Opoint(
+                    idxrange_tor1.remove_first(IdxStepTor1(1)),
+                    idxrange_advector2d_notor1);
+            idxrange_advector2d = idxrange_advector2d_no_Opoint;
+        }
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
-                idxrange_spv2dtor2d,
-                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const ispv2dtor2d) {
-                    auto advecfield_tor2d_point = (*this)(ispv2dtor2d);
+                idxrange_advector2d,
+                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
+                    auto advecfield_tor2d_point = (*this)(idx_advector2d);
                     //VG: [TODO] See if possible to simplify
-                    ddcHelper::get<Rho>(advectionfield_rhotheta)(ispv2dtor2d)
+                    ddcHelper::get<Rho>(advectionfield_tor2d)(idx_advector2d)
                             = ddcHelper::get<Rho>(advecfield_tor2d_point);
-                    ddcHelper::get<Theta>(advectionfield_rhotheta)(ispv2dtor2d)
+                    ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d)
                             = ddcHelper::get<Theta>(advecfield_tor2d_point);
                 });
+        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
+        if (coord_tor1_min < 1.e-15) {
+            IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_Opoint(
+                    idxrange_tor1.take_first(IdxStepTor1(1)),
+                    idxrange_advector2d_notor1);
+            ddc::parallel_for_each(
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_advector2d_Opoint,
+                    KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
+                        ddcHelper::get<Rho>(advectionfield_tor2d)(idx_advector2d) = 0.;
+                        ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d) = 0.;
+                    });
+        }
     }
 };

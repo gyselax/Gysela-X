@@ -1,0 +1,49 @@
+#!/bin/bash
+# 
+#
+if [ $# -lt 2 ]
+then
+   echo " Rename a simulation directory (in scratch) and the associated symbolic link"
+   echo ""
+   echo " Usage: mvl SIMULATION_DIRECTORY NEW_NAME"
+   echo ""
+   exit
+else
+   rep1=$1
+   rep2=$2
+   if ! test -d $rep1 
+   then
+         echo " ==> ${rep1} is not a directory: use the mv command"
+   else
+      repL1=$(readlink $rep1)
+      if [ "${repL1}" == "" ]
+      then
+         echo " ==> ${rep1} is not a link : use the mv command"
+         exit
+      else
+         if test -f $rep2 
+         then
+            echo " ==> WARNING a file named ${rep2} already exists!"
+            exit
+         fi
+         if test -L $rep2
+         then
+            echo " ==> WARNING a symbolic link named ${rep2} already exists!"
+            exit
+         fi
+         if test -d $rep2
+         then
+            echo " ==> WARNING a directory named ${rep2} already exists!"
+            exit
+         fi
+
+         cmd="echo $repL1 | awk '{ gsub(/${rep1}/,\"${rep2}\"); print }' "
+ 
+         repL2=$(eval $cmd)
+ 
+         mv $repL1 $repL2
+         unlink $rep1
+         ln -s $repL2 $rep2
+      fi
+   fi
+fi

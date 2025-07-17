@@ -11,6 +11,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::io
   gslx::mpi_parallelisation
   gslx::paraconfpp
+  gslx::pde_solvers
   gslx::quadrature
   gslx::speciesinfo
   gslx::timestepper
@@ -19,6 +20,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gyselax::collisions_tokamaxi
   gyselax::coord_transformations_tokamaxi
   gyselax::geometry_tokamaxi
+  gyselax::poisson_tokamaxi
   gyselax::vlasov_tokamaxi
 
   PDI::pdi

@@ -11,9 +11,9 @@ Collisions:
   nu_ref : 0.
 
 Algorithm:
-  deltat: 0.125
-  nbiter: 2
+  deltat: 0.1
+  nbiter: 10
 
 Output:
-  time_diag: 0.25
+  time_diag: 1.0
 )PDI_CFG";

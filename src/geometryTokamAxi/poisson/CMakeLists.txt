@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+
+add_library("poisson_tokamaxi" STATIC
+	charge_density_calculator_tokamaxi.cpp
+	)
+
+target_include_directories("poisson_tokamaxi"
+	PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+target_link_libraries("poisson_tokamaxi"
+	PUBLIC
+        DDC::core
+	gslx::data_types
+	gslx::coord_transformations
+        gslx::speciesinfo
+        gslx::utils
+        gyselax::geometry_tokamaxi
+)
+
+add_library("gyselax::poisson_tokamaxi" ALIAS "poisson_tokamaxi")
