@@ -130,21 +130,13 @@ class Field(Diagnostic):
 
             # Check if data changes across time
             data_time = data_select.values
-            if np.all(data_time[0] == data_time[2]) and np.all(data_time[1] == data_time[0]) and np.all(data_time[1] == data_time[2]):
-                print("[INFO] Data does not change across timesteps — skipping animation.")
-                # Plot the first frame only
-                fig, ax = plt.subplots()
-                if static_shape == 1:
-                    x = data_select.coords[data_select.dims[1]]
-                    ax.plot(x, data_time[0])
-                else:
-                    im = ax.imshow(data_time[0], origin='lower', aspect='auto')
-                    fig.colorbar(im, ax=ax)
-                plt.title("Static data at timestep 0")
-                plt.savefig(figname)
-                print(f'--> Static plot saved: {figname}')
-                return
+            
+            data_values = data_var.values
+            same_across_timesteps = np.all(data_values == data_values[0])
 
+            if same_across_timesteps:
+                print("\n[INFO] Data does not change across timesteps — skipping animation.\n")
+            
             if static_shape == 1:
                 # 1D animated plot
                 line, = ax.plot([], [], lw=2)
@@ -160,7 +152,6 @@ class Field(Diagnostic):
                     line.set_data(x, y)
                     ax.set_title(f'Time step {frame}')
                     ax.set_xlabel(data_select.dims[1])
-                    ax.set_ylabel(data_select.dims[2])
                     return line,
 
             elif static_shape == 2:
@@ -172,11 +163,9 @@ class Field(Diagnostic):
                     im.set_array(data_select.isel(timesteps=frame).values)
                     ax.set_title(f'Time step {frame}')
                     ax.set_xlabel(data_select.dims[1])
-                    ax.set_ylabel(data_select.dims[2])
                     return [im]
-            print(f'X axis has name : {data_select.coords[data_select.dims[1]]}')
             ani = animation.FuncAnimation(fig, update, frames=data_select.sizes['timesteps'], init_func=init if static_shape == 1 else None, blit=False)
-            ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg')
+            ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg', extra_args=['-vcodec', 'mpeg4'])
             print(f'--> Animation saved: {figname.replace(".png", ".mp4")}')
 
         # === CASE 2: 2D (1D plot) ===
@@ -205,12 +194,14 @@ class Field(Diagnostic):
                 return [im]
 
             ani = animation.FuncAnimation(fig, update, frames=data_select.sizes['timesteps'], blit=False)
-            ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg')
+            ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg', extra_args=['-vcodec', 'mpeg4'])
             print(f'--> Animation saved: {figname.replace(".png", ".mp4")}')
 
         else:
             print(f'[WARN] Cannot handle data of shape {data_select.shape} with dims {remaining_dims}')
 
+    def compare_slice(self, second_restart_file, str_select='tor1=0'):
+        pass
 
     def extract_slice(self, species_idx, timestep=0, figname=None):
         """

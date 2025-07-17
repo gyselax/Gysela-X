@@ -49,9 +49,9 @@ if __name__ == '__main__':
     parser.add_argument('-o','--output_file',
                         action='store',
                         nargs='?',
-                        default=Path('GyselaX_TokamAxi_00000.nc'),
+                        default=Path('input_gyselax.h5'),
                         type=Path,
-                        help='output NetCDF or HDF5 file (default: GyselaX_TokamAxi_00000.nc)')
+                        help='output NetCDF or HDF5 file (default: input_gyselax.h5)')
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')

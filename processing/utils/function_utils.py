@@ -1,4 +1,5 @@
 import h5py
+from mpi4py import MPI
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
@@ -272,7 +273,53 @@ def group_fdistribu_datasets(directory_path):
                 h5in.copy(h5in[dataset_name], grp, name=dataset_name)
 
     # Delete all the old files
-    for _, filename in matched_files:
-        os.remove(os.path.join(directory_path, filename))
+    #for _, filename in matched_files:
+    #    os.remove(os.path.join(directory_path, filename))
+#
+    #print(f"Grouping of the fdistrtibu Datasets complete. Old files deleted. Output: {output_file}")
 
-    print(f"Grouping of the fdistrtibu Datasets complete. Old files deleted. Output: {output_file}")
+def group_fdistribu_datasets_parallel(directory_path):
+    comm = MPI.COMM_WORLD
+    rank = comm.Get_rank()
+    size = comm.Get_size()
+
+    output_file = os.path.join(directory_path, "fdistribu_sptor2Dv2D_parallel.h5")
+    pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
+
+    # Gather all filenames on rank 0
+    matched_files = []
+    if rank == 0:
+        for filename in os.listdir(directory_path):
+            match = pattern.fullmatch(filename)
+            if match:
+                timestep = match.group(1)
+                matched_files.append((int(timestep), filename))
+        matched_files.sort()
+
+    # Broadcast file list
+    matched_files = comm.bcast(matched_files, root=0)
+
+    # Parallel HDF5 output
+    with h5py.File(output_file, "w", driver="mpio", comm=comm) as h5out:
+        for i, (timestep_int, filename) in enumerate(matched_files):
+            if i % size != rank:
+                continue  # Distribute timesteps across ranks
+
+            timestep_str = f"timestep{timestep_int:05}"
+            filepath = os.path.join(directory_path, filename)
+
+            with h5py.File(filepath, "r", driver="mpio", comm=comm) as h5in:
+                dataset_name = list(h5in.keys())[0]
+                data = h5in[dataset_name][...]  # Read entire dataset into memory
+            print(f"[Rank {rank}] Writing timestep {timestep_str} from file {filename}")
+            # Create group and dataset under output file
+            grp = h5out.create_group(timestep_str)
+            grp.create_dataset(dataset_name, data=data)
+
+    comm.Barrier()
+
+    #if rank == 0:
+    #    for _, filename in matched_files:
+    #        os.remove(os.path.join(directory_path, filename))
+    #    print(f"Grouping of the fdistribu Datasets complete. Old files deleted. Output: {output_file}")
+
