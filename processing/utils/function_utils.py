@@ -263,7 +263,7 @@ def write_input_files(
                 h5f.create_dataset(coordname, data=coord_data)
 
 def group_fdistribu_datasets(directory_path):
-    output_file = os.path.join(directory_path, "fdistribu_sptor2Dv2D.h5")
+    quantities_file = os.path.join(directory_path, "quantities.h5")
     pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
 
     matched_files = []
@@ -275,20 +275,30 @@ def group_fdistribu_datasets(directory_path):
 
     matched_files.sort()
 
-    with h5py.File(output_file, "w") as h5out:
+    with h5py.File(quantities_file, "r+") as h5out:
         for timestep_int, filename in matched_files:
             timestep_str = f"timestep{timestep_int:05}"
             filepath = os.path.join(directory_path, filename)
             with h5py.File(filepath, "r") as h5in:
                 dataset_name = list(h5in.keys())[0]
-                grp = h5out.create_group(timestep_str)
+
+                if timestep_str not in h5out:
+                    raise KeyError(f"Group {timestep_str} not found in {quantities_file}.")
+
+                grp = h5out[timestep_str]
+
+                # If the dataset already exists, delete it first
+                if dataset_name in grp:
+                    del grp[dataset_name]
+
                 h5in.copy(h5in[dataset_name], grp, name=dataset_name)
 
-    # Delete all the old files
-    #for _, filename in matched_files:
-    #    os.remove(os.path.join(directory_path, filename))
-#
-    #print(f"Grouping of the fdistrtibu Datasets complete. Old files deleted. Output: {output_file}")
+    # Optional cleanup
+    # for _, filename in matched_files:
+    #     os.remove(os.path.join(directory_path, filename))
+
+    # print(f"Datasets inserted into {quantities_file} successfully.")
+
 
 def group_fdistribu_datasets_parallel(directory_path):
     comm = MPI.COMM_WORLD

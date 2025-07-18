@@ -12,10 +12,10 @@ def main():
     parser.add_argument("input_dir", type=str, help="Directory containing the fdistribu .h5 files")
     args = parser.parse_args()
 
-    start = time.time()
-    group_fdistribu_datasets_parallel(args.input_dir)
-    end = time.time()
-    print(f'Parallel version took {end-start} seconds')
+    # start = time.time()
+    # group_fdistribu_datasets_parallel(args.input_dir)
+    # end = time.time()
+    # print(f'Parallel version took {end-start} seconds')
 
     start = time.time()
     group_fdistribu_datasets(args.input_dir)
