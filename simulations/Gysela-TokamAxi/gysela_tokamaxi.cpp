@@ -67,14 +67,14 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
 class EvaluatorCall
 {
     SplineTor2DEvaluator_host const& m_spline_eval_tor2d_host;
-    host_t<SplineTor2D> m_rhs_spline_host;
+    host_t<ConstSplineTor2D> m_rhs_spline_host;
 
 public:
     EvaluatorCall(
             SplineTor2DEvaluator_host const& spline_eval_tor2d_host,
-            host_t<SplineTor2D> rhs_spline_h)
+            host_t<ConstSplineTor2D> rhs_spline_host)
         : m_spline_eval_tor2d_host(spline_eval_tor2d_host)
-        , m_rhs_spline_host(rhs_spline_h)
+        , m_rhs_spline_host(rhs_spline_host)
     {
     }
 
@@ -732,7 +732,7 @@ int main(int argc, char** argv)
         //EB// The function passed to poisson_solver is evaluated on CPU
         auto rhs_spline_host = ddc::create_mirror_view_and_copy(get_field(rhs_spline));
 
-        EvaluatorCall tmp_spline_evaluator_host(spline_evaluator_tor2d_host, rhs_spline_host);
+        EvaluatorCall tmp_spline_evaluator_host(spline_evaluator_tor2d_host, get_const_field(rhs_spline_host));
         poisson_solver(tmp_spline_evaluator_host, electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
