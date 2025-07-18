@@ -764,6 +764,7 @@ using SplineTor2DEvaluator_host = SplineTor1Tor2Evaluator_host;
 
 using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
 using SplineTor2D = DField<IdxRangeBSTor2D>;
+using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 
 //-----------------------------------------------------
 // --> MPI Layouts

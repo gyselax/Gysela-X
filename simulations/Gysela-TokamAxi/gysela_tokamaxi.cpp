@@ -64,7 +64,25 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         GridTor2,
         PolarBSplinesTor1Tor2,
         SplineTor1Tor2Evaluator>;
+class EvaluatorCall
+{
+    SplineTor2DEvaluator_host const& m_spline_eval_tor2d_host;
+    host_t<ConstSplineTor2D> m_rhs_spline_host;
 
+public:
+    EvaluatorCall(
+            SplineTor2DEvaluator_host const& spline_eval_tor2d_host,
+            host_t<ConstSplineTor2D> rhs_spline_host)
+        : m_spline_eval_tor2d_host(spline_eval_tor2d_host)
+        , m_rhs_spline_host(rhs_spline_host)
+    {
+    }
+
+    double operator()(CoordTor2D const& coord) const
+    {
+        return m_spline_eval_tor2d_host(coord, get_const_field(m_rhs_spline_host));
+    };
+};
 
 int main(int argc, char** argv)
 {
@@ -250,7 +268,6 @@ int main(int argc, char** argv)
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
     using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
-    using Curvilinear2DToRZ_host = DiscreteToCartesian<R, Z, SplineTor2DEvaluator_host, Tor1, Tor2>;
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
@@ -565,11 +582,11 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver
     //EB//Constructor is currently causing memory issues
-    //EB//PoissonSolver const poisson_solver(
-    //EB//        get_const_field(coeff_alpha_spline),
-    //EB//        get_const_field(coeff_beta_spline),
-    //EB//        mapping_2d,
-    //EB//        spline_evaluator_tor2d);
+    PoissonSolver const poisson_solver(
+            get_const_field(coeff_alpha_spline),
+            get_const_field(coeff_beta_spline),
+            mapping_2d,
+            spline_evaluator_tor2d);
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
 
@@ -713,11 +730,12 @@ int main(int argc, char** argv)
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         //EB// The function passed to poisson_solver is evaluated on CPU
-        //EB//poisson_solver(
-        //EB//        KOKKOS_LAMBDA(CoordTor2D const& coord) {
-        //EB//            return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
-        //EB//        },
-        //EB//        electrostatic_potential);
+        auto rhs_spline_host = ddc::create_mirror_view_and_copy(get_field(rhs_spline));
+
+        EvaluatorCall tmp_spline_evaluator_host(
+                spline_evaluator_tor2d_host,
+                get_const_field(rhs_spline_host));
+        poisson_solver(tmp_spline_evaluator_host, electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
