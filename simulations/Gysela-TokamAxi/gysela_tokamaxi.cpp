@@ -74,7 +74,7 @@ public:
             SplineTor2DEvaluator_host spline_eval_tor2d_host,
             host_t<SplineTor2D> rhs_spline_h)
         : m_spline_eval_tor2d_host(spline_eval_tor2d_host)
-        , m_rhs_spline_host(rhs_spline_h) {};
+        , m_rhs_spline_host(rhs_spline_h) {}
 
     double operator()(CoordTor2D const& coord) const
     {
