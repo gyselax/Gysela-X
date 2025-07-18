@@ -1,0 +1,52 @@
+#!/bin/bash
+if [ $# -lt 1 ]
+then
+   echo "  Delete a simulation directory (in scratch) and its symbolic link"
+   echo ""
+   echo "  Usage: rml SIMULATION_DIRECTORY"
+   echo ""
+   exit
+fi
+
+arg=$1
+repfile=$(echo $1 | sed "s/\/$//")
+replink=$(readlink $repfile)
+
+if [ "${replink}" == "" ]
+then
+   echo " $1 is not a link, use the command rm "
+else
+   if test -d $repfile
+   then
+      echo  -n " Do you want to delete the following directory: ${replink} (y/N) "
+      read response
+
+      case $response in
+         Y | y )
+            rm -rf $repfile
+            rm -rf $replink ;;
+         N | n )
+            echo " OK the directory has not been deleted " ;;
+         *  )
+            echo " OK the directory has not been deleted " ;;
+         esac
+   else
+      if test -f $repfile
+      then
+         echo  -n "  Do you want to delete the following directory: ${replink} (y/N)"
+         read response
+
+         case $response in
+            Y | y )
+               rm -f $repfile
+               rm -f $replink ;;
+            N | n )
+               echo " OK the directory has not been deleted" ;;
+            *  )
+               echo " OK the directory has not been deleted " ;;
+         esac
+      else	
+         echo ' This type of file is not known'
+      fi
+   fi
+fi

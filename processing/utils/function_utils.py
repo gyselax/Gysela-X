@@ -67,6 +67,7 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
       # [TODO] Treat the 5D case with tor3
       ds_gysela = xr.Dataset(
           data_vars=dict(
+          electrostatic_potential_tor2D=(['tor1','tor2'], h5f['electrostatic_potential_tor2D'][()]),
           density_sptor2D=(['species','tor1','tor2'], h5f['density_sptor2D'][()]),
           Upar_sptor2D=(['species','tor1','tor2'], h5f['Upar_sptor2D'][()]),
           temperature_sptor2D=(['species','tor1','tor2'], h5f['temperature_sptor2D'][()]),
@@ -156,18 +157,18 @@ def create_Xarray_from_h5_restart_v2(
 def write_exports(
     ds_gysela,
     exports_configuration_file,
-    extension='.nc',
+    filename='quantities.h5',
     other_ds=None
 ):
     """
     Write the export variables to the corresponding HDF5 or NetCDF files. The quantities
-    are given by the exports_configuration_file, and are written to files named
-    <quantity_name>.h5 or <quantity_name>.nc, containing the corresponding dataset from ds_gysela,
+    are given by the exports_configuration_file, and are written to one quantities.h5 or quantities.nc files, containing the corresponding dataset from ds_gysela,
     under the group /timestep00000/varname.
 
     Exception until PDI enables dataselection (MPI parallelization) for nested datasets (in hdf5 files),
-    fdistribu_sptor2Dv2D has to be written at the root of "fdistribu_sptor2Dv2D_timestep00000".
+    fdistribu_sptor2Dv2D has to be written at the root of the file with name fdistribu_sptor2Dv2D_timestep00000.
     """
+    extension = os.path.splitext(filename)[-1]
     assert extension in ['.h5', '.nc'], "Extension must be either .h5 or .nc"
 
     with open(exports_configuration_file, 'r') as file:
@@ -194,45 +195,44 @@ def write_exports(
 
         # Handle special exception for fdistribu_sptor2Dv2D
         if varname == 'fdistribu_sptor2Dv2D':
-            base_filename = f"{varname}_timestep00000{extension}"
-
-            if extension == '.nc':
+            base_varname = f"{varname}_timestep00000"
+            da.name = base_varname
+            if extension == 'nc':
+                base_filename = f'{varname}_timestep00000.nc'
                 da.to_netcdf(base_filename, mode='w')
-                print(f"Wrote {varname} to {base_filename} at root group")
-            else:  # .h5
+                print(f"Wrote {varname} under the name {base_varname} to the root of {base_filename}")
+            else:
+                base_filename = f'{varname}_timestep00000.h5'
                 with h5py.File(base_filename, 'w') as h5f:
                     if varname in h5f:
                         del h5f[varname]
                     h5f.create_dataset(varname, data=data)
-                print(f"Wrote {varname} to {base_filename} at root group")
-
+                print(f"Wrote {varname} under the name {base_varname} to the root of {filename}")
         else:
             # Default behavior
-            if extension == '.nc':
-                nc_filename = f"{varname}.nc"
-                da.to_netcdf(nc_filename, mode='w', group=f"/{timestep_group}")
-                print(f"Wrote {varname} to {nc_filename} in group /{timestep_group}")
+            if extension == 'nc':
+                da.to_netcdf(filename, mode='a', group=f"/{timestep_group}")
+                print(f"Wrote {varname} to {filename} in group /{timestep_group}")
             else:
-                h5_filename = f"{varname}.h5"
                 dset_path = f"{timestep_group}/{varname}"
-                with h5py.File(h5_filename, 'a') as h5f:
+                with h5py.File(filename, 'a') as h5f:
                     grp = h5f.require_group(timestep_group)
                     if varname in grp:
                         del grp[varname]
                     grp.create_dataset(varname, data=data)
-                print(f"Wrote {varname} to {h5_filename} at {dset_path}")
+                print(f"Wrote {varname} to {filename} at {dset_path}")
 
 def write_input_files(
     ds_gysela,
     exports_configuration_file,
-    output_filename="input_gyselax",
-    extension='.nc',
+    output_filename="quantities.h5",
     other_ds=None
 ):
     """
     Writes one input file for all the other data needed to run GyselaX, but skips the export variables
     defined in the exports_configuration_file.
     """
+    extension = os.path.splitext(output_filename)[-1]
     # Read export configuration
     with open(exports_configuration_file, 'r') as file:
         exports_config = yaml.safe_load(file)
@@ -240,15 +240,27 @@ def write_input_files(
     export_names = [entry['name'] for entry in quantities]
 
     ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
+    print('Datasets to rewrite :')
+    for name in ds_input.data_vars:
+        print(f' - {name}')
     # Write the input file
     if extension == '.nc':
-        ds_input.to_netcdf(output_filename, mode='w')
+        ds_input.to_netcdf(output_filename, mode='a')
         print(f"Wrote input data to {output_filename}")
     else:
-        with h5py.File(output_filename, 'w') as h5f:
+        with h5py.File(output_filename, 'a') as h5f:
+            # Write data variables
             for varname in ds_input.data_vars:
+                if varname in h5f:
+                    del h5f[varname]
                 h5f.create_dataset(varname, data=ds_input[varname].values)
-        print(f"Wrote input data to {output_filename}")
+            
+            # Write coordinates
+            for coordname in ds_input.coords:
+                if coordname in h5f:
+                    continue  # skip if already exists
+                coord_data = ds_input.coords[coordname].values
+                h5f.create_dataset(coordname, data=coord_data)
 
 def group_fdistribu_datasets(directory_path):
     output_file = os.path.join(directory_path, "fdistribu_sptor2Dv2D.h5")
