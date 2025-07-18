@@ -65,19 +65,22 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         PolarBSplinesTor1Tor2,
         SplineTor1Tor2Evaluator>;
 class EvaluatorCall
-        {
-        SplineTor2DEvaluator_host m_spline_eval_tor2d_host;
-        host_t<SplineTor2D> m_rhs_spline_host;
-                public:
+{
+    SplineTor2DEvaluator_host m_spline_eval_tor2d_host;
+    host_t<SplineTor2D> m_rhs_spline_host;
 
-        EvaluatorCall(SplineTor2DEvaluator_host spline_eval_tor2d_host, host_t<SplineTor2D> rhs_spline_h):m_spline_eval_tor2d_host(spline_eval_tor2d_host),m_rhs_spline_host(rhs_spline_h){};
-        
-        double operator()(CoordTor2D const& coord) const 
-        {
-         return m_spline_eval_tor2d_host(coord, get_const_field(m_rhs_spline_host));
+public:
+    EvaluatorCall(
+            SplineTor2DEvaluator_host spline_eval_tor2d_host,
+            host_t<SplineTor2D> rhs_spline_h)
+        : m_spline_eval_tor2d_host(spline_eval_tor2d_host)
+        , m_rhs_spline_host(rhs_spline_h) {};
 
-        };
-        };
+    double operator()(CoordTor2D const& coord) const
+    {
+        return m_spline_eval_tor2d_host(coord, get_const_field(m_rhs_spline_host));
+    };
+};
 
 int main(int argc, char** argv)
 {
@@ -582,7 +585,7 @@ int main(int argc, char** argv)
             get_const_field(coeff_alpha_spline),
             get_const_field(coeff_beta_spline),
             mapping_2d,
-                spline_evaluator_tor2d);
+            spline_evaluator_tor2d);
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
 
@@ -728,10 +731,10 @@ int main(int argc, char** argv)
         //EB// The function passed to poisson_solver is evaluated on CPU
         host_t<SplineTor2DMem> rhs_spline_host_alloc(get_spline_idx_range(spline_builder_tor2d));
         host_t<SplineTor2D> rhs_spline_host = get_field(rhs_spline_host_alloc);
-        ddc::parallel_deepcopy(rhs_spline_host,rhs_spline);
-        
-        EvaluatorCall essai(spline_evaluator_tor2d_host,rhs_spline_host);
-        poisson_solver(essai,electrostatic_potential);
+        ddc::parallel_deepcopy(rhs_spline_host, rhs_spline);
+
+        EvaluatorCall essai(spline_evaluator_tor2d_host, rhs_spline_host);
+        poisson_solver(essai, electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
