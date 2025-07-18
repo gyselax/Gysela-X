@@ -152,11 +152,11 @@ public:
             idxrange_advector2d = idxrange_advector2d_no_Opoint;
             ddc::parallel_fill(
                     Kokkos::DefaultExecutionSpace(),
-                    ddcHelper::get<Rho>(advectionfield_tor2d)[idxrange_advecvpar_Opoint],
+                    ddcHelper::get<Rho>(advectionfield_tor2d)[idxrange_advector2d_Opoint],
                     0.);
             ddc::parallel_fill(
                     Kokkos::DefaultExecutionSpace(),
-                    ddcHelper::get<Theta>(advectionfield_tor2d)[idxrange_advecvpar_Opoint],
+                    ddcHelper::get<Theta>(advectionfield_tor2d)[idxrange_advector2d_Opoint],
                     0.);
         }
         ddc::parallel_for_each(
@@ -171,6 +171,4 @@ public:
                             = ddcHelper::get<Theta>(advecfield_tor2d_point);
                 });
     }
-}
-}
-;
+};
