@@ -146,7 +146,18 @@ public:
             IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_no_Opoint(
                     idxrange_tor1.remove_first(IdxStepTor1(1)),
                     idxrange_advector2d_notor1);
+            IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_Opoint(
+                    idxrange_tor1.take_first(IdxStepTor1(1)),
+                    idxrange_advector2d_notor1);
             idxrange_advector2d = idxrange_advector2d_no_Opoint;
+            ddc::parallel_fill(
+                    Kokkos::DefaultExecutionSpace(),
+                    ddcHelper::get<Rho>(advectionfield_tor2d)[idxrange_advecvpar_Opoint],
+                    0.);
+            ddc::parallel_fill(
+                    Kokkos::DefaultExecutionSpace(),
+                    ddcHelper::get<Theta>(advectionfield_tor2d)[idxrange_advecvpar_Opoint],
+                    0.);
         }
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
@@ -159,18 +170,6 @@ public:
                     ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d)
                             = ddcHelper::get<Theta>(advecfield_tor2d_point);
                 });
-        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
-        if (coord_tor1_min < 1.e-15) {
-            IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_Opoint(
-                    idxrange_tor1.take_first(IdxStepTor1(1)),
-                    idxrange_advector2d_notor1);
-            ddc::parallel_for_each(
-                    Kokkos::DefaultExecutionSpace(),
-                    idxrange_advector2d_Opoint,
-                    KOKKOS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                        ddcHelper::get<Rho>(advectionfield_tor2d)(idx_advector2d) = 0.;
-                        ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d) = 0.;
-                    });
         }
     }
 };
