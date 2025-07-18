@@ -170,6 +170,7 @@ public:
                     ddcHelper::get<Theta>(advectionfield_tor2d)(idx_advector2d)
                             = ddcHelper::get<Theta>(advecfield_tor2d_point);
                 });
-        }
     }
-};
+}
+}
+;
