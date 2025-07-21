@@ -12,7 +12,6 @@ Mesh:
   max_vpar: 5.0
   min_mu: 0.0
   max_mu: 12.0
-
 Geometry:
   aspect_ratio : 4.0     # major radius / minor radius
   kappa : 1.             # Elongation
