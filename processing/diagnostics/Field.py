@@ -40,7 +40,7 @@ class Field(Diagnostic):
     def set_case(self, case):
         self.case = case
 
-    def load(self, timestep, select_dims=None, quantity=None):
+    def load(self, timestep=None, select_dims=None, quantity=None):
         """
         Load a subset of data at a given timestep, slicing only selected dims from disk.
         select_dims: dict {dim_name: index} to load only specific slices.
@@ -51,7 +51,7 @@ class Field(Diagnostic):
         if quantity is None:
             quantity = self.quantity
 
-        if quantity in self.quantities:
+        if timestep is not None:
             assert timestep in self.timesteps
 
             if self.extension != 'h5':
@@ -103,7 +103,7 @@ class Field(Diagnostic):
                 data_array = h5f[quantity][()]
             return xr.DataArray(data_array, dims=None, name=quantity)
 
-    def extract_slice_str(self, str_select='timesteps=0,species=0', figname=None, ax=None):
+    def extract_slice_str(self, str_select='timesteps=0,species=0', figname=None, ax=None, cartesian_coords=False):
         """
         Extracts a slice from the dataset and plots it.
         - If 'timesteps' is not specified, each timestep is loaded.
@@ -128,6 +128,14 @@ class Field(Diagnostic):
             ndim = data_var.ndim
             dims = data_var.dims
 
+            if cartesian_coords and ('tor1' not in dict_select.keys()) and ('tor2' not in dict_select.keys()):
+                R = self.load(quantity='R_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                Z = self.load(quantity='Z_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                data_var = data_var.assign_coords(R=(('tor1', 'tor2'), R.values),
+                                  Z=(('tor1', 'tor2'), Z.values))
+            else:
+                raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
+
             if ax is None:
                 ax = plt.axes()
 
@@ -139,7 +147,10 @@ class Field(Diagnostic):
                     print(f'--> 1D plot saved: {figname}')
 
             elif ndim == 2:
-                data_var.plot(ax=ax)
+                if cartesian_coords:
+                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{self.quantity}"})
+                else:
+                    data_var.plot(ax=ax)
                 ax.set_title(f'{self.quantity} at timestep {timestep} with {str_select_OK}')
                 if figname:
                     plt.savefig(figname)
@@ -278,8 +289,8 @@ class Field(Diagnostic):
         _, axs = plt.subplots(2, 3, figsize=(12, 8))
 
         # Static plots
-        safety_factor = field_diag.load(timestep=0, quantity='safety_factor_tor1')
-        pressure_tor1 = field_diag.load(timestep=0, quantity='pressure_tor1')
+        safety_factor = field_diag.load(quantity='safety_factor_tor1')
+        pressure_tor1 = field_diag.load(quantity='pressure_tor1')
 
         safety_factor.plot(ax=axs[0][0], marker='o', linestyle='-')
         axs[0][0].set_xlabel("$r/a$")
