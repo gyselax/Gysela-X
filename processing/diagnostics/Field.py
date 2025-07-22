@@ -1,20 +1,19 @@
-import numpy as np
+"""Module for visualizing and processing diagnostic field data."""
 import xarray as xr
 import h5py
-import os
 import matplotlib.pyplot as plt
-import matplotlib.animation as animation
+from matplotlib import animation
 from Diagnostic import Diagnostic
 
 class Field(Diagnostic):
-    """ 
+    """
     Diagnostic Class for Field data (temperature, density, parallel velocity)
     """
 
     def __init__(self, data_path):
         super().__init__(data_path)
         self.case = None
-        
+
         print("\nAvailable quantities for diagnostics:")
         for idx, q in enumerate(self.quantities):
             print(f" - [{idx}] : {q}")
@@ -29,11 +28,12 @@ class Field(Diagnostic):
                     print("Invalid index, try again.")
             except ValueError:
                 print("Please enter a valid integer.")
-        
+
         self.quantity = selected
         with h5py.File(data_path, 'r') as h5f:
-            shape = h5f[f'timestep00000/{self.quantity}'].shape
+            shape = h5f[f'timestep00000/{self.quantity}'].shape # pylint: disable=no-member
         self.quantity_shape = shape
+        print(f'Self.quantity_shape = {self.quantity}: {shape}')
         self. data_all_timesteps = None
 
     def set_case(self, case):
@@ -43,7 +43,8 @@ class Field(Diagnostic):
         """
         Load a subset of data at a given timestep, slicing only selected dims from disk.
         select_dims: dict {dim_name: index} to load only specific slices.
-        If quantity is not in self.quantities, loads data from the root of the HDF5 file as a DataArray.
+        If quantity is not in self.quantities, loads data from the root of the HDF5 file 
+        as a DataArray.
         """
         select_dims = select_dims or {}
         if quantity is None:
@@ -85,7 +86,7 @@ class Field(Diagnostic):
             data = xr.Dataset(
                 data_vars={quantity: (dims, data_array)},
                 coords=coords,
-                attrs=dict(description=f'Mesh data for {quantity} at timestep {timestep}')
+                attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
             )
 
             for dim in select_dims:
@@ -94,7 +95,6 @@ class Field(Diagnostic):
             return data
 
         else:
-            # Quantity not in self.quantities => load from root of the file (not under timestep groups)
             with h5py.File(self.data_path, 'r') as h5f:
                 if quantity not in h5f:
                     raise KeyError(f"Quantity '{quantity}' not found in the root of the file.")
@@ -102,11 +102,12 @@ class Field(Diagnostic):
                 data_array = h5f[quantity][()]
             return xr.DataArray(data_array, dims=None, name=quantity)
 
-    def extract_slice_str(self, str_select='timesteps=0,species=0', figname=None):
+    def extract_slice_str(self, str_select='timesteps=0,species=0', figname=None, ax=None):
         """
         Extracts a slice from the dataset and plots it.
-        - If 'timesteps' is not specified, each timestep is loaded lazily.
+        - If 'timesteps' is not specified, each timestep is loaded.
         - Otherwise, only the specified timestep is loaded.
+        - If `ax` is given, plotting is done on that axis.
         """
         str_select = str_select.replace(' ', '')
         dict_select = {
@@ -115,10 +116,9 @@ class Field(Diagnostic):
         }
 
         timestep_locked = 'timesteps' in dict_select
-        basename = self.quantity
         str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
         if figname is None:
-            figname = f'FIELD_{basename}_slice_{str_select_OK}.png'
+            figname = f'FIELD_{self.quantity}_slice_{str_select_OK}.png'
 
         if timestep_locked:
             timestep = dict_select.pop('timesteps')
@@ -127,34 +127,57 @@ class Field(Diagnostic):
             ndim = data_var.ndim
             dims = data_var.dims
 
-            # === CASE: Static data plot ===
-            if ndim == 1:
+            if ax is None:
                 ax = plt.axes()
+
+            if ndim == 1:
                 data_var.plot(ax=ax)
-                plt.savefig(figname)
-                print(f'--> 1D plot saved: {figname}')
+                ax.set_title(f'{self.quantity} at timestep {timestep} with {str_select_OK}')
+                if figname:
+                    plt.savefig(figname)
+                    print(f'--> 1D plot saved: {figname}')
 
             elif ndim == 2:
-                ax = plt.axes()
                 data_var.plot(ax=ax)
-                plt.savefig(figname)
-                print(f'--> 2D plot saved: {figname}')
+                ax.set_title(f'{self.quantity} at timestep {timestep} with {str_select_OK}')
+                if figname:
+                    plt.savefig(figname)
+                    print(f'--> 2D plot saved: {figname}')
 
             else:
-                print(f'[WARN] Cannot handle static data of shape {data_var.shape} with dims {dims}')
+                print(f'[WARN] Cannot handle static data of shape {data_var.shape}')
 
         else:
+            # Time dimension is handled differently in order to iteratively load the
+            # data associated to each timestep
             timesteps = self.timesteps
             non_time_dims = {k: v for k, v in dict_select.items() if k != 'timesteps'}
 
             first_ds = self.load(timestep=timesteps[0], select_dims=non_time_dims)
             first_slice = first_ds[self.quantity]
-            ndim = first_slice.ndim
+            ndim = first_slice.ndim + 1 # + 1 for time dimension
             dims = first_slice.dims
+            tmp_dims = ["time"]
+            tmp_dims += list(dims)
 
-            fig, ax = plt.subplots()
+            if ax is None:
+                fig, ax = plt.subplots()
+            else:
+                fig = ax.figure
 
             if ndim == 1:
+                # Scalar per timestep: value vs time
+                values = [float(self.load(timestep=t, select_dims=non_time_dims)[self.quantity].values) for t in timesteps]
+                ax.plot(values, self.time_values, marker='o')
+                ax.set_xlabel(self.quantity)
+                ax.set_ylabel('Time (s)')
+                ax.set_title(f'Evolution of {self.quantity} over time')
+
+                if figname:
+                    plt.savefig(figname)
+                    print(f'--> Time plot saved: {figname}')
+                return
+            elif ndim == 2:
                 x = first_slice.coords[dims[0]].values
                 line, = ax.plot([], [], lw=2)
                 y_min, y_max = float(first_slice.min()), float(first_slice.max())
@@ -162,14 +185,20 @@ class Field(Diagnostic):
                 def init():
                     ax.set_xlim(x[0], x[-1])
                     ax.set_ylim(y_min, y_max)
-                    return line,
+                    return line, # pylint: disable=trailing-comma-tuple
 
                 def update(frame_idx):
-                    t = timesteps[frame_idx]
-                    y = self.load(timestep=t, select_dims=non_time_dims)[self.quantity].data
+                    time = timesteps[frame_idx]
+                    sec = self.time_values[frame_idx]
+                    y = self.load(timestep=time, select_dims=non_time_dims)[self.quantity].data
                     line.set_data(x, y)
-                    ax.set_title(f'Time step {t}')
-                    return line,
+                    ax.set_xlabel(first_slice.coords[dims[0]].name)
+                    try:
+                        ax.set_ylabel(first_slice.coords[dims[1]].name)
+                    except IndexError:
+                        ax.set_ylabel(self.quantity)
+                    ax.set_title(f'{self.quantity} at time step {time} : {sec} seconds')
+                    return line, # pylint: disable=trailing-comma-tuple
 
                 ani = animation.FuncAnimation(
                     fig, update,
@@ -178,15 +207,18 @@ class Field(Diagnostic):
                     blit=False
                 )
 
-            elif ndim == 2:
+            elif ndim == 3:
                 im = ax.imshow(first_slice.values, origin='lower', aspect='auto')
-                fig.colorbar(im, ax=ax)
+                fig.colorbar(im, ax=ax, label=self.quantity)
 
                 def update(frame_idx):
-                    t = timesteps[frame_idx]
-                    data = self.load(timestep=t, select_dims=non_time_dims)[self.quantity].data
+                    time = timesteps[frame_idx]
+                    sec = self.time_values[frame_idx]
+                    data = self.load(timestep=time, select_dims=non_time_dims)[self.quantity].data
                     im.set_array(data)
-                    ax.set_title(f'Time step {t}')
+                    ax.set_xlabel(first_slice.coords[dims[0]].name)
+                    ax.set_ylabel(first_slice.coords[dims[1]].name)
+                    ax.set_title(f'time step {time} : {sec} seconds')
                     return [im]
 
                 ani = animation.FuncAnimation(
@@ -196,22 +228,55 @@ class Field(Diagnostic):
                 )
 
             else:
-                print(f'[WARN] Cannot handle time-dependent data of shape {first_slice.shape} with dims {dims}')
+                print(f"[WARN] Can't handle shape {first_slice.shape} with dims {dims}")
+                print("Maximum number of time-dependent dimenstions is 2")
                 return
 
-            ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg', extra_args=['-vcodec', 'mpeg4'])
-            print(f'--> Animation saved: {figname.replace(".png", ".mp4")}')
+            if figname:
+                ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg', extra_args=['-vcodec', 'mpeg4'])
+                print(f'--> Animation saved: {figname.replace(".png", ".mp4")}')
 
-    def plot_poloidal_CS_profiles(self, species_idx=None, timestep=0, figname='poloidal_CS_profiles.png'):
+    def export_dataset(self, str_select=None, filename=None):
+        """
+        Allows to export part of the dataset (or the whole) to a file (HDF5 or netCDF4).
+        """
+        str_select = str_select.replace(' ', '')
+        dict_select = {
+            key: int(value)
+            for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
+        }
+        timestep_locked = 'timesteps' in dict_select
+        if filename is None:
+            filename = f'exported_dataset_{self.quantity}.h5'
+            print(f'Exporting dataset to {filename}')
+        if timestep_locked:
+            timestep = dict_select.pop('timesteps')
+            dataset = self.load(timestep=timestep, select_dims=dict_select)
+            dataset.to_netcdf(filename, mode='w')
+        else:
+            timesteps = self.timesteps
+            datasets = []
+            for timestep in timesteps:
+                ds = self.load(timestep=timestep, select_dims=dict_select)
+                datasets.append(ds)
+                dataset = xr.concat(datasets, dim='time')
+            dataset.to_netcdf(filename, mode='w')
+        print(f'Dataset exported to {filename}')
+
+    @staticmethod
+    def plot_poloidal_CS_profiles(field_diag, species_idx=None, timestep=0, figname='poloidal_CS_profiles.png'):
         """
         Plot poloidal cross-section profiles for the field data.
         """
-        other_quantities = [q for q in self.quantities if q not in ['fdistribu_sptor2Dv2D', 'electrostatic_potential_tor2D']]
+        other_quantities = [
+            q for q in field_diag.quantities if q not in ['fdistribu_sptor2Dv2D', 'electrostatic_potential_tor2D']
+        ]
 
-        fig, axs = plt.subplots(2, 3, figsize=(12, 8))
+        _, axs = plt.subplots(2, 3, figsize=(12, 8))
 
-        safety_factor = self.load(timestep=0, quantity='safety_factor_tor1')
-        pressure_tor1 = self.load(timestep=0, quantity='pressure_tor1')
+        # Static plots
+        safety_factor = field_diag.load(timestep=0, quantity='safety_factor_tor1')
+        pressure_tor1 = field_diag.load(timestep=0, quantity='pressure_tor1')
 
         safety_factor.plot(ax=axs[0][0], marker='o', linestyle='-')
         axs[0][0].set_xlabel("$r/a$")
@@ -221,21 +286,17 @@ class Field(Diagnostic):
         axs[0][1].set_xlabel("$r/a$")
         axs[0][1].set_ylabel("averaged pressure")
 
-        for i, quantity in enumerate(other_quantities):
-            if i >= 3:
-                break
-
-            data_ds = self.load(timestep, quantity=quantity)
-            data_mean = data_ds[quantity].mean(dim='tor2')  # average over tor2
-
+        for i, quantity in enumerate(other_quantities[:3]):
+            data_ds = field_diag.load(timestep, quantity=quantity)
             ax = axs[1][i]
+            data_mean = data_ds[quantity].mean(dim='tor2')
             if 'species' in data_mean.dims:
                 species_dim = data_mean.sizes['species']
                 colors = ['blue', 'orange']
-                for sp in range(min(2, species_dim)):  # max 2 species
+                for sp in range(min(2, species_dim)):
                     data_mean.sel(species=sp).plot(
                         ax=ax,
-                        label=f"species {sp}",
+                        label=f'species {sp}',
                         marker='o',
                         linestyle='-',
                         color=colors[sp % len(colors)]
@@ -243,11 +304,8 @@ class Field(Diagnostic):
                 ax.legend()
             else:
                 data_mean.plot(ax=ax, marker='o')
-
             ax.set_xlabel('tor1')
             ax.set_ylabel(quantity)
-
         plt.tight_layout()
         plt.savefig(figname)
         print(f'--> Figure saved: {figname}')
-
