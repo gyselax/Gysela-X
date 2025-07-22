@@ -21,5 +21,5 @@ You can activate the generation of figures by adding the option "-p" when callin
 `python gyselaX_init.py -i <YAMLinputFileName> -o GyselaX_TokamAxi_00000.h5 -p`
 
 
-Rk: This script `gyselaX_init.py` is generic for 2D axi-symmetric geometry or 3D tokamak geometry. For the Tokamak geometr, you can use the dedicated input file `input_examples/input_params_forTokamak.yaml` as for instance:
+Rk: This script `gyselaX_init.py` is generic for 2D axi-symmetric geometry or 3D tokamak geometry. For the Tokamak geometry, you can use the dedicated input file `input_examples/input_params_forTokamak.yaml` as for instance:
 `python gyselaX_init.py -i  input_examples/input_params_forTokamak.yaml -o GyselaX_Tokamak_00000.nc -p`
