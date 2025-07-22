@@ -14,16 +14,17 @@ class Field(Diagnostic):
         super().__init__(data_path)
         self.case = None
 
+        available_quantities = [q for q in self.quantities if q != 'time_saved']
         print("\nAvailable quantities for diagnostics:")
-        for idx, q in enumerate(self.quantities):
+        for idx, q in enumerate(available_quantities):
             print(f" - [{idx}] : {q}")
 
         selected = None
         while selected is None:
             try:
                 choice = int(input("Select the index of the quantity to use: "))
-                if 0 <= choice < len(self.quantities):
-                    selected = self.quantities[choice]
+                if 0 <= choice < len(available_quantities):
+                    selected = available_quantities[choice]
                 else:
                     print("Invalid index, try again.")
             except ValueError:
