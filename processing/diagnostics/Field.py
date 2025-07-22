@@ -178,6 +178,7 @@ class Field(Diagnostic):
                     plt.savefig(figname)
                     print(f'--> Time plot saved: {figname}')
                 return
+
             elif ndim == 2:
                 x = first_slice.coords[dims[0]].values
                 line, = ax.plot([], [], lw=2)
@@ -194,11 +195,8 @@ class Field(Diagnostic):
                     y = self.load(timestep=time, select_dims=non_time_dims)[self.quantity].data
                     line.set_data(x, y)
                     ax.set_xlabel(first_slice.coords[dims[0]].name)
-                    try:
-                        ax.set_ylabel(first_slice.coords[dims[1]].name)
-                    except IndexError:
-                        ax.set_ylabel(self.quantity)
-                    ax.set_title(f'{self.quantity} at time step {time} : {sec} seconds')
+                    ax.set_ylabel(self.quantity)
+                    ax.set_title(f'{self.quantity} at time step {time:05} : {sec:.3f} seconds')
                     return line, # pylint: disable=trailing-comma-tuple
 
                 ani = animation.FuncAnimation(
@@ -209,7 +207,11 @@ class Field(Diagnostic):
                 )
 
             elif ndim == 3:
-                im = ax.imshow(first_slice.values, origin='lower', aspect='auto')
+                x_vals = first_slice.coords[dims[1]].values
+                y_vals = first_slice.coords[dims[0]].values
+
+                extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
+                im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
                 fig.colorbar(im, ax=ax, label=self.quantity)
 
                 def update(frame_idx):
@@ -219,7 +221,7 @@ class Field(Diagnostic):
                     im.set_array(data)
                     ax.set_xlabel(first_slice.coords[dims[0]].name)
                     ax.set_ylabel(first_slice.coords[dims[1]].name)
-                    ax.set_title(f'time step {time} : {sec} seconds')
+                    ax.set_title(f'time step {time:05} : {sec:.3f} seconds')
                     return [im]
 
                 ani = animation.FuncAnimation(
