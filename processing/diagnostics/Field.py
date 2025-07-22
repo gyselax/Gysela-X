@@ -270,10 +270,12 @@ class Field(Diagnostic):
         else:
             timesteps = self.timesteps
             datasets = []
-            for timestep in timesteps:
+            for i, timestep in enumerate(timesteps):
                 ds = self.load(timestep=timestep, select_dims=dict_select)
+                time = self.time_values[i]
+                ds = ds.expand_dims(dim={'time': [time]})
                 datasets.append(ds)
-                dataset = xr.concat(datasets, dim='time')
+            dataset = xr.concat(datasets, dim='time')
             dataset.to_netcdf(filename, mode='w')
         print(f'Dataset exported to {filename}')
 
