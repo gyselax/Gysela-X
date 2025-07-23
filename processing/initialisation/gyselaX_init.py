@@ -35,6 +35,7 @@ sys.path.append(parent)
 import init_culham_magnetconfig as init_magnetconfig
 import init_distribution_function as init_fdistribu
 import init_electric_potential as init_potential
+import plotting_initial_state as plotting
 
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of GyselaX")
@@ -68,9 +69,9 @@ if __name__ == '__main__':
 
     # Plot if plot_bool is True
     if plot_bool:
-        init_magnetconfig.plot_poloidalCSprofiles(ds_magnetconf)
-        init_magnetconfig.plot_culham_geometry(ds_magnetconf)
-        init_magnetconfig.plot_magnetic_field(ds_magnetconf)
+        plotting.plot_poloidalCSprofiles(ds_magnetconf)
+        plotting.plot_culham_geometry(ds_magnetconf)
+        plotting.plot_magnetic_field(ds_magnetconf)
 
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
