@@ -125,3 +125,27 @@ def plot_magnetic_field(ds_magnetconf):
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
 
+
+def plot_electric_potential(ds_magnetconf,ds_potential):
+
+    # Set up the figure and axes for the three plots
+    fig, ax = plt.subplots(1, 1, figsize=(6, 6))
+
+    potential_2D = ds_potential.electrostatic_potential_tor2D
+
+    potential_1D = potential_2D[:,0]
+    tor1 = ds_magnetconf['tor1']
+
+    # Plot 1: potential in as function of tor1
+    ax.plot(tor1,potential_1D)
+    ax.set_xlabel('tor1')
+    ax.set_ylabel('$\phi$')
+    ax.set_title('electric potential')
+    ax.grid()
+
+    # Adjust layout
+    plt.tight_layout()
+    fig_name = 'fig_electric_potential.png'
+    fig.savefig(fig_name)
+    print("Figure saved: " + fig_name)
+    
