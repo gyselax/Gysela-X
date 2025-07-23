@@ -34,6 +34,7 @@ sys.path.append(parent)
 
 import init_culham_magnetconfig as init_magnetconfig
 import init_distribution_function as init_fdistribu
+import init_electric_potential as init_potential
 
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of GyselaX")
@@ -73,7 +74,12 @@ if __name__ == '__main__':
 
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
-    ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
+
+    # Compute the initial electric potential
+    ds_potential = init_potential.GAM_initialisation(ds_magnetconf,input_YAMLfile)
+    
+    # Concatenate the different parts
+    ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu, ds_potential])
 
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))
