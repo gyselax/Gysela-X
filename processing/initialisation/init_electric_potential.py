@@ -11,11 +11,12 @@ Created on 2025-07-18
 import numpy as np
 import xarray as xr
 import time
-
+import yaml
+from yaml.loader import SafeLoader
 
 # Construct the perturbation for the test of the dynamic of Geodesic Acoustic Modes
 
-def init_cos( amplitude, radial_mode_number, rho_loc):
+def init_cos( radial_mode_number, rho_loc):
     """
     Phi = 1 - cos(phase) with 
     phase = (radial_mode_number + 1) * 2 * pi * rho with rho = r/a
@@ -29,11 +30,19 @@ def GAM_initialisation(ds_magnetconf, inputYAMLfile):
 
     start_time = time.time()
 
-#    with open(inputYAMLfile) as f:
-#        d_input = yaml.load(f, Loader=SafeLoader)
-#        dic_phi = d_input['Electric_perturbation']
+    # Extract the inputs from the field 'Electric_perturbation'
+    with open(inputYAMLfile) as f:
+        d_input = yaml.load(f, Loader=SafeLoader)
+        dic_phi = d_input['Electric_perturbation']
 
-#    rho = ds_magnetconf['tor1']
+        amplitude = dic_phi['amplitude']
+        radial_mode_number = dic_phi['radial_mode_number']
+
+
+    tor1 = ds_magnetconf['tor1']
+    rho = tor1 / tor1[-1]
+
+    potential_radial = amplitude * init_cos( radial_mode_number, rho )
 
     
     toroidal_coords = {coord: ds_magnetconf.coords[coord] 
@@ -51,7 +60,7 @@ def GAM_initialisation(ds_magnetconf, inputYAMLfile):
 
     # Initialise the electric potential
 
-#    ds_potential['electrostatic_potential_tor2D'] = 0
+    ds_potential['electrostatic_potential_tor2D'] = potential_radial.broadcast_like(ds_potential)
 
     final_time = time.time()
     print('--> Total time to initialise the electric potential : {} s'.format(final_time-start_time))
