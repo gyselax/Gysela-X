@@ -17,8 +17,9 @@ cd Gysela-X
 ```
 source gyselalibxx/toolchains/<MACHINE>/environment.sh
 ```
-## Building
+For more details see [Gyselalib++ environment toolchains](https://gyselax.github.io/gyselalibxx/toolchains/index.html#environment-setup).
 
+## Building
 ```
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/<MACHINE>/toolchain.cmake
 cmake --build build -j 4
