@@ -363,29 +363,30 @@ class Field(Diagnostic):
             figname =f'compare_slice_{quantity}_{str_select_OK}.png'
 
         if file2 == None:
+            dict_select.pop('timestep')
             if 'timestep1' not in dict_select.keys():
                 timestep_1 = None
                 while timestep_1 is None:
                     try:
-                        choice = int(input("Select the first timestep"))
+                        choice = int(input("Select the first timestep: "))
                         if 0 <= choice < len(field_diag1.timesteps):
                             timestep_1 = choice
                         else:
-                            print(f"Invalid index, choice must be inferior to {field_diag1.timesteps[-1]}")
+                            print(f"Invalid index, choice must be inferior to {np.min(field_diag1.timesteps[-1], field_diag2.timesteps[-1])}")
                     except ValueError:
                         print("Please enter a valid integer.")
             else:
-                timestep_1 = dict_select.pop('timestep1')
+                timestep_1 = dict_select.pop('timestep1', None)
                 assert timestep_1 in field_diag1.timesteps
             if 'timestep2' not in dict_select.keys():
                 timestep_2 = None
                 while timestep_2 is None:
                     try:
-                        choice = int(input("Select the second timestep"))
+                        choice = int(input("Select the second timestep: "))
                         if 0 <= choice < len(field_diag1.timesteps):
                             timestep_2 = choice
                         else:
-                            print(f"Invalid index, choice must be inferior to {field_diag2.timesteps[-1]}")
+                            print(f"Invalid index, choice must be inferior to {np.min(field_diag2.timesteps[-1],field_diag1.timesteps[-1])}")
                     except ValueError:
                         print("Please enter a valid integer.")
             else:
@@ -408,15 +409,17 @@ class Field(Diagnostic):
 
         else:
             field_diag2 = Field(file2)
+            dict_select.pop('timestep1', None)
+            dict_select.pop('timestep2', None)
             if 'timestep' not in dict_select.keys():
                 timestep = None
                 while timestep is None:
                     try:
-                        choice = int(input("Select the timestep"))
+                        choice = int(input("Select the timestep: "))
                         if (0 <= choice < len(field_diag1.timesteps)) and (0 <= choice < len(field_diag2.timesteps)):
                             timestep = choice
                         else:
-                            print(f"Invalid index, choice must be inferior to {min(fiel_diag1.timesteps[-1],fiel_diag1.timesteps[-1])}")
+                            print(f"Invalid index, choice must be inferior to {min(field_diag1.timesteps[-1],field_diag1.timesteps[-1])}")
                     except ValueError:
                         print("Please enter a valid integer.")
             else:
@@ -427,11 +430,11 @@ class Field(Diagnostic):
             diff_select = ds1 - ds2
 
             fig = plt.figure(figsize=(18,6))
-            ax1 = fig.add_subplot(1,3,1)
-            ds1.plot(ax=ax1)
-            ax2 = fig.add_subplot(1,3,2)
-            ds2.plot(ax=ax2)
-            ax3 = fig.add_subplot(1,3,3)
-            diff_select.plot(ax=ax3)
+            ax1 = fig.add_subplot(1, 3, 1)
+            ds1.plot(ax=ax1, cmap='viridis')
+            ax2 = fig.add_subplot(1, 3, 2)
+            ds2.plot(ax=ax2, cmap='viridis')
+            ax3 = fig.add_subplot(1, 3, 3)
+            diff_select.plot(ax=ax3, cmap='viridis')
             print('--> Figure saved in: {}'.format(figname))
             plt.savefig(figname)
