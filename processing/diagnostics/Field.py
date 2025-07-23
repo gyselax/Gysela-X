@@ -14,6 +14,15 @@ class Field(Diagnostic):
         super().__init__(data_path)
         self.case = None
 
+        self.set_quantity()
+
+        with h5py.File(data_path, 'r') as h5f:
+            shape = h5f[f'timestep00000/{self.quantity}'].shape # pylint: disable=no-member
+        self.quantity_shape = shape
+        print(f'Self.quantity_shape = {self.quantity}: {shape}')
+        self. data_all_timesteps = None
+
+    def set_quantity(self):
         available_quantities = [q for q in self.quantities if q != 'time_saved']
         print("\nAvailable quantities for diagnostics:")
         for idx, q in enumerate(available_quantities):
@@ -31,11 +40,6 @@ class Field(Diagnostic):
                 print("Please enter a valid integer.")
 
         self.quantity = selected
-        with h5py.File(data_path, 'r') as h5f:
-            shape = h5f[f'timestep00000/{self.quantity}'].shape # pylint: disable=no-member
-        self.quantity_shape = shape
-        print(f'Self.quantity_shape = {self.quantity}: {shape}')
-        self. data_all_timesteps = None
 
     def set_case(self, case):
         self.case = case
@@ -110,6 +114,8 @@ class Field(Diagnostic):
         - Otherwise, only the specified timestep is loaded.
         - If `ax` is given, plotting is done on that axis.
         """
+        if self.quantity is None:
+            self.set_quantity()
         str_select = str_select.replace(' ', '')
         dict_select = {
             key: int(value)
@@ -250,6 +256,57 @@ class Field(Diagnostic):
                 ani.save(figname.replace('.png', '.mp4'), writer='ffmpeg', extra_args=['-vcodec', 'mpeg4'])
                 print(f'--> Animation saved: {figname.replace(".png", ".mp4")}')
 
+        self.quantity = None
+
+    def compare_slice(self, str_select, quantity = None, file2 = None, figname = None):
+        if quantity is None:
+            if self.quantity is None:
+                self.set_quantity()
+            quantity = self.quantity
+
+        str_select = str_select.replace(' ', '')
+        dict_select = {
+            key: int(value)
+            for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
+        }
+
+        if figname is None:
+            figname =f''
+
+        if file2 = None:
+            timestep_1 = None
+            timestep_2 = None
+            while timestep_1 is None:
+                try:
+                    choice = int(input("Select the first timestep"))
+                    if 0 <= choice < len(self.timesteps):
+                        timestep_1 = choice
+                    else:
+                        print(f"Invalid index, choice must be inferior to {self.timesteps[-1]}")
+            while timestep_2 is None:
+                 try:
+                    choice = int(input("Select the second timestep"))
+                    if 0 <= choice < len(self.timesteps):
+                        timestep_2 = choice
+                    else:
+                        print(f"Invalid index, choice must be inferior to {self.timesteps[-1]}")
+
+            ds1 = self.load(timesteps=timestep_1, select_dims = dict_select, quantity = quantity)[quantity]
+            ds2 = self.load(timesteps=timestep_2, select_dims = dict_select, quantity = quantity)[quantity]
+            diff_select = ds1 - ds2
+
+            fig = plt.figure(figsize=(18,6))
+            ax1 = fig.add_subplot(1,3,1)
+            ds1.plot(ax=ax1)
+            ax2 = fig.add_subplot(1,3,2)
+            ds2.plot(ax=ax2)
+            ax3 = fig.add_subplot(1,3,3)
+            diff_select.plot(ax=ax3)
+
+        else:
+            pass
+        self.quantity = None
+
     def export_dataset(self, str_select=None, filename=None):
         """
         Allows to export part of the dataset (or the whole) to a file (HDF5 or netCDF4).
@@ -259,9 +316,10 @@ class Field(Diagnostic):
             key: int(value)
             for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
         }
+        str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
         timestep_locked = 'timesteps' in dict_select
         if filename is None:
-            filename = f'exported_dataset_{self.quantity}.h5'
+            filename = f'exported_dataset_{self.quantity}_{str_select_OK}.h5'
             print(f'Exporting dataset to {filename}')
         if timestep_locked:
             timestep = dict_select.pop('timesteps')
