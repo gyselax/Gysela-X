@@ -240,9 +240,6 @@ def write_input_files(
     export_names = [entry['name'] for entry in quantities]
 
     ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
-    print('Datasets to rewrite :')
-    for name in ds_input.data_vars:
-        print(f' - {name}')
     # Write the input file
     if extension == '.nc':
         ds_input.to_netcdf(output_filename, mode='a')
