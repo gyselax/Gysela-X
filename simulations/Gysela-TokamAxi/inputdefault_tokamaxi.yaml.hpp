@@ -8,6 +8,7 @@ FileNames:
   write_output : GyselaX_TokamAxi_00001.h5
 
 Collisions:
+  nbstep_coll : 1
   interspecies : true
   nu_ref : 0.
 
