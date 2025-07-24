@@ -550,7 +550,11 @@ int main(int argc, char** argv)
             get_const_field(Bnorm_coll_alloc),
             get_const_field(Bstars_coll_alloc));
 
-    CollisionOperator collision_operator(collision_configuration);
+    std::unique_ptr<CollisionOperator<decltype(collision_configuration)>> collision_operator;
+    if (nbstep_collisions != -1) {
+        collision_operator = std::make_unique<CollisionOperator<decltype(collision_configuration)>>(
+                collision_configuration);
+    }
 
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
@@ -732,7 +736,7 @@ int main(int argc, char** argv)
             if (rank == 0) {
                 std::cout << iter_run << "- Collision operator" << std::endl;
             }
-            collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+            (*collision_operator)(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
         }
 
         //[TODO] Check if transpose can be avoided
