@@ -43,9 +43,9 @@ if __name__ == '__main__':
     parser.add_argument('-s','--select',
                         action='store',
                         nargs='?',
-                        default='tor1=0,tor2=0,tor3=0,species=0',
+                        default='tor1=10,tor2=4,tor3=0,species=0',
                         type=str,
-                        help="Position of the slice to extract, by default 'tor1=0,tor2=0,tor3=0,species=0'")
+                        help="Position of the slice to extract, by default 'tor1=10,tor2=4,tor3=0,species=0'")
     parser.add_argument('-o','--output',
                         action='store',
                         nargs='?',
@@ -115,13 +115,15 @@ if __name__ == '__main__':
     if nb_dim_select==0 or nb_dim_select>2:
       print('--> no plot for {}D slice is saved'.format(nb_dim_select))
     else:
-      fig = plt.figure(figsize=(12,4))
+      fig = plt.figure(figsize=(18,6))
       ax1 = fig.add_subplot(1,3,1)
-      data1_select.plot()
+      data1_select.plot(ax=ax1, cbar_kwargs={'label':''})
+      ax1.set_title("")
       ax2 = fig.add_subplot(1,3,2)
-      data2_select.plot()
+      data2_select.plot(cbar_kwargs={'label':''})
       ax3 = fig.add_subplot(1,3,3)
-      diff_select.plot()
+      diff_select.plot(ax=ax3)
+      ax3.set_title("")
 
       print('--> Figure saved in: {}'.format(figname))
       plt.savefig(figname)

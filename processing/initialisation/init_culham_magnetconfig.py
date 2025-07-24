@@ -141,7 +141,7 @@ def init_poloidalCSprofiles(tor1_values, tor2_values, ds_species_info, q0, qa):
     return ds_poloidalCSprofiles
 
 
-def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta):
+def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta, Shafranov_shift):
 
     func_f_tor1, func_g_tor1, Delta_tor1, Delta_prime_tor1, E_tor1, T_tor1, E_prime_tor1, T_prime_tor1 = \
         culham.Compute_radial_profile_metric(
@@ -149,6 +149,12 @@ def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, R0, kappa, delta, beta)
             ds_poloidalCSprofiles['pressure_tor1'].values, 
             R0, kappa, delta, beta)
 
+    # If Shafranov shift deactivated, then
+    # Delta_tor1 = 0 & Delta_prime_tor1 = 0
+    if Shafranov_shift == False:
+        Delta_tor1 *= 0.
+        Delta_prime_tor1 *= 0.
+        
     # Determines if 2D (tor1,tor2) coordinates (axi-symmetric geometry) or 3D (tor1,tor2,tor3) coordinates
     tor1_values = ds_mesh.coords['tor1'].values
     tor2_values = ds_mesh.coords['tor2'].values
@@ -307,7 +313,7 @@ def init_culham_magnetconfig(inputYAMLfile):
         # Initialisation of the Culham geometry
         start_time = time.time()
         ds_culham_geometry = init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, 
-                                                    dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'])
+                                                    dic_geom['R0'], dic_geom['kappa'], dic_geom['delta'], dic_geom['beta'], dic_geom['Shafranov_shift'])
         end_time = time.time()
         print('time to generate Culham geometry is : {} s'.format(end_time-start_time))
 

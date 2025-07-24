@@ -64,7 +64,25 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         GridTor2,
         PolarBSplinesTor1Tor2,
         SplineTor1Tor2Evaluator>;
+class EvaluatorCall
+{
+    SplineTor2DEvaluator_host const& m_spline_eval_tor2d_host;
+    host_t<ConstSplineTor2D> m_rhs_spline_host;
 
+public:
+    EvaluatorCall(
+            SplineTor2DEvaluator_host const& spline_eval_tor2d_host,
+            host_t<ConstSplineTor2D> rhs_spline_host)
+        : m_spline_eval_tor2d_host(spline_eval_tor2d_host)
+        , m_rhs_spline_host(rhs_spline_host)
+    {
+    }
+
+    double operator()(CoordTor2D const& coord) const
+    {
+        return m_spline_eval_tor2d_host(coord, get_const_field(m_rhs_spline_host));
+    };
+};
 
 int main(int argc, char** argv)
 {
@@ -110,6 +128,10 @@ int main(int argc, char** argv)
             PDI_OUT,
             NULL);
 
+    // - Collisions Info
+    int const nbstep_collisions
+            = static_cast<int>(PCpp_int(conf_gyselax, ".Collisions.nbstep_coll"));
+
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
@@ -146,6 +168,15 @@ int main(int argc, char** argv)
             GridMu,
             BSplinesMu,
             SplineInterpPointsMu>(conf_gyselax, "mu");
+    if (nbstep_collisions != -1) {
+        int Nvpar(idxrange_glob_vpar.size());
+        int Nmu(idxrange_glob_mu.size());
+        if (Nvpar < 128 || Nmu < 48) {
+            std::cout << "Nvpar = " << Nvpar << " must be greater than 127." << std::endl;
+            std::cout << "Nmu = " << Nmu << " must be greater than 48." << std::endl;
+            std::exit(EXIT_FAILURE);
+        }
+    }
 
     // -- Deduction of the useful global IdxRange
     IdxRangeSpTor2DV2D const idxrange_glob_sptor2Dv2D(
@@ -250,7 +281,6 @@ int main(int argc, char** argv)
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
     using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
-    using Curvilinear2DToRZ_host = DiscreteToCartesian<R, Z, SplineTor2DEvaluator_host, Tor1, Tor2>;
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
@@ -278,11 +308,31 @@ int main(int argc, char** argv)
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
 
     //-------------------------------------------------------------------
-    // Computation of norm of B (required for collision operator)
+    // Computation of norm of B
     //-------------------------------------------------------------------
     DFieldMemTor2D B_norm_alloc(idxrange_glob_tor2d);
     DFieldTor2D B_norm = get_field(B_norm_alloc);
     norm(Kokkos::DefaultExecutionSpace(), B_norm, get_metric, get_const_field(B_contra));
+
+    //-------------------------------------------------------------------
+    // Computation of Grad B
+    //-------------------------------------------------------------------
+    IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
+    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dB_drho
+            = creator_partial_derivative_rho.create_instance(get_const_field(B_norm));
+    IPartialDerivative<IdxRangeTor2D, Rho> const& dB_drho = *ptr_dB_drho;
+    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dB_dtheta
+            = creator_partial_derivative_theta.create_instance(get_const_field(B_norm));
+    IPartialDerivative<IdxRangeTor2D, Theta> const& dB_dtheta = *ptr_dB_dtheta;
+
+    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc(
+            idxrange_tor2D);
+    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
+            = get_field(gradB_cov_alloc);
+    dB_drho(ddcHelper::get<Rho_cov>(gradB_cov));
+    dB_dtheta(ddcHelper::get<Theta_cov>(gradB_cov));
+
+    ddc::parallel_fill(ddcHelper::get<Phi_cov>(gradB_cov), 0.0);
 
     //-------------------------------------------------------------
     // Computation of Bstar contravariant components
@@ -355,24 +405,6 @@ int main(int argc, char** argv)
     DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
 
-    //-------------------------------------------------------------------
-    // Computation of Grad B
-    //-------------------------------------------------------------------
-    IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dB_drho
-            = creator_partial_derivative_rho.create_instance(get_const_field(B_norm));
-    IPartialDerivative<IdxRangeTor2D, Rho> const& dB_drho = *ptr_dB_drho;
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dB_dtheta
-            = creator_partial_derivative_theta.create_instance(get_const_field(B_norm));
-    IPartialDerivative<IdxRangeTor2D, Theta> const& dB_dtheta = *ptr_dB_dtheta;
-
-    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc(
-            idxrange_tor2D);
-    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
-            = get_field(gradB_cov_alloc);
-    dB_drho(ddcHelper::get<Rho_cov>(gradB_cov));
-    dB_dtheta(ddcHelper::get<Theta_cov>(gradB_cov));
-    ddc::parallel_fill(ddcHelper::get<Phi_cov>(gradB_cov), 0.0);
 
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
@@ -383,7 +415,6 @@ int main(int argc, char** argv)
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
     //[TODO] See if this initialisation must be keep as soon as the Poisson solver is added
     ddc::parallel_fill(electrostatic_potential, 0.0);
-
 
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
             idxrange_tor2D);
@@ -519,7 +550,11 @@ int main(int argc, char** argv)
             get_const_field(Bnorm_coll_alloc),
             get_const_field(Bstars_coll_alloc));
 
-    CollisionOperator collision_operator(collision_configuration);
+    std::unique_ptr<CollisionOperator<decltype(collision_configuration)>> collision_operator;
+    if (nbstep_collisions != -1) {
+        collision_operator = std::make_unique<CollisionOperator<decltype(collision_configuration)>>(
+                collision_configuration);
+    }
 
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
@@ -565,11 +600,11 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver
     //EB//Constructor is currently causing memory issues
-    //EB//PoissonSolver const poisson_solver(
-    //EB//        get_const_field(coeff_alpha_spline),
-    //EB//        get_const_field(coeff_beta_spline),
-    //EB//        mapping_2d,
-    //EB//        spline_evaluator_tor2d);
+    PoissonSolver const poisson_solver(
+            get_const_field(coeff_alpha_spline),
+            get_const_field(coeff_beta_spline),
+            mapping_2d,
+            spline_evaluator_tor2d);
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
 
@@ -697,7 +732,12 @@ int main(int argc, char** argv)
         //---------------------------------------------------------------
         // Collision operator on dt
         //---------------------------------------------------------------
-        collision_operator(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+        if (nbstep_collisions != -1 && iter_run % nbstep_collisions == 0) {
+            if (rank == 0) {
+                std::cout << iter_run << "- Collision operator" << std::endl;
+            }
+            (*collision_operator)(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+        }
 
         //[TODO] Check if transpose can be avoided
         //---------------------------------------------------------------
@@ -713,11 +753,12 @@ int main(int argc, char** argv)
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         //EB// The function passed to poisson_solver is evaluated on CPU
-        //EB//poisson_solver(
-        //EB//        KOKKOS_LAMBDA(CoordTor2D const& coord) {
-        //EB//            return spline_evaluator_tor2d(coord, get_const_field(rhs_spline));
-        //EB//        },
-        //EB//        electrostatic_potential);
+        auto rhs_spline_host = ddc::create_mirror_view_and_copy(get_field(rhs_spline));
+
+        EvaluatorCall tmp_spline_evaluator_host(
+                spline_evaluator_tor2d_host,
+                get_const_field(rhs_spline_host));
+        poisson_solver(tmp_spline_evaluator_host, electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
