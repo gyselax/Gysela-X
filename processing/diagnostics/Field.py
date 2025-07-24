@@ -1,8 +1,12 @@
 """Module for visualizing and processing diagnostic field data."""
+import time
 import xarray as xr
+import numpy as np
 import h5py
 import matplotlib.pyplot as plt
 from matplotlib import animation
+import vtk
+from vtk.util import numpy_support
 from Diagnostic import Diagnostic
 
 class Field(Diagnostic):
@@ -57,8 +61,12 @@ class Field(Diagnostic):
             if self.extension != 'h5':
                 raise NotImplementedError("Only HDF5 loading is currently supported")
 
+            # [TODO] use the quantities name to induce dims
             if quantity == 'fdistribu_sptor2Dv2D':
-                dims = ['species', 'tor1', 'tor2', 'vpar', 'mu']
+                if self.sim_dim == 3:
+                    dims = ['species', 'tor1', 'tor2', 'vpar', 'mu', 'tor3']
+                else:
+                    dims = ['species', 'tor1', 'tor2', 'vpar', 'mu']
             else:
                 dims = ['species', 'tor1', 'tor2']
 
@@ -101,7 +109,25 @@ class Field(Diagnostic):
                     raise KeyError(f"Quantity '{quantity}' not found in the root of the file.")
 
                 data_array = h5f[quantity][()]
-            return xr.DataArray(data_array, dims=None, name=quantity)
+
+                if data_array.ndim == 1:
+                    dims = (quantity,)
+                    coords = {quantity : data_array}
+                elif data_array.ndim == 2:
+                    tor1 = h5f['tor1'][()]
+                    tor2 = h5f['tor2'][()]
+                    dims = ('tor1','tor2')
+                    coords = {'tor1': tor1, 'tor2': tor2}
+                elif data_array.ndim == 3:
+                    tor1 = h5f['tor1'][()]
+                    tor2 = h5f['tor2'][()]
+                    tor3 = h5f['tor3'][()]
+                    dims = ('tor1', 'tor2', 'tor3')
+                    coords = {'tor1': tor1, 'tor2': tor2, 'tor3': tor3}
+                else:
+                    raise ValueError(f"Cannot infer dims for quantity {quantity} with shape {data_array.shape}")
+
+            return xr.DataArray(data_array, dims=dims, coords = coords, name=quantity)
 
     def extract_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False):
         """
@@ -285,6 +311,78 @@ class Field(Diagnostic):
             dataset.to_netcdf(filename, mode='w')
         print(f'Dataset exported to {filename}')
 
+    def map_to_cartesian(self):
+        if self.sim_dim != 3:
+            raise ValueError(f"Expected 3D data, but got {self.sim_dim}D data")
+        r_coord = self.load(quantity = 'R_coord')
+        z_coord = self.load(quantity = 'Z_coord')
+        tor1 = self.load(quantity="tor1")
+        tor2 = self.load(quantity="tor2")
+        tor3 = self.load(quantity="tor3")
+
+        phi_values = np.broadcast_to(tor3.values.reshape((1,1,-1)), r_coord.shape)
+        phi = xr.DataArray(
+            phi_values,
+            dims=('tor1', 'tor2', 'tor3'),
+            coords={'tor1' : tor1.values, 'tor2' : tor2.values, 'tor3' : tor3.values}
+        )
+
+        phi = phi.broadcast_like(r_coord)
+        x = r_coord * np.cos(phi)
+        y = r_coord * np.sin(phi)
+
+        return x, y, z_coord
+
+    def export_to_vtk(self, filename = None, quantity = None, timestep = 0):
+        if quantity is not None:
+            if quantity in self.quantities:
+                self.quantity = quantity
+        else:
+            self.set_quantity()
+
+        if filename is None:
+            filename = f"{self.quantity}.vts"
+
+        x, y, z = self.map_to_cartesian()
+
+        str_select = 'species=0,vpar=0,mu=0'
+        dict_select = {
+            key: int(value)
+            for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
+        }
+
+        ds = self.load(timestep=timestep, select_dims=dict_select, quantity=self.quantity)[self.quantity]
+
+        data = ds.values.astype(np.float32)
+        x = x.values.astype(np.float32)
+        y = y.values.astype(np.float32)
+        z = z.values.astype(np.float32)
+
+        nx, ny, nz = data.shape
+
+        data_vtk = np.ascontiguousarray(data.transpose(2,1,0)).ravel(order='F')
+        x_vtk = np.ascontiguousarray(x.transpose(2,1,0)).ravel(order='F')
+        y_vtk = np.ascontiguousarray(y.transpose(2,1,0)).ravel(order='F')
+        z_vtk = np.ascontiguousarray(z.transpose(2,1,0)).ravel(order='F')
+
+        structured_grid = vtk.vtkStructuredGrid()
+        structured_grid.SetDimensions(nz, ny, nx)
+
+        points  = vtk.vtkPoints()
+        for i in range(nx*ny*nz):
+            points.InsertNextPoint(x_vtk[i], y_vtk[i], z_vtk[i])
+        structured_grid.SetPoints(points)
+
+        vtk_data = numpy_support.numpy_to_vtk(data_vtk, deep=True, array_type=vtk.VTK_FLOAT)
+        vtk_data.SetName(ds.name if ds.name else f"self.quantity")
+        structured_grid.GetPointData().SetScalars(vtk_data)
+
+        writer = vtk.vtkXMLStructuredGridWriter()
+        writer.SetFileName(filename)
+        writer.SetInputData(structured_grid)
+        writer.Write()
+        print(f"--> Exported to VTK : {filename}")
+
     @staticmethod
     def plot_poloidal_CS_profiles(field_diag, species_idx=None, timestep=0, figname='poloidal_CS_profiles.png'):
         """
@@ -359,11 +457,17 @@ class Field(Diagnostic):
         }
 
         str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
+        dict_select = {
+            key: int(value)
+            for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
+        }
+
+        str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
         if figname is None:
             figname =f'compare_slice_{quantity}_{str_select_OK}.png'
 
         if file2 == None:
-            dict_select.pop('timestep')
+            dict_select.pop('timestep', None)
             if 'timestep1' not in dict_select.keys():
                 timestep_1 = None
                 while timestep_1 is None:
@@ -376,7 +480,7 @@ class Field(Diagnostic):
                     except ValueError:
                         print("Please enter a valid integer.")
             else:
-                timestep_1 = dict_select.pop('timestep1', None)
+                timestep_1 = dict_select.pop('timestep1')
                 assert timestep_1 in field_diag1.timesteps
             if 'timestep2' not in dict_select.keys():
                 timestep_2 = None
@@ -396,16 +500,6 @@ class Field(Diagnostic):
             ds1 = field_diag1.load(timestep=timestep_1, select_dims = dict_select, quantity = quantity)[quantity]
             ds2 = field_diag1.load(timestep=timestep_2, select_dims = dict_select, quantity = quantity)[quantity]
             diff_select = ds1 - ds2
-
-            fig = plt.figure(figsize=(18,6))
-            ax1 = fig.add_subplot(1,3,1)
-            ds1.plot(ax=ax1)
-            ax2 = fig.add_subplot(1,3,2)
-            ds2.plot(ax=ax2)
-            ax3 = fig.add_subplot(1,3,3)
-            diff_select.plot(ax=ax3)
-            print('--> Figure saved in: {}'.format(figname))
-            plt.savefig(figname)
 
         else:
             field_diag2 = Field(file2)
@@ -429,12 +523,11 @@ class Field(Diagnostic):
             ds2 = field_diag2.load(timestep=timestep, select_dims = dict_select, quantity = quantity)[quantity]
             diff_select = ds1 - ds2
 
-            fig = plt.figure(figsize=(18,6))
-            ax1 = fig.add_subplot(1, 3, 1)
-            ds1.plot(ax=ax1, cmap='viridis')
-            ax2 = fig.add_subplot(1, 3, 2)
-            ds2.plot(ax=ax2, cmap='viridis')
-            ax3 = fig.add_subplot(1, 3, 3)
-            diff_select.plot(ax=ax3, cmap='viridis')
-            print('--> Figure saved in: {}'.format(figname))
-            plt.savefig(figname)
+        fig = plt.figure(figsize=(18,6))
+        ax1 = fig.add_subplot(1,3,1)
+        ds1.plot(ax=ax1)
+        ax2 = fig.add_subplot(1,3,2)
+        ds2.plot(ax=ax2)
+        ax3 = fig.add_subplot(1,3,3)
+        diff_select.plot(ax=ax3)
+        print('--> Figure saved in: {}'.format(figname))
