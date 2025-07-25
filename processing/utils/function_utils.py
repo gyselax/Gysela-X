@@ -85,75 +85,6 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
 
   return ds_gysela
 
-def _load_profile_from_h5(file, timestep, varname):
-    """
-    Loads a 3D (species, tor1, tor2) profile from a HDF5 file.
-    """
-    with h5py.File(file, "r") as h5f:
-        data = h5f[f"/timestep{timestep:05d}/{varname}"][()]
-    return data
-
-def _load_fdistribu_from_h5(file, timestep, varname):
-    """
-    Loads the 5D distribution function from a HDF5 file.
-    """
-    with h5py.File(file, "r") as h5f:
-        data = h5f[f"/timestep{timestep:05d}/{varname}"][()]
-    return data
-
-def _load_mesh_from_h5(initstate_file):
-    """
-    Loads mesh and coordinate arrays from initstate.h5 and keeps the same keys as previous convention.
-    """
-    with h5py.File(initstate_file, "r") as h5f:
-        grid_tor1 = h5f["tor1"][()] if "tor1" in h5f else h5f["grid_tor1"][()]
-        grid_tor2 = h5f["tor2"][()] if "tor2" in h5f else h5f["grid_tor2"][()]
-        grid_vpar = h5f["vpar"][()] if "vpar" in h5f else h5f["grid_vpar"][()]
-        grid_mu = h5f["mu"][()] if "mu" in h5f else h5f["grid_mu"][()]
-        species = h5f["species"][()] if "species" in h5f else None
-        if species is not None and hasattr(species[0], 'decode'):
-            species = np.array([s.decode('utf-8') for s in species])
-    return grid_tor1, grid_tor2, grid_vpar, grid_mu, species
-
-def create_Xarray_from_h5_restart_v2(
-    density_file,
-    temperature_file,
-    upar_file,
-    fdistribu_file,
-    initstate_file,
-    timestep,
-):
-    """
-    Assemble an xarray.Dataset from the given hdf5 files, each individual file containing
-    all data from all timesteps for a given variable. Keeps the same keys as the monolithic loader.
-    """
-    # Mesh and coordinate arrays
-    grid_tor1, grid_tor2, grid_vpar, grid_mu, species = _load_mesh_from_h5(initstate_file)
-    # Profiles
-    density = _load_profile_from_h5(density_file, timestep, "density_sptor2D")
-    temperature = _load_profile_from_h5(temperature_file, timestep, "temperature_sptor2D")
-    upar = _load_profile_from_h5(upar_file, timestep, "Upar_sptor2D")
-    # Distribution function
-    fdistribu = _load_fdistribu_from_h5(fdistribu_file, timestep, "fdistribu_sptor2Dv2D")
-
-    ds_gysela = xr.Dataset(
-        data_vars=dict(
-            density_sptor2D=(['species', 'tor1', 'tor2'], density),
-            Upar_sptor2D=(['species', 'tor1', 'tor2'], upar),
-            temperature_sptor2D=(['species', 'tor1', 'tor2'], temperature),
-            fdistribu_sptor2Dv2D=(['species', 'tor1', 'tor2', 'vpar', 'mu'], fdistribu)
-        ),
-        coords=dict(
-            grid_tor1=grid_tor1,
-            grid_tor2=grid_tor2,
-            grid_vpar=grid_vpar,
-            grid_mu=grid_mu,
-            species=species,
-        ),
-        attrs=dict(description="Smilei-style mesh and profiles (GyselaX)"),
-    )
-    return ds_gysela
-
 def write_exports(
     ds_gysela,
     exports_configuration_file,
@@ -200,19 +131,16 @@ def write_exports(
             if extension == 'nc':
                 base_filename = f'{varname}_timestep00000.nc'
                 da.to_netcdf(base_filename, mode='w')
-                print(f"Wrote {varname} under the name {base_varname} to the root of {base_filename}")
             else:
                 base_filename = f'{varname}_timestep00000.h5'
                 with h5py.File(base_filename, 'w') as h5f:
                     if varname in h5f:
                         del h5f[varname]
                     h5f.create_dataset(varname, data=data)
-                print(f"Wrote {varname} under the name {base_varname} to the root of {filename}")
         else:
             # Default behavior
             if extension == 'nc':
                 da.to_netcdf(filename, mode='a', group=f"/{timestep_group}")
-                print(f"Wrote {varname} to {filename} in group /{timestep_group}")
             else:
                 dset_path = f"{timestep_group}/{varname}"
                 with h5py.File(filename, 'a') as h5f:
@@ -220,7 +148,6 @@ def write_exports(
                     if varname in grp:
                         del grp[varname]
                     grp.create_dataset(varname, data=data)
-                print(f"Wrote {varname} to {filename} at {dset_path}")
 
 def write_input_files(
     ds_gysela,
