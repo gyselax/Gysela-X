@@ -12,6 +12,14 @@ from Diagnostic import Diagnostic
 class Field(Diagnostic):
     """
     Diagnostic Class for Field data (temperature, density, parallel velocity)
+    Example usage:
+        field_diagnostic = Field("quantities.h5")
+        field_diagnostic.extract_slice_str(str_select="species=0,timestep=0", cartesian_coords = False)
+        Field.plot_poloidal_CS_profiles(field_diagnostic)
+        Field.compare_slice("species=0,tor1=0,tor2=0,timestep1=0,timestep2=2", "quantities.h5")
+
+        field_tor3 = Field("quantities_wtor3.h5")
+        field_tor3.export_to_vtk()
     """
 
     def __init__(self, data_path):
@@ -157,13 +165,21 @@ class Field(Diagnostic):
             ndim = data_var.ndim
             dims = data_var.dims
 
-            if cartesian_coords and ('tor1' not in dict_select.keys()) and ('tor2' not in dict_select.keys()):
-                R = self.load(quantity='R_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
-                Z = self.load(quantity='Z_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
-                data_var = data_var.assign_coords(R=(('tor1', 'tor2'), R.values),
-                                  Z=(('tor1', 'tor2'), Z.values))
-            else:
-                raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
+            if cartesian_coords:
+                if ('tor1' not in dict_select.keys()) and ('tor2' not in dict_select.keys()):
+                    try :
+                        R = self.load(quantity='R_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                        Z = self.load(quantity='Z_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                    except ValueError:
+                        R = self.load(quantity="R_coord")
+                        Z = self.load(quantity="Z_coord")
+                    data_var = data_var.assign_coords(
+                        R=(('tor1', 'tor2'), R.values),
+                        Z=(('tor1', 'tor2'), Z.values)
+                    )
+
+                else:
+                    raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
 
             if ax is None:
                 ax = plt.axes()
