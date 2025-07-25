@@ -195,23 +195,10 @@ plugins:
       read:
         density_sptor2D:
           - dataset: /timestep${iter_saved:05}/density_sptor2D
-
-    - file: '${quantities_file}.h5'
-      on_event: [read_profiles]
-      read:
         temperature_sptor2D:
           - dataset: /timestep${iter_saved:05}/temperature_sptor2D
-
-    - file: '${quantities_file}.h5'
-      on_event: [read_profiles]
-      read:
         Upar_sptor2D:
           - dataset: /timestep${iter_saved:05}/Upar_sptor2D
-
-    # -- Read time_saved
-    - file: '${quantities_file}.h5'
-      on_event: [read_profiles]
-      read:
         time_saved:
           - dataset: /timestep${iter_saved:05}/time_saved
 
@@ -234,22 +221,14 @@ plugins:
       write:
         density_sptor2D:
           - dataset: /timestep${iter_saved:05}/density_sptor2D
-
-    # -- Write temperature
-    - file: '${quantities_file}.h5'
-      on_event: [write_notdistrib_changed_quantities]
-      collision_policy: write_into
-      write:
+        time_saved:
+          - dataset: /timestep${iter_saved:05}/time_saved
         temperature_sptor2D:
           - dataset: /timestep${iter_saved:05}/temperature_sptor2D
-
-    # -- Write mean parallel velocity (Upar)
-    - file: '${quantities_file}.h5'
-      on_event: [write_notdistrib_changed_quantities]
-      collision_policy: write_into
-      write:
         Upar_sptor2D:
           - dataset: /timestep${iter_saved:05}/Upar_sptor2D
+        electrostatic_potential_tor2D:
+          - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
 
     ##-- Write temporarily Bnorm in the output file
     - file: '${quantities_file}.h5'
@@ -257,14 +236,6 @@ plugins:
       collision_policy: write_into
       write:
         B_norm: ~
-
-    # -- Write electrostatic potential
-    - file: '${quantities_file}.h5'
-      on_event: [write_notdistrib_changed_quantities]
-      collision_policy: write_into
-      write:
-        electrostatic_potential_tor2D:
-          - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
 
     # -- Write full distribution function
     - file: 'fdistribu_sptor2Dv2D_timestep${iter_saved:05}.h5'
@@ -282,13 +253,6 @@ plugins:
               size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
               start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 
-    # -- Write time_saved
-    - file: '${quantities_file}.h5'
-      on_event: [write_notdistrib_changed_quantities]
-      collision_policy: write_into
-      write:
-        time_saved:
-          - dataset: /timestep${iter_saved:05}/time_saved
 
     - file: '${quantities_file}.h5'
       on_event: [write_fixed_quantities]
