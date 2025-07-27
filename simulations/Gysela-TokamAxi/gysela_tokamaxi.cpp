@@ -413,8 +413,9 @@ int main(int argc, char** argv)
     DFieldTor2D_host electrostatic_potential_host(get_field(electrostatic_potential_alloc_host));
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
-    //[TODO] See if this initialisation must be keep as soon as the Poisson solver is added
-    ddc::parallel_fill(electrostatic_potential, 0.0);
+    ddc::PdiEvent("read_potential")
+            .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+    ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
 
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
             idxrange_tor2D);
@@ -750,11 +751,13 @@ int main(int argc, char** argv)
 
         charge_density_calculator(rhs, get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
+        //---------------------------------------------------------------
+        // Poisson solver
+        //---------------------------------------------------------------
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         //EB// The function passed to poisson_solver is evaluated on CPU
         auto rhs_spline_host = ddc::create_mirror_view_and_copy(get_field(rhs_spline));
-
         EvaluatorCall tmp_spline_evaluator_host(
                 spline_evaluator_tor2d_host,
                 get_const_field(rhs_spline_host));

@@ -12,6 +12,7 @@ Mesh:
   max_vpar: 5.0
   min_mu: 0.0
   max_mu: 12.0
+
 Geometry:
   aspect_ratio : 4.0     # major radius / minor radius
   kappa : 1.             # Elongation
@@ -32,3 +33,7 @@ SpeciesInfo:
     mass: 1.
     N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
     T_min : 0.6      # minimum temperature, assuming a parabolic decreasing profile 
+
+Electric_perturbation:
+  amplitude: 1.0
+  radial_mode_number: 0

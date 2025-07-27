@@ -20,6 +20,7 @@ Geometry:
   q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
   qa : 1.0            # safety factor at the edge (parabolic profile)
   beta : 0.0          # beta = p*mu0 / B**2
+  Shafranov_shift : True # Shafranov shift activation
 
 SpeciesInfo:
   - name: 'electron'
@@ -32,7 +33,6 @@ SpeciesInfo:
     mass: 1.
     N_min : 1.0      # minimum density, assuming a parabolic decreasing profile
     T_min : 1.0      # minimum temperature, assuming a parabolic decreasing profile 
-
 
 Electric_perturbation:
   amplitude: 1.0
