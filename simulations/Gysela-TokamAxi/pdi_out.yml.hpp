@@ -217,6 +217,13 @@ plugins:
             size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
             start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 
+
+    #-- Read potential
+    - file: '${read_input_filename}'
+      on_event: [read_potential]
+      read:
+        - electrostatic_potential_tor2D
+
     ##-- Write fixed quantities in the output file
     - file: '${write_output_filename}'
       on_event: [write_fixed_quantities]
