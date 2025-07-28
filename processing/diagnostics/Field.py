@@ -50,92 +50,74 @@ class Field(Diagnostic):
     def set_case(self, case):
         self.case = case
 
+    def _build_slicing(self, dims, select_dims):
+        return tuple(
+            slice(select_dims[dim], select_dims[dim] + 1) if dim in select_dims else slice(None)
+            for dim in dims
+        )
+
+    def _infer_dims_and_coords(self, h5f, data_shape):
+        candidates = ['species', 'tor1', 'tor2', 'vpar', 'mu']
+        if self.sim_dim == 3:
+            candidates.append('tor3')
+
+        dims = []
+        coords = {}
+
+        for dim in candidates:
+            if dim in h5f:
+                coord = h5f[dim]
+                if coord.shape and len(coord.shape) == 1 and coord.shape[0] in data_shape:
+                    idx = data_shape.index(coord.shape[0])
+                    dims.append((idx, dim))
+                    coords[dim] = coord[()]
+
+        dims = [dim for _, dim in sorted(dims)]
+        return dims, coords
+
     def load(self, timestep=None, select_dims=None, quantity=None):
-        """
-        Load a subset of data at a given timestep, slicing only selected dims from disk.
-        select_dims: dict {dim_name: index} to load only specific slices.
-        If quantity is not in self.quantities, loads data from the root of the HDF5 file 
-        as a DataArray.
-        """
         select_dims = select_dims or {}
         if quantity is None:
             if self.quantity is None:
                 self.set_quantity()
             quantity = self.quantity
 
-        if timestep is not None:
-            assert timestep in self.timesteps
+        with h5py.File(self.data_path, 'r') as h5f:
+            if timestep is not None:
+                if self.extension != 'h5':
+                    raise NotImplementedError("Only HDF5 loading is currently supported")
+                assert timestep in self.timesteps
 
-            if self.extension != 'h5':
-                raise NotImplementedError("Only HDF5 loading is currently supported")
-
-            # [TODO] use the quantities name to induce dims
-            if quantity == 'fdistribu_sptor2Dv2D':
-                if self.sim_dim == 3:
-                    dims = ['species', 'tor1', 'tor2', 'vpar', 'mu', 'tor3']
-                else:
-                    dims = ['species', 'tor1', 'tor2', 'vpar', 'mu']
-            else:
-                dims = ['species', 'tor1', 'tor2']
-
-            slicing = []
-            for dim in dims:
-                if dim in select_dims:
-                    idx = select_dims[dim]
-                    slicing.append(slice(idx, idx + 1))
-                else:
-                    slicing.append(slice(None))
-            slicing = tuple(slicing)
-
-            with h5py.File(self.data_path, 'r') as h5f:
                 group = h5f[f'/timestep{timestep:05}']
-                data_array = group[quantity][slicing]
+                data_array = group[quantity]
+                full_shape = data_array.shape
+                dims, coords = self._infer_dims_and_coords(h5f, full_shape)
 
-                coords = {}
-                for coord_name in dims:
-                    coord_data = h5f[coord_name][()]
-                    if coord_name in select_dims:
-                        idx = select_dims[coord_name]
-                        coords[coord_name] = coord_data[idx:idx+1]
-                    else:
-                        coords[coord_name] = coord_data
+                slicing = self._build_slicing(dims, select_dims)
+                data_array = data_array[slicing]
 
-            data = xr.Dataset(
-                data_vars={quantity: (dims, data_array)},
-                coords=coords,
-                attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
-            )
+                for dim in select_dims:
+                    idx = select_dims[dim]
+                    coords[dim] = coords[dim][idx:idx+1]
 
-            for dim in select_dims:
-                data = data.squeeze(dim=dim)
+                data = xr.Dataset(
+                    data_vars={quantity: (dims, data_array)},
+                    coords=coords,
+                    attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
+                )
+                for dim in select_dims:
+                    data = data.squeeze(dim=dim)
+                return data
 
-            return data
-
-        else:
-            with h5py.File(self.data_path, 'r') as h5f:
+            else:
                 if quantity not in h5f:
                     raise KeyError(f"Quantity '{quantity}' not found in the root of the file.")
 
                 data_array = h5f[quantity][()]
+                data_shape = data_array.shape
+                dims, coords = self._infer_dims_and_coords(h5f, data_shape)
 
-                if data_array.ndim == 1:
-                    dims = (quantity,)
-                    coords = {quantity : data_array}
-                elif data_array.ndim == 2:
-                    tor1 = h5f['tor1'][()]
-                    tor2 = h5f['tor2'][()]
-                    dims = ('tor1','tor2')
-                    coords = {'tor1': tor1, 'tor2': tor2}
-                elif data_array.ndim == 3:
-                    tor1 = h5f['tor1'][()]
-                    tor2 = h5f['tor2'][()]
-                    tor3 = h5f['tor3'][()]
-                    dims = ('tor1', 'tor2', 'tor3')
-                    coords = {'tor1': tor1, 'tor2': tor2, 'tor3': tor3}
-                else:
-                    raise ValueError(f"Cannot infer dims for quantity {quantity} with shape {data_array.shape}")
-
-            return xr.DataArray(data_array, dims=dims, coords = coords, name=quantity)
+                return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
     def extract_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False):
         """
