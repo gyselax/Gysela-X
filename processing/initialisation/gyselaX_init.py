@@ -57,17 +57,20 @@ if __name__ == '__main__':
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
-    parser.add_argument('-e','--exports',
-                        action='store',
-                        nargs='?',
-                        default=Path('export_examples/exports.yaml'),
-                        help='export specifications YAML file (default: export_examples/exports.yaml)')
     args = parser.parse_args()
 
     input_YAMLfile = args.input_file
-    exports_YAMLfile = args.exports
     output_file = args.output_file
     plot_bool = args.plots
+    export_names = [
+        'density_sptor2D',
+        'temperature_sptor2D',
+        'Upar_sptor2D',
+        'electrostatic_potential_tor2D',
+        'fdistribu_sptor2Dv2D',
+        'time_saved'
+    ]
+
 
     # Compute the magnetic configuration
     input_YAMLfilename = input_YAMLfile.name
@@ -88,11 +91,11 @@ if __name__ == '__main__':
     
     write_exports(
         ds_gysela,
-        exports_YAMLfile,
+        export_names,
         filename=output_file.name,
         other_ds=None
     )
-    write_input_files(ds_gysela, exports_YAMLfile, output_filename=output_file.name)
+    write_input_files(ds_gysela, export_names, output_filename=output_file.name)
     
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))

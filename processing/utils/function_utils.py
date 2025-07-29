@@ -87,30 +87,19 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
 
 def write_exports(
     ds_gysela,
-    exports_configuration_file,
-    filename='quantities.h5',
+    export_names,
+    filename='input_gyselax.h5',
     other_ds=None
 ):
     """
-    Write the export variables to the corresponding HDF5 or NetCDF files. The quantities
-    are given by the exports_configuration_file, and are written to one quantities.h5 or quantities.nc files, containing the corresponding dataset from ds_gysela,
-    under the group /timestep00000/varname.
-
-    Exception until PDI enables dataselection (MPI parallelization) for nested datasets (in hdf5 files),
-    fdistribu_sptor2Dv2D has to be written at the root of the file with name fdistribu_sptor2Dv2D_timestep00000.
+    Write the export variables to the corresponding HDF5 or NetCDF file.
     """
     extension = os.path.splitext(filename)[-1]
     assert extension in ['.h5', '.nc'], "Extension must be either .h5 or .nc"
 
-    with open(exports_configuration_file, 'r') as file:
-        exports_config = yaml.safe_load(file)
-
-    quantities = exports_config.get('ExportQuantities', [])
     timestep_group = "timestep00000"
 
-    for entry in quantities:
-        varname = entry['name']
-
+    for varname in export_names:
         # Extract data from ds_gysela or fallback to other_ds
         if varname not in ds_gysela:
             print(f"Warning: {varname} not found in ds_gysela, checking other_ds.")
@@ -124,21 +113,21 @@ def write_exports(
             data = ds_gysela[varname].data
             da = ds_gysela[varname]
 
-        # Handle special exception for fdistribu_sptor2Dv2D
+        # Special case: fdistribu_sptor2Dv2D
         if varname == 'fdistribu_sptor2Dv2D':
             base_varname = f"{varname}_timestep00000"
             da.name = base_varname
             if extension == 'nc':
-                base_filename = f'{varname}_timestep00000.nc'
+                base_filename = f'{base_varname}.nc'
                 da.to_netcdf(base_filename, mode='w')
             else:
-                base_filename = f'{varname}_timestep00000.h5'
+                base_filename = f'{base_varname}.h5'
                 with h5py.File(base_filename, 'w') as h5f:
                     if varname in h5f:
                         del h5f[varname]
                     h5f.create_dataset(varname, data=data)
         else:
-            # Default behaviour
+            # Standard export
             if extension == 'nc':
                 da.to_netcdf(filename, mode='a', group=f"/{timestep_group}")
             else:
@@ -151,23 +140,19 @@ def write_exports(
 
 def write_input_files(
     ds_gysela,
-    exports_configuration_file,
-    output_filename="quantities.h5",
+    export_names,
+    output_filename="input_gyselax.h5",
     other_ds=None
 ):
     """
-    Writes one input file for all the other data needed to run GyselaX, but skips the export variables
-    defined in the exports_configuration_file.
+    Writes one input file for GyselaX, excluding the variables listed in `export_names`.
     """
     extension = os.path.splitext(output_filename)[-1]
-    # Read export configuration
-    with open(exports_configuration_file, 'r') as file:
-        exports_config = yaml.safe_load(file)
-    quantities = exports_config.get('ExportQuantities', [])
-    export_names = [entry['name'] for entry in quantities]
 
+    # Drop exported variables from ds_gysela
     ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
-    # Write the input file
+
+    # Write the remaining dataset to file
     if extension == '.nc':
         ds_input.to_netcdf(output_filename, mode='a')
         print(f"Wrote input data to {output_filename}")
@@ -178,11 +163,11 @@ def write_input_files(
                 if varname in h5f:
                     del h5f[varname]
                 h5f.create_dataset(varname, data=ds_input[varname].values)
-            
+
             # Write coordinates
             for coordname in ds_input.coords:
                 if coordname in h5f:
-                    continue  # skip if already exists
+                    continue  # Skip if already exists
                 coord_data = ds_input.coords[coordname].values
                 h5f.create_dataset(coordname, data=coord_data)
 
