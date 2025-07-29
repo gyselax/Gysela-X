@@ -1,8 +1,8 @@
 Mesh:
-  ncell_bkpoints_tor1: 61      # number of cells in the radial direction
+  ncell_bkpoints_tor1: 123     # number of cells in the radial direction
   ncell_bkpoints_tor2: 256     # number of cells in the poloidal direction
   ncell_bkpoints_vpar: 127     # number of cells in the parallel velocity direction
-  ncell_bkpoints_mu: 31        # number of cells in the adiabatic invariant direction
+  ncell_bkpoints_mu: 63        # number of cells in the adiabatic invariant direction
 
   min_tor1: 0.0
   max_tor1: 1.0
@@ -25,15 +25,15 @@ Geometry:
 SpeciesInfo:
   - name: 'electron'
     charge: -1.
-    mass: 0.0005
+    mass: 0.01
     N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
     T_min : 0.5      # minimum temperature, assuming a parabolic decreasing profile
   - name: 'ion'
     charge: 1.
     mass: 1.
     N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
-    T_min : 0.6      # minimum temperature, assuming a parabolic decreasing profile 
+    T_min : 0.5      # minimum temperature, assuming a parabolic decreasing profile 
 
 Electric_perturbation:
-  amplitude: 1.0
+  amplitude: 0.0
   radial_mode_number: 0
