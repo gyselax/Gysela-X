@@ -1,6 +1,6 @@
 Mesh:
   ncell_bkpoints_tor1: 61      # number of cells in the radial direction
-  ncell_bkpoints_tor2: 256     # number of cells in the poloidal direction
+  ncell_bkpoints_tor2: 128     # number of cells in the poloidal direction
   ncell_bkpoints_vpar: 127     # number of cells in the parallel velocity direction
   ncell_bkpoints_mu: 47        # number of cells in the adiabatic invariant direction
 
