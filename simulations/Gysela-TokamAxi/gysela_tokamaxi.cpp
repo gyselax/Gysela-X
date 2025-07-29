@@ -92,11 +92,7 @@ int main(int argc, char** argv)
     long int iter_start;
     PC_tree_t conf_gyselax;
     parse_executable_arguments(conf_gyselax, iter_start, argc, argv, params_yaml);
-	// PC_tree_t conf_pdi = PC_parse_string(PDI_CFG);
-    // std::cout << "Configuration file: " << params_yaml_2 << std::endl;
-    // std::cout << "PDI configuration file: " << PDI_CFG_2 << std::endl;
     PC_tree_t conf_pdi = PC_parse_string(PDI_CFG);
-    // PC_tree_t conf_pdi = PC_parse_path("pdi_out.yml");
 	PC_errhandler(PC_NULL_HANDLER);
 
 	Kokkos::ScopeGuard scope(argc, argv);
