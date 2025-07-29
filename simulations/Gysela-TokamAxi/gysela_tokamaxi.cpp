@@ -107,9 +107,11 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //  - Input and output file names info
     std::string read_input_filename(PCpp_string(conf_gyselax, ".FileNames.read_input"));
-    cout << "Input file name: " << read_input_filename << endl;
     std::string write_output_filename(PCpp_string(conf_gyselax, ".FileNames.write_output"));
-    cout << "Output file name: " << write_output_filename << endl;
+    if (rank == 0) {
+        cout << "Input file name: " << read_input_filename << endl;
+        cout << "Output file name: " << write_output_filename << endl;
+    }
     int64_t read_input_filename_size = read_input_filename.size();
     int64_t write_output_filename_size = write_output_filename.size();
     PDI_multi_expose(
@@ -171,7 +173,7 @@ int main(int argc, char** argv)
     if (nbstep_collisions != -1) {
         int Nvpar(idxrange_glob_vpar.size());
         int Nmu(idxrange_glob_mu.size());
-        if (Nvpar < 128 || Nmu < 48) {
+        if ((Nvpar < 128 || Nmu < 48) && (rank == 0)) {
             std::cout << "Nvpar = " << Nvpar << " must be greater than 127." << std::endl;
             std::cout << "Nmu = " << Nmu << " must be greater than 48." << std::endl;
             std::exit(EXIT_FAILURE);
@@ -393,7 +395,7 @@ int main(int argc, char** argv)
     //------------------------------------------------------
     // Initialisation of the distribution function layouts
     //------------------------------------------------------
-    steady_clock::time_point const start_init = steady_clock::now();
+    steady_clock::time_point const start_init_fdistribu = steady_clock::now();
     // fdistribu on the Tor2DDistributed layout
     auto fdistribu_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -405,10 +407,14 @@ int main(int argc, char** argv)
     DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
 
+    steady_clock::time_point const end_init_fdistribu = steady_clock::now();
+    double const time_init_fdistribu
+            = std::chrono::duration<double>(end_init_fdistribu - start_init_fdistribu).count();
 
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
+    steady_clock::time_point const start_init_elecpotential = steady_clock::now();
     DFieldMemTor2D_host electrostatic_potential_alloc_host(idxrange_tor2D);
     DFieldTor2D_host electrostatic_potential_host(get_field(electrostatic_potential_alloc_host));
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
@@ -422,10 +428,15 @@ int main(int argc, char** argv)
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
             = get_field(gradPhi_cov_alloc);
 
+    steady_clock::time_point const end_init_elecpotential = steady_clock::now();
+    double const time_init_elecpotential
+            = std::chrono::duration<double>(end_init_elecpotential - start_init_elecpotential)
+                      .count();
 
     //---------------------------------------------
     // Initialisation of the advection field operators
     //----------------------------------------------
+    steady_clock::time_point const start_init_advection = steady_clock::now();
     using IdxRangeB = IdxRangeTor2D;
     using IdxRangeAdvecVpar = IdxRangeSpTor2DV2D;
     AdvectionFieldVpar<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecVpar>
@@ -443,7 +454,6 @@ int main(int argc, char** argv)
     // [TODO] Could be simplified when a parallel_fill is available for a VectorField
     ddc::parallel_fill(ddcHelper::get<Rho>(advecfield_tor2d), 0.0);
     ddc::parallel_fill(ddcHelper::get<Theta>(advecfield_tor2d), 0.0);
-
 
     //-------------------------------------------------------------------
     // Initialisation of vpar advection operators
@@ -486,7 +496,6 @@ int main(int argc, char** argv)
             spline_eval_adv_field_vpar,
             characteristic_timestepper);
 
-
     //-------------------------------------------------------------------
     // Create a (tor1,tor2) advection operator
     //-------------------------------------------------------------------
@@ -512,19 +521,15 @@ int main(int argc, char** argv)
             spline_evaluator_tor2d);
     BslAdvectionPolar advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_2d);
 
-
-    //-------------------------------------------------------------------
-    // Initialisation of the Advection field for (tor1, tor2) advection
-    //-------------------------------------------------------------------
-    // initialise the advection field A(tor1, tor2) = 0.0
-    // [TODO] Could be simplified when a parallel_fill is available for a VectorField
-    ddc::parallel_fill(ddcHelper::get<Rho>(advecfield_tor2d), 0.0);
-    ddc::parallel_fill(ddcHelper::get<Theta>(advecfield_tor2d), 0.0);
+    steady_clock::time_point const end_init_advection = steady_clock::now();
+    double const time_init_advection
+            = std::chrono::duration<double>(end_init_advection - start_init_advection).count();
 
 
     //----------------------------------------------
     // Initialisation of the collision operator
     //----------------------------------------------
+    steady_clock::time_point const start_init_collisions = steady_clock::now();
     // Create and initialise a collision operator
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<
@@ -557,6 +562,11 @@ int main(int argc, char** argv)
                 collision_configuration);
     }
 
+    steady_clock::time_point const end_init_collisions = steady_clock::now();
+    double const time_init_collisions
+            = std::chrono::duration<double>(end_init_collisions - start_init_collisions).count();
+
+
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
     //   -\sum_s \vecnabla_\perp\cdot\left(\frac{n_{s_0}}{B_0\Omega_s}\vecnabla_\perp\phi\right)
@@ -565,6 +575,7 @@ int main(int argc, char** argv)
     // with \phi the electrostatic potential
     // In the kinetic electrons
     //----------------------------------------------
+    steady_clock::time_point const start_init_poisson = steady_clock::now();
     //--> \alpha(\rho,\theta,t) = \sum_i m_i n_i(\rho,\theta,t)/(e * B^2(\rho,\theta))
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
@@ -622,8 +633,10 @@ int main(int argc, char** argv)
     SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D rhs_spline = get_field(rhs_spline_alloc);
 
-    steady_clock::time_point const end_init = steady_clock::now();
-    double const time_init = std::chrono::duration<double>(end_init - start_init).count();
+    steady_clock::time_point const end_init_poisson = steady_clock::now();
+    double const time_init_poisson
+            = std::chrono::duration<double>(end_init_poisson - start_init_poisson).count();
+
 
     //----------------------------------------------
     // Algorithm
@@ -646,7 +659,9 @@ int main(int argc, char** argv)
 
     int iter_run = 0;
     for (; iter_run < nbiter; ++iter_run) {
-        cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
+        if (rank == 0) {
+            cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
+        }
 
         // Computation of Grad Phi covariant components
         // [TODO] Move this computation in a separate file
@@ -799,10 +814,17 @@ int main(int argc, char** argv)
     steady_clock::time_point const end_write = steady_clock::now();
     double const time_write = std::chrono::duration<double>(end_write - start_write).count();
 
-    std::cout << " - Reading time : " << time_read << "s\n";
-    std::cout << " - Initialisation time : " << time_init << "s\n";
-    std::cout << " - Algorithm time : " << time_algo << "s\n";
-    std::cout << " - Writing time : " << time_write << "s\n";
+    if (rank == 0) {
+        std::cout << " - Reading time : " << time_read << "s\n";
+        std::cout << " - Initialisation time : " << std::endl;
+        std::cout << "     - Distribution functions  : " << time_init_fdistribu << "s\n";
+        std::cout << "     - Electrostatic potential : " << time_init_elecpotential << "s\n";
+        std::cout << "     - Advections              : " << time_init_advection << "s\n";
+        std::cout << "     - Collisions              : " << time_init_collisions << "s\n";
+        std::cout << "     - Poisson solver          : " << time_init_poisson << "s\n";
+        std::cout << " - Algorithm time (nbiter = " << nbiter << ") : " << time_algo << "s\n";
+        std::cout << " - Writing time : " << time_write << "s\n";
+    }
 
     PDI_finalize();
 
