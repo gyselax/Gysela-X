@@ -210,9 +210,38 @@ plugins:
               size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
               start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 
-    # --------------------------------------
-    # -- Write metadata
-    # --------------------------------------
+    # -- Read potential
+    - file: '${quantities_file}.h5'
+      on_event: [read_potential]
+      read:
+        electrostatic_potential_tor2D:
+          - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
+
+    ##-- Write fixed quantities in the output file
+    - file: '${quantities_file}.h5'
+      on_event: [write_fixed_quantities]
+      collision_policy: write_into 
+      write:
+      #--> Species info
+       species: ~
+       masses: ~
+       charges: ~
+      #--> Mesh info
+       breakpoints_tor1: ~
+       breakpoints_tor2: ~
+       breakpoints_vpar: ~
+       breakpoints_mu: ~
+       tor1: ~
+       tor2: ~
+       vpar: ~
+       mu: ~
+      #--> Magnetic configuration info
+       R_coord: ~
+       Z_coord: ~
+       B_tor1_contra: ~
+       B_tor2_contra: ~
+       B_tor3_contra: ~
+       safety_factor_tor1: ~
 
     # -- Write density
     - file: '${quantities_file}.h5'
@@ -252,28 +281,5 @@ plugins:
             dataset_selection:
               size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
               start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
-
-
-    - file: '${quantities_file}.h5'
-      on_event: [write_fixed_quantities]
-      collision_policy: write_into
-      write:
-        species: ~
-        masses: ~
-        charges: ~
-        breakpoints_tor1: ~
-        breakpoints_tor2: ~
-        breakpoints_vpar: ~
-        breakpoints_mu: ~
-        tor1: ~
-        tor2: ~
-        vpar: ~
-        mu: ~
-        R_coord: ~
-        Z_coord: ~
-        B_tor1_contra: ~
-        B_tor2_contra: ~
-        B_tor3_contra: ~
-        safety_factor_tor1: ~
 trace: ~
 )PDI_CFG";

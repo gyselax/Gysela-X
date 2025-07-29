@@ -7,6 +7,7 @@ FileNames:
   quantities_file : quantities
 
 Collisions:
+  nbstep_coll : 1
   interspecies : true
   nu_ref : 0.
 

@@ -11,6 +11,8 @@ ExportQuantities:
     type: 'sptor1tor2_double'
   - name: 'Upar_sptor2D'  
     type: 'sptor1tor2_double'
+  - name: 'electrostatic_potential_tor2D'
+    type: 'tor1tor2_double'
   - name: 'fdistribu_sptor2Dv2D'
     type: 'sptor1tor2_vpar_mu_double'
   - name: 'time_saved'
