@@ -24,9 +24,7 @@
 #include "charge_density_calculator_tokamaxi.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
-
 #include "inputdefault_tokamaxi.yaml.hpp"
-
 #include "lie_poisson_bracket.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
@@ -93,33 +91,33 @@ int main(int argc, char** argv)
     PC_tree_t conf_gyselax;
     parse_executable_arguments(conf_gyselax, iter_start, argc, argv, params_yaml);
     PC_tree_t conf_pdi = PC_parse_string(PDI_CFG);
-	PC_errhandler(PC_NULL_HANDLER);
+    PC_errhandler(PC_NULL_HANDLER);
 
-	Kokkos::ScopeGuard scope(argc, argv);
+    Kokkos::ScopeGuard scope(argc, argv);
     ddc::ScopeGuard ddc_scope(argc, argv);
     MPI_Init(&argc, &argv);
     int rank;
-	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
-	PDI_init(conf_pdi);
+    PDI_init(conf_pdi);
 
-	ddc::expose_to_pdi("iter_start", iter_start);
+    ddc::expose_to_pdi("iter_start", iter_start);
 
     //----------------------------------------------
     // Extract information from the YAML file
     //----------------------------------------------
     //  - Input and output file names info
-    std::string quantities_file(PCpp_string(conf_gyselax, ".FileNames.quantities_file"));
-    cout << "Input/Output file name: " << quantities_file << endl;
-    int64_t quantities_file_size = quantities_file.size();
+    std::string gysela_io_filename(PCpp_string(conf_gyselax, ".FileNames.gysela_io_filename"));
+    cout << "Input/Output file name: " << gysela_io_filename << endl;
+    int64_t gysela_io_filename_size = gysela_io_filename.size();
 
     PDI_multi_expose(
             "ReadFileNames",
-            "quantities_file_size",
-            &quantities_file_size,
+            "gysela_io_filename_size",
+            &gysela_io_filename_size,
             PDI_OUT,
-            "quantities_file",
-            quantities_file.c_str(),
+            "gysela_io_filename",
+            gysela_io_filename.c_str(),
             PDI_OUT,
             NULL);
 
@@ -358,10 +356,10 @@ int main(int argc, char** argv)
     DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
             .with("iter_saved", iter_globsimu)
-            .with("time_saved", time_globsimu);
+            .with("time_saved", time_globsimu)
             .with("density_sptor2D", density_sptor2D_host)
             .with("temperature_sptor2D", temperature_sptor2D_host)
-            .with("Upar_sptor2D", Upar_sptor2D_host)
+            .with("Upar_sptor2D", Upar_sptor2D_host);
 
     auto density_sptor2D_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -383,8 +381,8 @@ int main(int argc, char** argv)
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
     std::ostringstream fd_name;
-	ddc::PdiEvent("read_fdistribu")
-			.with("iter_saved", iter_globsimu)
+    ddc::PdiEvent("read_fdistribu")
+            .with("iter_saved", iter_globsimu)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
 
@@ -415,7 +413,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
     ddc::PdiEvent("read_potential")
-			.with("iter_saved", iter_globsimu)
+            .with("iter_saved", iter_globsimu)
             .with("electrostatic_potential_tor2D", electrostatic_potential_host);
     ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
 
@@ -630,18 +628,18 @@ int main(int argc, char** argv)
     // Algorithm
     //----------------------------------------------
     // ---> Algorithm time loop
-	ddc::expose_to_pdi("iter_start", iter_globsimu);
-	if (rank == 0) {
-		ddc::PdiEvent("write_fixed_quantities");
-	}
+    ddc::expose_to_pdi("iter_start", iter_globsimu);
+    if (rank == 0) {
+        ddc::PdiEvent("write_fixed_quantities");
+    }
 
     DFieldTor2D_host B_norm_host = get_field(B_norm_alloc_host);
     ddc::parallel_deepcopy(B_norm_host, B_norm);
     if (rank == 0) {
-		ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
-	}
+        ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
+    }
 
-	steady_clock::time_point const start_algo = steady_clock::now();
+    steady_clock::time_point const start_algo = steady_clock::now();
 
     int iter_run = 0;
     for (; iter_run < nbiter; ++iter_run) {
@@ -662,12 +660,12 @@ int main(int argc, char** argv)
         ddc::parallel_fill(
                 ddcHelper::get<Phi_cov>(gradPhi_cov),
                 0.0); //[NB] Axisymmetric assumption
-		
-      
+
+
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-		advection_field_vpar(advecfield_vpar);
+        advection_field_vpar(advecfield_vpar);
         //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
         //VG//std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
 
@@ -678,7 +676,7 @@ int main(int argc, char** argv)
                 0.5 * deltat,
                 get_const_field(advecfield_vpar_deriv_vpar_min),
                 get_const_field(advecfield_vpar_deriv_vpar_max));
-		//---------------------------------------------------------------
+        //---------------------------------------------------------------
         // Get the values of allfdistribu on the V2DDistributed layout
         //---------------------------------------------------------------
         transpose(
@@ -694,7 +692,7 @@ int main(int argc, char** argv)
 
         // ---> Advection in (r,theta) direction on dt
         // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
-		DVector<R, Z> advecfield_tor2d_centre(mapping_2d.o_point());
+        DVector<R, Z> advecfield_tor2d_centre(mapping_2d.o_point());
         advection_tor2d(
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 advecfield_tor2d,
@@ -770,23 +768,25 @@ int main(int argc, char** argv)
 
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;
-		ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
-    	ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
-		if (iter_run < nbiter-1) {
-			if (rank == 0) {
-				ddc::PdiEvent("write_notdistrib_changed_quantities")
-					.with("iter_saved", iter_globsimu)
-					.with("time_saved", time_globsimu)
-					.with("density_sptor2D", density_sptor2D_host)
-					.with("temperature_sptor2D", temperature_sptor2D_host)
-					.with("Upar_sptor2D", Upar_sptor2D_host)
-					.with("electrostatic_potential_tor2D", electrostatic_potential_host);
-			}
-			ddc::PdiEvent("write_changed_quantities")
-				.with("iter_saved", iter_globsimu)
-				.with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-		}
-	}
+        ddc::parallel_deepcopy(
+                fdistribu_sptor2Dv2D_tor2Dsplit_host,
+                fdistribu_sptor2Dv2D_tor2Dsplit);
+        ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
+        if (iter_run < nbiter - 1) {
+            if (rank == 0) {
+                ddc::PdiEvent("write_notdistrib_changed_quantities")
+                        .with("iter_saved", iter_globsimu)
+                        .with("time_saved", time_globsimu)
+                        .with("density_sptor2D", density_sptor2D_host)
+                        .with("temperature_sptor2D", temperature_sptor2D_host)
+                        .with("Upar_sptor2D", Upar_sptor2D_host)
+                        .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+            }
+            ddc::PdiEvent("write_changed_quantities")
+                    .with("iter_saved", iter_globsimu)
+                    .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+        }
+    }
     steady_clock::time_point const end_algo = steady_clock::now();
     double const time_algo = std::chrono::duration<double>(end_algo - start_algo).count();
 
@@ -796,18 +796,18 @@ int main(int argc, char** argv)
     steady_clock::time_point const start_write = steady_clock::now();
     ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
     ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
-	if (rank == 0) {
-		ddc::PdiEvent("write_notdistrib_changed_quantities")
-			.with("iter_saved", iter_globsimu)
-			.with("time_saved", time_globsimu)
-			.with("density_sptor2D", density_sptor2D_host)
-			.with("temperature_sptor2D", temperature_sptor2D_host)
-			.with("Upar_sptor2D", Upar_sptor2D_host)
-			.with("electrostatic_potential_tor2D", electrostatic_potential_host);
-	}
-	ddc::PdiEvent("write_changed_quantities")
-		.with("iter_saved", iter_globsimu)
-		.with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+    if (rank == 0) {
+        ddc::PdiEvent("write_notdistrib_changed_quantities")
+                .with("iter_saved", iter_globsimu)
+                .with("time_saved", time_globsimu)
+                .with("density_sptor2D", density_sptor2D_host)
+                .with("temperature_sptor2D", temperature_sptor2D_host)
+                .with("Upar_sptor2D", Upar_sptor2D_host)
+                .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+    }
+    ddc::PdiEvent("write_changed_quantities")
+            .with("iter_saved", iter_globsimu)
+            .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     steady_clock::time_point const end_write = steady_clock::now();
     double const time_write = std::chrono::duration<double>(end_write - start_write).count();
 

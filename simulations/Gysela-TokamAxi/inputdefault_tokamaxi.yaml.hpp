@@ -4,7 +4,7 @@
 
 constexpr char const* const params_yaml = R"PDI_CFG(
 FileNames:
-  quantities_file : quantities
+  gysela_io_filename : quantities
 
 Collisions:
   nbstep_coll : 1
