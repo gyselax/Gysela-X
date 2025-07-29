@@ -362,10 +362,10 @@ int main(int argc, char** argv)
     DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
             .with("iter_saved", iter_globsimu)
+            .with("time_saved", time_globsimu);
             .with("density_sptor2D", density_sptor2D_host)
             .with("temperature_sptor2D", temperature_sptor2D_host)
             .with("Upar_sptor2D", Upar_sptor2D_host)
-            .with("time_saved", time_globsimu);
 
     auto density_sptor2D_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
