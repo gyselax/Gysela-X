@@ -6,6 +6,7 @@ import h5py
 import matplotlib.pyplot as plt
 from matplotlib import animation
 import vtk
+import dask.array as da
 from vtk.util import numpy_support
 from Diagnostic import Diagnostic
 
@@ -13,12 +14,12 @@ class Field(Diagnostic):
     """
     Diagnostic Class for Field data (temperature, density, parallel velocity)
     Example usage:
-        field_diagnostic = Field("quantities.h5")
-        field_diagnostic.extract_slice_str(str_select="species=0,timestep=0", cartesian_coords = False)
-        Field.plot_poloidal_CS_profiles(field_diagnostic)
-        Field.compare_slice("species=0,tor1=0,tor2=0,timestep1=0,timestep2=2", "quantities.h5")
+        field_tor2 = Field(args.data)
+        field_tor2.plot_slice('species=0,timestep=0', cartesian_coords = True)
+        Field.plot_poloidal_CS_profiles(field_tor2)
+        Field.compare_slice("species=0,tor1=0,tor2=0,timestep1=0,timestep2=2", "path/to/file.h5")
 
-        field_tor3 = Field("quantities_wtor3.h5")
+        field_tor3 = Field("path/to/file_with_tor3.h5")
         field_tor3.export_to_vtk()
     """
 
@@ -105,8 +106,7 @@ class Field(Diagnostic):
                     coords=coords,
                     attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
                 )
-                for dim in select_dims:
-                    data = data.squeeze(dim=dim)
+                data = data.squeeze()
                 return data
 
             else:
@@ -119,7 +119,7 @@ class Field(Diagnostic):
 
                 return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
-    def extract_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False):
+    def plot_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False):
         """
         Extracts a slice from the dataset and plots it.
         - If 'timesteps' is not specified, each timestep is loaded.
@@ -133,12 +133,14 @@ class Field(Diagnostic):
         dict_select = {
             key: int(value)
             for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
-        }
+            }
 
         timestep_locked = 'timestep' in dict_select
         str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
         if figname is None:
             figname = f'FIELD_{self.quantity}_slice_{str_select_OK}.png'
+            figname = figname.replace('species','sp')
+            figname = figname.replace('fdistribu','f')
 
         if timestep_locked:
             timestep = dict_select.pop('timestep')
@@ -528,4 +530,5 @@ class Field(Diagnostic):
         ds2.plot(ax=ax2)
         ax3 = fig.add_subplot(1,3,3)
         diff_select.plot(ax=ax3)
+        plt.savefig(figname)
         print('--> Figure saved in: {}'.format(figname))
