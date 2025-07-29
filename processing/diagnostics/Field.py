@@ -5,9 +5,6 @@ import numpy as np
 import h5py
 import matplotlib.pyplot as plt
 from matplotlib import animation
-import vtk
-import dask.array as da
-from vtk.util import numpy_support
 from Diagnostic import Diagnostic
 
 class Field(Diagnostic):
@@ -86,25 +83,6 @@ class Field(Diagnostic):
             else:
                 dims.append(f'dim_{dim_index}')
 
-        return dims, coords
-
-    def _Infer_dims_and_coords(self, h5f, data_shape):
-        candidates = ['species', 'tor1', 'tor2', 'vpar', 'mu']
-        if self.sim_dim == 3:
-            candidates.append('tor3')
-
-        dims = []
-        coords = {}
-
-        for dim in candidates:
-            if dim in h5f:
-                coord = h5f[dim]
-                if coord.shape and len(coord.shape) == 1 and coord.shape[0] in data_shape:
-                    idx = data_shape.index(coord.shape[0])
-                    dims.append((idx, dim))
-                    coords[dim] = coord[()]
-
-        dims = [dim for _, dim in sorted(dims)]
         return dims, coords
 
     def load(self, timestep=None, select_dims=None, quantity=None):
@@ -365,6 +343,8 @@ class Field(Diagnostic):
         return x, y, z_coord
 
     def export_to_vtk(self, filename = None, quantity = None, timestep = 0):
+        import vtk
+        from vtk.util import numpy_support
         if quantity is not None:
             if quantity in self.quantities:
                 self.quantity = quantity
