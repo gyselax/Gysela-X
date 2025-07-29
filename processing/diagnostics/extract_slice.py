@@ -22,7 +22,16 @@ if __name__ == '__main__':
                         default=None,
                         type=str,
                         help='output PNG filename for the plot')
+    parser.add_argument('-d','--dataset',
+                        action='store',
+                        nargs='?',
+                        default=None,
+                        type=str,
+                        help='Name of the dataset to plot')
 
     args = parser.parse_args()
     field_diag = Field(args.input_file)
-    field_diag.plot_slice_str(args.select, figname = args.output, cartesian_coords = False)
+    if args.dataset is None:
+        field_diag.plot_slice_str(args.select, figname = args.output, cartesian_coords = False)
+    else:
+        field_diag.plot_slice_str(args.select, figname = args.output, cartesian_coords = False, quantity = args.dataset)

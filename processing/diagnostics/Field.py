@@ -128,15 +128,17 @@ class Field(Diagnostic):
 
                 return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
-    def plot_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False):
+    def plot_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None):
         """
         Extracts a slice from the dataset and plots it.
         - If 'timesteps' is not specified, each timestep is loaded.
         - Otherwise, only the specified timestep is loaded.
         - If `ax` is given, plotting is done on that axis.
         """
-        if self.quantity is None:
-            self.set_quantity()
+        if quantity is None:
+            if self.quantity is None:
+                self.set_quantity()
+            quantity = self.quantity
 
         str_select = str_select.replace(' ', '')
         dict_select = {
@@ -147,14 +149,14 @@ class Field(Diagnostic):
         timestep_locked = 'timestep' in dict_select
         str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
         if figname is None:
-            figname = f'FIELD_{self.quantity}_slice_{str_select_OK}.png'
+            figname = f'FIELD_{quantity}_slice_{str_select_OK}.png'
             figname = figname.replace('species','sp')
             figname = figname.replace('fdistribu','f')
 
         if timestep_locked:
             timestep = dict_select.pop('timestep')
-            dataset = self.load(timestep=timestep, select_dims=dict_select)
-            data_var = dataset[self.quantity]
+            dataset = self.load(timestep=timestep, select_dims=dict_select, quantity=quantity)
+            data_var = dataset[quantity]
             ndim = data_var.ndim
             dims = data_var.dims
 
@@ -179,17 +181,17 @@ class Field(Diagnostic):
 
             if ndim == 1:
                 data_var.plot(ax=ax)
-                ax.set_title(f'{self.quantity} at timestep {timestep} with {str_select_OK}')
+                ax.set_title(f'{quantity} at timestep {timestep} with {str_select_OK}')
                 if figname:
                     plt.savefig(figname)
                     print(f'--> 1D plot saved: {figname}')
 
             elif ndim == 2:
                 if cartesian_coords:
-                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{self.quantity}"})
+                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{quantity}"})
                 else:
                     data_var.plot(ax=ax)
-                ax.set_title(f'{self.quantity} at timestep {timestep} with {str_select_OK}')
+                ax.set_title(f'{quantity} at timestep {timestep} with {str_select_OK}')
                 if figname:
                     plt.savefig(figname)
                     print(f'--> 2D plot saved: {figname}')
@@ -203,8 +205,8 @@ class Field(Diagnostic):
             timesteps = self.timesteps
             non_time_dims = {k: v for k, v in dict_select.items() if k != 'timestep'}
 
-            first_ds = self.load(timestep=timesteps[0], select_dims=non_time_dims)
-            first_slice = first_ds[self.quantity]
+            first_ds = self.load(timestep=timesteps[0], select_dims=non_time_dims, quantity=quantity)
+            first_slice = first_ds[quantity]
             ndim = first_slice.ndim + 1 # + 1 for time dimension
             dims = first_slice.dims
             tmp_dims = ["time"]
@@ -217,11 +219,11 @@ class Field(Diagnostic):
 
             if ndim == 1:
                 # Scalar per timestep: value vs time
-                values = [float(self.load(timestep=t, select_dims=non_time_dims)[self.quantity].values) for t in timesteps]
+                values = [float(self.load(timestep=t, select_dims=non_time_dims, quantity=quantity)[quantity].values) for t in timesteps]
                 ax.plot(values, self.time_values, marker='o')
-                ax.set_xlabel(self.quantity)
+                ax.set_xlabel(quantity)
                 ax.set_ylabel('Time (s)')
-                ax.set_title(f'Evolution of {self.quantity} over time')
+                ax.set_title(f'Evolution of {quantity} over time')
 
                 if figname:
                     plt.savefig(figname)
@@ -241,11 +243,11 @@ class Field(Diagnostic):
                 def update(frame_idx):
                     time = timesteps[frame_idx]
                     sec = self.time_values[frame_idx]
-                    y = self.load(timestep=time, select_dims=non_time_dims)[self.quantity].data
+                    y = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity].data
                     line.set_data(x, y)
                     ax.set_xlabel(first_slice.coords[dims[0]].name)
-                    ax.set_ylabel(self.quantity)
-                    ax.set_title(f'{self.quantity} at time step {time:05} : {sec:.3f} seconds')
+                    ax.set_ylabel(quantity)
+                    ax.set_title(f'{quantity} at time step {time:05} : {sec:.3f} seconds')
                     return line, # pylint: disable=trailing-comma-tuple
 
                 ani = animation.FuncAnimation(
@@ -261,12 +263,12 @@ class Field(Diagnostic):
 
                 extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
                 im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
-                fig.colorbar(im, ax=ax, label=self.quantity)
+                fig.colorbar(im, ax=ax, label=quantity)
 
                 def update(frame_idx):
                     time = timesteps[frame_idx]
                     sec = self.time_values[frame_idx]
-                    data = self.load(timestep=time, select_dims=non_time_dims)[self.quantity].data
+                    data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity].data
                     im.set_array(data)
                     ax.set_xlabel(first_slice.coords[dims[0]].name)
                     ax.set_ylabel(first_slice.coords[dims[1]].name)
