@@ -6,7 +6,7 @@ if __name__ == '__main__':
     parser.add_argument('-i','--input_file_1',
                         action='store',
                         nargs='?',
-                        default='input_gyselax.h5',
+                        default='GyselaX_io.h5',
                         type=str,
                         required=False,
                         help='HDF5 restart file (default: input_gyselax.h5)')
