@@ -138,7 +138,7 @@ def write_exports(
                         del h5f[varname]
                     h5f.create_dataset(varname, data=data)
         else:
-            # Default behavior
+            # Default behaviour
             if extension == 'nc':
                 da.to_netcdf(filename, mode='a', group=f"/{timestep_group}")
             else:

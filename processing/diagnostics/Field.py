@@ -1,4 +1,4 @@
-"""Module for visualizing and processing diagnostic field data."""
+"""Module for visualising and processing diagnostic field data."""
 import time
 import xarray as xr
 import numpy as np
@@ -272,7 +272,7 @@ class Field(Diagnostic):
 
             else:
                 print(f"[WARN] Can't handle shape {first_slice.shape} with dims {dims}")
-                print("Maximum number of time-dependent dimenstions is 2")
+                print("Maximum number of time-dependent dimensions is 2")
                 return
 
             if figname:

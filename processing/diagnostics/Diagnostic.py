@@ -1,4 +1,4 @@
-"""Module for visualizing and processing diagnostic field data."""
+"""Module for visualising and processing diagnostic field data."""
 import os
 import re
 import xarray as xr

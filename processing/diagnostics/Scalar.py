@@ -34,8 +34,8 @@ class Scalar(Diagnostic):
                 for internal_path in self.internal_paths:
                     data_array.append(ds[internal_path].values)
         
-        # [TODO] Create the dictionnaries outside of the xr.Dataset creation, and
-        #  dynamically create the tor coords to be able to differenciate between 2D and 3D
+        # [TODO] Create the dictionaries outside of the xr.Dataset creation, and
+        #  dynamically create the tor coords to be able to differentiate between 2D and 3D
         basename = os.path.splitext(self.data_filename)[0] 
         print(f'Creating xarray Dataset for {basename}')
         

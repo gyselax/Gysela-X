@@ -21,7 +21,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--cartesian",
         action="store_true",
-        help = "Wether the generated slice should be in cartesian coordinates (if at all possible)"
+        help = "Whether the generated slice should be in cartesian coordinates (if at all possible)"
     )
     parser.add_argument(
         "--data_tor3",
