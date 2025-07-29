@@ -88,7 +88,7 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
 def write_exports(
     ds_gysela,
     export_names,
-    filename='input_gyselax.h5',
+    filename='GyselaX_io.h5',
     other_ds=None
 ):
     """
@@ -141,7 +141,7 @@ def write_exports(
 def write_input_files(
     ds_gysela,
     export_names,
-    output_filename="input_gyselax.h5",
+    output_filename="GyselaX_io.h5",
     other_ds=None
 ):
     """
@@ -173,7 +173,7 @@ def write_input_files(
 
 def group_fdistribu_datasets(directory_path, output_file=None):
     if output_file is None:
-        output_file = os.path.join(directory_path, "quantities.h5")
+        output_file = os.path.join(directory_path, "GyselaX_io.h5")
     pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
 
     matched_files = []
