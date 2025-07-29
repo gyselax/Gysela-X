@@ -109,7 +109,7 @@ int main(int argc, char** argv)
     //  - Input and output file names info
     std::string gysela_io_filename(PCpp_string(conf_gyselax, ".FileNames.gysela_io_filename"));
     if (rank == 0) {
-    	cout << "Input/Output file name: " << gysela_io_filename << endl;
+        cout << "Input/Output file name: " << gysela_io_filename << endl;
     }
     int64_t gysela_io_filename_size = gysela_io_filename.size();
     PDI_multi_expose(
