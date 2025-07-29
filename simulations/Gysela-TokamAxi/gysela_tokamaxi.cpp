@@ -109,7 +109,7 @@ int main(int argc, char** argv)
     //  - Input and output file names info
     std::string gysela_io_filename(PCpp_string(conf_gyselax, ".FileNames.gysela_io_filename"));
     if (rank == 0) {
-    	cout << "Input/Output file name: " << gysela_io_filename << endl;
+        cout << "Input/Output file name: " << gysela_io_filename << endl;
     }
     int64_t gysela_io_filename_size = gysela_io_filename.size();
     PDI_multi_expose(
@@ -348,16 +348,18 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     //----------------------------------------------
-    long int iter_globsimu(0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
-    double time_globsimu(0.0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
+    long int iter_globsimu(
+            0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
+    double time_globsimu(
+            0.0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
     ddc::expose_to_pdi("iter_saved", iter_globsimu);
     ddc::expose_to_pdi("time_saved", time_globsimu);
     DFieldMemSpTor2D_host density_sptor2D_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host temperature_sptor2D_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
-            .with("iter_saved", iter_globsimu)   //VG// [TODO] Check if mandatory   
-            .with("time_saved", time_globsimu)   //VG// [TODO] Check if mandatory   
+            .with("iter_saved", iter_globsimu) //VG// [TODO] Check if mandatory
+            .with("time_saved", time_globsimu) //VG// [TODO] Check if mandatory
             .with("density_sptor2D", density_sptor2D_host)
             .with("temperature_sptor2D", temperature_sptor2D_host)
             .with("Upar_sptor2D", Upar_sptor2D_host);
