@@ -348,16 +348,16 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     //----------------------------------------------
-    long int iter_globsimu(0); // [TODO] Read this value from HDF5 file
-    double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
+    long int iter_globsimu(0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
+    double time_globsimu(0.0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
     ddc::expose_to_pdi("iter_saved", iter_globsimu);
     ddc::expose_to_pdi("time_saved", time_globsimu);
     DFieldMemSpTor2D_host density_sptor2D_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host temperature_sptor2D_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
-            .with("iter_saved", iter_globsimu)
-            .with("time_saved", time_globsimu)
+            .with("iter_saved", iter_globsimu)   //VG// [TODO] Check if mandatory   
+            .with("time_saved", time_globsimu)   //VG// [TODO] Check if mandatory   
             .with("density_sptor2D", density_sptor2D_host)
             .with("temperature_sptor2D", temperature_sptor2D_host)
             .with("Upar_sptor2D", Upar_sptor2D_host);

@@ -121,13 +121,13 @@ plugins:
   mpi:
   decl_hdf5:
     #-- Read species info
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_species_extents]
       read:
         species_extents: {size_of: species}
         masses_extents: {size_of: masses}
         charges_extents: {size_of: charges}
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_species]
       read:
         species: ~
@@ -135,49 +135,49 @@ plugins:
         charges: ~
 
     #-- Read mesh
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor1_extents]
       read:
         breakpoints_tor1_extents: {size_of: breakpoints_tor1}
         tor1_extents: {size_of: tor1}
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor1]
       read:
         breakpoints_tor1: ~
         tor1: ~
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor2_extents]
       read:
         breakpoints_tor2_extents: {size_of: breakpoints_tor2}
         tor2_extents: {size_of: tor2}
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor2]
       read:
         breakpoints_tor2: ~
         tor2: ~
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_vpar_extents]
       read:
         breakpoints_vpar_extents: {size_of: breakpoints_vpar}
         vpar_extents: {size_of: vpar}
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_vpar]
       read:
         breakpoints_vpar: ~
         vpar: ~
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_mu_extents]
       read:
         breakpoints_mu_extents: {size_of: breakpoints_mu}
         mu_extents: {size_of: mu}
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_mu]
       read:
         breakpoints_mu: ~
         mu: ~
 
     #-- Read magnetic config
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_magnetic_config]
       read:
         #VG#R0: ~
@@ -190,7 +190,7 @@ plugins:
         safety_factor_tor1: ~
 
     # -- Read Profiles
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_profiles]
       read:
         density_sptor2D:
@@ -211,14 +211,14 @@ plugins:
               start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 
     # -- Read potential
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [read_potential]
       read:
         electrostatic_potential_tor2D:
           - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
 
     ##-- Write fixed quantities in the output file
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [write_fixed_quantities]
       collision_policy: write_into 
       write:
@@ -244,7 +244,7 @@ plugins:
        safety_factor_tor1: ~
 
     # -- Write density
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [write_notdistrib_changed_quantities]
       collision_policy: write_into
       write:
@@ -260,7 +260,7 @@ plugins:
           - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
 
     ##-- Write temporarily Bnorm in the output file
-    - file: '${gysela_io_filename}.h5'
+    - file: '${gysela_io_filename}'
       on_event: [write_Bnorm]
       collision_policy: write_into
       write:

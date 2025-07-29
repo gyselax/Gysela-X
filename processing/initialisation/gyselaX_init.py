@@ -51,9 +51,9 @@ if __name__ == '__main__':
     parser.add_argument('-o','--output_file',
                         action='store',
                         nargs='?',
-                        default=Path('input_gyselax.h5'),
+                        default=Path('GyselaX_io.h5'),
                         type=Path,
-                        help='output NetCDF or HDF5 file (default: input_gyselax.h5)')
+                        help='output NetCDF or HDF5 file (default: GyselaX_io.h5)')
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
