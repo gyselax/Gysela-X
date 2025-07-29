@@ -65,6 +65,37 @@ class Field(Diagnostic):
         dims = []
         coords = {}
 
+        candidate_coords = {}
+        for dim in candidates:
+            if dim in h5f:
+                coord = h5f[dim]
+                if coord.shape and len(coord.shape) == 1:
+                    candidate_coords[dim] = coord[()]
+
+        for dim_index, dim_len in enumerate(data_shape):
+            matched_dim = None
+            for candidate_dim, coord_array in candidate_coords.items():
+                if len(coord_array) == dim_len:
+                    matched_dim = candidate_dim
+                    break
+
+            if matched_dim is not None:
+                dims.append(matched_dim)
+                coords[matched_dim] = candidate_coords[matched_dim]
+                candidate_coords.pop(matched_dim)
+            else:
+                dims.append(f'dim_{dim_index}')
+
+        return dims, coords
+
+    def _Infer_dims_and_coords(self, h5f, data_shape):
+        candidates = ['species', 'tor1', 'tor2', 'vpar', 'mu']
+        if self.sim_dim == 3:
+            candidates.append('tor3')
+
+        dims = []
+        coords = {}
+
         for dim in candidates:
             if dim in h5f:
                 coord = h5f[dim]
