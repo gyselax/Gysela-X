@@ -1,51 +1,28 @@
-# SPDX-License-Identifier: MIT
-
-"""
-Created on 2023-11-23
-
- This python script initialise the distribution function that
- will be read by GYSELA
-
-@author: P. Donnel & V. Grandgirard
-"""
-
-import h5py
-import os
-import matplotlib.pyplot as plt
-import numpy as np
-import sys
-import time
-import xarray as xr
-import yaml
-
-from argparse import ArgumentParser
-from pathlib import Path
-from yaml.loader import SafeLoader
-
-import utils.function_utils as fut
+from Field import *
+import argparse
 
 if __name__ == '__main__':
-    parser = ArgumentParser(description="Extract slice from 5D distribution function")
-    parser.add_argument('-i','--input_files',
+    parser = argparse.ArgumentParser(description="Compare slices from 5D distribution function")
+    parser.add_argument('-i','--input_file_1',
                         action='store',
                         nargs='?',
-                        default='GyselaX_restart_00000.h5 GyselaX_restart_00001.h5',
+                        default='GyselaX_io.h5',
                         type=str,
                         required=False,
-                        help='two NetCDF or HDF5 restart files (default: GyselaX_restart_00000.h5 GyselaX_restart_00001.h5)')
-    parser.add_argument('--h5diff', action='store_true',help='Apply h5diff to the two input files')
-    parser.add_argument('-d','--dataset',
+                        help='HDF5 restart file (default: input_gyselax.h5)')
+    parser.add_argument('-j','--input_file_2',
                         action='store',
                         nargs='?',
-                        default='fdistribu',
+                        default=None,
                         type=str,
-                        help='Name of the dataset to plot')
+                        required=False,
+                        help='HDF5 restart file (default: input_gyselax.h5)')
     parser.add_argument('-s','--select',
                         action='store',
                         nargs='?',
-                        default='tor1=10,tor2=4,tor3=0,species=0',
+                        default='tor1=10,tor2=4,species=0',
                         type=str,
-                        help="Position of the slice to extract, by default 'tor1=10,tor2=4,tor3=0,species=0'")
+                        help="Position of the slice to extract, by default 'tor1=10,tor2=4,species=0'")
     parser.add_argument('-o','--output',
                         action='store',
                         nargs='?',
@@ -54,76 +31,8 @@ if __name__ == '__main__':
                         help='output PNG filename for the plot')
 
     args = parser.parse_args()
-
-    # Read the two input files
-    str_input_files = args.input_files
-    list_input_files = str_input_files.split(' ')
-    if len(list_input_files) != 2:
-      print('Error: Two input files required')
-      sys.exit()
-    input_file1 = Path(list_input_files[0])
-    input_file2 = Path(list_input_files[1])
-    if not input_file1.exists():
-      print('The file {} does not exist'.format(input_file1))
-      sys.exit()
-    elif not input_file2.exists():
-      print('The file {} does not exist'.format(input_file2))
-      sys.exit()
-
-    if args.h5diff:
-      os.system('h5diff {} {}'.format(input_file1, input_file2))
-      sys.exit()
     
-    # Create the two Xarray
-    ds_gysela1 = fut.create_Xarray_from_hdf5_restartfile( input_file1 )
-    ds_gysela2 = fut.create_Xarray_from_hdf5_restartfile( input_file2 )
-    
-    # Read the dataset 
-    dataset_name = args.dataset
-    if (dataset_name not in ds_gysela1.keys()) or (dataset_name not in ds_gysela2.keys()):
-      print('The dataset {} is not in one of the two files'.format(dataset_name))
-      sys.exit()
-
-    # Read the selection for the slice and create the corresponding dictionary
-    str_select = args.select.replace(" ","")
-    list_select_OK = []
-    str_select_OK = ''
-    for i in str_select.split(','):
-      if i.split('=')[0] in ds_gysela1[dataset_name].coords:
-        list_select_OK.append(i)
-        str_select_OK = str_select_OK+'_i'+str(i).replace('=','eq')
-    dict_select = {key: int(value) for key, value in (pair.split('=') for pair in list_select_OK)}
-
-    data1_select = ds_gysela1[dataset_name].isel(dict_select)
-    data2_select = ds_gysela2[dataset_name].isel(dict_select)
-
-    diff_select = data1_select - data2_select
-    nb_dim_select = len(diff_select.dims)
-    str_dim_select = ''
-    for idim in data1_select.dims:
-      str_dim_select = str_dim_select + '_' + idim
-
-    # Read the output file name
-    if args.output is None:
-      figname = 'diff_{}{}{}.png'.format(dataset_name,str_dim_select,str_select_OK)
-      figname = figname.replace('species','sp')
-      figname = figname.replace('fdistribu','f')
+    if args.input_file_2 is None:
+        Field.compare_slice(args.select, file1 = args.input_file_1, figname=args.output)
     else:
-      figname = args.output
-
-    print(diff_select)
-    if nb_dim_select==0 or nb_dim_select>2:
-      print('--> no plot for {}D slice is saved'.format(nb_dim_select))
-    else:
-      fig = plt.figure(figsize=(18,6))
-      ax1 = fig.add_subplot(1,3,1)
-      data1_select.plot(ax=ax1, cbar_kwargs={'label':''})
-      ax1.set_title("")
-      ax2 = fig.add_subplot(1,3,2)
-      data2_select.plot(cbar_kwargs={'label':''})
-      ax3 = fig.add_subplot(1,3,3)
-      diff_select.plot(ax=ax3)
-      ax3.set_title("")
-
-      print('--> Figure saved in: {}'.format(figname))
-      plt.savefig(figname)
+        Field.compare_slice(args.select, file1 = args.input_file_1, file2 = args.input_file_2, figname=args.output)

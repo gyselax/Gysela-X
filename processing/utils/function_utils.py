@@ -1,7 +1,11 @@
 import h5py
+from mpi4py import MPI
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
+import yaml
+import re
+import os
 
 
 # Construct a parabolic profile
@@ -80,3 +84,172 @@ def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
       )
 
   return ds_gysela
+
+def write_exports(
+    ds_gysela,
+    export_names,
+    filename='GyselaX_io.h5',
+    other_ds=None
+):
+    """
+    Write the export variables to the corresponding HDF5 or NetCDF file.
+    """
+    extension = os.path.splitext(filename)[-1]
+    assert extension in ['.h5', '.nc'], "Extension must be either .h5 or .nc"
+
+    timestep_group = "timestep00000"
+
+    for varname in export_names:
+        # Extract data from ds_gysela or fallback to other_ds
+        if varname not in ds_gysela:
+            print(f"Warning: {varname} not found in ds_gysela, checking other_ds.")
+            if other_ds is not None and varname in other_ds:
+                data = other_ds[varname].data
+                da = other_ds[varname]
+            else:
+                print(f"Warning: {varname} not found in other_ds, skipping.")
+                continue
+        else:
+            data = ds_gysela[varname].data
+            da = ds_gysela[varname]
+
+        # Special case: fdistribu_sptor2Dv2D
+        if varname == 'fdistribu_sptor2Dv2D':
+            base_varname = f"{varname}_timestep00000"
+            da.name = base_varname
+            if extension == 'nc':
+                base_filename = f'{base_varname}.nc'
+                da.to_netcdf(base_filename, mode='w')
+            else:
+                base_filename = f'{base_varname}.h5'
+                with h5py.File(base_filename, 'w') as h5f:
+                    if varname in h5f:
+                        del h5f[varname]
+                    h5f.create_dataset(varname, data=data)
+        else:
+            # Standard export
+            if extension == 'nc':
+                da.to_netcdf(filename, mode='a', group=f"/{timestep_group}")
+            else:
+                dset_path = f"{timestep_group}/{varname}"
+                with h5py.File(filename, 'a') as h5f:
+                    grp = h5f.require_group(timestep_group)
+                    if varname in grp:
+                        del grp[varname]
+                    grp.create_dataset(varname, data=data)
+
+def write_input_files(
+    ds_gysela,
+    export_names,
+    output_filename="GyselaX_io.h5",
+    other_ds=None
+):
+    """
+    Writes one input file for GyselaX, excluding the variables listed in `export_names`.
+    """
+    extension = os.path.splitext(output_filename)[-1]
+
+    # Drop exported variables from ds_gysela
+    ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
+
+    # Write the remaining dataset to file
+    if extension == '.nc':
+        ds_input.to_netcdf(output_filename, mode='a')
+        print(f"Wrote input data to {output_filename}")
+    else:
+        with h5py.File(output_filename, 'a') as h5f:
+            # Write data variables
+            for varname in ds_input.data_vars:
+                if varname in h5f:
+                    del h5f[varname]
+                h5f.create_dataset(varname, data=ds_input[varname].values)
+
+            # Write coordinates
+            for coordname in ds_input.coords:
+                if coordname in h5f:
+                    continue  # Skip if already exists
+                coord_data = ds_input.coords[coordname].values
+                h5f.create_dataset(coordname, data=coord_data)
+
+def group_fdistribu_datasets(directory_path, output_file=None):
+    if output_file is None:
+        output_file = os.path.join(directory_path, "GyselaX_io.h5")
+    pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
+
+    matched_files = []
+    for filename in os.listdir(directory_path):
+        match = pattern.fullmatch(filename)
+        if match:
+            timestep = match.group(1)
+            matched_files.append((int(timestep), filename))
+
+    matched_files.sort()
+
+    with h5py.File(output_file, "r+") as h5out:
+        for timestep_int, filename in matched_files:
+            timestep_str = f"timestep{timestep_int:05}"
+            filepath = os.path.join(directory_path, filename)
+            with h5py.File(filepath, "r") as h5in:
+                dataset_name = list(h5in.keys())[0]
+
+                if timestep_str not in h5out:
+                    raise KeyError(f"Group {timestep_str} not found in {output_file}.")
+
+                grp = h5out[timestep_str]
+
+                # If the dataset already exists, delete it first
+                if dataset_name in grp:
+                    del grp[dataset_name]
+
+                h5in.copy(h5in[dataset_name], grp, name=dataset_name)
+
+    for _, filename in matched_files:
+        os.remove(os.path.join(directory_path, filename))
+    print(f"Datasets inserted into {output_file} successfully.")
+
+
+def group_fdistribu_datasets_parallel(directory_path):
+    comm = MPI.COMM_WORLD
+    rank = comm.Get_rank()
+    size = comm.Get_size()
+
+    output_file = os.path.join(directory_path, "fdistribu_sptor2Dv2D_parallel.h5")
+    pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
+
+    # Gather all filenames on rank 0
+    matched_files = []
+    if rank == 0:
+        for filename in os.listdir(directory_path):
+            match = pattern.fullmatch(filename)
+            if match:
+                timestep = match.group(1)
+                matched_files.append((int(timestep), filename))
+        matched_files.sort()
+
+    # Broadcast file list
+    matched_files = comm.bcast(matched_files, root=0)
+
+    # Parallel HDF5 output
+    with h5py.File(output_file, "w", driver="mpio", comm=comm) as h5out:
+        for i, (timestep_int, filename) in enumerate(matched_files):
+            if i % size != rank:
+                continue  # Distribute timesteps across ranks
+
+            timestep_str = f"timestep{timestep_int:05}"
+            filepath = os.path.join(directory_path, filename)
+
+            with h5py.File(filepath, "r", driver="mpio", comm=comm) as h5in:
+                dataset_name = list(h5in.keys())[0]
+                data = h5in[dataset_name][...]  # Read entire dataset into memory
+            print(f"[Rank {rank}] Writing timestep {timestep_str} from file {filename}")
+            # Create group and dataset under output file
+            grp = h5out.create_group(timestep_str)
+            grp.create_dataset(dataset_name, data=data)
+
+    comm.Barrier()
+
+    #if rank == 0:
+    #    for _, filename in matched_files:
+    #        os.remove(os.path.join(directory_path, filename))
+    #    print(f"Grouping of the fdistribu Datasets complete. Old files deleted. Output: {output_file}")
+

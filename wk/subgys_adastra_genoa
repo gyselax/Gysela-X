@@ -5,18 +5,21 @@
 # -----------------------------------------------------------------
 arg=$#
 
-if [ $# -lt 3 ]; then
-    echo " Syntaxe:  subgys DATA_filename nnodes"
+if [ $# -lt 4 ]; then
+    echo " Syntaxe:  subgys INIT_YAML_filename SIMU_YAML_filename nnodes"
+    #example: ./subgys_adastra_genoa input_paramsRosenbluth_Hinton.yaml input_gys_tokamaxi_RosenbluthHinton.yaml 1
 fi
 
-INPUTYAML=$1
-((NNODES="$2"))
+INITYAML=$1
+SIMUYAML=$2
+((NNODES="$3"))
+
 ((MAXIMUM_RANK_PER_NODE=8))
 ((NTHREADS=48))
 
 # data name
 # ---------
-DATANAME=${INPUTYAML}
+DATANAME=${SIMUYAML}
 echo "DATANAME= ${DATANAME}"
 
 # case name
@@ -78,9 +81,9 @@ PROFILE_COMMAND=""
 # PROFILE_COMMAND="rocprof --stats"
 # PROFILE_COMMAND="rocprof --hip-trace"
 
-GYSINPUTFILE=$(grep 'read_input' ${INPUTYAML} | awk '{print $3}')
+GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $3}')
 exec_file="${HOMEDIR}/build-genoa/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
-CMD_MPIRUN="srun -l --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpus-per-task=${NTHREADS} --threads-per-core=2 -- ${exec_file} ${INPUTYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
+CMD_MPIRUN="srun -l --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpus-per-task=${NTHREADS} --threads-per-core=2 -- ${exec_file} ${SIMUYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
 
 CMD_SUB="sbatch ${go_file_cmd}"
 
@@ -111,10 +114,16 @@ set +v
 EOF
 
 cat <<EOF >> ${go_file_cmd}
-cp ${INPUTYAML} ${RESDIR}
-cp ${GYSINPUTFILE} ${RESDIR}
+cp ${INITYAML} ${RESDIR}
+cp ${SIMUYAML} ${RESDIR}
 cd ${RESDIR}
+
+#--- Create the initial file
+export PYTHONPATH=${HOMEDIR}/GyselaX_dev_git/processing/utils:${HOMEDIR}/GyselaX_dev_git/processing:$PYTHONPATH
+python ${HOMEDIR}/processing/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
+
 ${CMD_MPIRUN}
+python ${HOMEDIR}/processing/diagnostics/group_fdistribu_datasets.py . ${GYSIOFILE}
 EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 

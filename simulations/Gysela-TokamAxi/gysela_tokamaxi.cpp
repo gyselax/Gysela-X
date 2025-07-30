@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <cmath>
 #include <iostream>
+#include <sstream>
 
 #include <ddc/ddc.hpp>
 
@@ -106,27 +107,18 @@ int main(int argc, char** argv)
     // Extract information from the YAML file
     //----------------------------------------------
     //  - Input and output file names info
-    std::string read_input_filename(PCpp_string(conf_gyselax, ".FileNames.read_input"));
-    std::string write_output_filename(PCpp_string(conf_gyselax, ".FileNames.write_output"));
+    std::string gysela_io_filename(PCpp_string(conf_gyselax, ".FileNames.gysela_io_filename"));
     if (rank == 0) {
-        cout << "Input file name: " << read_input_filename << endl;
-        cout << "Output file name: " << write_output_filename << endl;
+        cout << "Input/Output file name: " << gysela_io_filename << endl;
     }
-    int64_t read_input_filename_size = read_input_filename.size();
-    int64_t write_output_filename_size = write_output_filename.size();
+    int64_t gysela_io_filename_size = gysela_io_filename.size();
     PDI_multi_expose(
             "ReadFileNames",
-            "read_input_filename_size",
-            &read_input_filename_size,
+            "gysela_io_filename_size",
+            &gysela_io_filename_size,
             PDI_OUT,
-            "read_input_filename",
-            read_input_filename.c_str(),
-            PDI_OUT,
-            "write_output_filename_size",
-            &write_output_filename_size,
-            PDI_OUT,
-            "write_output_filename",
-            write_output_filename.c_str(),
+            "gysela_io_filename",
+            gysela_io_filename.c_str(),
             PDI_OUT,
             NULL);
 
@@ -142,6 +134,9 @@ int main(int argc, char** argv)
     double const time_diag = PCpp_double(conf_gyselax, ".Output.time_diag");
     int const nbstep_diag = int(time_diag / deltat);
     ddc::expose_to_pdi("nbstep_diag", nbstep_diag);
+    double const time_fdistribu = PCpp_double(conf_gyselax, ".Output.time_fdistribu");
+    int const nbstep_fdistribu = int(time_fdistribu / deltat);
+    ddc::expose_to_pdi("nbstep_fdistribu", nbstep_fdistribu);
 
     //----------------------------------------------
     // Read information from the HDF5 file read_input_filename
@@ -248,7 +243,6 @@ int main(int argc, char** argv)
     expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
     expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
     expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
-
     //----------------------------------------------
     // - Read magnetic configuration
     // -- Read R_coord and Z_coord
@@ -357,10 +351,20 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     //----------------------------------------------
+    long int iter_globsimu(
+            0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
+    double time_globsimu(
+            0.0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
+    long int iter_saved(
+            0); //VG// [TODO] Read this value from HDF5 file - Must be changed for restart
+
+    //VG//ddc::expose_to_pdi("iter_saved", iter_saved);
     DFieldMemSpTor2D_host density_sptor2D_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host temperature_sptor2D_host(idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_profiles")
+            .with("iter_saved", iter_saved)
+            .with("time_saved", time_globsimu)
             .with("density_sptor2D", density_sptor2D_host)
             .with("temperature_sptor2D", temperature_sptor2D_host)
             .with("Upar_sptor2D", Upar_sptor2D_host);
@@ -384,10 +388,11 @@ int main(int argc, char** argv)
     //----------------------------------------------
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
-    double time_saved;
+    std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
-            .with("time_saved", time_saved)
+            .with("iter_saved", iter_saved)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+
 
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
@@ -420,6 +425,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
     ddc::PdiEvent("read_potential")
+            .with("iter_saved", iter_saved)
             .with("electrostatic_potential_tor2D", electrostatic_potential_host);
     ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
 
@@ -642,8 +648,6 @@ int main(int argc, char** argv)
     // Algorithm
     //----------------------------------------------
     // ---> Algorithm time loop
-    long int iter_globsimu(0); // [TODO] Read this value from HDF5 file
-    double time_globsimu(0.0); // [TODO] Read this value from HDF5 file
     ddc::expose_to_pdi("iter_start", iter_globsimu);
     if (rank == 0) {
         ddc::PdiEvent("write_fixed_quantities");
@@ -655,13 +659,16 @@ int main(int argc, char** argv)
         ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
     }
 
-    steady_clock::time_point const start_algo = steady_clock::now();
+    double time_algo(0.);
+    double time_write(0.);
 
     int iter_run = 0;
-    for (; iter_run < nbiter; ++iter_run) {
+    for (; iter_run < nbiter + 1; ++iter_run) {
         if (rank == 0) {
             cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
         }
+
+        steady_clock::time_point const start_algo = steady_clock::now();
 
         // Computation of Grad Phi covariant components
         // [TODO] Move this computation in a separate file
@@ -679,7 +686,7 @@ int main(int argc, char** argv)
                 ddcHelper::get<Phi_cov>(gradPhi_cov),
                 0.0); //[NB] Axisymmetric assumption
 
-        //------------------------------------------------------
+
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
@@ -694,7 +701,6 @@ int main(int argc, char** argv)
                 0.5 * deltat,
                 get_const_field(advecfield_vpar_deriv_vpar_min),
                 get_const_field(advecfield_vpar_deriv_vpar_max));
-
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the V2DDistributed layout
         //---------------------------------------------------------------
@@ -702,7 +708,6 @@ int main(int argc, char** argv)
                 Kokkos::DefaultExecutionSpace(),
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
-
         //---------------------------------------------------------------
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
@@ -718,7 +723,6 @@ int main(int argc, char** argv)
                 advecfield_tor2d,
                 advecfield_tor2d_centre,
                 deltat);
-
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the Tor2DDistributed layout
         //---------------------------------------------------------------
@@ -787,32 +791,50 @@ int main(int argc, char** argv)
                 fdistribu_sptor2Dv2D_tor2Dsplit,
                 get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
 
+
+        steady_clock::time_point const end_algo = steady_clock::now();
+        time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
+
+
+        //----------------------------------------------
+        // Save in I/O file
+        //----------------------------------------------
+        steady_clock::time_point const start_write = steady_clock::now();
+        if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
+            iter_saved = iter_saved + 1;
+            if (iter_run < nbiter + 1) {
+                ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
+                if (rank == 0) {
+                    std::cout << " ---> Save changed quantities not distributed at iteration "
+                              << iter_saved << " for time " << time_globsimu << std::endl;
+                    ddc::PdiEvent("write_notdistrib_changed_quantities")
+                            .with("time_saved", time_globsimu)
+                            .with("iter_saved", iter_saved)
+                            .with("density_sptor2D", density_sptor2D_host)
+                            .with("temperature_sptor2D", temperature_sptor2D_host)
+                            .with("Upar_sptor2D", Upar_sptor2D_host)
+                            .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+                }
+            }
+            if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
+                ddc::parallel_deepcopy(
+                        fdistribu_sptor2Dv2D_tor2Dsplit_host,
+                        fdistribu_sptor2Dv2D_tor2Dsplit);
+                if (rank == 0) {
+                    std::cout << " ---> Save distribution function at iteration " << iter_saved
+                              << " for time " << time_globsimu << std::endl;
+                }
+                ddc::PdiEvent("write_changed_quantities")
+                        .with("iter_saved", iter_saved)
+                        .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+            }
+        }
+        steady_clock::time_point const end_write = steady_clock::now();
+        time_write += std::chrono::duration<double>(end_write - start_write).count();
+
         time_globsimu = time_globsimu + deltat;
         iter_globsimu = iter_globsimu + 1;
     }
-
-    steady_clock::time_point const end_algo = steady_clock::now();
-    double const time_algo = std::chrono::duration<double>(end_algo - start_algo).count();
-
-    //----------------------------------------------
-    // Save the HDF5 restart file write_output_filename
-    //----------------------------------------------
-    steady_clock::time_point const start_write = steady_clock::now();
-    ddc::parallel_deepcopy(fdistribu_sptor2Dv2D_tor2Dsplit_host, fdistribu_sptor2Dv2D_tor2Dsplit);
-    ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
-    if (rank == 0) {
-        ddc::PdiEvent("write_notdistrib_changed_quantities")
-                .with("iter_saved", iter_globsimu)
-                .with("time_saved", time_globsimu)
-                .with("density_sptor2D", density_sptor2D_host)
-                .with("temperature_sptor2D", temperature_sptor2D_host)
-                .with("Upar_sptor2D", Upar_sptor2D_host)
-                .with("electrostatic_potential_tor2D", electrostatic_potential_host);
-    }
-    ddc::PdiEvent("write_changed_quantities")
-            .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-    steady_clock::time_point const end_write = steady_clock::now();
-    double const time_write = std::chrono::duration<double>(end_write - start_write).count();
 
     if (rank == 0) {
         std::cout << " - Reading time : " << time_read << "s\n";

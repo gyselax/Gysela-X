@@ -5,16 +5,18 @@
 # -----------------------------------------------------------------
 arg=$#
 
-if [ $# -lt 3 ]; then
-    echo " Syntaxe:  subgys DATA_filename nbGPU"
+if [ $# -lt 4 ]; then
+    echo " Syntaxe:  subgys INIT_YAML_filename SIMU_YAML_filename nGPUs"
+    #example: ./subgys_adastra_mi250 input_paramsRosenbluth_Hinton.yaml input_gys_tokamaxi_RosenbluthHinton.yaml 8
 fi
 
-INPUTYAML=$1
-((NBGPU="$2"))
+INITYAML=$1
+SIMUYAML=$2
+((NBGPU="$3"))
 
 # data name
 # ---------
-DATANAME=${INPUTYAML}
+DATANAME=${SIMUYAML}
 echo "DATANAME= ${DATANAME}"
 
 # case name
@@ -84,12 +86,12 @@ PROFILE_COMMAND=""
 # PROFILE_COMMAND="rocprof --hip-trace"
 
 
-GYSINPUTFILE=$(grep 'read_input' ${INPUTYAML} | awk '{print $3}')
+GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $3}')
 exec_file="${HOMEDIR}/build-mi250/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
 
 # NOTE: Used by adastra.embind.sh
 export BINDING_VARIANT="Adastra_MI250_8TasksWith16ThreadsAnd1GPU"
-CMD_MPIRUN="srun --label --nodes=${NODE_COUNT} --ntasks=${NPES} --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpu-bind=none --mem-bind=none -- ${exec_file} ${INPUTYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
+CMD_MPIRUN="srun --label --nodes=${NODE_COUNT} --ntasks=${NPES} --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpu-bind=none --mem-bind=none -- ${exec_file} ${SIMUYAML} 2>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
 
 CMD_SUB="sbatch ${go_file_cmd}"
 
@@ -119,10 +121,16 @@ set +v
 EOF
 
 cat <<EOF >> ${go_file_cmd}
-cp ${INPUTYAML} ${RESDIR}
-cp ${GYSINPUTFILE} ${RESDIR}
+cp ${INITYAML} ${RESDIR}
+cp ${SIMUYAML} ${RESDIR}
 cd ${RESDIR}
+
+#--- Create the initial file
+export PYTHONPATH=${HOMEDIR}/GyselaX_dev_git/processing/utils:${HOMEDIR}/GyselaX_dev_git/processing:$PYTHONPATH
+python ${HOMEDIR}/processing/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
+
 ${CMD_MPIRUN}
+python ${HOMEDIR}/processing/diagnostics/group_fdistribu_datasets.py . ${GYSIOFILE}
 EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 
