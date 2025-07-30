@@ -805,7 +805,7 @@ int main(int argc, char** argv)
             if (iter_run < nbiter + 1) {
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {
-                    std::cout << " ---> Save changed quantities not distibuted at iteration "
+                    std::cout << " ---> Save changed quantities not distributed at iteration "
                               << iter_saved << " for time " << time_globsimu << std::endl;
                     ddc::PdiEvent("write_notdistrib_changed_quantities")
                             .with("time_saved", time_globsimu)
