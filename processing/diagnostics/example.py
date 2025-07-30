@@ -1,10 +1,8 @@
-import time
 from Field import *
 import argparse
-import tracemalloc
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Export a specific quantity to VTK format")
+    parser = argparse.ArgumentParser(description="Field Diagnostic examples")
     parser.add_argument(
         "--data_tor2",
         required = True,
@@ -37,24 +35,11 @@ if __name__ == "__main__":
         key: int(value)
         for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
     }
-    tracemalloc.start()
     field_tor2 = Field(args.data_tor2)
-    tmp = field_tor2.load(timestep=0,select_dims=dict_select)
-    start = time.time()
-    field_tor2.plot_slice_str(args.str_select, cartesian_coords = args.cartesian)
-    end = time.time()
-    current, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    print(f"Peak memory usage: {peak / 1024 / 1024:.2f} MB and plot slice method took {end-start} seconds.")
-    Field.plot_poloidal_CS_profiles(field_tor2)
+    field_tor2.plot_slice(args.str_select, cartesian_coords = args.cartesian)
+    Field.plot_poloidalCS(field_tor2)
     Field.compare_slice("species=0,tor1=0,tor2=0,timestep1=0,timestep2=2", args.data_tor2)
 
     print('\n---- Field Diagnostic Tor 3 ----')
-    tracemalloc.start()
-    start = time.time()
     field_tor3 = Field(args.data_tor3)
     field_tor3.export_to_vtk()
-    end = time.time()
-    current, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    print(f"Peak memory usage: {peak / 1024 / 1024:.2f} MB and export to vtk method took {end-start} seconds.")
