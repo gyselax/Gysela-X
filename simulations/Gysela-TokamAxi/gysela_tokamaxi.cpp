@@ -805,7 +805,7 @@ int main(int argc, char** argv)
             if (iter_run < nbiter + 1) {
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {
-                    std::cout << " ---> Save changed quantities not distibuted at iter_saved "
+                    std::cout << " ---> Save changed quantities not distibuted at iteration "
                               << iter_saved << " for time " << time_globsimu << std::endl;
                     ddc::PdiEvent("write_notdistrib_changed_quantities")
                             .with("time_saved", time_globsimu)
@@ -821,7 +821,7 @@ int main(int argc, char** argv)
                         fdistribu_sptor2Dv2D_tor2Dsplit_host,
                         fdistribu_sptor2Dv2D_tor2Dsplit);
                 if (rank == 0) {
-                    std::cout << " ---> Save distribution function at iter_saved " << iter_saved
+                    std::cout << " ---> Save distribution function at iteration " << iter_saved
                               << " for time " << time_globsimu << std::endl;
                 }
                 ddc::PdiEvent("write_changed_quantities")
