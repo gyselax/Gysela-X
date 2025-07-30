@@ -32,8 +32,6 @@ class Diagnostic:
         self.retrieve_diagnostic_quantities()
         self.init_sim_dim()
 
-        print(f'Simulation has {self.sim_dim} dimensions and {self.n_timesteps} timesteps.')
-
     def init_sim_dim(self):
         if self.keys is None:
             self.retrieve_keys()
@@ -129,4 +127,3 @@ class Diagnostic:
         quantities_list = sorted(diagnostic_quantities)
         self.quantities = quantities_list
         self.quantity_timesteps = quantity_timesteps
-        print(f"Dictionnary associating timesteps to quantities:\n{quantity_timesteps}")
