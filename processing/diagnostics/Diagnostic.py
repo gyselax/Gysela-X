@@ -22,6 +22,7 @@ class Diagnostic:
         self.keys = None
         self.sim_dim = None
         self.quantities = None
+        self.quantity_timesteps = None
 
         self.retrieve_inner_paths()
         self.retrieve_timesteps()
@@ -103,18 +104,29 @@ class Diagnostic:
 
     def retrieve_diagnostic_quantities(self):
         """
-        Retrieves list of unique quantity names stored inside timestep groups.
+        Retrieves list of unique quantity names stored inside timestep groups,
+        and maps each quantity to the list of timesteps it appears in.
         """
         if self.internal_paths is None:
             self.retrieve_inner_paths()
 
         diagnostic_quantities = set()
-        timestep_pattern = re.compile(r'^timestep\d+/(.+)$')
+        timestep_pattern = re.compile(r'^timestep(\d+)/(.*)$')
+        quantity_timesteps = {}
 
         for path in self.internal_paths:
             match = timestep_pattern.match(path)
             if match:
-                diagnostic_quantities.add(match.group(1))
+                timestep = int(match.group(1))
+                quantity = match.group(2)
+
+                diagnostic_quantities.add(quantity)
+
+                if quantity not in quantity_timesteps:
+                    quantity_timesteps[quantity] = []
+                quantity_timesteps[quantity].append(timestep)
 
         quantities_list = sorted(diagnostic_quantities)
         self.quantities = quantities_list
+        self.quantity_timesteps = quantity_timesteps
+        print(f"Dictionnary associating timesteps to quantities:\n{quantity_timesteps}")
