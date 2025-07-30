@@ -243,15 +243,15 @@ plugins:
        B_tor3_contra: ~
        safety_factor_tor1: ~
 
-    # -- Write density
+    # -- Write evolution of quantities that are not distributed
     - file: '${gysela_io_filename}'
       on_event: [write_notdistrib_changed_quantities]
       collision_policy: write_into
       write:
-        density_sptor2D:
-          - dataset: /timestep${iter_saved:05}/density_sptor2D
         time_saved:
           - dataset: /timestep${iter_saved:05}/time_saved
+        density_sptor2D:
+          - dataset: /timestep${iter_saved:05}/density_sptor2D
         temperature_sptor2D:
           - dataset: /timestep${iter_saved:05}/temperature_sptor2D
         Upar_sptor2D:
