@@ -87,16 +87,87 @@ class Field(Diagnostic):
 
     def load(self, timestep=None, select_dims=None, quantity=None):
         select_dims = select_dims or {}
+
         if quantity is None:
             if self.quantity is None:
                 self.set_quantity()
             quantity = self.quantity
 
         with h5py.File(self.data_path, 'r') as h5f:
+            if quantity in self.quantities:
+                # Quantity is stored under timesteps
+                if timestep is not None:
+                    if self.extension != 'h5':
+                        raise NotImplementedError("Only HDF5 loading is currently supported")
+                    assert timestep in self.quantity_timesteps[quantity]
+
+                    group = h5f[f'/timestep{timestep:05}']
+                    data_array = group[quantity]
+                    full_shape = data_array.shape
+                    dims, coords = self._infer_dims_and_coords(h5f, full_shape)
+
+                    slicing = self._build_slicing(dims, select_dims)
+                    data_array = data_array[slicing]
+
+                    for dim in select_dims:
+                        idx = select_dims[dim]
+                        coords[dim] = coords[dim][idx:idx+1]
+
+                    data = xr.Dataset(
+                        data_vars={quantity: (dims, data_array)},
+                        coords=coords,
+                        attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
+                    )
+                    return data.squeeze()
+
+                else:
+                    # Load quantity from all available timesteps
+                    timestep_list = self.quantity_timesteps[quantity]
+                    all_data = []
+                    time_coords = []
+
+                    for ts in timestep_list:
+                        group = h5f[f'/timestep{ts:05}']
+                        data_array = group[quantity]
+                        full_shape = data_array.shape
+                        dims, coords = self._infer_dims_and_coords(h5f, full_shape)
+
+                        slicing = self._build_slicing(dims, select_dims)
+                        sliced = data_array[slicing]
+
+                        all_data.append(sliced)
+                        time_coords.append(ts)
+
+                    stacked = np.stack(all_data, axis=0)
+                    time_dim = 'time'
+                    coords[time_dim] = time_coords
+                    dims = [time_dim] + dims  # prepend time to dims
+
+                    return xr.DataArray(stacked, dims=dims, coords=coords, name=quantity)
+
+            else:
+                # Quantity is constant, stored at the root
+                if quantity not in h5f:
+                    raise KeyError(f"Quantity '{quantity}' not found in the root of the file.")
+
+                data_array = h5f[quantity][()]
+                data_shape = data_array.shape
+                dims, coords = self._infer_dims_and_coords(h5f, data_shape)
+
+                return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
+
+
+    def Load(self, timestep=None, select_dims=None, quantity=None):
+        select_dims = select_dims or {}
+        if quantity is None:
+            if self.quantity is None:
+                self.set_quantity()
+            quantity = self.quantity
+        with h5py.File(self.data_path, 'r') as h5f:
             if timestep is not None:
                 if self.extension != 'h5':
                     raise NotImplementedError("Only HDF5 loading is currently supported")
-                assert timestep in self.timesteps
+                assert timestep in self.quantity_timesteps[quantity]
 
                 group = h5f[f'/timestep{timestep:05}']
                 data_array = group[quantity]
@@ -128,7 +199,7 @@ class Field(Diagnostic):
 
                 return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
-    def plot_slice_str(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None):
+    def plot_slice(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None):
         """
         Extracts a slice from the dataset and plots it.
         - If 'timesteps' is not specified, each timestep is loaded.
@@ -155,6 +226,9 @@ class Field(Diagnostic):
 
         if timestep_locked:
             timestep = dict_select.pop('timestep')
+            if timestep not in self.quantity_timesteps[quantity]:
+                raise KeyError(f"Chosen quantity is not available at timestep {timestep}, choose in {self.quantity_timesteps[quantity]}")
+
             dataset = self.load(timestep=timestep, select_dims=dict_select, quantity=quantity)
             data_var = dataset[quantity]
             ndim = data_var.ndim
@@ -202,7 +276,7 @@ class Field(Diagnostic):
         else:
             # Time dimension is handled differently in order to iteratively load the
             # data associated to each timestep
-            timesteps = self.timesteps
+            timesteps = self.quantity_timesteps[quantity]
             non_time_dims = {k: v for k, v in dict_select.items() if k != 'timestep'}
 
             first_ds = self.load(timestep=timesteps[0], select_dims=non_time_dims, quantity=quantity)
@@ -292,26 +366,33 @@ class Field(Diagnostic):
 
         self.quantity = None
 
-    def export_dataset(self, str_select=None, filename=None):
+    def export_dataset(self, str_select=None, filename=None, quantity=None):
         """
         Allows to export part of the dataset (or the whole) to a file (HDF5 or netCDF4).
         """
+        if quantity is None:
+            if self.quantity is None:
+                self.set_quantity()
+            quantity = self.quantity
+
         str_select = str_select.replace(' ', '')
         dict_select = {
             key: int(value)
             for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
         }
         str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
-        timestep_locked = 'timesteps' in dict_select
+        timestep_locked = 'timestep' in dict_select
         if filename is None:
             filename = f'exported_dataset_{self.quantity}_{str_select_OK}.h5'
             print(f'Exporting dataset to {filename}')
         if timestep_locked:
             timestep = dict_select.pop('timestep')
-            dataset = self.load(timestep=timestep, select_dims=dict_select)
+            if timestep not in self.quantity_timesteps[quantity]:
+                raise KeyError(f"Chosen quantity is not available at timestep {timestep}, choose in {self.quantity_timesteps[quantity]}")
+            dataset = self.load(timestep=timestep, select_dims=dict_select, quantity=quantity)
             dataset.to_netcdf(filename, mode='w')
         else:
-            timesteps = self.timesteps
+            timesteps = self.quantity_timesteps[quantity]
             datasets = []
             for i, timestep in enumerate(timesteps):
                 ds = self.load(timestep=timestep, select_dims=dict_select)
@@ -352,6 +433,8 @@ class Field(Diagnostic):
                 self.quantity = quantity
         else:
             self.set_quantity()
+
+        assert timestep in self.quantity_timesteps[self.quantity]
 
         if filename is None:
             filename = f"{self.quantity}.vts"
@@ -397,7 +480,7 @@ class Field(Diagnostic):
         print(f"--> Exported to VTK : {filename}")
 
     @staticmethod
-    def plot_poloidal_CS_profiles(field_diag, species_idx=None, timestep=0, figname='poloidal_CS_profiles.png'):
+    def plot_poloidalCS(field_diag, species_idx=None, timestep=0, figname='poloidal_CS_profiles.png'):
         """
         Plot poloidal cross-section profiles for the field data.
         """
@@ -444,7 +527,7 @@ class Field(Diagnostic):
         print(f'--> Figure saved: {figname}')
 
     @staticmethod
-    def compare_slice(str_select, file1, file2 = None, quantity=None, figname = None):
+    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None):
         field_diag1 = Field(file1)
 
         available_quantities = [q for q in field_diag1.quantities if q != 'time_saved']
@@ -470,78 +553,59 @@ class Field(Diagnostic):
         }
 
         str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
-        dict_select = {
-            key: int(value)
-            for key, value in (pair.split('=') for pair in str_select.split(',') if '=' in pair)
-        }
 
-        str_select_OK = '_'.join(f'{k}eq{v}' for k, v in dict_select.items())
-        if figname is None:
-            figname =f'compare_slice_{quantity}_{str_select_OK}.png'
+        timestep_1 = dict_select.pop('timestep1', None)
+        timestep_2 = dict_select.pop('timestep2', None)
+        timestep = dict_select.pop('timestep', None)
 
-        if file2 == None:
-            dict_select.pop('timestep', None)
-            if 'timestep1' not in dict_select.keys():
-                timestep_1 = None
-                while timestep_1 is None:
-                    try:
-                        choice = int(input("Select the first timestep: "))
-                        if 0 <= choice < len(field_diag1.timesteps):
-                            timestep_1 = choice
-                        else:
-                            print(f"Invalid index, choice must be inferior to {np.min(field_diag1.timesteps[-1], field_diag2.timesteps[-1])}")
-                    except ValueError:
-                        print("Please enter a valid integer.")
-            else:
-                timestep_1 = dict_select.pop('timestep1')
-                assert timestep_1 in field_diag1.timesteps
-            if 'timestep2' not in dict_select.keys():
-                timestep_2 = None
-                while timestep_2 is None:
-                    try:
-                        choice = int(input("Select the second timestep: "))
-                        if 0 <= choice < len(field_diag1.timesteps):
-                            timestep_2 = choice
-                        else:
-                            print(f"Invalid index, choice must be inferior to {np.min(field_diag2.timesteps[-1],field_diag1.timesteps[-1])}")
-                    except ValueError:
-                        print("Please enter a valid integer.")
-            else:
-                timestep_2 = dict_select.pop('timestep2')
-                assert timestep_2 in field_diag1.timesteps
-
-            ds1 = field_diag1.load(timestep=timestep_1, select_dims = dict_select, quantity = quantity)[quantity]
-            ds2 = field_diag1.load(timestep=timestep_2, select_dims = dict_select, quantity = quantity)[quantity]
-            diff_select = ds1 - ds2
-
+        if file2 is None:
+            file2 = file1
+            field_diag2 = field_diag1
         else:
             field_diag2 = Field(file2)
-            dict_select.pop('timestep1', None)
-            dict_select.pop('timestep2', None)
-            if 'timestep' not in dict_select.keys():
-                timestep = None
-                while timestep is None:
-                    try:
-                        choice = int(input("Select the timestep: "))
-                        if (0 <= choice < len(field_diag1.timesteps)) and (0 <= choice < len(field_diag2.timesteps)):
-                            timestep = choice
-                        else:
-                            print(f"Invalid index, choice must be inferior to {min(field_diag1.timesteps[-1],field_diag1.timesteps[-1])}")
-                    except ValueError:
-                        print("Please enter a valid integer.")
-            else:
-                timestep = dict_select.pop("timestep")
-                assert (timestep in field_diag1.timesteps) and (timestep in field_diag2.timesteps)
-            ds1 = field_diag1.load(timestep=timestep, select_dims = dict_select, quantity = quantity)[quantity]
-            ds2 = field_diag2.load(timestep=timestep, select_dims = dict_select, quantity = quantity)[quantity]
-            diff_select = ds1 - ds2
 
-        fig = plt.figure(figsize=(18,6))
-        ax1 = fig.add_subplot(1,3,1)
+        if timestep is not None:
+            timestep_1 = timestep_2 = timestep
+
+        if timestep_1 is None:
+            while timestep_1 is None:
+                try:
+                    choice = int(input("Select the first timestep (file1): "))
+                    if choice in field_diag1.quantity_timesteps[quantity]:
+                        timestep_1 = choice
+                    else:
+                        print("Invalid timestep for file1.")
+                except ValueError:
+                    print("Please enter a valid integer.")
+
+        if timestep_2 is None:
+            while timestep_2 is None:
+                try:
+                    choice = int(input("Select the second timestep (file2): "))
+                    if choice in field_diag2.quantity_timesteps[quantity]:
+                        timestep_2 = choice
+                    else:
+                        print("Invalid timestep for file2.")
+                except ValueError:
+                    print("Please enter a valid integer.")
+
+        ds1 = field_diag1.load(timestep=timestep_1, select_dims=dict_select, quantity=quantity)[quantity]
+        ds2 = field_diag2.load(timestep=timestep_2, select_dims=dict_select, quantity=quantity)[quantity]
+        diff_select = ds1 - ds2
+
+        fig = plt.figure(figsize=(18, 6))
+        ax1 = fig.add_subplot(1, 3, 1)
         ds1.plot(ax=ax1)
-        ax2 = fig.add_subplot(1,3,2)
+        ax1.set_title(f'{file1}, timestep {timestep_1}')
+        ax2 = fig.add_subplot(1, 3, 2)
         ds2.plot(ax=ax2)
-        ax3 = fig.add_subplot(1,3,3)
+        ax2.set_title(f'{file2}, timestep {timestep_2}')
+        ax3 = fig.add_subplot(1, 3, 3)
         diff_select.plot(ax=ax3)
+        ax3.set_title('Difference')
+
+        if figname is None:
+            figname = f'compare_slice_{quantity}_{str_select_OK}_t{timestep_1}_vs_t{timestep_2}.png'
+
         plt.savefig(figname)
         print('--> Figure saved in: {}'.format(figname))

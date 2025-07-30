@@ -32,6 +32,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     field_diag = Field(args.input_file)
     if args.dataset is None:
-        field_diag.plot_slice_str(args.select, figname = args.output, cartesian_coords = False)
+        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = False)
     else:
-        field_diag.plot_slice_str(args.select, figname = args.output, cartesian_coords = False, quantity = args.dataset)
+        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = False, quantity = args.dataset)
