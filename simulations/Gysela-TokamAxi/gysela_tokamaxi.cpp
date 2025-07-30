@@ -663,7 +663,7 @@ int main(int argc, char** argv)
     double time_write(0.);
 
     int iter_run = 0;
-    for (; iter_run < nbiter+1; ++iter_run) {
+    for (; iter_run < nbiter + 1; ++iter_run) {
         if (rank == 0) {
             cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
         }
@@ -800,12 +800,13 @@ int main(int argc, char** argv)
         // Save in I/O file
         //----------------------------------------------
         steady_clock::time_point const start_write = steady_clock::now();
-        if ((iter_run % nbstep_diag == 0) && (iter_run>0)) {
+        if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
             iter_saved = iter_saved + 1;
-            if (iter_run < nbiter+1) {
+            if (iter_run < nbiter + 1) {
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {
-		    std::cout << " ---> Save changed quantities not distibuted at iter_saved " << iter_saved << " for time " << time_globsimu <<  std::endl;
+                    std::cout << " ---> Save changed quantities not distibuted at iter_saved "
+                              << iter_saved << " for time " << time_globsimu << std::endl;
                     ddc::PdiEvent("write_notdistrib_changed_quantities")
                             .with("time_saved", time_globsimu)
                             .with("iter_saved", iter_saved)
@@ -814,14 +815,15 @@ int main(int argc, char** argv)
                             .with("Upar_sptor2D", Upar_sptor2D_host)
                             .with("electrostatic_potential_tor2D", electrostatic_potential_host);
                 }
-            } 
-	    if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
+            }
+            if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
                 ddc::parallel_deepcopy(
                         fdistribu_sptor2Dv2D_tor2Dsplit_host,
                         fdistribu_sptor2Dv2D_tor2Dsplit);
                 if (rank == 0) {
-		    std::cout << " ---> Save distribution function at iter_saved " << iter_saved << " for time " << time_globsimu << std::endl;
-		}
+                    std::cout << " ---> Save distribution function at iter_saved " << iter_saved
+                              << " for time " << time_globsimu << std::endl;
+                }
                 ddc::PdiEvent("write_changed_quantities")
                         .with("iter_saved", iter_saved)
                         .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
