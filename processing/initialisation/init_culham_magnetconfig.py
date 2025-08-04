@@ -24,11 +24,11 @@ import utils.math_utils as mut
 
 def init_mesh(dic_mesh):
     param_dims = {}
-    param_dims['tor1'] = {'endpoint': True, 'boundary': 'GREVILLE', 'spline_degree':3}
-    param_dims['tor2'] = {'endpoint': False, 'boundary': 'PERIODIC', 'spline_degree':3}
-    param_dims['tor3'] = {'endpoint': False, 'boundary': 'PERIODIC', 'spline_degree':3}
-    param_dims['vpar'] = {'endpoint': True, 'boundary': 'HERMITE', 'spline_degree':3}
-    param_dims['mu'] = {'endpoint': True, 'boundary': 'HERMITE', 'spline_degree':3}
+    param_dims['tor1'] = {'boundary': 'GREVILLE', 'spline_degree':3}
+    param_dims['tor2'] = {'boundary': 'PERIODIC', 'spline_degree':3}
+    param_dims['tor3'] = {'boundary': 'PERIODIC', 'spline_degree':3}
+    param_dims['vpar'] = {'boundary': 'HERMITE', 'spline_degree':3}
+    param_dims['mu'] = {'boundary': 'HERMITE', 'spline_degree':3}
 
     # Initialise lists for coordinates and their properties
     coords = {}
@@ -39,6 +39,12 @@ def init_mesh(dic_mesh):
         if 'ncell' in key:  # Check for number of cells
             name = key.split('ncell_bkpoints_')[1]  # Extract coordinate name
             nb_bkpoints[name] = dic_mesh[key] + 1       # Store number of breakpoints
+        elif 'npts' in key:  # Check for number of cells
+            name = key.split('npts_')[1]  # Extract coordinate name
+            # Store number of breakpoints
+            nb_bkpoints[name] = mut.get_n_break_points(dic_mesh[key],
+                                                       param_dims[name]['boundary'],
+                                                       param_dims[name]['spline_degree'])
         elif 'min_' in key:  # Check for minimum values
             name = key.split('min_')[1]        # Extract coordinate name
             coords[name] = {'min': dic_mesh[key]}  # Initialise min value
@@ -50,8 +56,7 @@ def init_mesh(dic_mesh):
     for name in coords.keys(): 
         coords[name]['breakpoints'] = np.linspace(coords[name]['min'], 
                                                   coords[name]['max'], 
-                                                  nb_bkpoints[name],
-                                                  param_dims[name]['endpoint'])
+                                                  nb_bkpoints[name])
         coords[name]['grid'] = mut.get_greville_points(coords[name]['breakpoints'],
                                                        param_dims[name]['boundary'],
                                                        spline_degree = param_dims[name]['spline_degree'])
