@@ -4,8 +4,7 @@
 
 constexpr char const* const params_yaml = R"PDI_CFG(
 FileNames:
-  read_input : GyselaX_TokamAxi_00000.h5
-  write_output : GyselaX_TokamAxi_00001.h5
+  gysela_io_filename : GyselaX_io.h5
 
 Collisions:
   nbstep_coll : 1
@@ -13,9 +12,10 @@ Collisions:
   nu_ref : 0.
 
 Algorithm:
-  deltat: 0.125
-  nbiter: 2
+  deltat: 0.1
+  nbiter: 4
 
 Output:
-  time_diag: 0.25
+  time_diag: 0.2
+  time_fdistribu: 0.4
 )PDI_CFG";

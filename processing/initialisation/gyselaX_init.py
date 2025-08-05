@@ -37,6 +37,9 @@ import init_distribution_function as init_fdistribu
 import init_electric_potential as init_potential
 import plotting_initial_state as plotting
 
+from utils.function_utils import write_exports
+from utils.function_utils import write_input_files
+
 if __name__ == '__main__':
     parser = ArgumentParser(description="Initialisation of GyselaX")
     parser.add_argument('-i','--input_file',
@@ -48,9 +51,9 @@ if __name__ == '__main__':
     parser.add_argument('-o','--output_file',
                         action='store',
                         nargs='?',
-                        default=Path('GyselaX_TokamAxi_00000.nc'),
+                        default=Path('GyselaX_io.h5'),
                         type=Path,
-                        help='output NetCDF or HDF5 file (default: GyselaX_TokamAxi_00000.nc)')
+                        help='output NetCDF or HDF5 file (default: GyselaX_io.h5)')
     parser.add_argument('-p','--plots',
                         action='store_true',
                         help='Activate plots')
@@ -59,6 +62,15 @@ if __name__ == '__main__':
     input_YAMLfile = args.input_file
     output_file = args.output_file
     plot_bool = args.plots
+    export_names = [
+        'density_sptor2D',
+        'temperature_sptor2D',
+        'Upar_sptor2D',
+        'electrostatic_potential_tor2D',
+        'fdistribu_sptor2Dv2D',
+        'time_saved'
+    ]
+
 
     # Compute the magnetic configuration
     input_YAMLfilename = input_YAMLfile.name
@@ -70,24 +82,25 @@ if __name__ == '__main__':
         
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
-
+    
     # Compute the initial electric potential
     ds_potential = init_potential.GAM_initialisation(ds_magnetconf,input_YAMLfile)
     
     # Concatenate the different parts
     ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu, ds_potential])
-
-    # Plot if plot_bool is True
-    if plot_bool:
-        plotting.plot_poloidalCSprofiles(ds_magnetconf)
-        plotting.plot_culham_geometry(ds_magnetconf)
-        plotting.plot_magnetic_field(ds_magnetconf)
-        plotting.plot_electric_potential(ds_magnetconf,ds_potential)
+    
+    write_exports(
+        ds_gysela,
+        export_names,
+        filename=output_file.name,
+        other_ds=None
+    )
+    write_input_files(ds_gysela, export_names, output_filename=output_file.name)
     
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))
     #VG#ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
-    ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' );
+    # ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' ); 
     with h5py.File(output_file, "r+") as f:
         for name, dataset in f.items():
             if 'DIMENSION_LIST' in dataset.attrs:

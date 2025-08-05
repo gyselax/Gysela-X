@@ -3,32 +3,30 @@
 
 constexpr char const* const PDI_CFG = R"PDI_CFG(
 types:
-  tor1_double: &tor1_double 
+  tor1_double: &tor1_double
     type: array
     subtype: double
     size: &tor1_size [ '$tor1_extents[0]' ]
 
-  tor2_double: &tor2_double 
+  tor2_double: &tor2_double
     type: array
     subtype: double
     size: &tor2_size [ '$tor2_extents[0]' ]
 
-  tor1tor2_double: &tor1tor2_double 
+  tor1tor2_double: &tor1tor2_double
     type: array
     subtype: double
     size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
     #VG#dimensions: ['tor1', 'tor2']
 
-  sptor1tor2_double: &sptor1tor2_double 
+  sptor1tor2_double: &sptor1tor2_double
     type: array
     subtype: double
     size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
-    
+
 metadata:
-  read_input_filename_size: size_t
-  read_input_filename: {type: array, subtype: char, size: "$read_input_filename_size"}
-  write_output_filename_size: size_t
-  write_output_filename: {type: array, subtype: char, size: "$write_output_filename_size"}
+  gysela_io_filename_size: size_t
+  gysela_io_filename: {type: array, subtype: char, size: "$gysela_io_filename_size"}
   iter_start : int
   iter_saved : int
   time_saved : double
@@ -93,7 +91,7 @@ metadata:
   #-- Magnetic config: R_coord and Z_coord
   R_coord: tor1tor2_double
   Z_coord: tor1tor2_double
-  
+
   #-- Magnetic config: B_contra
   B_tor1_contra: tor1tor2_double
   B_tor2_contra: tor1tor2_double
@@ -111,77 +109,75 @@ data:
   density_sptor2D: sptor1tor2_double
   temperature_sptor2D: sptor1tor2_double
   Upar_sptor2D: sptor1tor2_double
-
   #-- Electrostatic potential
   electrostatic_potential_tor2D: tor1tor2_double
-
   #-- Distribution function
   fdistribu_sptor2Dv2D:
     type: array
     subtype: double
     size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
- 
+
 plugins:
   mpi:
   decl_hdf5:
     #-- Read species info
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_species_extents]
       read:
         species_extents: {size_of: species}
         masses_extents: {size_of: masses}
         charges_extents: {size_of: charges}
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_species]
       read:
         species: ~
         masses: ~
         charges: ~
-    
+
     #-- Read mesh
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor1_extents]
       read:
         breakpoints_tor1_extents: {size_of: breakpoints_tor1}
         tor1_extents: {size_of: tor1}
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor1]
       read:
         breakpoints_tor1: ~
         tor1: ~
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor2_extents]
       read:
         breakpoints_tor2_extents: {size_of: breakpoints_tor2}
         tor2_extents: {size_of: tor2}
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_tor2]
       read:
         breakpoints_tor2: ~
         tor2: ~
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_vpar_extents]
       read:
         breakpoints_vpar_extents: {size_of: breakpoints_vpar}
         vpar_extents: {size_of: vpar}
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_vpar]
       read:
         breakpoints_vpar: ~
         vpar: ~
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_mu_extents]
       read:
         breakpoints_mu_extents: {size_of: breakpoints_mu}
         mu_extents: {size_of: mu}
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_mu]
       read:
         breakpoints_mu: ~
         mu: ~
 
     #-- Read magnetic config
-    - file: '${read_input_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [read_magnetic_config]
       read:
         #VG#R0: ~
@@ -192,42 +188,39 @@ plugins:
         B_tor3_contra: ~
         B_norm: ~
         safety_factor_tor1: ~
-    
-    #-- Read profiles
-    - file: '${read_input_filename}'
+
+    # -- Read Profiles
+    - file: '${gysela_io_filename}'
       on_event: [read_profiles]
       read:
-        - density_sptor2D
-        - temperature_sptor2D
-        - Upar_sptor2D
+        density_sptor2D:
+          - dataset: /timestep${iter_saved:05}/density_sptor2D
+        temperature_sptor2D:
+          - dataset: /timestep${iter_saved:05}/temperature_sptor2D
+        Upar_sptor2D:
+          - dataset: /timestep${iter_saved:05}/Upar_sptor2D
+        time_saved:
+          - dataset: /timestep${iter_saved:05}/time_saved
 
-    #-- Read full distribution function
-    - file: '${read_input_filename}'
+    - file: 'fdistribu_sptor2Dv2D_timestep${iter_saved:05}.h5'
       on_event: [read_fdistribu]
-      communicator: $MPI_COMM_WORLD
-      datasets:
-        fdistribu_sptor2Dv2D:
-          type: array
-          subtype: double
-          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
       read:
-        time_saved: ~
         fdistribu_sptor2Dv2D:
-          dataset_selection:
-            size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
-            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
+            dataset_selection:
+              size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
+              start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 
-
-    #-- Read potential
-    - file: '${read_input_filename}'
+    # -- Read potential
+    - file: '${gysela_io_filename}'
       on_event: [read_potential]
       read:
-        - electrostatic_potential_tor2D
+        electrostatic_potential_tor2D:
+          - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
 
     ##-- Write fixed quantities in the output file
-    - file: '${write_output_filename}'
+    - file: '${gysela_io_filename}'
       on_event: [write_fixed_quantities]
-      collision_policy: replace_and_warn
+      collision_policy: write_into 
       write:
       #--> Species info
        species: ~
@@ -250,27 +243,31 @@ plugins:
        B_tor3_contra: ~
        safety_factor_tor1: ~
 
-    ##-- Write temporarily Bnorm in the output file
-    - file: '${write_output_filename}'
-      on_event: [write_Bnorm]
-      collision_policy: write_into
-      write:
-       B_norm: ~
-
-    ##-- Write changed quantities (not distributed) in the output file
-    - file: '${write_output_filename}'
+    # -- Write evolution of quantities that are not distributed
+    - file: '${gysela_io_filename}'
       on_event: [write_notdistrib_changed_quantities]
       collision_policy: write_into
       write:
-       iter_saved: ~
-       time_saved: ~
-       density_sptor2D: ~
-       temperature_sptor2D: ~
-       Upar_sptor2D: ~
-       electrostatic_potential_tor2D: ~
+        time_saved:
+          - dataset: /timestep${iter_saved:05}/time_saved
+        density_sptor2D:
+          - dataset: /timestep${iter_saved:05}/density_sptor2D
+        temperature_sptor2D:
+          - dataset: /timestep${iter_saved:05}/temperature_sptor2D
+        Upar_sptor2D:
+          - dataset: /timestep${iter_saved:05}/Upar_sptor2D
+        electrostatic_potential_tor2D:
+          - dataset: /timestep${iter_saved:05}/electrostatic_potential_tor2D
 
-    ##-- Write changed quantities (distributed) in the output file
-    - file: '${write_output_filename}'
+    ##-- Write temporarily Bnorm in the output file
+    - file: '${gysela_io_filename}'
+      on_event: [write_Bnorm]
+      collision_policy: write_into
+      write:
+        B_norm: ~
+
+    # -- Write full distribution function
+    - file: 'fdistribu_sptor2Dv2D_timestep${iter_saved:05}.h5'
       on_event: [write_changed_quantities]
       collision_policy: write_into
       communicator: $MPI_COMM_WORLD
@@ -280,9 +277,9 @@ plugins:
           subtype: double
           size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
       write:
-       fdistribu_sptor2Dv2D:
-         dataset_selection:
-           size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
-           start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
+        fdistribu_sptor2Dv2D:
+            dataset_selection:
+              size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
+              start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
 trace: ~
 )PDI_CFG";
