@@ -2,6 +2,22 @@
 #pragma once
 
 constexpr char const* const PDI_CFG = R"PDI_CFG(
+types:
+  tor1_double: &tor1_double
+    type: array
+    subtype: double
+    size: &tor1_size [ '$tor1_extents[0]' ]
+  
+  tor2_double: &tor2_double
+    type: array
+    subtype: double
+    size: &tor2_size [ '$tor2_extents[0]' ]
+  
+  tor1tor2_double: &tor1tor2_double
+    type: array
+    subtype: double
+    size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+
 metadata:
   read_input_filename_size: size_t
   read_input_filename: {type: array, subtype: char, size: "$read_input_filename_size"}
@@ -21,95 +37,36 @@ metadata:
     type: array
     subtype: double
     size: [ '$breakpoints_tor2_extents[0]' ]
-  tor1:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]' ]
-  tor2:
-    type: array
-    subtype: double
-    size: [ '$tor2_extents[0]' ]
+  tor1: tor1_double
+  tor2: tor2_double
 
   #-- Magnetic config: R_coord and Z_coord
   R0: double
-  R_coord:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
-  Z_coord:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+  R_coord: tor1tor2_double
+  Z_coord: tor1tor2_double
 
   #-- Metric tensor:
-  CovariantMetricTensor_11:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  CovariantMetricTensor_12:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  CovariantMetricTensor_21:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  CovariantMetricTensor_22:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  CovariantMetricTensor_33:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  ContravariantMetricTensor_11:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  ContravariantMetricTensor_12:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  ContravariantMetricTensor_21:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  ContravariantMetricTensor_22:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  ContravariantMetricTensor_33:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
+  CovariantMetricTensor_11: tor1tor2_double
+  CovariantMetricTensor_12: tor1tor2_double
+  CovariantMetricTensor_21: tor1tor2_double
+  CovariantMetricTensor_22: tor1tor2_double
+  CovariantMetricTensor_33: tor1tor2_double
+  ContravariantMetricTensor_11: tor1tor2_double
+  ContravariantMetricTensor_12: tor1tor2_double
+  ContravariantMetricTensor_21: tor1tor2_double
+  ContravariantMetricTensor_22: tor1tor2_double
+  ContravariantMetricTensor_33: tor1tor2_double
   
   #-- Magnetic config: B_contra
-  B_tor1_contra:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
+  B_tor1_contra: tor1tor2_double
+  B_tor2_contra: tor1tor2_double
+  B_tor3_contra: tor1tor2_double
 
-  B_tor2_contra:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-
-  B_tor3_contra:
-    type: array
-    subtype: double
-    size: ['$tor1_extents[0]', '$tor2_extents[0]' ]
-  
   #-- Magnetic config: B_norm
-  B_norm:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+  B_norm: tor1tor2_double
 
   #-- Magnetic config: safety_factor_tor1
-  safety_factor_tor1:
-    type: array
-    subtype: double
-    size: [ '$tor1_extents[0]' ]
+  safety_factor_tor1: tor1_double
 
 plugins:
   mpi:
