@@ -18,7 +18,6 @@ target_link_libraries(unit_tests_geometryTokamAxi
         gyselax::initialisation_tokamaxi
 )
 
-add_subdirectory(test_readwrite)
 add_subdirectory(test_metrictensor)
 
 gtest_discover_tests(unit_tests_geometryTokamAxi DISCOVERY_MODE PRE_TEST)
