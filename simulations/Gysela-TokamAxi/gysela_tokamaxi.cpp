@@ -71,9 +71,7 @@ class EvaluatorCall
     ConstSplineTor2D m_rhs_spline;
 
 public:
-    EvaluatorCall(
-            SplineTor2DEvaluator const& spline_eval_tor2d,
-            ConstSplineTor2D rhs_spline)
+    EvaluatorCall(SplineTor2DEvaluator const& spline_eval_tor2d, ConstSplineTor2D rhs_spline)
         : m_spline_eval_tor2d(spline_eval_tor2d)
         , m_rhs_spline(rhs_spline)
     {
@@ -776,9 +774,7 @@ int main(int argc, char** argv)
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         //EB// The function passed to poisson_solver is evaluated on CPU
-        EvaluatorCall tmp_spline_evaluator(
-                spline_evaluator_tor2d,
-                get_const_field(rhs_spline));
+        EvaluatorCall tmp_spline_evaluator(spline_evaluator_tor2d, get_const_field(rhs_spline));
         poisson_solver(tmp_spline_evaluator, electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
