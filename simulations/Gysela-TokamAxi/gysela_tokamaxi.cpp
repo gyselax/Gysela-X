@@ -77,7 +77,9 @@ public:
     {
     }
 
-    double operator()(CoordTor2D const& coord) const
+    KOKKOS_DEFAULTED_FUNCTION EvaluatorCall(EvaluatorCall const&) = default;
+
+    KOKKOS_FUNCTION double operator()(CoordTor2D const& coord) const
     {
         return m_spline_eval_tor2d(coord, get_const_field(m_rhs_spline));
     };
