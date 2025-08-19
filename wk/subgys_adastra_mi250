@@ -111,9 +111,8 @@ cat <<EOF > ${go_file_cmd}
 ulimit -s unlimited
 ulimit -c 0
 
-source  ${HOMEDIR}/gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh
-
-#VG#export KOKKOS_TOOLS_LIBS=$WORKDIR/kokkos-tools/install/lib64/libkp_kernel_timer.so
+source ${HOMEDIR}/gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh
+export KOKKOS_TOOLS_LIBS=${HOMEDIR}/gyselalibxx/vendor/kokkos-tools/build/profiling/simple-kernel-timer/libkp_kernel_timer.so
 export MPICH_GPU_SUPPORT_ENABLED=1
 
 set +v
