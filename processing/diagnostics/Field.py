@@ -530,12 +530,12 @@ class Field(Diagnostic):
     def compare_slice(str_select, file1, file2=None, quantity=None, figname=None):
         field_diag1 = Field(file1)
 
-        available_quantities = [q for q in field_diag1.quantities if q != 'time_saved']
-        print("\nAvailable quantities for diagnostics:")
-        for idx, q in enumerate(available_quantities):
-            print(f" - [{idx}] : {q}")
-
         if quantity is None:
+            available_quantities = [q for q in field_diag1.quantities if q != 'time_saved']
+            print("\nAvailable quantities for diagnostics:")
+            for idx, q in enumerate(available_quantities):
+                print(f" - [{idx}] : {q}")
+
             while quantity is None:
                 try:
                     choice = int(input("Select the index of the quantity to use: "))
