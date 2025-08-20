@@ -565,12 +565,14 @@ class Field(Diagnostic):
             field_diag2 = Field(file2)
 
         if timestep is not None:
+            assert timestep in field_diag1.quantity_timesteps[quantity] and timestep in field_diag2.quantity_timesteps[quantity]
             timestep_1 = timestep_2 = timestep
 
         if timestep_1 is None:
+            print(f"Available timesteps for {quantity} : {field_diag1.quantity_timesteps[quantity]}")
             while timestep_1 is None:
                 try:
-                    choice = int(input("Select the first timestep (file1): "))
+                    choice = int(input(f"Select the first timestep ({file1}): "))
                     if choice in field_diag1.quantity_timesteps[quantity]:
                         timestep_1 = choice
                     else:
@@ -579,9 +581,10 @@ class Field(Diagnostic):
                     print("Please enter a valid integer.")
 
         if timestep_2 is None:
+            print(f"Available timesteps for {quantity} : {field_diag2.quantity_timesteps[quantity]}")
             while timestep_2 is None:
                 try:
-                    choice = int(input("Select the second timestep (file2): "))
+                    choice = int(input(f"Select the second timestep ({file2}): "))
                     if choice in field_diag2.quantity_timesteps[quantity]:
                         timestep_2 = choice
                     else:
