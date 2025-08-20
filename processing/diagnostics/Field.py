@@ -529,9 +529,18 @@ class Field(Diagnostic):
     @staticmethod
     def compare_slice(str_select, file1, file2=None, quantity=None, figname=None):
         field_diag1 = Field(file1)
+        if file2 is None:
+            file2 = file1
+            field_diag2 = field_diag1
+        else:
+            field_diag2 = Field(file2)
 
-        if quantity is None:
+        if quantity is not None:
+            assert (quantity in field_diag1.quantities) and (quantity in field_diag2.quantities)
+        else:
             available_quantities = [q for q in field_diag1.quantities if q != 'time_saved']
+            if file2 is not None:
+                available_quantities = [q for q in available_quantities if q in field_diag2.quantities]
             print("\nAvailable quantities for diagnostics:")
             for idx, q in enumerate(available_quantities):
                 print(f" - [{idx}] : {q}")
@@ -557,12 +566,6 @@ class Field(Diagnostic):
         timestep_1 = dict_select.pop('timestep1', None)
         timestep_2 = dict_select.pop('timestep2', None)
         timestep = dict_select.pop('timestep', None)
-
-        if file2 is None:
-            file2 = file1
-            field_diag2 = field_diag1
-        else:
-            field_diag2 = Field(file2)
 
         if timestep is not None:
             assert timestep in field_diag1.quantity_timesteps[quantity] and timestep in field_diag2.quantity_timesteps[quantity]
