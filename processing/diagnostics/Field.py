@@ -156,49 +156,6 @@ class Field(Diagnostic):
 
                 return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
-
-    def Load(self, timestep=None, select_dims=None, quantity=None):
-        select_dims = select_dims or {}
-        if quantity is None:
-            if self.quantity is None:
-                self.set_quantity()
-            quantity = self.quantity
-        with h5py.File(self.data_path, 'r') as h5f:
-            if timestep is not None:
-                if self.extension != 'h5':
-                    raise NotImplementedError("Only HDF5 loading is currently supported")
-                assert timestep in self.quantity_timesteps[quantity]
-
-                group = h5f[f'/timestep{timestep:05}']
-                data_array = group[quantity]
-                full_shape = data_array.shape
-                dims, coords = self._infer_dims_and_coords(h5f, full_shape)
-
-                slicing = self._build_slicing(dims, select_dims)
-                data_array = data_array[slicing]
-
-                for dim in select_dims:
-                    idx = select_dims[dim]
-                    coords[dim] = coords[dim][idx:idx+1]
-
-                data = xr.Dataset(
-                    data_vars={quantity: (dims, data_array)},
-                    coords=coords,
-                    attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
-                )
-                data = data.squeeze()
-                return data
-
-            else:
-                if quantity not in h5f:
-                    raise KeyError(f"Quantity '{quantity}' not found in the root of the file.")
-
-                data_array = h5f[quantity][()]
-                data_shape = data_array.shape
-                dims, coords = self._infer_dims_and_coords(h5f, data_shape)
-
-                return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
-
     def plot_slice(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None):
         """
         Extracts a slice from the dataset and plots it.
