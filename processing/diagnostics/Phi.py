@@ -8,7 +8,7 @@ if __name__ == "__main__":
     # Read the arguments of the python program
     parser = argparse.ArgumentParser(description="Phi Diagnostic")
     parser.add_argument(
-        "--data",
+        "--path",
         required = True,
         type = str,
         help = "Path to the hdf5 file containing the export quantities including electrostatic_potential_tor2D"
