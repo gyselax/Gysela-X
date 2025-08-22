@@ -67,21 +67,21 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         SplineTor1Tor2Evaluator>;
 class EvaluatorCall
 {
-    SplineTor2DEvaluator_host const& m_spline_eval_tor2d_host;
-    host_t<ConstSplineTor2D> m_rhs_spline_host;
+    SplineTor2DEvaluator const& m_spline_eval_tor2d;
+    ConstSplineTor2D m_rhs_spline;
 
 public:
-    EvaluatorCall(
-            SplineTor2DEvaluator_host const& spline_eval_tor2d_host,
-            host_t<ConstSplineTor2D> rhs_spline_host)
-        : m_spline_eval_tor2d_host(spline_eval_tor2d_host)
-        , m_rhs_spline_host(rhs_spline_host)
+    EvaluatorCall(SplineTor2DEvaluator const& spline_eval_tor2d, ConstSplineTor2D rhs_spline)
+        : m_spline_eval_tor2d(spline_eval_tor2d)
+        , m_rhs_spline(rhs_spline)
     {
     }
 
-    double operator()(CoordTor2D const& coord) const
+    KOKKOS_DEFAULTED_FUNCTION EvaluatorCall(EvaluatorCall const&) = default;
+
+    KOKKOS_FUNCTION double operator()(CoordTor2D const& coord) const
     {
-        return m_spline_eval_tor2d_host(coord, get_const_field(m_rhs_spline_host));
+        return m_spline_eval_tor2d(coord, get_const_field(m_rhs_spline));
     };
 };
 
@@ -581,7 +581,7 @@ int main(int argc, char** argv)
     // with \phi the electrostatic potential
     // In the kinetic electrons
     //----------------------------------------------
-    steady_clock::time_point const start_init_poisson = steady_clock::now();
+    steady_clock::time_point const start_init_poisson_coeffs = steady_clock::now();
     //--> \alpha(\rho,\theta,t) = \sum_i m_i n_i(\rho,\theta,t)/(e * B^2(\rho,\theta))
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
@@ -615,14 +615,26 @@ int main(int argc, char** argv)
             coeff_beta_spline,
             get_const_field(coeff_beta)); // coeff_beta_spline are the coefficients
     // of the spline representation of the values given by coeff_beta.
+    steady_clock::time_point const end_init_poisson_coeffs = steady_clock::now();
+    double const time_init_poisson_coeffs
+            = std::chrono::duration<double>(end_init_poisson_coeffs - start_init_poisson_coeffs)
+                      .count();
 
-    //--> Initialisation of the Poisson solver
+    //--> Initialisation of the Poisson solver LHS
     //EB//Constructor is currently causing memory issues
+    steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
     PoissonSolver const poisson_solver(
             get_const_field(coeff_alpha_spline),
             get_const_field(coeff_beta_spline),
             mapping_2d,
             spline_evaluator_tor2d);
+    steady_clock::time_point const end_init_poisson_lhs = steady_clock::now();
+    double const time_init_poisson_lhs
+            = std::chrono::duration<double>(end_init_poisson_lhs - start_init_poisson_lhs).count();
+
+
+    //--> Initialisation of the Poisson solver RHS
+    steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
     DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
     DFieldTor2D rhs(get_field(rhs_alloc));
 
@@ -639,9 +651,9 @@ int main(int argc, char** argv)
     SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D rhs_spline = get_field(rhs_spline_alloc);
 
-    steady_clock::time_point const end_init_poisson = steady_clock::now();
-    double const time_init_poisson
-            = std::chrono::duration<double>(end_init_poisson - start_init_poisson).count();
+    steady_clock::time_point const end_init_poisson_rhs = steady_clock::now();
+    double const time_init_poisson_rhs
+            = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
 
 
     //----------------------------------------------
@@ -776,11 +788,8 @@ int main(int argc, char** argv)
         Kokkos::Profiling::pushRegion("PoissonSolver");
         spline_builder_tor2d(rhs_spline, get_const_field(rhs));
         //EB// The function passed to poisson_solver is evaluated on CPU
-        auto rhs_spline_host = ddc::create_mirror_view_and_copy(get_field(rhs_spline));
-        EvaluatorCall tmp_spline_evaluator_host(
-                spline_evaluator_tor2d_host,
-                get_const_field(rhs_spline_host));
-        poisson_solver(tmp_spline_evaluator_host, electrostatic_potential);
+        EvaluatorCall tmp_spline_evaluator(spline_evaluator_tor2d, get_const_field(rhs_spline));
+        poisson_solver(tmp_spline_evaluator, electrostatic_potential);
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
@@ -843,7 +852,9 @@ int main(int argc, char** argv)
         std::cout << "     - Electrostatic potential : " << time_init_elecpotential << "s\n";
         std::cout << "     - Advections              : " << time_init_advection << "s\n";
         std::cout << "     - Collisions              : " << time_init_collisions << "s\n";
-        std::cout << "     - Poisson solver          : " << time_init_poisson << "s\n";
+        std::cout << "     - Poisson solver coeffs   : " << time_init_poisson_coeffs << "s\n";
+        std::cout << "     - Poisson solver_lhs      : " << time_init_poisson_lhs << "s\n";
+        std::cout << "     - Poisson solver_rhs      : " << time_init_poisson_rhs << "s\n";
         std::cout << " - Algorithm time (nbiter = " << nbiter << ") : " << time_algo << "s\n";
         std::cout << " - Writing time : " << time_write << "s\n";
     }

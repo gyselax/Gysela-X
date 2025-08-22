@@ -91,7 +91,7 @@ exec_file="${HOMEDIR}/build-mi250/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
 
 # NOTE: Used by adastra.embind.sh
 export BINDING_VARIANT="Adastra_MI250_8TasksWith16ThreadsAnd1GPU"
-CMD_MPIRUN="srun --label --nodes=${NODE_COUNT} --ntasks=${NPES} --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpu-bind=none --mem-bind=none -- ${exec_file} ${SIMUYAML} 2>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
+CMD_MPIRUN="srun --label --nodes=${NODE_COUNT} --ntasks=${NPES} --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpu-bind=none --mem-bind=none -- ${exec_file} ${SIMUYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
 
 CMD_SUB="sbatch ${go_file_cmd}"
 
@@ -111,9 +111,8 @@ cat <<EOF > ${go_file_cmd}
 ulimit -s unlimited
 ulimit -c 0
 
-source  ${HOMEDIR}/gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh
-
-export KOKKOS_TOOLS_LIBS=$WORKDIR/kokkos-tools/install/lib64/libkp_kernel_timer.so
+source ${HOMEDIR}/gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh
+export KOKKOS_TOOLS_LIBS=${HOMEDIR}/gyselalibxx/vendor/kokkos-tools/build/profiling/simple-kernel-timer/libkp_kernel_timer.so
 export MPICH_GPU_SUPPORT_ENABLED=1
 
 set +v
