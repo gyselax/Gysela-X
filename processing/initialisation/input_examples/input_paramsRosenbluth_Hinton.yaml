@@ -35,5 +35,5 @@ SpeciesInfo:
     T_min : 1.0      # minimum temperature, assuming a parabolic decreasing profile 
 
 Electric_perturbation:
-  amplitude: 1.0
+  amplitude: 0.01
   radial_mode_number: 0
