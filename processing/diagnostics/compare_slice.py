@@ -51,7 +51,7 @@ if __name__ == '__main__':
                 with h5py.File(args.input_file_2, "r") as f2:
                     keys = [k for k in keys if k in f2.keys()]
 
-            print("\nTime independent keys available for comparison :")
+            print("\nTime independent keys available:")
             for key in keys:
                 if key.startswith("timestep"):
                     continue
@@ -73,7 +73,7 @@ if __name__ == '__main__':
                 with h5py.File(args.input_file_2, "r") as f2:
                     quantities = [q for q in quantities if q in f2["timestep00000"].keys()]
 
-            print("\nTime dependent quantities available for comparison :")
+            print("\nTime dependent quantities available:")
             for q in quantities:
                 obj = f1["timestep00000"][q]
                 if isinstance(obj, h5py.Dataset):
