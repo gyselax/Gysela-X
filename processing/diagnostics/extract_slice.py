@@ -31,7 +31,11 @@ if __name__ == '__main__':
                         help='Name of the dataset to plot')
     parser.add_argument("--keys",
                         action="store_true",
-                        help = 'Shows the keys stored in the hdf5 file.')
+                        help = 'Shows the keys stored in the hdf5 file')
+    parser.add_argument("--cartesian",
+                        action="store_true",
+                        help = "Whether the generated slice should be in cartesian coordinates (if at all possible)")
+
 
     args = parser.parse_args()
 
@@ -74,6 +78,6 @@ if __name__ == '__main__':
     
     field_diag = Field(args.input_file)
     if args.dataset is None:
-        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = False)
+        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.cartesian)
     else:
-        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = False, quantity = args.dataset)
+        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.cartesian, quantity = args.dataset)
