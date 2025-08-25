@@ -156,7 +156,7 @@ class Field(Diagnostic):
 
                 return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
-    def plot_slice(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None):
+    def plot_slice(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None, cmap='RdBu'):
         """
         Extracts a slice from the dataset and plots it.
         - If 'timesteps' is not specified, each timestep is loaded.
@@ -219,9 +219,9 @@ class Field(Diagnostic):
 
             elif ndim == 2:
                 if cartesian_coords:
-                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{quantity}"})
+                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{quantity}",'cmap':cmap})
                 else:
-                    data_var.plot(ax=ax)
+                    data_var.plot(ax=ax, cmap=cmap)
                 ax.set_title(f'{quantity} at timestep {timestep} with {str_select_OK}')
                 if figname:
                     plt.savefig(figname)
@@ -294,7 +294,7 @@ class Field(Diagnostic):
 
                 extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
                 im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
-                fig.colorbar(im, ax=ax, label=quantity)
+                fig.colorbar(im, ax=ax, label=quantity, cmap=cmap)
 
                 def update(frame_idx):
                     time = timesteps[frame_idx]
@@ -484,7 +484,7 @@ class Field(Diagnostic):
         print(f'--> Figure saved: {figname}')
 
     @staticmethod
-    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None):
+    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None, cmap='RdBu'):
         field_diag1 = Field(file1)
         if file2 is None:
             file2 = file1
@@ -556,15 +556,15 @@ class Field(Diagnostic):
         ds2 = field_diag2.load(timestep=timestep_2, select_dims=dict_select, quantity=quantity)[quantity]
         diff_select = ds1 - ds2
 
-        fig = plt.figure(figsize=(18, 6))
+        fig = plt.figure(figsize=(24, 6))
         ax1 = fig.add_subplot(1, 3, 1)
-        ds1.plot(ax=ax1)
+        ds1.plot(ax=ax1, cmap=cmap)
         ax1.set_title(f'{file1}, timestep {timestep_1}')
         ax2 = fig.add_subplot(1, 3, 2)
-        ds2.plot(ax=ax2)
+        ds2.plot(ax=ax2, cmap=cmap)
         ax2.set_title(f'{file2}, timestep {timestep_2}')
         ax3 = fig.add_subplot(1, 3, 3)
-        diff_select.plot(ax=ax3)
+        diff_select.plot(ax=ax3, cmap=cmap)
         ax3.set_title('Difference')
 
         if figname is None:
