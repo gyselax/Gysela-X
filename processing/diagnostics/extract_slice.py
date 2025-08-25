@@ -32,12 +32,14 @@ if __name__ == '__main__':
     parser.add_argument("--keys",
                         action="store_true",
                         help = 'Shows the keys stored in the hdf5 file')
-    parser.add_argument("--cartesian",
-                        action="store_true",
-                        help = "Whether the generated slice should be in cartesian coordinates (if at all possible)")
+    parser.add_argument("--no_cart",
+                        action="store_false",
+                        help = "Whether the generated slice should be in cartesian coordinates")
 
 
     args = parser.parse_args()
+
+    print(f"No Cart :{args.no_cart}")
 
     if args.keys:
         with h5py.File(args.input_file, "r") as f1:
@@ -78,6 +80,6 @@ if __name__ == '__main__':
     
     field_diag = Field(args.input_file)
     if args.dataset is None:
-        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.cartesian)
+        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.no_cart)
     else:
-        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.cartesian, quantity = args.dataset)
+        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.no_cart, quantity = args.dataset)
