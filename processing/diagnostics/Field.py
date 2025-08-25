@@ -289,28 +289,66 @@ class Field(Diagnostic):
                 )
 
             elif ndim == 3:
-                x_vals = first_slice.coords[dims[1]].values
-                y_vals = first_slice.coords[dims[0]].values
+                if cartesian_coords:
+                    if ('tor1' not in non_time_dims.keys()) and ('tor2' not in non_time_dims.keys()):
+                        try:
+                            R = self.load(quantity='R_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                            Z = self.load(quantity='Z_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                        except ValueError:
+                            R = self.load(quantity="R_coord")
+                            Z = self.load(quantity="Z_coord")
+                    else:
+                        raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
 
-                extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
-                im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
-                fig.colorbar(im, ax=ax, label=quantity, cmap=cmap)
+                    first_slice = first_slice.assign_coords(
+                        R=(('tor1', 'tor2'), R.values),
+                        Z=(('tor1', 'tor2'), Z.values)
+                    )
+                    pcm = first_slice.plot.pcolormesh(
+                        ax=ax, x='R', y='Z', add_colorbar=True,
+                        cbar_kwargs={'label': f"{quantity}"}
+                    )
 
-                def update(frame_idx):
-                    time = timesteps[frame_idx]
-                    sec = self.time_values[frame_idx]
-                    data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity].data
-                    im.set_array(data)
-                    ax.set_xlabel(first_slice.coords[dims[0]].name)
-                    ax.set_ylabel(first_slice.coords[dims[1]].name)
-                    ax.set_title(f'time step {time:05} : {sec:.3f} seconds')
-                    return [im]
+                    def update(frame_idx):
+                        time = timesteps[frame_idx]
+                        sec = self.time_values[frame_idx]
+                        data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity]
+                        data = data.assign_coords(
+                            R=(('tor1', 'tor2'), R.values),
+                            Z=(('tor1', 'tor2'), Z.values)
+                        )
+                        pcm.set_array(data.values.ravel())
+                        ax.set_title(f'{quantity} at time step {time:05} : {sec:.3f} seconds')
+                        return [pcm]
 
-                ani = animation.FuncAnimation(
-                    fig, update,
-                    frames=len(timesteps),
-                    blit=False
-                )
+                    ani = animation.FuncAnimation(
+                        fig, update,
+                        frames=len(timesteps),
+                        blit=False
+                    )
+
+                else:
+                    x_vals = first_slice.coords[dims[1]].values
+                    y_vals = first_slice.coords[dims[0]].values
+                    extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
+                    im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
+                    fig.colorbar(im, ax=ax, label=quantity)
+
+                    def update(frame_idx):
+                        time = timesteps[frame_idx]
+                        sec = self.time_values[frame_idx]
+                        data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity].data
+                        im.set_array(data)
+                        ax.set_xlabel(first_slice.coords[dims[0]].name)
+                        ax.set_ylabel(first_slice.coords[dims[1]].name)
+                        ax.set_title(f'time step {time:05} : {sec:.3f} seconds')
+                        return [im]
+
+                    ani = animation.FuncAnimation(
+                        fig, update,
+                        frames=len(timesteps),
+                        blit=False
+                    )
 
             else:
                 print(f"[WARN] Can't handle shape {first_slice.shape} with dims {dims}")
