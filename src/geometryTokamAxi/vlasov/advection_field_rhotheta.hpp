@@ -84,16 +84,18 @@ public:
         double Bstar_norm_point = norm(m_get_metric(coord_point), Bstar_contra_point);
         //--> bstars.gradx^i with x^i = (rho,theta)
         DVector<Rho, Theta, Phi> bstar_contra_point = Bstar_contra_point / Bstar_norm_point;
-        DVector<Rho, Theta> bstar_gradtor2d_point(ddcHelper::get<Rho>(bstar_contra_point),
-             ddcHelper::get<Theta>(bstar_contra_point));   
+        DVector<Rho, Theta> bstar_gradtor2d_point(
+                ddcHelper::get<Rho>(bstar_contra_point),
+                ddcHelper::get<Theta>(bstar_contra_point));
         //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
         DVector<Rho, Theta, Phi> vE_contra_point = m_calculate_poisson_bracket(
                 m_gradPhi_cov(itor2d),
                 id,
                 m_B_contra(itor2d),
                 coord_point);
-        DVector<Rho, Theta> vE_gradtor2d_point(ddcHelper::get<Rho>(vE_contra_point), 
-                        ddcHelper::get<Theta>(vE_contra_point)); 
+        DVector<Rho, Theta> vE_gradtor2d_point(
+                ddcHelper::get<Rho>(vE_contra_point),
+                ddcHelper::get<Theta>(vE_contra_point));
         // --> Compute covariant coordinates of B
         DVector<Rho_cov, Theta_cov, Phi_cov> B_cov_point = tensor_mul(
                 index<'i', 'j'>(m_get_metric(coord_point)),
@@ -104,15 +106,14 @@ public:
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        double coeff_vD = (ms * vpars * vpars + mus * Bnorm_point) / (qs * Bstar_norm_point * Bnorm_point);
+        double coeff_vD
+                = (ms * vpars * vpars + mus * Bnorm_point) / (qs * Bstar_norm_point * Bnorm_point);
         //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
-        DVector<Rho, Theta, Phi> vD_contra_point = m_calculate_poisson_bracket(
-                B_cov_point,
-                id,
-                m_B_contra(itor2d),
-                coord_point);
-        DVector<Rho, Theta> vD_gradtor2d_point(ddcHelper::get<Rho>(vD_contra_point), 
-                        ddcHelper::get<Theta>(vD_contra_point)) ;
+        DVector<Rho, Theta, Phi> vD_contra_point
+                = m_calculate_poisson_bracket(B_cov_point, id, m_B_contra(itor2d), coord_point);
+        DVector<Rho, Theta> vD_gradtor2d_point(
+                ddcHelper::get<Rho>(vD_contra_point),
+                ddcHelper::get<Theta>(vD_contra_point));
         //--> Compute Adv(rho,theta) = vpars * bstars.gradxi + vE.gradxi + vD.gradxi with gradxi=(gradrho,gradtheta)
         DVector<Rho, Theta> advectionfield_rhotheta_point = vpars * bstar_gradtor2d_point
                                                             + vE_gradtor2d_point
