@@ -100,14 +100,13 @@ public:
         DVector<Rho_cov, Theta_cov, Phi_cov> B_cov_point = tensor_mul(
                 index<'i', 'j'>(m_get_metric(coord_point)),
                 index<'j'>(m_B_contra(itor2d)));
-        //--> vD.gradx^i = (vpars^2 + mus B)/(Bpars B) [B, x^i]
+        //--> vD.gradx^i = (vpars^2 + mus B)/(qs * Bpars B) [B, x^i]
         double qs = charge(IdxSp(ispv2dtor2d));
-        double ms = mass(IdxSp(ispv2dtor2d));
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double coeff_vD
-                = (ms * vpars * vpars + mus * Bnorm_point) / (qs * Bstar_norm_point * Bnorm_point);
+                = (vpars * vpars + mus * Bnorm_point) / (qs * Bstar_norm_point * Bnorm_point);
         //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
         DVector<Rho, Theta, Phi> vD_contra_point
                 = m_calculate_poisson_bracket(B_cov_point, id, m_B_contra(itor2d), coord_point);
