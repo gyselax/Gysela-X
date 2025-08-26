@@ -111,10 +111,11 @@ public:
         double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
         double mus = ddc::coordinate(IdxMu(isptor2dv2d));
         double qs = charge(IdxSp(isptor2dv2d));
-        double ms = mass(IdxSp(isptor2dv2d));
+        double inv_ms = 1. / mass(IdxSp(isptor2dv2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        double advecfield_point = -mus * bstars_dot_gradB - qs * bstars_dot_gradPhi
-                                  + ms * vpars * vE_dot_gradB / Bnorm_point;
+        double advecfield_point = -mus * inv_ms * bstars_dot_gradB
+                                  - qs * inv_ms * bstars_dot_gradPhi
+                                  + vpars * vE_dot_gradB / Bnorm_point;
         return advecfield_point;
     }
 

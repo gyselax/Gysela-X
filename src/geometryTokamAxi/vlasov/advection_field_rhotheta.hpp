@@ -126,7 +126,7 @@ public:
         DVector<Rho, Theta> vD_gradtor2d_point(vD_gradrho_point, vD_gradtheta_point);
         //--> Compute Adv(rho,theta) = vpars * bstars - vE - vD
         DVector<Rho, Theta> advectionfield_rhotheta_point = vpars * bstar_gradtor2d_point
-                                                            - vE_gradtor2d_point
+                                                            + vE_gradtor2d_point
                                                             + coeff_vD * vD_gradtor2d_point;
         return advectionfield_rhotheta_point;
     }
