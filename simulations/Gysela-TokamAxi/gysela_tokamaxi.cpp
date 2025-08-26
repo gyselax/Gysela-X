@@ -446,7 +446,7 @@ int main(int argc, char** argv)
     using IdxRangeB = IdxRangeTor2D;
     using IdxRangeAdvecVpar = IdxRangeSpTor2DV2D;
     AdvectionFieldVpar<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecVpar>
-            advection_field_vpar(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
+            advection_field_vpar(mapping, B_contra, Bstar_contra, gradB_cov);
     DFieldMemSpTor2DV2D advecfield_vpar_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldSpTor2DV2D advecfield_vpar(get_field(advecfield_vpar_alloc));
     ddc::parallel_fill(advecfield_vpar, 0.0);
@@ -698,11 +698,10 @@ int main(int argc, char** argv)
                 ddcHelper::get<Phi_cov>(gradPhi_cov),
                 0.0); //[NB] Axisymmetric assumption
 
-
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
-        advection_field_vpar(advecfield_vpar);
+        advection_field_vpar(advecfield_vpar, gradPhi_cov);
         //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
         //VG//std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
 
