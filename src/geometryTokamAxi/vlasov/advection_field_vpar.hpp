@@ -63,7 +63,7 @@ public:
             ToroidalToCartesianMapping const& mapping,
             DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
             DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov) 
+            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -71,8 +71,9 @@ public:
         , m_Bstar_contra(Bstar_contra)
         , m_gradB_cov(gradB_cov) {};
 
-    KOKKOS_FUNCTION double operator()(IdxSpTor2DV2D const isptor2dv2d, 
-        DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+    KOKKOS_FUNCTION double operator()(
+            IdxSpTor2DV2D const isptor2dv2d,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(isptor2dv2d);
         IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
@@ -106,15 +107,16 @@ public:
         double qs = charge(IdxSp(isptor2dv2d));
         double inv_ms = 1. / mass(IdxSp(isptor2dv2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        double advecfield_point = - mus * inv_ms * bstars_dot_gradB
+        double advecfield_point = -mus * inv_ms * bstars_dot_gradB
                                   - qs * inv_ms * bstars_dot_gradPhi
                                   + vpars * vE_dot_gradB / Bnorm_point;
         return advecfield_point;
     }
 
 
-    void operator()(DFieldSpTor2DV2D advectionfield_vpar,
-        DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+    void operator()(
+            DFieldSpTor2DV2D advectionfield_vpar,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
         IdxRangeAdvecFieldVparWithoutTor1 const idxrange_advecvpar_notor1(idxrange_advecvpar);
@@ -143,7 +145,8 @@ public:
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_advecvpar,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
-                    advectionfield_vpar(idx_advecfieldvpar) = (*this)(idx_advecfieldvpar, gradPhi_cov);
+                    advectionfield_vpar(idx_advecfieldvpar)
+                            = (*this)(idx_advecfieldvpar, gradPhi_cov);
                 });
     }
 };
