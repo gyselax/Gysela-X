@@ -156,50 +156,7 @@ class Field(Diagnostic):
 
                 return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
 
-
-    def Load(self, timestep=None, select_dims=None, quantity=None):
-        select_dims = select_dims or {}
-        if quantity is None:
-            if self.quantity is None:
-                self.set_quantity()
-            quantity = self.quantity
-        with h5py.File(self.data_path, 'r') as h5f:
-            if timestep is not None:
-                if self.extension != 'h5':
-                    raise NotImplementedError("Only HDF5 loading is currently supported")
-                assert timestep in self.quantity_timesteps[quantity]
-
-                group = h5f[f'/timestep{timestep:05}']
-                data_array = group[quantity]
-                full_shape = data_array.shape
-                dims, coords = self._infer_dims_and_coords(h5f, full_shape)
-
-                slicing = self._build_slicing(dims, select_dims)
-                data_array = data_array[slicing]
-
-                for dim in select_dims:
-                    idx = select_dims[dim]
-                    coords[dim] = coords[dim][idx:idx+1]
-
-                data = xr.Dataset(
-                    data_vars={quantity: (dims, data_array)},
-                    coords=coords,
-                    attrs={"description": f'Mesh data for {quantity} at timestep {timestep}'}
-                )
-                data = data.squeeze()
-                return data
-
-            else:
-                if quantity not in h5f:
-                    raise KeyError(f"Quantity '{quantity}' not found in the root of the file.")
-
-                data_array = h5f[quantity][()]
-                data_shape = data_array.shape
-                dims, coords = self._infer_dims_and_coords(h5f, data_shape)
-
-                return xr.DataArray(data_array, dims=dims, coords=coords, name=quantity)
-
-    def plot_slice(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None):
+    def plot_slice(self, str_select='timestep=0,species=0', figname=None, ax=None, cartesian_coords=False, quantity=None, cmap='RdBu'):
         """
         Extracts a slice from the dataset and plots it.
         - If 'timesteps' is not specified, each timestep is loaded.
@@ -262,9 +219,9 @@ class Field(Diagnostic):
 
             elif ndim == 2:
                 if cartesian_coords:
-                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{quantity}"})
+                    data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cbar_kwargs={'label':f"{quantity}",'cmap':cmap})
                 else:
-                    data_var.plot(ax=ax)
+                    data_var.plot(ax=ax, cmap=cmap)
                 ax.set_title(f'{quantity} at timestep {timestep} with {str_select_OK}')
                 if figname:
                     plt.savefig(figname)
@@ -332,28 +289,66 @@ class Field(Diagnostic):
                 )
 
             elif ndim == 3:
-                x_vals = first_slice.coords[dims[1]].values
-                y_vals = first_slice.coords[dims[0]].values
+                if cartesian_coords:
+                    if ('tor1' not in non_time_dims.keys()) and ('tor2' not in non_time_dims.keys()):
+                        try:
+                            R = self.load(quantity='R_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                            Z = self.load(quantity='Z_coord').rename({'dim_0': 'tor1', 'dim_1': 'tor2'})
+                        except ValueError:
+                            R = self.load(quantity="R_coord")
+                            Z = self.load(quantity="Z_coord")
+                    else:
+                        raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
 
-                extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
-                im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
-                fig.colorbar(im, ax=ax, label=quantity)
+                    first_slice = first_slice.assign_coords(
+                        R=(('tor1', 'tor2'), R.values),
+                        Z=(('tor1', 'tor2'), Z.values)
+                    )
+                    pcm = first_slice.plot.pcolormesh(
+                        ax=ax, x='R', y='Z', add_colorbar=True,
+                        cbar_kwargs={'label': f"{quantity}"}
+                    )
 
-                def update(frame_idx):
-                    time = timesteps[frame_idx]
-                    sec = self.time_values[frame_idx]
-                    data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity].data
-                    im.set_array(data)
-                    ax.set_xlabel(first_slice.coords[dims[0]].name)
-                    ax.set_ylabel(first_slice.coords[dims[1]].name)
-                    ax.set_title(f'time step {time:05} : {sec:.3f} seconds')
-                    return [im]
+                    def update(frame_idx):
+                        time = timesteps[frame_idx]
+                        sec = self.time_values[frame_idx]
+                        data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity]
+                        data = data.assign_coords(
+                            R=(('tor1', 'tor2'), R.values),
+                            Z=(('tor1', 'tor2'), Z.values)
+                        )
+                        pcm.set_array(data.values.ravel())
+                        ax.set_title(f'{quantity} at time step {time:05} : {sec:.3f} seconds')
+                        return [pcm]
 
-                ani = animation.FuncAnimation(
-                    fig, update,
-                    frames=len(timesteps),
-                    blit=False
-                )
+                    ani = animation.FuncAnimation(
+                        fig, update,
+                        frames=len(timesteps),
+                        blit=False
+                    )
+
+                else:
+                    x_vals = first_slice.coords[dims[1]].values
+                    y_vals = first_slice.coords[dims[0]].values
+                    extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
+                    im = ax.imshow(first_slice.values, origin='lower', aspect='auto', extent=extent)
+                    fig.colorbar(im, ax=ax, label=quantity)
+
+                    def update(frame_idx):
+                        time = timesteps[frame_idx]
+                        sec = self.time_values[frame_idx]
+                        data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)[quantity].data
+                        im.set_array(data)
+                        ax.set_xlabel(first_slice.coords[dims[0]].name)
+                        ax.set_ylabel(first_slice.coords[dims[1]].name)
+                        ax.set_title(f'time step {time:05} : {sec:.3f} seconds')
+                        return [im]
+
+                    ani = animation.FuncAnimation(
+                        fig, update,
+                        frames=len(timesteps),
+                        blit=False
+                    )
 
             else:
                 print(f"[WARN] Can't handle shape {first_slice.shape} with dims {dims}")
@@ -527,15 +522,24 @@ class Field(Diagnostic):
         print(f'--> Figure saved: {figname}')
 
     @staticmethod
-    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None):
+    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None, cmap='RdBu'):
         field_diag1 = Field(file1)
+        if file2 is None:
+            file2 = file1
+            field_diag2 = field_diag1
+        else:
+            field_diag2 = Field(file2)
 
-        available_quantities = [q for q in field_diag1.quantities if q != 'time_saved']
-        print("\nAvailable quantities for diagnostics:")
-        for idx, q in enumerate(available_quantities):
-            print(f" - [{idx}] : {q}")
+        if quantity is not None:
+            assert (quantity in field_diag1.quantities) and (quantity in field_diag2.quantities)
+        else:
+            available_quantities = [q for q in field_diag1.quantities if q != 'time_saved']
+            if file2 is not None:
+                available_quantities = [q for q in available_quantities if q in field_diag2.quantities]
+            print("\nAvailable quantities for diagnostics:")
+            for idx, q in enumerate(available_quantities):
+                print(f" - [{idx}] : {q}")
 
-        if quantity is None:
             while quantity is None:
                 try:
                     choice = int(input("Select the index of the quantity to use: "))
@@ -558,19 +562,15 @@ class Field(Diagnostic):
         timestep_2 = dict_select.pop('timestep2', None)
         timestep = dict_select.pop('timestep', None)
 
-        if file2 is None:
-            file2 = file1
-            field_diag2 = field_diag1
-        else:
-            field_diag2 = Field(file2)
-
         if timestep is not None:
+            assert timestep in field_diag1.quantity_timesteps[quantity] and timestep in field_diag2.quantity_timesteps[quantity]
             timestep_1 = timestep_2 = timestep
 
         if timestep_1 is None:
+            print(f"Available timesteps for {quantity} : {field_diag1.quantity_timesteps[quantity]}")
             while timestep_1 is None:
                 try:
-                    choice = int(input("Select the first timestep (file1): "))
+                    choice = int(input(f"Select the first timestep ({file1}): "))
                     if choice in field_diag1.quantity_timesteps[quantity]:
                         timestep_1 = choice
                     else:
@@ -579,9 +579,10 @@ class Field(Diagnostic):
                     print("Please enter a valid integer.")
 
         if timestep_2 is None:
+            print(f"Available timesteps for {quantity} : {field_diag2.quantity_timesteps[quantity]}")
             while timestep_2 is None:
                 try:
-                    choice = int(input("Select the second timestep (file2): "))
+                    choice = int(input(f"Select the second timestep ({file2}): "))
                     if choice in field_diag2.quantity_timesteps[quantity]:
                         timestep_2 = choice
                     else:
@@ -593,15 +594,15 @@ class Field(Diagnostic):
         ds2 = field_diag2.load(timestep=timestep_2, select_dims=dict_select, quantity=quantity)[quantity]
         diff_select = ds1 - ds2
 
-        fig = plt.figure(figsize=(18, 6))
+        fig = plt.figure(figsize=(24, 6))
         ax1 = fig.add_subplot(1, 3, 1)
-        ds1.plot(ax=ax1)
+        ds1.plot(ax=ax1, cmap=cmap)
         ax1.set_title(f'{file1}, timestep {timestep_1}')
         ax2 = fig.add_subplot(1, 3, 2)
-        ds2.plot(ax=ax2)
+        ds2.plot(ax=ax2, cmap=cmap)
         ax2.set_title(f'{file2}, timestep {timestep_2}')
         ax3 = fig.add_subplot(1, 3, 3)
-        diff_select.plot(ax=ax3)
+        diff_select.plot(ax=ax3, cmap=cmap)
         ax3.set_title('Difference')
 
         if figname is None:
