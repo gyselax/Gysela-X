@@ -20,7 +20,7 @@ Geometry:
   q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
   qa : 1.0            # safety factor at the edge (parabolic profile)
   beta : 0.0          # beta = p*mu0 / B**2
-  Shafranov_shift : True # Shafranov shift activation
+  Shafranov_shift : False # Shafranov shift activation
 
 SpeciesInfo:
   - name: 'electron'

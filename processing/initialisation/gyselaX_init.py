@@ -97,6 +97,13 @@ if __name__ == '__main__':
     )
     write_input_files(ds_gysela, export_names, output_filename=output_file.name)
     
+    # Plot if plot_bool is True
+    if plot_bool:
+        plotting.plot_poloidalCSprofiles(ds_magnetconf)
+        plotting.plot_culham_geometry(ds_magnetconf)
+        plotting.plot_magnetic_field(ds_magnetconf)
+        plotting.plot_electric_potential(ds_magnetconf,ds_potential)
+
     #--> Saving in NetCDF file
     print('--> Save NetCDF file {}'.format(output_file.name))
     #VG#ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
