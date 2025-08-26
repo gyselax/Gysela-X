@@ -45,10 +45,6 @@ private:
 
     using IdxRangeAdvecFieldVparWithoutTor1
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldVpar, GridTor1>;
-    //VG//using IdxRangeFDistrib
-    //VG//        = std::conditional_t<is_axisymmetric, IdxRangeSpTor2DV2D, IdxRangeSpTor3DV2D>;
-    //VG:TODO DELETE//using IdxRangeFDistrib = IdxRangeSpTor2DV2D; //VG// TODO: DELETE
-    //VG:TODO DELETE//using IdxFDistrib = typename IdxRangeFDistrib::discrete_element_type;
 
     using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping, Phi, X, Y>;
     using ToroidalToCartesianMetricTensorEvaluator
@@ -61,25 +57,23 @@ private:
     DVectorField<IdxRangeB, Tor3DBasis> m_B_contra;
     DVectorField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
     DVectorField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
-    DVectorField<IdxRangeSpatial, Tor3DBasis_cov> m_gradPhi_cov;
 
 public:
     explicit AdvectionFieldVpar(
             ToroidalToCartesianMapping const& mapping,
             DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
             DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const& gradPhi_cov)
+            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
         , m_B_contra(B_contra)
         , m_Bstar_contra(Bstar_contra)
-        , m_gradB_cov(gradB_cov)
-        //VG// [Question] Is the change at each iteration of gradPhi_cov taken into account in this case
-        , m_gradPhi_cov(gradPhi_cov) {};
+        , m_gradB_cov(gradB_cov) {};
 
-    KOKKOS_FUNCTION double operator()(IdxSpTor2DV2D const isptor2dv2d) const
+    KOKKOS_FUNCTION double operator()(
+            IdxSpTor2DV2D const isptor2dv2d,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(isptor2dv2d);
         IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
@@ -96,7 +90,7 @@ public:
         double bstars_dot_gradB
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradB_cov_point));
         //--> bstar.gradPhi
-        DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = m_gradPhi_cov(itor2d);
+        DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
         double bstars_dot_gradPhi
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
         //--> vE.gradx^i = 1/Bstars [Phi,x^i]
@@ -107,7 +101,7 @@ public:
                 coord_point);
         //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
-        //--> Return:  -mus * bstars.gradB - qs * bstars.gradPhi + ms * vpars * vE.gradB / Bnorm
+        //--> Return:  -mus / ms * bstars.gradB - qs / ms * bstars.gradPhi + vpars * vE.gradB / Bnorm
         double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
         double mus = ddc::coordinate(IdxMu(isptor2dv2d));
         double qs = charge(IdxSp(isptor2dv2d));
@@ -120,7 +114,9 @@ public:
     }
 
 
-    void operator()(DFieldSpTor2DV2D advectionfield_vpar) const
+    void operator()(
+            DFieldSpTor2DV2D advectionfield_vpar,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
         IdxRangeAdvecFieldVparWithoutTor1 const idxrange_advecvpar_notor1(idxrange_advecvpar);
@@ -149,7 +145,8 @@ public:
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_advecvpar,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
-                    advectionfield_vpar(idx_advecfieldvpar) = (*this)(idx_advecfieldvpar);
+                    advectionfield_vpar(idx_advecfieldvpar)
+                            = (*this)(idx_advecfieldvpar, gradPhi_cov);
                 });
     }
 };
