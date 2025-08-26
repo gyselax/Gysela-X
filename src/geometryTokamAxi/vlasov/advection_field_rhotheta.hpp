@@ -55,25 +55,23 @@ private:
     DVectorField<IdxRangeB, Tor3DBasis> m_B_contra;
     DVectorField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
     DVectorField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
-    DVectorField<IdxRangeSpatial, Tor3DBasis_cov> m_gradPhi_cov;
 
 public:
     explicit AdvectionFieldRhoTheta(
             ToroidalToCartesianMapping const& mapping,
             DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
             DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const& gradPhi_cov)
+            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
         , m_B_contra(B_contra)
         , m_Bstar_contra(Bstar_contra)
-        , m_gradB_cov(gradB_cov)
-        //VG// [Question] Is the change at each iteration of gradPhi_cov taken into account in this case
-        , m_gradPhi_cov(gradPhi_cov) {};
+        , m_gradB_cov(gradB_cov) {};
 
-    KOKKOS_FUNCTION DVector<Rho, Theta> operator()(IdxSpV2DTor2D const ispv2dtor2d) const
+    KOKKOS_FUNCTION DVector<Rho, Theta> operator()(
+            IdxSpV2DTor2D const ispv2dtor2d,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(ispv2dtor2d);
         IdxSpTor2DVpar isptor2dvpar(ispv2dtor2d);
@@ -89,7 +87,7 @@ public:
                 ddcHelper::get<Theta>(bstar_contra_point));
         //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
         DVector<Rho, Theta, Phi> vE_contra_point = m_calculate_poisson_bracket(
-                m_gradPhi_cov(itor2d),
+                gradPhi_cov(itor2d),
                 id,
                 m_B_contra(itor2d),
                 coord_point);
@@ -107,13 +105,13 @@ public:
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double coeff_vD
                 = (vpars * vpars + mus * Bnorm_point) / (qs * Bstar_norm_point * Bnorm_point);
-        //VG// [TODO] Simplify in one call with the new version of Lie Bracket available in Gyselalibxx
         DVector<Rho, Theta, Phi> vD_contra_point
                 = m_calculate_poisson_bracket(B_cov_point, id, m_B_contra(itor2d), coord_point);
         DVector<Rho, Theta> vD_gradtor2d_point(
                 ddcHelper::get<Rho>(vD_contra_point),
                 ddcHelper::get<Theta>(vD_contra_point));
-        //--> Compute Adv(rho,theta) = vpars * bstars.gradxi + vE.gradxi + vD.gradxi with gradxi=(gradrho,gradtheta)
+        //--> Compute Adv(rho,theta) = vpars * bstars.gradxi + vE.gradxi + vD.gradxi
+        //    with gradxi=(gradrho,gradtheta)
         DVector<Rho, Theta> advectionfield_rhotheta_point = vpars * bstar_gradtor2d_point
                                                             + vE_gradtor2d_point
                                                             + coeff_vD * vD_gradtor2d_point;
@@ -121,7 +119,9 @@ public:
     }
 
 
-    void operator()(DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_tor2d) const
+    void operator()(
+            DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_tor2d,
+            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield_tor2d);
         IdxRangeAdvecFieldRhoThetaWithoutTor1 const idxrange_advector2d_notor1(idxrange_advector2d);
@@ -152,7 +152,7 @@ public:
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_advector2d,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                    auto advecfield_tor2d_point = (*this)(idx_advector2d);
+                    auto advecfield_tor2d_point = (*this)(idx_advector2d, gradPhi_cov);
                     //VG: [TODO] See if possible to simplify
                     ddcHelper::get<Rho>(advectionfield_tor2d)(idx_advector2d)
                             = ddcHelper::get<Rho>(advecfield_tor2d_point);

@@ -453,7 +453,7 @@ int main(int argc, char** argv)
 
     using IdxRangeAdvecRhoTheta = IdxRangeSpV2DTor2D;
     AdvectionFieldRhoTheta<Curvilinear2DToRZ, IdxRangeB, IdxRangeAdvecRhoTheta>
-            advection_field_tor2d(mapping, B_contra, Bstar_contra, gradB_cov, gradPhi_cov);
+            advection_field_tor2d(mapping, B_contra, Bstar_contra, gradB_cov);
     // initialise the advection field A(tor1, tor2) = 0.0
     DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
@@ -724,7 +724,7 @@ int main(int argc, char** argv)
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
-        advection_field_tor2d(advecfield_tor2d);
+        advection_field_tor2d(advecfield_tor2d, gradPhi_cov);
         //VG//ddc::print(std::cout << std::scientific, get_const_field(ddcHelper::get<Rho>(advecfield_tor2d)));
 
         // ---> Advection in (r,theta) direction on dt
