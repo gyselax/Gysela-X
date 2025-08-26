@@ -16,7 +16,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # Read the data file
-    field_diag = Field(args.data)
+    field_diag = Field(args.path)
     phi = field_diag.load(quantity='electrostatic_potential_tor2D')
     R_coord = field_diag.load(quantity='R_coord')
     Z_coord = field_diag.load(quantity='Z_coord')
