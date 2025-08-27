@@ -43,7 +43,7 @@ void ChargeDensityCalculatorTokamAxi::operator()(
                 for (IdxSp isp : idx_range_kinspec) {
                     // [TODO] Add gyroaverage operator
                     IdxTor2DVpar idx_tor2dvpar(idx_tor2dv2d);
-                    double twopi_Bstar_s = 2. * M_PI; //TODO// * m_Bstar_s(isp, idx_tor2dvpar);
+                    double twopi_Bstar_s = 1.; //TODO// 2. * M_PI * m_Bstar_s(isp, idx_tor2dvpar);
                     sum += kinetic_charges(isp) * twopi_Bstar_s
                            * allfdistribu_v2Dsplit(isp, idx_tor2dv2d);
                 }
