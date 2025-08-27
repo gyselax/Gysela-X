@@ -43,7 +43,7 @@ cppcheck_static_analysis:
   script: |
     git config --global --add safe.directory $(pwd)
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
-    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/xeon.persee/environment.sh src simulations tests
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/serial_debug_toolchain.cmake src simulations tests
   allow_failure:
     exit_codes: [1, 2] # Allow failure due to style or error but not fatal
 
