@@ -46,7 +46,7 @@ cppcheck_static_analysis:
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
-    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/serial_debug_toolchain.cmake src simulations tests --disable-style 2> | tee err.txt
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/serial_debug_toolchain.cmake src simulations tests --disable-style 2> >(tee err.txt)
     n_src_errors=$(grep "${CI_PROJECT_DIR}/src" out.txt -c || true)
     n_simu_errors=$(grep "${CI_PROJECT_DIR}/simulations" out.txt -c || true)
     n_test_errors=$(grep "${CI_PROJECT_DIR}/tests" out.txt -c || true)
