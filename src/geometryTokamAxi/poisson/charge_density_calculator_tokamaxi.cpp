@@ -27,6 +27,7 @@ void ChargeDensityCalculatorTokamAxi::operator()(
 
     DFieldMemTor2D rho_local_alloc(get_idx_range(rho));
     DFieldTor2D rho_local = get_field(rho_local_alloc);
+    BstarTokamAxi Bstars_op_proxy = m_Bstars_op;
 
     IdxRangeSp const idx_range_kinspec = get_idx_range<Species>(allfdistribu_v2Dsplit);
     //[TODO] See if not possible to simplify the access to kinetic charge on GPU
@@ -46,7 +47,7 @@ void ChargeDensityCalculatorTokamAxi::operator()(
                     // [TODO] Add gyroaverage operator
                     IdxTor2DVpar idx_tor2dvpar(idx_tor2dv2d);
                     IdxSpTor2DVpar idx_sptor2dvpar(isp, idx_tor2dvpar);
-                    double twopi_Bstar_s = 2. * M_PI * m_Bstars_op(idx_sptor2dvpar);
+                    double twopi_Bstar_s = 2. * M_PI * Bstars_op_proxy(idx_sptor2dvpar);
                     sum += kinetic_charges(isp) * twopi_Bstar_s
                            * allfdistribu_v2Dsplit(isp, idx_tor2dv2d);
                 }
