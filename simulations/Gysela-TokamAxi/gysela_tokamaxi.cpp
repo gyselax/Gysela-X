@@ -575,26 +575,27 @@ int main(int argc, char** argv)
 
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
-    //   -\sum_s \vecnabla_\perp\cdot\left(\frac{n_{s_0}}{B_0\Omega_s}\vecnabla_\perp\phi\right)
-    //    = \sum_s \int J_{0_s} (f_s-f_{s0}) \dd^3v
-    //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
+    //   -\sum_s \hatAs \vecnabla_\perp\cdot\left(n_{s_0}\vecnabla_\perp \phi\right)
+    //    = \sum_s \hatZs \int J_{0_s} f_s \dd^3v
     // with \phi the electrostatic potential
+    // i.e:
+    //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
+    // with \alpha = -\sum_s \hatAs n_{s_0} and \beta = 0
     //----------------------------------------------
+
     steady_clock::time_point const start_init_poisson_coeffs = steady_clock::now();
-    //--> \alpha(\rho,\theta,t) = \sum_i m_i n_i(\rho,\theta,t)/(e * B^2(\rho,\theta))
+    //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
     ddc::parallel_fill(coeff_alpha, 0.);
     IdxRangeSp idxrange_ions(idxrange_glob_kinsp); //[TODO] Select only ions
-    //[TODO]: Check normalisation for m_i/e
     ddc::for_each(idxrange_ions, [&](IdxSp const iion) {
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_glob_tor2d,
                 KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
-                    double B_norm_point = B_norm(idx_tor2d);
-                    coeff_alpha(idx_tor2d)
-                            += density_sptor2D(iion, idx_tor2d) / (B_norm_point * B_norm_point);
+                    double hat_Ai = mass(iion);
+                    coeff_alpha(idx_tor2d) += hat_Ai * density_sptor2D(iion, idx_tor2d);
                 });
     });
     SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
