@@ -101,7 +101,7 @@ public:
         //--> vD.gradx^i = (vpars^2 + mus B)/(hat_Zs * Bpars B) [B, x^i]
         double hat_As = mass(IdxSp(ispv2dtor2d));
         double hat_Zs = charge(IdxSp(ispv2dtor2d));
-        double inv_sqrt_hatAs = 1./Kokkos::sqrt(hat_As);
+        double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
@@ -114,9 +114,9 @@ public:
                 ddcHelper::get<Theta>(vD_contra_point));
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
-        DVector<Rho, Theta> advectionfield_rhotheta_point = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point
-                                                            + vE_gradtor2d_point
-                                                            + coeff_vD * vD_gradtor2d_point;
+        DVector<Rho, Theta> advectionfield_rhotheta_point
+                = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point + vE_gradtor2d_point
+                  + coeff_vD * vD_gradtor2d_point;
         return advectionfield_rhotheta_point;
     }
 

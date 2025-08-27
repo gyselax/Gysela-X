@@ -101,15 +101,15 @@ public:
                 coord_point);
         //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
-        //--> Return:  - mus / sqrt(hat_As) * bstars.gradB - 
+        //--> Return:  - mus / sqrt(hat_As) * bstars.gradB -
         //             hat_Zs / sqrt(hat_As) * bstars.gradPhi + vpars * vE.gradB / Bnorm
         double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
         double mus = ddc::coordinate(IdxMu(isptor2dv2d));
         double hat_Zs = charge(IdxSp(isptor2dv2d));
         double hat_As = mass(IdxSp(isptor2dv2d));
-        double inv_sqrt_hatAs = 1./Kokkos::sqrt(hat_As);
+        double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        double advecfield_point = - mus * inv_sqrt_hatAs * bstars_dot_gradB
+        double advecfield_point = -mus * inv_sqrt_hatAs * bstars_dot_gradB
                                   - hat_Zs * inv_sqrt_hatAs * bstars_dot_gradPhi
                                   + vpars * vE_dot_gradB / Bnorm_point;
         return advecfield_point;
