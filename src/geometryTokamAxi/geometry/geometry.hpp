@@ -391,6 +391,7 @@ using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpa
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
 using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
+using IdxRangeTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DVpar, Species>;
 using IdxRangeTor3D = IdxRange<GridTor1, GridTor2, GridTor3>;
 
 //-----------------------------------------------------
@@ -632,6 +633,21 @@ template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
+// ---- IdxTor2DVpar = Tor2D distributed and all Vpar ----
+using IdxTor2DVpar = typename IdxRangeTor2DVpar::discrete_element_type;
+using IdxStepTor2DVpar = typename IdxRangeTor2DVpar::discrete_vector_type;
+
+template <class ElementType>
+using FieldMemTor2DVpar = FieldMem<ElementType, IdxRangeTor2DVpar>;
+using DFieldMemTor2DVpar = FieldMemTor2DVpar<double>;
+
+template <class ElementType>
+using FieldTor2DVpar = Field<ElementType, IdxRangeTor2DVpar>;
+using DFieldTor2DVpar = FieldTor2DVpar<double>;
+
+template <class ElementType>
+using ConstFieldTor2DVpar = ConstField<ElementType, IdxRangeTor2DVpar>;
+using DConstFieldTor2DVpar = ConstFieldTor2DVpar<double>;
 
 //-----------------------------------------------------
 // Define Vector Field
