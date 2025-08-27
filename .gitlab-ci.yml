@@ -45,7 +45,7 @@ cppcheck_static_analysis:
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
     CHANGED_FILES=$(git diff --name-only ${CI_MERGE_REQUEST_DIFF_BASE_SHA})
   script: |
-    ./gyselalibxx/bin/run_cppcheck
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/xeon.persee/environment.sh src simulations tests
   allow_failure:
     exit_codes: [1, 2] # Allow failure due to style or error but not fatal
 
