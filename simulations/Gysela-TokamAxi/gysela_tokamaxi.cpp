@@ -551,8 +551,8 @@ int main(int argc, char** argv)
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc(idxrange_Bstar_coll);
     DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
-    BstarTokamAxi Bstar_tokamaxi_builder(get_const_field(Bnorm_coll_alloc));
-    Bstar_tokamaxi_builder(Bstars_coll);
+    BstarTokamAxi Bstars_coll_builder(get_const_field(Bnorm_coll_alloc));
+    Bstars_coll_builder(Bstars_coll);
 
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
@@ -579,7 +579,6 @@ int main(int argc, char** argv)
     //    = \sum_s \int J_{0_s} (f_s-f_{s0}) \dd^3v
     //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
     // with \phi the electrostatic potential
-    // In the kinetic electrons
     //----------------------------------------------
     steady_clock::time_point const start_init_poisson_coeffs = steady_clock::now();
     //--> \alpha(\rho,\theta,t) = \sum_i m_i n_i(\rho,\theta,t)/(e * B^2(\rho,\theta))
@@ -646,8 +645,11 @@ int main(int argc, char** argv)
     DFieldMemV2D local_quadrature_coeffs(idxrange_loc_v2d);
     ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
-    ChargeDensityCalculatorTokamAxi const
-            charge_density_calculator(MPI_COMM_WORLD, get_const_field(local_quadrature_coeffs));
+    BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
+    ChargeDensityCalculatorTokamAxi const charge_density_calculator(
+            MPI_COMM_WORLD,
+            get_const_field(local_quadrature_coeffs),
+            Bstars_QNrhs_builder);
     SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D rhs_spline = get_field(rhs_spline_alloc);
 
