@@ -31,10 +31,8 @@ public:
      * @param[in] comm The MPI communicator across which the calculation is carried out.
      * @param[in] quadrature_coeffs Coefficients of the quadrature.
      */
-     //VG//*/ @param[in] Bstar_s @f$ \Bparstar @f$ values.
-    explicit ChargeDensityCalculatorTokamAxi(
-            MPI_Comm comm,
-            DConstFieldV2D quadrature_coeffs);
+    //VG//*/ @param[in] Bstar_s @f$ \Bparstar @f$ values.
+    explicit ChargeDensityCalculatorTokamAxi(MPI_Comm comm, DConstFieldV2D quadrature_coeffs);
 
     /**
      * @brief Computes the charge density rho from the distribution function.

@@ -42,7 +42,6 @@ void BstarTokamAxi::operator()(DFieldSpTor2DVpar Bstar_s) const
             Kokkos::DefaultExecutionSpace(),
             idxrange_Bstar,
             KOKKOS_CLASS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-                Bstar_s(idx_Bstar)
-                        = (*this)(idx_Bstar);
+                Bstar_s(idx_Bstar) = (*this)(idx_Bstar);
             });
 }

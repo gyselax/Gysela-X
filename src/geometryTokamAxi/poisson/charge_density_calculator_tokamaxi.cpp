@@ -10,7 +10,7 @@
 
 ChargeDensityCalculatorTokamAxi::ChargeDensityCalculatorTokamAxi(
         MPI_Comm comm,
-        DConstFieldV2D quadrature_coeffs) 
+        DConstFieldV2D quadrature_coeffs)
     : m_comm(comm)
     , m_quadrature(quadrature_coeffs)
 {
@@ -44,7 +44,8 @@ void ChargeDensityCalculatorTokamAxi::operator()(
                     // [TODO] Add gyroaverage operator
                     IdxTor2DVpar idx_tor2dvpar(idx_tor2dv2d);
                     double twopi_Bstar_s = 2. * M_PI; //TODO// * m_Bstar_s(isp, idx_tor2dvpar);
-                    sum += kinetic_charges(isp) * twopi_Bstar_s * allfdistribu_v2Dsplit(isp, idx_tor2dv2d);
+                    sum += kinetic_charges(isp) * twopi_Bstar_s
+                           * allfdistribu_v2Dsplit(isp, idx_tor2dv2d);
                 }
                 return sum;
             });
