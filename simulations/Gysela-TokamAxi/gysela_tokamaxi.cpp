@@ -67,7 +67,7 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         SplineTor1Tor2Evaluator>;
 class EvaluatorCall
 {
-    SplineTor2DEvaluator const& m_spline_eval_tor2d;
+    SplineTor2DEvaluator m_spline_eval_tor2d;
     ConstSplineTor2D m_rhs_spline;
 
 public:

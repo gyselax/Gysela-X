@@ -42,12 +42,18 @@ cppcheck_static_analysis:
     GIT_SUBMODULE_STRATEGY: recursive
   script: |
     git config --global --add safe.directory $(pwd)
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
-    CHANGED_FILES=$(git diff --name-only ${CI_MERGE_REQUEST_DIFF_BASE_SHA})
-    set +e
-    python3 gyselalibxx/bin/ci_tools/gyselalib_static_analysis.py ${CHANGED_FILES}
-  allow_failure:
-    exit_codes: [1, 2] # Allow failure due to style or error but not fatal
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/serial_debug_toolchain.cmake src simulations tests --disable-style 2> >(tee err.txt)
+    n_src_errors=$(grep "${CI_PROJECT_DIR}/src" err.txt -c || true)
+    n_simu_errors=$(grep "${CI_PROJECT_DIR}/simulations" err.txt -c || true)
+    n_test_errors=$(grep "${CI_PROJECT_DIR}/tests" err.txt -c || true)
+    n_errors=$((n_src_errors + n_simu_errors + n_test_errors))
+    if [ $n_errors -ne 0 ]; then
+      exit 1
+    fi
 
 cmake_debug_tests:
   rules:

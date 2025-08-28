@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.25)
 project(gyselaX C CXX)
 
 ## Use CTest for running tests
@@ -67,9 +67,11 @@ endif()
 
 ## if tests are enabled, build the tests in `tests/`
 if("${GYSELAX_BUILD_TESTING}")
-    find_package(GTest "1.12" QUIET)
-    if(NOT "${GTest_FOUND}")
-      add_subdirectory("gyselalibxx/vendor/googletest/" "googletest") # SYSTEM)
+    if(NOT "${GYSELALIBXX_INCLUDE_TESTING_DEPENDENCIES}")
+      find_package(GTest "1.12" QUIET)
+      if(NOT "${GTest_FOUND}")
+        add_subdirectory("gyselalibxx/vendor/googletest/" "googletest") # SYSTEM)
+      endif()
     endif()
     add_subdirectory(tests/)
 endif()
