@@ -111,3 +111,35 @@ cmake_gpu_debug_tests:
     expire_in: 1 day
     reports:
       junit: ./build/tests.xml
+
+python_best_practices:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  needs: []
+  image: ghcr.io/gyselax/gyselalibxx_env
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+  tags:
+    - persee
+  script: |
+    . ${CI_PROJECT_DIR}/gyselalibxx/toolchains/xeon.persee/environment.sh
+    export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
+    python -m venv --system-site-packages venv
+    source venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install pylint-gitlab
+
+    if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
+    then
+      curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s
+      echo "Running pylint for reviewdog"
+      python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*') --output pylint.out --fail-under=0
+      cat pylint.out | ./bin/reviewdog  -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion
+    fi
+    echo "Running pylint for code quality"
+    python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*') --output-format=pylint_gitlab.GitlabCodeClimateReporter --output pylint_code_climate.out --fail-under=0
+  artifacts:
+    reports:
+      codequality: pylint_code_climate.out
