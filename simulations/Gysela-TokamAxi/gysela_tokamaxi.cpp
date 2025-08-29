@@ -580,9 +580,9 @@ int main(int argc, char** argv)
     // with \phi the electrostatic potential
     // i.e:
     //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
-    // with \alpha = -\sum_s \hatAs n_{s_0} and \beta = 0
+    // with \alpha = -\sum_s \hatAs n_s / B^2 and \beta = 0
     //----------------------------------------------
-
+    // [TODO] Move this initialisation in the loop to take into account the time evolution of density_sptor2D
     steady_clock::time_point const start_init_poisson_coeffs = steady_clock::now();
     //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
@@ -595,7 +595,9 @@ int main(int argc, char** argv)
                 idxrange_glob_tor2d,
                 KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
                     double hat_Ai = mass(iion);
-                    coeff_alpha(idx_tor2d) += hat_Ai * density_sptor2D(iion, idx_tor2d);
+                    double B_norm_point = B_norm(idx_tor2d);
+                    coeff_alpha(idx_tor2d) += hat_Ai * density_sptor2D(iion, idx_tor2d)
+                                              / (B_norm_point * B_norm_point);
                 });
     });
     SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
