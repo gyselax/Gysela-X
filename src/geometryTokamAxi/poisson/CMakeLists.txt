@@ -15,6 +15,7 @@ target_link_libraries("poisson_tokamaxi"
 	gslx::coord_transformations
         gslx::speciesinfo
         gslx::utils
+	gyselax::bstar_tokamaxi
         gyselax::geometry_tokamaxi
 )
 

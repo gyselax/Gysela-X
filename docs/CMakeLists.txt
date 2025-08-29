@@ -72,12 +72,12 @@ foreach(MD_FILE ${MarkdownSources})
 
 	file(RELATIVE_PATH relpath ${gyselaX_SOURCE_DIR} ${MD_FILE})
 
-	message(STATUS "${Python3_EXECUTABLE} ${gyselaX_SOURCE_DIR}/gyselalibxx/ci_tools/readme_to_doxygen.py ${MD_FILE} ${CMAKE_CURRENT_BINARY_DIR}/${relpath}")
+	message(STATUS "${Python3_EXECUTABLE} ${gyselaX_SOURCE_DIR}/gyselalibxx/bin/ci_tools/readme_to_doxygen.py ${MD_FILE} ${CMAKE_CURRENT_BINARY_DIR}/${relpath}")
 
 add_custom_command(
         OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${relpath}
-	COMMAND ${Python3_EXECUTABLE} ${gyselaX_SOURCE_DIR}/gyselalibxx/ci_tools/readme_to_doxygen.py ${MD_FILE} ${CMAKE_CURRENT_BINARY_DIR}/${relpath}
-        DEPENDS ${MD_FILE} ${gyselaX_SOURCE_DIR}/gyselalibxx/ci_tools/readme_to_doxygen.py
+	COMMAND ${Python3_EXECUTABLE} ${gyselaX_SOURCE_DIR}/gyselalibxx/bin/ci_tools/readme_to_doxygen.py ${MD_FILE} ${CMAKE_CURRENT_BINARY_DIR}/${relpath}
+        DEPENDS ${MD_FILE} ${gyselaX_SOURCE_DIR}/gyselalibxx/bin/ci_tools/readme_to_doxygen.py
         VERBATIM
 )
 

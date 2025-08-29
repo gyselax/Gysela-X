@@ -10,9 +10,11 @@
 
 ChargeDensityCalculatorTokamAxi::ChargeDensityCalculatorTokamAxi(
         MPI_Comm comm,
-        DConstFieldV2D quadrature_coeffs)
+        DConstFieldV2D quadrature_coeffs,
+        BstarTokamAxi Bstars_op)
     : m_comm(comm)
     , m_quadrature(quadrature_coeffs)
+    , m_Bstars_op(Bstars_op)
 {
 }
 
@@ -25,6 +27,7 @@ void ChargeDensityCalculatorTokamAxi::operator()(
 
     DFieldMemTor2D rho_local_alloc(get_idx_range(rho));
     DFieldTor2D rho_local = get_field(rho_local_alloc);
+    BstarTokamAxi Bstars_op_proxy = m_Bstars_op;
 
     IdxRangeSp const idx_range_kinspec = get_idx_range<Species>(allfdistribu_v2Dsplit);
     //[TODO] See if not possible to simplify the access to kinetic charge on GPU
@@ -42,7 +45,11 @@ void ChargeDensityCalculatorTokamAxi::operator()(
                 double sum = 0.0;
                 for (IdxSp isp : idx_range_kinspec) {
                     // [TODO] Add gyroaverage operator
-                    sum += kinetic_charges(isp) * allfdistribu_v2Dsplit(isp, idx_tor2dv2d);
+                    IdxTor2DVpar idx_tor2dvpar(idx_tor2dv2d);
+                    IdxSpTor2DVpar idx_sptor2dvpar(isp, idx_tor2dvpar);
+                    double twopi_Bstar_s = 2. * M_PI * Bstars_op_proxy(idx_sptor2dvpar);
+                    sum += kinetic_charges(isp) * twopi_Bstar_s
+                           * allfdistribu_v2Dsplit(isp, idx_tor2dv2d);
                 }
                 return sum;
             });

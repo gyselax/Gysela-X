@@ -551,8 +551,8 @@ int main(int argc, char** argv)
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc(idxrange_Bstar_coll);
     DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
-    BstarTokamAxi Bstar_tokamaxi_builder(get_const_field(Bnorm_coll_alloc));
-    Bstar_tokamaxi_builder(Bstars_coll);
+    BstarTokamAxi Bstars_coll_builder(get_const_field(Bnorm_coll_alloc));
+    Bstars_coll_builder(Bstars_coll);
 
     CollisionConfiguration const collision_configuration(
             conf_gyselax,
@@ -575,27 +575,29 @@ int main(int argc, char** argv)
 
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
-    //   -\sum_s \vecnabla_\perp\cdot\left(\frac{n_{s_0}}{B_0\Omega_s}\vecnabla_\perp\phi\right)
-    //    = \sum_s \int J_{0_s} (f_s-f_{s0}) \dd^3v
-    //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
+    //   -\sum_s \hatAs \vecnabla_\perp\cdot\left(n_{s_0}\vecnabla_\perp \phi\right)
+    //    = \sum_s \hatZs \int J_{0_s} f_s \dd^3v
     // with \phi the electrostatic potential
-    // In the kinetic electrons
+    // i.e:
+    //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
+    // with \alpha = -\sum_s \hatAs n_s / B^2 and \beta = 0
     //----------------------------------------------
+    // [TODO] Move this initialisation in the loop to take into account the time evolution of density_sptor2D
     steady_clock::time_point const start_init_poisson_coeffs = steady_clock::now();
-    //--> \alpha(\rho,\theta,t) = \sum_i m_i n_i(\rho,\theta,t)/(e * B^2(\rho,\theta))
+    //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
     ddc::parallel_fill(coeff_alpha, 0.);
     IdxRangeSp idxrange_ions(idxrange_glob_kinsp); //[TODO] Select only ions
-    //[TODO]: Check normalisation for m_i/e
     ddc::for_each(idxrange_ions, [&](IdxSp const iion) {
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_glob_tor2d,
                 KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
+                    double hat_Ai = mass(iion);
                     double B_norm_point = B_norm(idx_tor2d);
-                    coeff_alpha(idx_tor2d)
-                            += density_sptor2D(iion, idx_tor2d) / (B_norm_point * B_norm_point);
+                    coeff_alpha(idx_tor2d) += hat_Ai * density_sptor2D(iion, idx_tor2d)
+                                              / (B_norm_point * B_norm_point);
                 });
     });
     SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
@@ -646,8 +648,11 @@ int main(int argc, char** argv)
     DFieldMemV2D local_quadrature_coeffs(idxrange_loc_v2d);
     ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
-    ChargeDensityCalculatorTokamAxi const
-            charge_density_calculator(MPI_COMM_WORLD, get_const_field(local_quadrature_coeffs));
+    BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
+    ChargeDensityCalculatorTokamAxi const charge_density_calculator(
+            MPI_COMM_WORLD,
+            get_const_field(local_quadrature_coeffs),
+            Bstars_QNrhs_builder);
     SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D rhs_spline = get_field(rhs_spline_alloc);
 

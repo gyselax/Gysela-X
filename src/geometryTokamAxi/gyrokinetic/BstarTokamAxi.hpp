@@ -25,8 +25,15 @@ public:
     ~BstarTokamAxi() override = default;
 
     /**
-     * @brief Initialises Bstar equal to B.
-     * @param[out] Field containing Bstar_s = Bstar(species, tor2D, vpar).
+     * @brief Computes @f$\hatBparstar(r,\theta,\vpar) @f$ at a specific position
+     * @param[in] idx_Bstar Index where Bstar is computed.
+     * @return Value of Bstar at asked position.
+     */
+    KOKKOS_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const;
+
+    /**
+     * @brief Computes @f$\hatBparstar(r,\theta,\vpar) @f$
+     * @param[inout] Bstar_s Field containing Bstar_s = Bstar(species, tor2D, vpar).
      * @return A Field containing Bstar(species, tor2D, vpar).
      */
     void operator()(DFieldSpTor2DVpar Bstar_s) const override;
