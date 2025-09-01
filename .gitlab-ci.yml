@@ -120,21 +120,17 @@ python_best_practices:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: static_analysis
   needs: []
-  image: ghcr.io/gyselax/gyselalibxx_env
+  image: python:3.11
   variables:
     GIT_SUBMODULE_STRATEGY: recursive
-  tags:
-    - persee
-  script: |
-    . ${CI_PROJECT_DIR}/gyselalibxx/toolchains/xeon.persee/environment.sh
+  before_script: |
     export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
-    python -m venv --system-site-packages venv
-    source venv/bin/activate
     python -m pip install --upgrade pip
+    python -m pip install -r processing/requirements.txt
     python -m pip install pylint-gitlab
-
+  script: |
     echo "Running pylint for code quality"
-    python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*' -not -path './venv/*') --output-format=pylint_gitlab.GitlabCodeClimateReporter --output pylint_code_climate.out --fail-under=0
+    python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*') --output-format=pylint_gitlab.GitlabCodeClimateReporter --output pylint_code_climate.out --fail-under=0
     if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
     then
       python -m pip install requests

@@ -15,27 +15,37 @@ if __name__ == '__main__':
 
     headers = {"PRIVATE-TOKEN": TOKEN}
 
+    page = 1
+
     # Fetch all discussions
     url = f"{GITLAB_URL}/api/v4/projects/{PROJECT_ID}/merge_requests/{MR_IID}/discussions"
-    r = requests.get(url, headers=headers, timeout=10) # 10s timeout
-    r.raise_for_status()
-    discussions = r.json()
 
     deleted = 0
-    for d in discussions:
-        discussion_id = d["id"]
+    while True:
+        r = requests.get(url, headers = headers, params = {"per_page": 100, "page": page},
+                         timeout=10) # 10s timeout
+        r.raise_for_status()
+        discussions = r.json()
 
-        for note in d["notes"]:
-            author = note["author"]["username"]
-            note_id = note["id"]
+        if not discussions:
+            break
 
-            if author == REVIEWDOG_USERNAME:
-                del_url = f"{url}/{discussion_id}/notes/{note_id}"
-                resp = requests.delete(del_url, headers=headers, timeout=10) # 10s timeout
-                if resp.status_code == 204:
-                    deleted += 1
-                else:
-                    print(f"Failed to delete discussion {discussion_id}: {resp.status_code} {resp.text}")
+        for d in discussions:
+            discussion_id = d["id"]
+
+            for note in d["notes"]:
+                author = note["author"]["username"]
+                note_id = note["id"]
+
+                if author == REVIEWDOG_USERNAME:
+                    del_url = f"{url}/{discussion_id}/notes/{note_id}"
+                    resp = requests.delete(del_url, headers=headers, timeout=10) # 10s timeout
+                    if resp.status_code == 204:
+                        deleted += 1
+                    else:
+                        print(f"Failed to delete discussion {discussion_id}: {resp.status_code} {resp.text}")
+
+        page += 1
 
     print(f"Deleted {deleted} reviewdog comments")
 
