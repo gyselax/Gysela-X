@@ -60,6 +60,7 @@ cmake_debug_tests:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
   stage: test
+  needs: []
   timeout: 2 hours
   tags:
     - persee
@@ -89,6 +90,7 @@ cmake_gpu_debug_tests:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
   stage: test
+  needs: []
   timeout: 2 hours
   tags:
     - persee
@@ -131,15 +133,18 @@ python_best_practices:
     python -m pip install --upgrade pip
     python -m pip install pylint-gitlab
 
+    echo "Running pylint for code quality"
+    python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*' -not -path './venv/*') --output-format=pylint_gitlab.GitlabCodeClimateReporter --output pylint_code_climate.out --fail-under=0
     if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
     then
+      python -m pip install requests
+      python bin/ci_tools/clean_review_dog_comments.py
       curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s
       echo "Running pylint for reviewdog"
       python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*') --output pylint.out --fail-under=0
-      cat pylint.out | ./bin/reviewdog  -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion
+      cat pylint.out | ./bin/reviewdog  -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
     fi
-    echo "Running pylint for code quality"
-    python -m pylint $(find -name '*.py' -not -path './gyselalibxx/*') --output-format=pylint_gitlab.GitlabCodeClimateReporter --output pylint_code_climate.out --fail-under=0
   artifacts:
+    expire_in: 4 days
     reports:
       codequality: pylint_code_climate.out
