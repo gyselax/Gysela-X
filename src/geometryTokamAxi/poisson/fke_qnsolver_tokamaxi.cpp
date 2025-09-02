@@ -17,8 +17,8 @@ void FKEQNSolverTokamAxi::compute_alpha_beta(
         DConstFieldTor2D B_norm,
         DConstFieldSpTor2D density_sptor2d)
 {
-    IdxRangeTor2D idxrange_glob_tor2d(density_sptor2d);
-    IdxRangeSp idxrange_glob_kinsp(density_sptor2d);
+    IdxRangeTor2D idxrange_glob_tor2d(get_idx_range(density_sptor2d));
+    IdxRangeSp idxrange_glob_kinsp(get_idx_range(density_sptor2d));
 
     //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
     ddc::parallel_fill(coeff_alpha, 0.);
@@ -48,7 +48,7 @@ void FKEQNSolverTokamAxi::compute_alpha_beta_spline(
         DConstFieldSpTor2D density_sptor2d)
 {
     // Computation of alpha and beta coefficients
-    IdxRangeTor2D idxrange_glob_tor2d(density_sptor2d);
+    IdxRangeTor2D idxrange_glob_tor2d(get_idx_range(density_sptor2d));
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
     DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
