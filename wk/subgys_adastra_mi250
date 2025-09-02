@@ -87,6 +87,8 @@ PROFILE_COMMAND=""
 
 
 GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $3}')
+GYSIOFILENETCDF=$(basename ${GYSIOFILE} .h5).nc
+
 exec_file="${HOMEDIR}/build-mi250/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
 
 # NOTE: Used by adastra.embind.sh
@@ -129,7 +131,7 @@ export PYTHONPATH=${HOMEDIR}/GyselaX_dev_git/processing/utils:${HOMEDIR}/GyselaX
 python ${HOMEDIR}/processing/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
 
 ${CMD_MPIRUN}
-python ${HOMEDIR}/processing/diagnostics/group_fdistribu_datasets.py . ${GYSIOFILE}
+python ${HOMEDIR}/processing/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
 EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 

@@ -1,30 +1,38 @@
-from Field import *
+"""
+CLI Tool to compare slices from the simulation data.
+
+Usage :
+        python extract_slice.py -i <input_file_1> -j <input_file_2>  -s <select> -d <dataset> -o <output>
+"""
 import argparse
 import sys
-import h5py
+from itertools import chain
+from Field import *
+from netCDF4 import Dataset # pylint: disable=no-name-in-module,import-error
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Compare slices from 5D distribution function")
     parser.add_argument('-i','--input_file_1',
                         action='store',
                         nargs='?',
-                        default='GyselaX_io.h5',
+                        default='GyselaX_io.nc',
                         type=str,
                         required=False,
-                        help='HDF5 restart file (default: GyselaX_io.h5)')
+                        help='NetCDF4 IO file (default: GyselaX_io.nc)')
     parser.add_argument('-j','--input_file_2',
                         action='store',
                         nargs='?',
-                        default=None,
+                        default='GyselaX_io.nc',
                         type=str,
                         required=False,
-                        help='HDF5 restart file (default: GyselaX_io.h5)')
+                        help='NetCDF4 IO file (default: GyselaX_io.nc)')
     parser.add_argument('-s','--select',
                         action='store',
                         nargs='?',
-                        default='tor1=10,tor2=4,species=0',
+                        default='',
                         type=str,
-                        help="Position of the slice to extract, by default 'tor1=10,tor2=4,species=0'")
+                        required=False,
+                        help="Position of the slice to extract (default: '')")
     parser.add_argument('-d','--dataset',
                         action='store',
                         nargs='?',
@@ -36,7 +44,7 @@ if __name__ == '__main__':
                         nargs='?',
                         default=None,
                         type=str,
-                        help='output PNG filename for the plot')
+                        help='output PNG/MP4 filename for the plot')
     parser.add_argument("--keys",
                         action="store_true",
                         help = 'Shows the keys stored in the hdf5 file.')
@@ -44,47 +52,54 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     if args.keys:
-        with h5py.File(args.input_file_1, "r") as f1:
-            keys = list(f1.keys())
+        with Dataset(args.input_file_1, "r") as ds1:
+            keys = list(chain(ds1.variables.keys(),ds1.groups.keys()))
 
             if args.input_file_2 is not None:
-                with h5py.File(args.input_file_2, "r") as f2:
-                    keys = [k for k in keys if k in f2.keys()]
+                with Dataset(args.input_file_2, "r") as ds2:
+                    keys2 = list(chain(ds2.variables.keys(),ds2.groups.keys()))
+                    keys = [k for k in keys if k in keys2]
 
             print("\nTime independent keys available:")
             for key in keys:
                 if key.startswith("timestep"):
                     continue
-                obj = f1[key]
-                if isinstance(obj, h5py.Dataset):
-                    shape = obj.shape
-                    if len(shape) == 0:
-                        shape_str = "{SCALAR}"
-                    else:
-                        shape_str = "{" + ", ".join(str(s) for s in shape) + "}"
-                    print(f"/{key:<25} Dataset {shape_str}")
-                elif isinstance(obj, h5py.Group):
-                    print(f"/{key:<25} Group")
 
-        with h5py.File(args.input_file_1, "r") as f1:
-            quantities = list(f1["timestep00000"].keys()) if "timestep00000" in f1 else []
+                if key in ds1.variables:
+                    var = ds1.variables[key]
+                    dims = var.dimensions
+                    dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
+                    print(f"/{key:<35} Variable {dims_str}")
+
+                elif key in ds1.groups:
+                    print(f"/{key:<35} Group")
+
+        with Dataset(args.input_file_1, "r") as ds1:
+            if "timestep00000" in ds1.groups:
+                quantities = list(chain(ds1.groups["timestep00000"].variables.keys(),
+                           ds1.groups["timestep00000"].groups.keys()))
+            else:
+                quantities = []
 
             if args.input_file_2 is not None:
-                with h5py.File(args.input_file_2, "r") as f2:
-                    quantities = [q for q in quantities if q in f2["timestep00000"].keys()]
+                with Dataset(args.input_file_2, "r") as ds2:
+                    if "timestep00000" in ds2.groups:
+                        quantities2 = list(chain(ds2.groups["timestep00000"].variables.keys(),
+                                      ds2.groups["timestep00000"].groups.keys()))
+                        quantities = [q for q in quantities if q in quantities2]
+                    else:
+                        quantities = []
 
             print("\nTime dependent quantities available:")
             for q in quantities:
-                obj = f1["timestep00000"][q]
-                if isinstance(obj, h5py.Dataset):
-                    shape = obj.shape
-                    if len(shape) == 0:
-                        shape_str = "{SCALAR}"
-                    else:
-                        shape_str = "{" + ", ".join(str(s) for s in shape) + "}"
-                    print(f"/{q:<25} Dataset {shape_str}")
-                elif isinstance(obj, h5py.Group):
-                    print(f"/{q:<25} Group")
+                if q in ds1.groups["timestep00000"].variables:
+                    var = ds1.groups["timestep00000"].variables[q]
+                    dims = var.dimensions
+                    dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
+                    print(f"/{q:<35} Variable {dims_str}")
+
+                elif q in ds1.groups["timestep00000"].groups:
+                    print(f"/{q:<35} Group")
 
         sys.exit(0)
 
