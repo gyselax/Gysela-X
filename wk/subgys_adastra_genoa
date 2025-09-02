@@ -82,6 +82,8 @@ PROFILE_COMMAND=""
 # PROFILE_COMMAND="rocprof --hip-trace"
 
 GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $3}')
+GYSIOFILENETCDF=$(basename ${GYSIOFILE} .h5).nc
+
 exec_file="${HOMEDIR}/build-genoa/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
 CMD_MPIRUN="srun -l --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpus-per-task=${NTHREADS} --threads-per-core=2 -- ${exec_file} ${SIMUYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
 
@@ -123,7 +125,7 @@ export PYTHONPATH=${HOMEDIR}/GyselaX_dev_git/processing/utils:${HOMEDIR}/GyselaX
 python ${HOMEDIR}/processing/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
 
 ${CMD_MPIRUN}
-python ${HOMEDIR}/processing/diagnostics/group_fdistribu_datasets.py . ${GYSIOFILE}
+python ${HOMEDIR}/processing/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
 EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 

@@ -1,4 +1,5 @@
 import h5py
+from netCDF4 import Dataset # pylint: disable=no-name-in-module
 from mpi4py import MPI
 import matplotlib.pyplot as plt
 import numpy as np
@@ -171,9 +172,18 @@ def write_input_files(
                 coord_data = ds_input.coords[coordname].values
                 h5f.create_dataset(coordname, data=coord_data)
 
-def group_fdistribu_datasets(directory_path, output_file=None):
+def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
+    """
+    Copies the content of the HDF5 files recursively to the NetCDF4 file
+    """
+    if gyselax_io_file is None:
+        gyselax_io_file = os.path.join(directory_path, "GyselaX_io.h5")
     if output_file is None:
-        output_file = os.path.join(directory_path, "GyselaX_io.h5")
+        output_file = os.path.join(directory_path, "GyselaX_io.nc")
+
+    with h5py.File(gyselax_io_file, "r") as f:
+        sim_dim = 3 if 'tor3' in f else 2
+
     pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
 
     matched_files = []
@@ -182,74 +192,155 @@ def group_fdistribu_datasets(directory_path, output_file=None):
         if match:
             timestep = match.group(1)
             matched_files.append((int(timestep), filename))
-
     matched_files.sort()
 
-    with h5py.File(output_file, "r+") as h5out:
+    def _copy_attrs_h5_to_nc(h5obj, ncobj):
+        for k, v in h5obj.attrs.items():
+            try:
+                ncobj.setncattr(k, v)
+            except (TypeError, ValueError):
+                ncobj.setncattr(k, str(v))
+
+    def _parse_dims_from_name(var_name):
+        mapping = {
+            "sp": ["species"],
+            "tor2D": ["tor1", "tor2"],
+            "v2D": ["vpar", "mu"],
+        }
+        if var_name == 'fdistribu_sptor2Dv2D' and sim_dim == 3:
+            return ["species", "tor1", "tor2", "vpar", "mu", "tor3"]
+        dims = []
+        for key, names in mapping.items():
+            if key in var_name:
+                dims.extend(names)
+        return dims if dims else None
+
+    def _infer_dims_and_coords(h5f, data_shape):
+        candidates = ['species', 'tor1', 'tor2', 'vpar', 'mu']
+        if sim_dim == 3:
+            candidates.append('tor3')
+
+        dims = []
+        coords = {}
+        candidate_coords = {}
+        for dim in candidates:
+            if dim in h5f:
+                coord = h5f[dim]
+                if coord.shape and len(coord.shape) == 1:
+                    candidate_coords[dim] = coord[()]
+
+        for dim_index, dim_len in enumerate(data_shape):
+            matched_dim = None
+            for candidate_dim, coord_array in candidate_coords.items():
+                if len(coord_array) == dim_len:
+                    matched_dim = candidate_dim
+                    break
+            if matched_dim is not None:
+                dims.append(matched_dim)
+                coords[matched_dim] = candidate_coords[matched_dim]
+                candidate_coords.pop(matched_dim)
+            else:
+                dims.append(f'dim_{dim_index}')
+
+        return dims, coords
+
+    def _get_dims_for_variable(h5ds, ncgrp, var_name, h5root):
+        shape = h5ds.shape
+
+        parsed = _parse_dims_from_name(var_name)
+        if parsed and len(parsed) == len(shape):
+            dims = parsed
+        else:
+            dims, _ = _infer_dims_and_coords(h5root, shape)
+
+            dims = [d if not d.startswith("dim_") else f"{var_name}_{d}" for d in dims]
+
+        for dim_name, size in zip(dims, shape):
+            if dim_name in ncgrp.dimensions:
+                dim_obj = ncgrp.dimensions[dim_name]
+                if (not dim_obj.isunlimited()) and (len(dim_obj) != size):
+                    raise ValueError(
+                        f"Dimension '{dim_name}' exists with size {len(dim_obj)} "
+                        f"but incoming dataset requires {size}."
+                    )
+            else:
+                ncgrp.createDimension(dim_name, size)
+
+        return dims
+
+    def _copy_dataset(h5ds, ncgrp, var_name, h5root):
+        data = h5ds[...]
+        shape = data.shape
+
+        dim_names = _get_dims_for_variable(h5ds, ncgrp, var_name, h5root)
+
+        if var_name in ncgrp.variables:
+            var = ncgrp.variables[var_name]
+            if var.shape != shape:
+                raise ValueError(
+                    f"Variable '{var_name}' already exists with shape {var.shape}, "
+                    f"cannot overwrite with shape {shape}."
+                )
+            var[:] = data
+        else:
+            var = ncgrp.createVariable(var_name, data.dtype, dimensions=tuple(dim_names), zlib=True, complevel=4)
+            var[:] = data
+
+        _copy_attrs_h5_to_nc(h5ds, var)
+
+    def _copy_group(h5grp, ncgrp, h5root):
+        _copy_attrs_h5_to_nc(h5grp, ncgrp)
+        for name, item in h5grp.items():
+            if isinstance(item, h5py.Dataset):
+                _copy_dataset(item, ncgrp, name, h5root)
+            elif isinstance(item, h5py.Group):
+                sub_ncgrp = ncgrp.createGroup(name) if name not in ncgrp.groups else ncgrp.groups[name]
+                _copy_group(item, sub_ncgrp, h5root)
+
+    if os.path.exists(output_file):
+        os.remove(output_file)
+
+    with h5py.File(gyselax_io_file, "r") as h5src, Dataset(output_file, "w", format="NETCDF4") as ncout:
+        _copy_group(h5src, ncout, h5src)
+
+    with Dataset(output_file, "a", format="NETCDF4") as ncout:
         for timestep_int, filename in matched_files:
             timestep_str = f"timestep{timestep_int:05}"
             filepath = os.path.join(directory_path, filename)
+            if timestep_str not in ncout.groups:
+                raise KeyError(f"Group {timestep_str} not found in {output_file}.")
             with h5py.File(filepath, "r") as h5in:
-                dataset_name = list(h5in.keys())[0]
-
-                if timestep_str not in h5out:
-                    raise KeyError(f"Group {timestep_str} not found in {output_file}.")
-
-                grp = h5out[timestep_str]
-
-                # If the dataset already exists, delete it first
-                if dataset_name in grp:
-                    del grp[dataset_name]
-
-                h5in.copy(h5in[dataset_name], grp, name=dataset_name)
+                root_keys = list(h5in.keys())
+                if not root_keys:
+                    raise ValueError(f"No datasets found in file: {filename}")
+                dataset_name = root_keys[0]
+                h5ds = h5in[dataset_name]
+                ncgrp = ncout.groups[timestep_str]
+                _copy_dataset(h5ds, ncgrp, dataset_name, h5in)
 
     for _, filename in matched_files:
         os.remove(os.path.join(directory_path, filename))
-    print(f"Datasets inserted into {output_file} successfully.")
+    os.remove(gyselax_io_file)
 
+    print(f"Copied '{os.path.basename(gyselax_io_file)}' into '{os.path.basename(output_file)}' "
+          f"and inserted fdistribu datasets successfully from : {', '.join(fname for _, fname in matched_files)}.")
 
-def group_fdistribu_datasets_parallel(directory_path):
-    comm = MPI.COMM_WORLD
-    rank = comm.Get_rank()
-    size = comm.Get_size()
+def copy_to_hdf5(nc_file, output_dir="."):
+    """
+    Creates HDF5 restart files by copying the content of the NetCDF4 file.
+    """
+    with Dataset(nc_file, "r") as ncin, h5py.File(os.path.join(output_dir, "GyselaX_io.h5"), "w") as h5out:
+        for key, var in ncin.variables.items():
+            data = var[...]
+            h5out.create_dataset(key, data=data)
 
-    output_file = os.path.join(directory_path, "fdistribu_sptor2Dv2D_parallel.h5")
-    pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
-
-    # Gather all filenames on rank 0
-    matched_files = []
-    if rank == 0:
-        for filename in os.listdir(directory_path):
-            match = pattern.fullmatch(filename)
-            if match:
-                timestep = match.group(1)
-                matched_files.append((int(timestep), filename))
-        matched_files.sort()
-
-    # Broadcast file list
-    matched_files = comm.bcast(matched_files, root=0)
-
-    # Parallel HDF5 output
-    with h5py.File(output_file, "w", driver="mpio", comm=comm) as h5out:
-        for i, (timestep_int, filename) in enumerate(matched_files):
-            if i % size != rank:
-                continue  # Distribute timesteps across ranks
-
-            timestep_str = f"timestep{timestep_int:05}"
-            filepath = os.path.join(directory_path, filename)
-
-            with h5py.File(filepath, "r", driver="mpio", comm=comm) as h5in:
-                dataset_name = list(h5in.keys())[0]
-                data = h5in[dataset_name][...]  # Read entire dataset into memory
-            print(f"[Rank {rank}] Writing timestep {timestep_str} from file {filename}")
-            # Create group and dataset under output file
-            grp = h5out.create_group(timestep_str)
-            grp.create_dataset(dataset_name, data=data)
-
-    comm.Barrier()
-
-    #if rank == 0:
-    #    for _, filename in matched_files:
-    #        os.remove(os.path.join(directory_path, filename))
-    #    print(f"Grouping of the fdistribu Datasets complete. Old files deleted. Output: {output_file}")
+        for gname, group in ncin.groups.items():
+            h5_group = h5out.create_group(gname)
+            for vname, var in group.variables.items():
+                if vname.startswith("fdistribu"):
+                    f_out = os.path.join(output_dir, f"{vname}_{gname}.h5")
+                    with h5py.File(f_out, "w") as fh5:
+                        fh5.create_dataset(vname, data=var[...])
+                else:
+                    h5_group.create_dataset(vname, data=var[...])
 

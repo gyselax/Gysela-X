@@ -1,4 +1,11 @@
-from Field import *
+"""
+CLI Tool to extract a slice from the simulation data.
+
+Usage :
+        python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
+"""
+from Field import Field # pylint: disable=import-error
+from netCDF4 import Dataset # pylint: disable=no-name-in-module
 import argparse
 import sys
 
@@ -7,22 +14,23 @@ if __name__ == '__main__':
     parser.add_argument('-i','--input_file',
                         action='store',
                         nargs='?',
-                        default='GyselaX_io.h5',
+                        default='GyselaX_io.nc',
                         type=str,
                         required=False,
-                        help='NetCDF or HDF5 file containing the simulation results')
+                        help='NetCDF4 IO file (default:GyselaX_io.nc)')
     parser.add_argument('-s','--select',
                         action='store',
                         nargs='?',
-                        default='species=0,tor1=0,tor2=0',
+                        default='',
                         type=str,
-                        help="Position of the slice to extract, by default 'species=0,tor1=0,tor2=0' ")
+                        help="Position of the slice to extract (default: '')")
     parser.add_argument('-o','--output',
                         action='store',
                         nargs='?',
                         default=None,
                         type=str,
-                        help='output PNG filename for the plot')
+                        required=False,
+                        help='output PNG/MP4 filename for the plot')
     parser.add_argument('-d','--dataset',
                         action='store',
                         nargs='?',
@@ -39,47 +47,30 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    print(f"No Cart :{args.no_cart}")
-
     if args.keys:
-        with h5py.File(args.input_file, "r") as f1:
-            keys = list(f1.keys())
-
+        with Dataset(args.input_file, "r") as ds:
             print("\nTime independent keys available:")
-            for key in keys:
+            for key, var in ds.variables.items():
                 if key.startswith("timestep"):
                     continue
-                obj = f1[key]
-                if isinstance(obj, h5py.Dataset):
-                    shape = obj.shape
-                    if len(shape) == 0:
-                        shape_str = "{SCALAR}"
-                    else:
-                        shape_str = "{" + ", ".join(str(s) for s in shape) + "}"
-                    print(f"/{key:<25} Dataset {shape_str}")
-                elif isinstance(obj, h5py.Group):
-                    print(f"/{key:<25} Group")
-
-        with h5py.File(args.input_file, "r") as f1:
-            quantities = list(f1["timestep00000"].keys()) if "timestep00000" in f1 else []
+                dims = var.dimensions
+                dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
+                print(f"/{key:<35} Variable {dims_str}")
 
             print("\nTime dependent quantities available:")
-            for q in quantities:
-                obj = f1["timestep00000"][q]
-                if isinstance(obj, h5py.Dataset):
-                    shape = obj.shape
-                    if len(shape) == 0:
-                        shape_str = "{SCALAR}"
-                    else:
-                        shape_str = "{" + ", ".join(str(s) for s in shape) + "}"
-                    print(f"/{q:<25} Dataset {shape_str}")
-                elif isinstance(obj, h5py.Group):
-                    print(f"/{q:<25} Group")
-
+            if "timestep00000" in ds.groups:
+                group = ds.groups["timestep00000"]
+                for q, var in group.variables.items():
+                    dims = var.dimensions
+                    dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
+                    print(f"/{q:<35} Variable {dims_str}")
+            else:
+                print("None")
         sys.exit(0)
     
-    field_diag = Field(args.input_file)
     if args.dataset is None:
-        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.no_cart)
-    else:
-        field_diag.plot_slice(args.select, figname = args.output, cartesian_coords = args.no_cart, quantity = args.dataset)
+        print("Choose a dataset contained in the NetCDF4 file. To list available quantities, use '--keys'")
+        sys.exit(0)
+
+    field_diag = Field(args.input_file)
+    field_diag.plot_slice(args.dataset, str_select=args.select, figname = args.output, cartesian_coords = args.no_cart)
