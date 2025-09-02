@@ -787,3 +787,9 @@ using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 //-----------------------------------------------------
 using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
 using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+
+
+//-----------------------------------------------------
+// --> Mapping
+//-----------------------------------------------------
+using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
