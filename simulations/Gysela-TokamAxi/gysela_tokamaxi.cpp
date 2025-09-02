@@ -22,6 +22,7 @@
 //VG//#include "fluid_moments.hpp"
 #include "RZ_metric_tensor_evaluator.hpp"
 #include "charge_density_calculator_tokamaxi.hpp"
+#include "fke_qnsolver_tokamaxi.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
 #include "inputdefault_tokamaxi.yaml.hpp"
@@ -59,31 +60,6 @@ using AdvectionVpar = BslAdvection1D<
         SplineVparBuilder,
         SplineVparEvaluator,
         EulerBuilder>;
-
-using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
-        GridTor1,
-        GridTor2,
-        PolarBSplinesTor1Tor2,
-        SplineTor1Tor2Evaluator>;
-class EvaluatorCall
-{
-    SplineTor2DEvaluator m_spline_eval_tor2d;
-    ConstSplineTor2D m_rhs_spline;
-
-public:
-    EvaluatorCall(SplineTor2DEvaluator const& spline_eval_tor2d, ConstSplineTor2D rhs_spline)
-        : m_spline_eval_tor2d(spline_eval_tor2d)
-        , m_rhs_spline(rhs_spline)
-    {
-    }
-
-    KOKKOS_DEFAULTED_FUNCTION EvaluatorCall(EvaluatorCall const&) = default;
-
-    KOKKOS_FUNCTION double operator()(CoordTor2D const& coord) const
-    {
-        return m_spline_eval_tor2d(coord, get_const_field(m_rhs_spline));
-    };
-};
 
 int main(int argc, char** argv)
 {
@@ -190,7 +166,6 @@ int main(int argc, char** argv)
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
-    IdxRangeTor2D idxrange_loc_tor2d(idxrange_sptor2Dv2D_tor2Dsplit);
     IdxRangeV2D idxrange_loc_v2d(idxrange_spv2Dtor2D_v2Dsplit);
 
     //----------------------------------------------
@@ -276,7 +251,6 @@ int main(int argc, char** argv)
     // Definition of the 3D mapping and the metric tensor evaluator
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
-    using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
@@ -572,74 +546,31 @@ int main(int argc, char** argv)
     double const time_init_collisions
             = std::chrono::duration<double>(end_init_collisions - start_init_collisions).count();
 
-
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
-    //   -\sum_s \hatAs \vecnabla_\perp\cdot\left(n_{s_0}\vecnabla_\perp \phi\right)
-    //    = \sum_s \hatZs \int J_{0_s} f_s \dd^3v
-    // with \phi the electrostatic potential
-    // i.e:
-    //  L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho
-    // with \alpha = -\sum_s \hatAs n_s / B^2 and \beta = 0
     //----------------------------------------------
-    // [TODO] Move this initialisation in the loop to take into account the time evolution of density_sptor2D
-    steady_clock::time_point const start_init_poisson_coeffs = steady_clock::now();
-    //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
-    DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
-    DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
-    ddc::parallel_fill(coeff_alpha, 0.);
-    IdxRangeSp idxrange_ions(idxrange_glob_kinsp); //[TODO] Select only ions
-    ddc::for_each(idxrange_ions, [&](IdxSp const iion) {
-        ddc::parallel_for_each(
-                Kokkos::DefaultExecutionSpace(),
-                idxrange_glob_tor2d,
-                KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
-                    double hat_Ai = mass(iion);
-                    double B_norm_point = B_norm(idx_tor2d);
-                    coeff_alpha(idx_tor2d) += hat_Ai * density_sptor2D(iion, idx_tor2d)
-                                              / (B_norm_point * B_norm_point);
-                });
-    });
-    SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D coeff_alpha_spline(get_field(coeff_alpha_spline_alloc));
-    spline_builder_tor2d(
-            coeff_alpha_spline,
-            get_const_field(coeff_alpha)); // coeff_alpha_spline are the coefficients
-    // of the spline representation of the values given by coeff_alpha.
-
-    //--> \beta(\rho,\theta,t) = 0 in the case of full kinetic electrons
-    DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
-    DFieldTor2D coeff_beta(get_field(coeff_beta_alloc));
-    ddc::parallel_fill(coeff_beta, 0.);
-    SplineTor2DMem coeff_beta_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D coeff_beta_spline(get_field(coeff_beta_spline_alloc));
-    spline_builder_tor2d(
-            coeff_beta_spline,
-            get_const_field(coeff_beta)); // coeff_beta_spline are the coefficients
-    // of the spline representation of the values given by coeff_beta.
-    steady_clock::time_point const end_init_poisson_coeffs = steady_clock::now();
-    double const time_init_poisson_coeffs
-            = std::chrono::duration<double>(end_init_poisson_coeffs - start_init_poisson_coeffs)
-                      .count();
-
     //--> Initialisation of the Poisson solver LHS
-    //EB//Constructor is currently causing memory issues
     steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
+    SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
+    SplineTor2DMem coeff_beta_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
+    FKEQNSolverTokamAxi::compute_alpha_beta_spline(
+            get_field(coeff_alpha_spline_alloc),
+            get_field(coeff_beta_spline_alloc),
+            spline_builder_tor2d,
+            get_const_field(B_norm),
+            get_const_field(density_sptor2D));
+    //EB//Constructor is currently causing memory issues
     PoissonSolver const poisson_solver(
-            get_const_field(coeff_alpha_spline),
-            get_const_field(coeff_beta_spline),
+            get_const_field(coeff_alpha_spline_alloc),
+            get_const_field(coeff_beta_spline_alloc),
             mapping_2d,
             spline_evaluator_tor2d);
     steady_clock::time_point const end_init_poisson_lhs = steady_clock::now();
     double const time_init_poisson_lhs
             = std::chrono::duration<double>(end_init_poisson_lhs - start_init_poisson_lhs).count();
 
-
     //--> Initialisation of the Poisson solver RHS
     steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
-    DFieldMemTor2D rhs_alloc(idxrange_glob_tor2d);
-    DFieldTor2D rhs(get_field(rhs_alloc));
-
     SplineVparBuilder const builder_vpar(idxrange_glob_vpar);
     SplineMuBuilder const builder_mu(idxrange_glob_mu);
     DFieldMemV2D const quadrature_coeffs(
@@ -649,17 +580,17 @@ int main(int argc, char** argv)
     ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
-    ChargeDensityCalculatorTokamAxi const charge_density_calculator(
+    ChargeDensityCalculatorTokamAxi const compute_rhs(
             MPI_COMM_WORLD,
             get_const_field(local_quadrature_coeffs),
             Bstars_QNrhs_builder);
-    SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D rhs_spline = get_field(rhs_spline_alloc);
-
     steady_clock::time_point const end_init_poisson_rhs = steady_clock::now();
     double const time_init_poisson_rhs
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
 
+    //--> Initialisation of the FKE Poisson solver
+    FKEQNSolverTokamAxi
+            qn_solver(spline_builder_tor2d, spline_evaluator_tor2d, poisson_solver, compute_rhs);
 
     //----------------------------------------------
     // Algorithm
@@ -687,22 +618,41 @@ int main(int argc, char** argv)
 
         steady_clock::time_point const start_algo = steady_clock::now();
 
-        // Computation of Grad Phi covariant components
-        // [TODO] Move this computation in a separate file
-        std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dPhi_drho
-                = creator_partial_derivative_rho.create_instance(
-                        get_const_field(electrostatic_potential));
-        IPartialDerivative<IdxRangeTor2D, Rho> const& dPhi_drho = *ptr_dPhi_drho;
-        std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dPhi_dtheta
-                = creator_partial_derivative_theta.create_instance(
-                        get_const_field(electrostatic_potential));
-        IPartialDerivative<IdxRangeTor2D, Theta> const& dPhi_dtheta = *ptr_dPhi_dtheta;
-        dPhi_drho(ddcHelper::get<Rho_cov>(gradPhi_cov));
-        dPhi_dtheta(ddcHelper::get<Theta_cov>(gradPhi_cov));
-        ddc::parallel_fill(
-                ddcHelper::get<Phi_cov>(gradPhi_cov),
-                0.0); //[NB] Axisymmetric assumption
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the V2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
+        //---------------------------------------------------------------
+        // Poisson solver
+        //---------------------------------------------------------------
+        qn_solver(
+                electrostatic_potential,
+                gradPhi_cov,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+
+        //---------------------------------------------------------------
+        // Get the values of allfdistribu on the Tor2DDistributed layout
+        //---------------------------------------------------------------
+        transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+
+        //---------------------------------------------------------------
+        // Collision operator on dt
+        //---------------------------------------------------------------
+        if (nbstep_collisions != -1 && iter_run % nbstep_collisions == 0) {
+            if (rank == 0) {
+                std::cout << iter_run << "- Collision operator" << std::endl;
+            }
+            (*collision_operator)(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+        }
+
+        //------------------------------------------------------
         //  Advection in vpar direction on dt/0.5
         //------------------------------------------------------
         // --> Computation of the advection field for vpar advection
@@ -717,6 +667,7 @@ int main(int argc, char** argv)
                 0.5 * deltat,
                 get_const_field(advecfield_vpar_deriv_vpar_min),
                 get_const_field(advecfield_vpar_deriv_vpar_max));
+
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the V2DDistributed layout
         //---------------------------------------------------------------
@@ -724,6 +675,7 @@ int main(int argc, char** argv)
                 Kokkos::DefaultExecutionSpace(),
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+
         //---------------------------------------------------------------
         // Advection in (r,theta) direction on dt
         //---------------------------------------------------------------
@@ -739,6 +691,7 @@ int main(int argc, char** argv)
                 advecfield_tor2d,
                 advecfield_tor2d_centre,
                 deltat);
+
         //---------------------------------------------------------------
         // Get the values of allfdistribu on the Tor2DDistributed layout
         //---------------------------------------------------------------
@@ -758,52 +711,13 @@ int main(int argc, char** argv)
                 get_const_field(advecfield_vpar_deriv_vpar_max));
 
         // [TODO] Compute the three fluid moments
+        //  ATTENTION need another transpose if we want to use fdistribu_sptor2Dv2D_tor2Dsplit
         //VG//ComputeFluidMoments(
         //VG//        density_sptor2D,
         //VG//        mean_velocity_sptor2D,
         //VG//        temperature_sptor2D,
         //VG//        magnetic_field,
         //VG//        fdistribu_sptor2Dv2D_tor2Dsplit);
-
-        //---------------------------------------------------------------
-        // Collision operator on dt
-        //---------------------------------------------------------------
-        if (nbstep_collisions != -1 && iter_run % nbstep_collisions == 0) {
-            if (rank == 0) {
-                std::cout << iter_run << "- Collision operator" << std::endl;
-            }
-            (*collision_operator)(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
-        }
-
-        //[TODO] Check if transpose can be avoided
-        //---------------------------------------------------------------
-        // Get the values of allfdistribu on the V2DDistributed layout
-        //---------------------------------------------------------------
-        transpose(
-                Kokkos::DefaultExecutionSpace(),
-                fdistribu_spv2Dtor2D_v2Dsplit,
-                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
-
-        charge_density_calculator(rhs, get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
-
-        //---------------------------------------------------------------
-        // Poisson solver
-        //---------------------------------------------------------------
-        Kokkos::Profiling::pushRegion("PoissonSolver");
-        spline_builder_tor2d(rhs_spline, get_const_field(rhs));
-        //EB// The function passed to poisson_solver is evaluated on CPU
-        EvaluatorCall tmp_spline_evaluator(spline_evaluator_tor2d, get_const_field(rhs_spline));
-        poisson_solver(tmp_spline_evaluator, electrostatic_potential);
-        Kokkos::Profiling::popRegion();
-
-        //---------------------------------------------------------------
-        // Get the values of allfdistribu on the Tor2DDistributed layout
-        //---------------------------------------------------------------
-        transpose(
-                Kokkos::DefaultExecutionSpace(),
-                fdistribu_sptor2Dv2D_tor2Dsplit,
-                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
-
 
         steady_clock::time_point const end_algo = steady_clock::now();
         time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
@@ -856,7 +770,6 @@ int main(int argc, char** argv)
         std::cout << "     - Electrostatic potential : " << time_init_elecpotential << "s\n";
         std::cout << "     - Advections              : " << time_init_advection << "s\n";
         std::cout << "     - Collisions              : " << time_init_collisions << "s\n";
-        std::cout << "     - Poisson solver coeffs   : " << time_init_poisson_coeffs << "s\n";
         std::cout << "     - Poisson solver_lhs      : " << time_init_poisson_lhs << "s\n";
         std::cout << "     - Poisson solver_rhs      : " << time_init_poisson_rhs << "s\n";
         std::cout << " - Algorithm time (nbiter = " << nbiter << ") : " << time_algo << "s\n";

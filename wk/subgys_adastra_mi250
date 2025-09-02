@@ -44,6 +44,7 @@ DIR=$(basename $(dirname $PWD))
 go_file_cmd="go_"$DATANAME"_nbgpu"$NBGPU".cmd"
 
 HOMEDIR="$(readlink -f "$(dirname "$0")/..")"
+GYSPYTHONDIR=${HOMEDIR}/processing
 WKDIR=${HOMEDIR}/wk
 RESDIR1=${SCRATCHDIR}/${DIR}
 echo "DIR = ${DIR}"
@@ -127,11 +128,11 @@ cp ${SIMUYAML} ${RESDIR}
 cd ${RESDIR}
 
 #--- Create the initial file
-export PYTHONPATH=${HOMEDIR}/GyselaX_dev_git/processing/utils:${HOMEDIR}/GyselaX_dev_git/processing:$PYTHONPATH
-python ${HOMEDIR}/processing/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
+export PYTHONPATH=${GYSPYTHONDIR}:${GYSPYTHONDIR}/utils:${GYSPYTHONDIR}/diagnostics:$PYTHONPATH
+python ${GYSPYTHONDIR}/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
 
 ${CMD_MPIRUN}
-python ${HOMEDIR}/processing/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
+python ${GYSPYTHONDIR}/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
 EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 
