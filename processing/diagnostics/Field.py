@@ -142,17 +142,21 @@ class Field(Diagnostic):
                     )
 
                 else:
-                    raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
+                    cartesian_coords = False
+
+            usr_ax = True
 
             if ax is None:
                 ax = plt.axes()
+                usr_ax = False
 
             if ndim == 1:
                 data_var.plot(ax=ax)
-                ax.set_title(f'{quantity} at timestep {timestep} with {str_select_OK}')
-                plt.savefig(figname)
-                plt.close(ax.figure)
-                print(f'--> 1D plot saved: {figname}')
+                ax.set_title(f'{quantity} at timestep {timestep} \n with {str_select_OK}')
+                if not usr_ax:
+                    plt.savefig(figname)
+                    plt.close(ax.figure)
+                    print(f'--> 1D plot saved: {figname}')
                 self.quantity = None
                 return
 
@@ -161,10 +165,11 @@ class Field(Diagnostic):
                     data_var.plot.pcolormesh(ax=ax, x='R', y='Z', add_colorbar=True, cmap=cmap, cbar_kwargs={'label':f"{quantity}",'cmap':f"{cmap}"})
                 else:
                     data_var.plot(ax=ax, cbar_kwargs={'label':f"{quantity}",'cmap':f"{cmap}"}, cmap=cmap)
-                ax.set_title(f'{quantity} at timestep {timestep} with {str_select_OK}')
-                plt.savefig(figname)
-                plt.close(ax.figure)
-                print(f'--> 2D plot saved: {figname}')
+                ax.set_title(f'{quantity} at timestep {timestep} \n with {str_select_OK}')
+                if not usr_ax:
+                    plt.savefig(figname)
+                    plt.close(ax.figure)
+                    print(f'--> 2D plot saved: {figname}')
                 self.quantity = None
                 return
 
