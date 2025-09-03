@@ -2,13 +2,13 @@
 
 #include <ddc/ddc.hpp>
 
-#include "charge_density_calculator_tokamaxi.hpp"
+#include "charge_density_calculator.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_helper.hpp"
 #include "mpitools.hpp"
 #include "species_info.hpp"
 
-ChargeDensityCalculatorTokamAxi::ChargeDensityCalculatorTokamAxi(
+ChargeDensityCalculator::ChargeDensityCalculator(
         MPI_Comm comm,
         DConstFieldV2D quadrature_coeffs,
         BstarTokamAxi Bstars_op)
@@ -19,7 +19,7 @@ ChargeDensityCalculatorTokamAxi::ChargeDensityCalculatorTokamAxi(
 }
 
 
-void ChargeDensityCalculatorTokamAxi::operator()(
+void ChargeDensityCalculator::operator()(
         DFieldTor2D rho,
         DConstFieldSpV2DTor2D allfdistribu_v2Dsplit) const
 {

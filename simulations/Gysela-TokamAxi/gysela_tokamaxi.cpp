@@ -14,7 +14,7 @@
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
-#include "charge_density_calculator_tokamaxi.hpp"
+#include "charge_density_calculator.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
@@ -22,7 +22,7 @@
 #include "euler.hpp"
 //VG//#include "fluid_moments.hpp"
 #include "RZ_metric_tensor_evaluator.hpp"
-#include "fke_qnsolver_tokamaxi.hpp"
+#include "fke_qnsolver.hpp"
 #include "geometry.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
@@ -545,7 +545,7 @@ int main(int argc, char** argv)
     steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
     SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem coeff_beta_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    FKEQNSolverTokamAxi::compute_alpha_beta_spline(
+    FKEQNSolver::compute_alpha_beta_spline(
             get_field(coeff_alpha_spline_alloc),
             get_field(coeff_beta_spline_alloc),
             spline_builder_tor2d,
@@ -572,7 +572,7 @@ int main(int argc, char** argv)
     ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
-    ChargeDensityCalculatorTokamAxi const compute_rhs(
+    ChargeDensityCalculator const compute_rhs(
             MPI_COMM_WORLD,
             get_const_field(local_quadrature_coeffs),
             Bstars_QNrhs_builder);
@@ -581,7 +581,7 @@ int main(int argc, char** argv)
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolverTokamAxi qn_solver(
+    FKEQNSolver qn_solver(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             poisson_solver,
