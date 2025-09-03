@@ -7,10 +7,10 @@
 #include <ddc/ddc.hpp>
 
 #include "ddc_alias_inline_functions.hpp"
-#include "fke_qnsolver_tokamaxi.hpp"
+#include "fke_qnsolver.hpp"
 #include "gradient_tokamaxi.hpp"
 
-void FKEQNSolverTokamAxi::compute_alpha_beta(
+void FKEQNSolver::compute_alpha_beta(
         DFieldTor2D const coeff_alpha,
         DFieldTor2D const coeff_beta,
         DConstFieldTor2D B_norm,
@@ -39,7 +39,7 @@ void FKEQNSolverTokamAxi::compute_alpha_beta(
 }
 
 
-void FKEQNSolverTokamAxi::compute_alpha_beta_spline(
+void FKEQNSolver::compute_alpha_beta_spline(
         SplineTor2D const coeff_alpha_spline,
         SplineTor2D const coeff_beta_spline,
         SplineTor2DBuilder const& spline_builder_tor2d,
@@ -60,11 +60,11 @@ void FKEQNSolverTokamAxi::compute_alpha_beta_spline(
 }
 
 
-FKEQNSolverTokamAxi::FKEQNSolverTokamAxi(
+FKEQNSolver::FKEQNSolver(
         SplineTor2DBuilder const& spline_builder_tor2d,
         SplineTor2DEvaluator const& spline_evaluator_tor2d,
         PoissonSolver const& poisson_solver,
-        ChargeDensityCalculatorTokamAxi const& compute_rhs,
+        ChargeDensityCalculator const& compute_rhs,
         GradientCovTokamAxi const& gradient_cov)
     : m_spline_builder_tor2d(spline_builder_tor2d)
     , m_spline_evaluator_tor2d(spline_evaluator_tor2d)
@@ -74,7 +74,7 @@ FKEQNSolverTokamAxi::FKEQNSolverTokamAxi(
 {
 }
 
-void FKEQNSolverTokamAxi::operator()(
+void FKEQNSolver::operator()(
         DFieldTor2D electrostatic_potential,
         DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> grad_elecpot_cov,
         DConstFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit) const

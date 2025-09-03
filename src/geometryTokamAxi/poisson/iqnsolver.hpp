@@ -10,10 +10,10 @@
  * @brief An abstract class that allows to solve the Quasi-Neutrality equation
  *
  */
-class IQNSolverTokamAxi
+class IQNSolver
 {
 public:
-    virtual ~IQNSolverTokamAxi() = default;
+    virtual ~IQNSolver() = default;
 
     /**
      * The operator which solves the equation using the method described by the class.

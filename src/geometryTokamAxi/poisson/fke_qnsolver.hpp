@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
-#include "charge_density_calculator_tokamaxi.hpp"
+#include "charge_density_calculator.hpp"
 #include "ddc_aliases.hpp"
 #include "geometry.hpp"
 #include "gradient_tokamaxi.hpp"
-#include "iqnsolver_tokamaxi.hpp"
+#include "iqnsolver.hpp"
 #include "polarpoissonlikesolver.hpp"
 
 using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
@@ -25,12 +25,12 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
  *    @f$ L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho @f$
  *   with @f$ \alpha = -\sum_s \hatAs n_s / B^2 @f$ and @f$ \beta = 0 @f$.
  */
-class FKEQNSolverTokamAxi : public IQNSolverTokamAxi
+class FKEQNSolver : public IQNSolver
 {
     SplineTor2DBuilder const& m_spline_builder_tor2d;
     SplineTor2DEvaluator const& m_spline_evaluator_tor2d;
     PoissonSolver const& m_poisson_solver;
-    ChargeDensityCalculatorTokamAxi const& m_compute_rhs;
+    ChargeDensityCalculator const& m_compute_rhs;
     GradientCovTokamAxi const& m_gradient_cov;
 
 public:
@@ -67,14 +67,14 @@ public:
      * @param poisson_solver The operator which solves the Poisson solver.
      * @param compute_rhs The operator which calculates the charge density, the right hand side of the equation.
      */
-    FKEQNSolverTokamAxi(
+    FKEQNSolver(
             SplineTor2DBuilder const& spline_builder_tor2d,
             SplineTor2DEvaluator const& spline_evaluator_tor2d,
             PoissonSolver const& poisson_solver,
-            ChargeDensityCalculatorTokamAxi const& compute_rhs,
+            ChargeDensityCalculator const& compute_rhs,
             GradientCovTokamAxi const& gradient_cov);
 
-    ~FKEQNSolverTokamAxi() override = default;
+    ~FKEQNSolver() override = default;
 
     /** @brief A QN Solver which does nothing
      *
