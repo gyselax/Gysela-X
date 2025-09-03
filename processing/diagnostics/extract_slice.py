@@ -6,6 +6,8 @@ Usage :
 """
 from Field import Field # pylint: disable=import-error
 from netCDF4 import Dataset # pylint: disable=no-name-in-module
+import matplotlib.pyplot as plt
+import numpy as np
 import argparse
 import sys
 
@@ -21,9 +23,9 @@ if __name__ == '__main__':
     parser.add_argument('-s','--select',
                         action='store',
                         nargs='?',
-                        default='',
+                        default=None,
                         type=str,
-                        help="Position of the slice to extract (default: '')")
+                        help="Position of the slice to extract")
     parser.add_argument('-o','--output',
                         action='store',
                         nargs='?',
@@ -70,6 +72,39 @@ if __name__ == '__main__':
     
     if args.dataset is None:
         print("Choose a dataset contained in the NetCDF4 file. To list available quantities, use '--keys'")
+        sys.exit(0)
+
+    if args.select is None:
+        field = Field(args.input_file)
+        n_species = field.load(quantity="species").shape[0]
+        vpar_idx = int(field.load(quantity="vpar").shape[0] / 2)
+
+        dim_keys = [
+                ('time', 'tor1', 'tor2'),
+                ('time', 'species', 'tor1', 'tor2'),
+                ('time', 'species', 'tor1', 'tor2', 'vpar', 'mu')
+        ]
+        timestep_0 = field.quantity_timesteps[args.dataset][0]
+        selects_and_shapes = [
+                ([f"timestep={timestep_0}"], {"nrows" : 1, "ncols": 1, "figsize" : (8,8)}),
+                ([f"species={s},timestep={timestep_0}" for s in range(n_species)], {"nrows": 1, "ncols": n_species, "figsize" : (16,8)}),
+                ([f"species={s},timestep={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                    + [f"species={s},timestep={timestep_0},tor1=0,tor2=0" for s in range(n_species)],{"nrows": 2, "ncols": n_species, "figsize" : (16,16)})
+        ]
+
+        dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
+
+        q_dims = field.load(quantity=args.dataset).dims
+        str_selects, shape_dict = dims_state_dict[q_dims]
+        fig, axs = plt.subplots(**shape_dict)
+        axs = np.ravel(axs)
+
+        for ax, str_select in zip(axs, str_selects):
+            field.plot_slice(args.dataset, str_select=str_select, ax=ax, cartesian_coords = args.no_cart)
+
+        output = "combined_plot.png" if args.output is None else args.output
+        fig.savefig(output)
+        print(f"--> Subplots saved : {output}")
         sys.exit(0)
 
     field_diag = Field(args.input_file)
