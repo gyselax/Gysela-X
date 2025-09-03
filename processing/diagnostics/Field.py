@@ -55,7 +55,7 @@ class Field(Diagnostic):
 
         if quantity in self.quantities:
             if timestep is not None:
-                ds = xr.open_dataset(self.data_path, group=f'timestep{timestep:05}')
+                ds = xr.open_dataset(self.data_path, group=f'timestep{timestep:05}', chunks={})
                 if quantity not in ds:
                     raise KeyError(f"Quantity '{quantity}' not found in timestep {timestep}")
 
