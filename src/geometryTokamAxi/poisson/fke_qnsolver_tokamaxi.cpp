@@ -6,10 +6,9 @@
 
 #include <ddc/ddc.hpp>
 
-#include "central_fdm_partial_derivatives.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "fke_qnsolver_tokamaxi.hpp"
-#include "vector_index_tools.hpp"
+#include "gradient_tokamaxi.hpp"
 
 void FKEQNSolverTokamAxi::compute_alpha_beta(
         DFieldTor2D const coeff_alpha,
@@ -65,11 +64,13 @@ FKEQNSolverTokamAxi::FKEQNSolverTokamAxi(
         SplineTor2DBuilder const& spline_builder_tor2d,
         SplineTor2DEvaluator const& spline_evaluator_tor2d,
         PoissonSolver const& poisson_solver,
-        ChargeDensityCalculatorTokamAxi const& compute_rhs)
+        ChargeDensityCalculatorTokamAxi const& compute_rhs,
+        GradientCovTokamAxi const& gradient_cov)
     : m_spline_builder_tor2d(spline_builder_tor2d)
     , m_spline_evaluator_tor2d(spline_evaluator_tor2d)
     , m_poisson_solver(poisson_solver)
     , m_compute_rhs(compute_rhs)
+    , m_gradient_cov(gradient_cov)
 {
 }
 
@@ -97,22 +98,6 @@ void FKEQNSolverTokamAxi::operator()(
 
     // Computation of Grad Phi covariant components (Phi being the electrostatic potential)
     Kokkos::Profiling::pushRegion("GradPhiCompute");
-    CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
-    CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
-
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dPhi_drho
-            = creator_partial_derivative_rho.create_instance(
-                    get_const_field(electrostatic_potential));
-    IPartialDerivative<IdxRangeTor2D, Rho> const& dPhi_drho = *ptr_dPhi_drho;
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dPhi_dtheta
-            = creator_partial_derivative_theta.create_instance(
-                    get_const_field(electrostatic_potential));
-    IPartialDerivative<IdxRangeTor2D, Theta> const& dPhi_dtheta = *ptr_dPhi_dtheta;
-    dPhi_drho(ddcHelper::get<Rho_cov>(grad_elecpot_cov));
-    dPhi_dtheta(ddcHelper::get<Theta_cov>(grad_elecpot_cov));
-    ddc::parallel_fill(
-            ddcHelper::get<Phi_cov>(grad_elecpot_cov),
-            0.0); //[NB] Axisymmetric assumption
-
+    m_gradient_cov(grad_elecpot_cov, get_const_field(electrostatic_potential));
     Kokkos::Profiling::popRegion();
 }

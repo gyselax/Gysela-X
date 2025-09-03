@@ -20,6 +20,7 @@ target_link_libraries("poisson_tokamaxi"
         gslx::utils
 	gyselax::bstar_tokamaxi
         gyselax::geometry_tokamaxi
+        gyselax::math_tools_tokamaxi
 )
 
 add_library("gyselax::poisson_tokamaxi" ALIAS "poisson_tokamaxi")

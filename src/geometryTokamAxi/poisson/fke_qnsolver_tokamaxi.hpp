@@ -4,6 +4,7 @@
 #include "charge_density_calculator_tokamaxi.hpp"
 #include "ddc_aliases.hpp"
 #include "geometry.hpp"
+#include "gradient_tokamaxi.hpp"
 #include "iqnsolver_tokamaxi.hpp"
 #include "polarpoissonlikesolver.hpp"
 
@@ -30,6 +31,7 @@ class FKEQNSolverTokamAxi : public IQNSolverTokamAxi
     SplineTor2DEvaluator const& m_spline_evaluator_tor2d;
     PoissonSolver const& m_poisson_solver;
     ChargeDensityCalculatorTokamAxi const& m_compute_rhs;
+    GradientCovTokamAxi const& m_gradient_cov;
 
 public:
     /**
@@ -69,7 +71,8 @@ public:
             SplineTor2DBuilder const& spline_builder_tor2d,
             SplineTor2DEvaluator const& spline_evaluator_tor2d,
             PoissonSolver const& poisson_solver,
-            ChargeDensityCalculatorTokamAxi const& compute_rhs);
+            ChargeDensityCalculatorTokamAxi const& compute_rhs,
+            GradientCovTokamAxi const& gradient_cov);
 
     ~FKEQNSolverTokamAxi() override = default;
 

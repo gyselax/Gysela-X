@@ -14,6 +14,7 @@
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
+#include "charge_density_calculator_tokamaxi.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
@@ -21,9 +22,9 @@
 #include "euler.hpp"
 //VG//#include "fluid_moments.hpp"
 #include "RZ_metric_tensor_evaluator.hpp"
-#include "charge_density_calculator_tokamaxi.hpp"
 #include "fke_qnsolver_tokamaxi.hpp"
 #include "geometry.hpp"
+#include "gradient_tokamaxi.hpp"
 #include "input.hpp"
 #include "inputdefault_tokamaxi.yaml.hpp"
 #include "lie_poisson_bracket.hpp"
@@ -276,6 +277,8 @@ int main(int argc, char** argv)
     // Maths operators
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
+    GradientCovTokamAxi
+            gradient_cov(creator_partial_derivative_rho, creator_partial_derivative_theta);
 
     //-------------------------------------------------------------------
     // Computation of norm of B
@@ -288,21 +291,11 @@ int main(int argc, char** argv)
     // Computation of Grad B
     //-------------------------------------------------------------------
     IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dB_drho
-            = creator_partial_derivative_rho.create_instance(get_const_field(B_norm));
-    IPartialDerivative<IdxRangeTor2D, Rho> const& dB_drho = *ptr_dB_drho;
-    std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Theta>> const ptr_dB_dtheta
-            = creator_partial_derivative_theta.create_instance(get_const_field(B_norm));
-    IPartialDerivative<IdxRangeTor2D, Theta> const& dB_dtheta = *ptr_dB_dtheta;
-
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc(
             idxrange_tor2D);
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
             = get_field(gradB_cov_alloc);
-    dB_drho(ddcHelper::get<Rho_cov>(gradB_cov));
-    dB_dtheta(ddcHelper::get<Theta_cov>(gradB_cov));
-
-    ddc::parallel_fill(ddcHelper::get<Phi_cov>(gradB_cov), 0.0);
+    gradient_cov(gradB_cov, get_const_field(B_norm));
 
     //-------------------------------------------------------------
     // Computation of Bstar contravariant components
@@ -366,7 +359,6 @@ int main(int argc, char** argv)
     ddc::PdiEvent("read_fdistribu")
             .with("iter_saved", iter_saved)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-
 
     steady_clock::time_point const end_read = steady_clock::now();
     double const time_read = std::chrono::duration<double>(end_read - start_read).count();
@@ -589,8 +581,12 @@ int main(int argc, char** argv)
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolverTokamAxi
-            qn_solver(spline_builder_tor2d, spline_evaluator_tor2d, poisson_solver, compute_rhs);
+    FKEQNSolverTokamAxi qn_solver(
+            spline_builder_tor2d,
+            spline_evaluator_tor2d,
+            poisson_solver,
+            compute_rhs,
+            gradient_cov);
 
     //----------------------------------------------
     // Algorithm
