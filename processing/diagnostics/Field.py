@@ -459,7 +459,7 @@ class Field(Diagnostic):
         print(f'--> Figure saved: {figname}')
 
     @staticmethod
-    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None, cmap='RdBu'):
+    def compare_slice(str_select, file1, *, file2=None, quantity=None, figname=None, axs=None, cmap='RdBu'):
         field_diag1 = Field(file1)
         if file2 is None:
             file2 = file1
@@ -531,19 +531,20 @@ class Field(Diagnostic):
         ds2 = field_diag2.load(timestep=timestep_2, select_dims=dict_select, quantity=quantity)
         diff_select = ds1 - ds2
 
-        fig = plt.figure(figsize=(24, 6))
-        ax1 = fig.add_subplot(1, 3, 1)
-        ds1.plot(ax=ax1, cmap=cmap)
-        ax1.set_title(f'{file1}, timestep {timestep_1}')
-        ax2 = fig.add_subplot(1, 3, 2)
-        ds2.plot(ax=ax2, cmap=cmap)
-        ax2.set_title(f'{file2}, timestep {timestep_2}')
-        ax3 = fig.add_subplot(1, 3, 3)
-        diff_select.plot(ax=ax3, cmap=cmap)
-        ax3.set_title('Difference')
+        usr_ax = True
+        if axs is None:
+            usr_ax = False
+            fig, axs = plt.subplots(1,3, figsize=(24,6))
+        ds1.plot(ax=axs[0], cmap=cmap)
+        axs[0].set_title(f'{file1}, timestep {timestep_1}')
+        ds2.plot(ax=axs[1], cmap=cmap)
+        axs[1].set_title(f'{file2}, timestep {timestep_2}')
+        diff_select.plot(ax=axs[2], cmap=cmap)
+        axs[2].set_title('Difference')
 
         if figname is None:
             figname = f'compare_slice_{quantity}_{str_select_OK}_t{timestep_1}_vs_t{timestep_2}.png'
 
-        plt.savefig(figname)
-        print('--> Figure saved in: {}'.format(figname))
+        if not usr_ax:
+            plt.savefig(figname)
+            print('--> Figure saved in: {}'.format(figname))
