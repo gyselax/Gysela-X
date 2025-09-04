@@ -113,13 +113,23 @@ if __name__ == '__main__':
                 ('time', 'species', 'tor1', 'tor2'),
                 ('time', 'species', 'tor1', 'tor2', 'vpar', 'mu')
         ]
-        timestep_0 = field.quantity_timesteps[args.dataset][0]
-        selects_and_shapes = [
-                ([f"timestep={timestep_0}"], {"nrows" : 1, "ncols": 3, "figsize" : (15,5)}),
-                ([f"species={s},timestep={timestep_0}" for s in range(n_species)], {"nrows": n_species, "ncols": 3, "figsize" : (20,10)}),
-                ([f"species={s},timestep={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
-                    + [f"species={s},timestep={timestep_0},tor1=0,tor2=0" for s in range(n_species)],{"nrows": n_species, "ncols": 6, "figsize" : (30,10)})
-        ]
+        timestep_1 = field.quantity_timesteps[args.dataset][0]
+        if args.input_file_2 is not None:
+            selects_and_shapes = [
+                    ([f"timestep={timestep_1}"], {"nrows" : 1, "ncols": 3, "figsize" : (15,5)}),
+                    ([f"species={s},timestep={timestep_1}" for s in range(n_species)], {"nrows": n_species, "ncols": 3, "figsize" : (20,10)}),
+                    ([f"species={s},timestep={timestep_1},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                        + [f"species={s},timestep={timestep_1},tor1=0,tor2=0" for s in range(n_species)],{"nrows": n_species, "ncols": 6, "figsize" : (30,10)})
+            ]
+        else:
+            timestep_2 = field.quantity_timesteps[args.dataset][-1]
+            selects_and_shapes = [
+                    ([f"timestep1={timestep_1},timestep2={timestep_2}"], {"nrows" : 1, "ncols": 3, "figsize" : (15,5)}),
+                    ([f"species={s},timestep1={timestep_1},timestep2={timestep_2}" for s in range(n_species)], {"nrows": n_species, "ncols": 3, "figsize" : (20,10)}),
+                    ([f"species={s},timestep1={timestep_1},timestep2={timestep_2},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                        + [f"species={s},timestep1={timestep_1},timestep2={timestep_2},tor1=0,tor2=0" for s in range(n_species)],{"nrows": n_species, "ncols": 6, "figsize" : (30,10)})
+            ]
+
 
         dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
 
@@ -130,7 +140,10 @@ if __name__ == '__main__':
 
         for i, str_select in enumerate(str_selects):
             ax_group = axs[i*3:(i+1)*3]
-            field.compare_slice(str_select, args.input_file_1, quantity=args.dataset, axs=ax_group)
+            if args.input_file_2 is None:
+                field.compare_slice(str_select, args.input_file_1, quantity=args.dataset, axs=ax_group)
+            else:
+                field.compare_slice(str_select, args.input_file_1, file2 = args.input_file_2, quantity=args.dataset, axs=ax_group)
 
         output = f"combined_compared_plot_{args.dataset}.png" if args.output is None else args.output
         fig.savefig(output)
