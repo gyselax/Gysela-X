@@ -20,7 +20,7 @@
  * @f$ f_s(\rho,\theta,v_\parallel,\mu) @f$ is the distribution function of species @f$ s @f$.
  * @f$ J_v @f$ is the velocity jacobian equal to @f$ 2\pi \Bparstar @f$
  */
-class ChargeDensityCalculatorTokamAxi
+class ChargeDensityCalculator
 {
 private:
     MPI_Comm m_comm;
@@ -34,7 +34,7 @@ public:
      * @param[in] quadrature_coeffs Coefficients of the quadrature.
      */
     //VG//*/ @param[in] Bstar_s @f$ \Bparstar @f$ values.
-    explicit ChargeDensityCalculatorTokamAxi(
+    explicit ChargeDensityCalculator(
             MPI_Comm comm,
             DConstFieldV2D quadrature_coeffs,
             BstarTokamAxi Bstars_op);
