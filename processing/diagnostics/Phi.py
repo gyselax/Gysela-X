@@ -1,4 +1,4 @@
-from Field import *
+from Field import Field
 import argparse
 import matplotlib.pyplot as plt
 import numpy as np
