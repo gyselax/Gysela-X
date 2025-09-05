@@ -3,11 +3,11 @@ import numpy as np
 import sys
 
 from argparse import ArgumentParser
-from pathlib import Path
+
 
 def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None, relative_tolerance=None):
     # Open the HDF5 files
-    with h5py.File(file1_path, 'r') as file1, h5py.File(file2_path, 'r') as file2:
+    with h5py.File(file1_path, "r") as file1, h5py.File(file2_path, "r") as file2:
         # Get the keys (dataset names) from both files
         keys1 = set(file1.keys())
         keys2 = set(file2.keys())
@@ -21,27 +21,27 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
         comparison_results = {}
         all_identical = True
         for key in common_keys:
-            print("key =",key)
+            print("key =", key)
             data1 = file1[key][()]
             data2 = file2[key][()]
 
             if absolute_tolerance is not None:
                 if np.allclose(data1, data2, atol=absolute_tolerance):
-                    comparison_results[key] = 'Identical'
+                    comparison_results[key] = "Identical"
                 else:
-                    comparison_results[key] = 'Different'
+                    comparison_results[key] = "Different"
                     all_identical = False
             elif relative_tolerance is not None:
                 if np.allclose(data1, data2, rtol=relative_tolerance):
-                    comparison_results[key] = 'Identical'
+                    comparison_results[key] = "Identical"
                 else:
-                    comparison_results[key] = 'Different'
+                    comparison_results[key] = "Different"
                     all_identical = False
             else:
                 if np.array_equal(data1, data2):
-                    comparison_results[key] = 'Identical'
+                    comparison_results[key] = "Identical"
                 else:
-                    comparison_results[key] = 'Different'
+                    comparison_results[key] = "Different"
                     all_identical = False
 
         # Display the results if verbose is True
@@ -63,7 +63,7 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
 
 
 if __name__ == "__main__":
-    
+
     parser = ArgumentParser(description="Compare two HDF5 files.")
     parser.add_argument("file1", help="Path to the first HDF5 file.")
     parser.add_argument("file2", help="Path to the second HDF5 file.")

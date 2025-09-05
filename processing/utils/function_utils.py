@@ -1,102 +1,97 @@
 import h5py
-from netCDF4 import Dataset # pylint: disable=no-name-in-module
-from mpi4py import MPI
+from netCDF4 import Dataset  # pylint: disable=no-name-in-module
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
-import yaml
 import re
 import os
 
 
 # Construct a parabolic profile
-def parabolic_prof( val_0, val_a, radius):
+def parabolic_prof(val_0, val_a, radius):
 
     return val_0 + (val_a - val_0) * radius**2
 
+
 # Construct a Maxwellian distribution function
-def Maxwellian_func( As_loc, N_loc, Upar_loc, T_loc, B_loc, vpar_loc, mu_loc):
+def Maxwellian_func(As_loc, N_loc, Upar_loc, T_loc, B_loc, vpar_loc, mu_loc):
     """
     Construct a Maxellian distribution function
     """
 
     # Compute  Energy = (0.5 * (vpar_loc - Upar_loc)**2 + mu_loc * B_loc) / T_loc in a vectorize way
-    Energy = np.add.outer(0.5 * (vpar_loc - Upar_loc)**2,  mu_loc * B_loc) / T_loc
+    Energy = np.add.outer(0.5 * (vpar_loc - Upar_loc) ** 2, mu_loc * B_loc) / T_loc
 
-    return N_loc * (As_loc / (2.0 * np.pi * T_loc))**1.5 * np.exp( - Energy)
+    return N_loc * (As_loc / (2.0 * np.pi * T_loc)) ** 1.5 * np.exp(-Energy)
 
 
 # Plot the cross-section of the 3 fluid moments: density, Upar and temperature
-def plot_profiles( ds_gysela, figure_name ):
+def plot_profiles(ds_gysela, figure_name):
     """
     Plot the cross-section of the 3 fluid moments: density, Upar and temperature
     """
 
     # Figure : Profiles
-    fig1 = plt.figure(1,figsize=(10, 10))
+    fig1 = plt.figure(1, figsize=(10, 10))
 
     ax11 = fig1.add_subplot(311)
     ax11.plot(ds_gysela.grid_tor1.data, ds_gysela.density_sptor2D.data[:, 0])
-    ax11.set_ylabel("$N_e / N_e^{ref}$", fontsize = 20)
+    ax11.set_ylabel("$N_e / N_e^{ref}$", fontsize=20)
 
     ax12 = fig1.add_subplot(312)
-    ax12.plot(ds_gysela.grid_tor1.data, ds_gysela.Upar_sptor2D.data[:,0])
-    ax12.set_ylabel("$U_{\parallel, e} / v_{Te}^{ref}$", fontsize = 20)
+    ax12.plot(ds_gysela.grid_tor1.data, ds_gysela.Upar_sptor2D.data[:, 0])
+    ax12.set_ylabel("$U_{\parallel, e} / v_{Te}^{ref}$", fontsize=20)
 
     ax13 = fig1.add_subplot(313)
-    ax13.plot(ds_gysela.grid_tor1.data, ds_gysela.temperature_sptor2D.data[:,0])
-    ax13.set_ylabel("$T_e / T_e^{ref}$", fontsize = 20)
+    ax13.plot(ds_gysela.grid_tor1.data, ds_gysela.temperature_sptor2D.data[:, 0])
+    ax13.set_ylabel("$T_e / T_e^{ref}$", fontsize=20)
 
-    print('--> Saving of the figure {}'.format(figure_name))
+    print("--> Saving of the figure {}".format(figure_name))
     plt.savefig(figure_name)
 
 
 # Create an Xarray from the reading of an HDF5 GyselaX restart file
-def create_Xarray_from_hdf5_restartfile( hdf5_restart_file ):
-  """ 
-  Create an Xarray from the reading of an HDF5 GyselaX restart file
-  """
+def create_Xarray_from_hdf5_restartfile(hdf5_restart_file):
+    """
+    Create an Xarray from the reading of an HDF5 GyselaX restart file
+    """
 
-  if hdf5_restart_file.suffix == '.nc':
-    ds_gysela = xr.open_dataset(hdf5_restart_file)
-  elif hdf5_restart_file.suffix == '.h5':
-    with h5py.File(hdf5_restart_file, "r") as h5f:
-      if 'species_name' in h5f.keys():
-        species_name = h5f['species_name'][()]
-        for i in range(0,len(species_name)):
-          species_name[i]=species_name[i].decode('utf-8')
-      # [TODO] Treat the 5D case with tor3
-      ds_gysela = xr.Dataset(
-          data_vars=dict(
-          electrostatic_potential_tor2D=(['tor1','tor2'], h5f['electrostatic_potential_tor2D'][()]),
-          density_sptor2D=(['species','tor1','tor2'], h5f['density_sptor2D'][()]),
-          Upar_sptor2D=(['species','tor1','tor2'], h5f['Upar_sptor2D'][()]),
-          temperature_sptor2D=(['species','tor1','tor2'], h5f['temperature_sptor2D'][()]),
-          fdistribu_sptor2Dv2D=(['species', 'tor1', 'tor2', 'vpar', 'mu'], h5f['fdistribu_sptor2Dv2D'][()] )
-          ),
-          coords=dict(
-            tor1=h5f['tor1'][()],
-            tor2=h5f['tor2'][()],
-            vpar=h5f['vpar'][()],
-            mu=h5f['mu'][()],
-            species=h5f['species'][()],
-          ),
-          attrs=dict(description="Mesh and initial profiles of GyselaX"),
-      )
+    if hdf5_restart_file.suffix == ".nc":
+        ds_gysela = xr.open_dataset(hdf5_restart_file)
+    elif hdf5_restart_file.suffix == ".h5":
+        with h5py.File(hdf5_restart_file, "r") as h5f:
+            if "species_name" in h5f.keys():
+                species_name = h5f["species_name"][()]
+                for i in range(0, len(species_name)):
+                    species_name[i] = species_name[i].decode("utf-8")
+            # [TODO] Treat the 5D case with tor3
+            ds_gysela = xr.Dataset(
+                data_vars=dict(
+                    electrostatic_potential_tor2D=(["tor1", "tor2"], h5f["electrostatic_potential_tor2D"][()]),
+                    density_sptor2D=(["species", "tor1", "tor2"], h5f["density_sptor2D"][()]),
+                    Upar_sptor2D=(["species", "tor1", "tor2"], h5f["Upar_sptor2D"][()]),
+                    temperature_sptor2D=(["species", "tor1", "tor2"], h5f["temperature_sptor2D"][()]),
+                    fdistribu_sptor2Dv2D=(["species", "tor1", "tor2", "vpar", "mu"], h5f["fdistribu_sptor2Dv2D"][()]),
+                ),
+                coords=dict(
+                    tor1=h5f["tor1"][()],
+                    tor2=h5f["tor2"][()],
+                    vpar=h5f["vpar"][()],
+                    mu=h5f["mu"][()],
+                    species=h5f["species"][()],
+                ),
+                attrs=dict(description="Mesh and initial profiles of GyselaX"),
+            )
 
-  return ds_gysela
+    return ds_gysela
 
-def write_exports(
-    ds_gysela,
-    export_names,
-    filename='GyselaX_io.h5',
-    other_ds=None
-):
+
+def write_exports(ds_gysela, export_names, filename="GyselaX_io.h5", other_ds=None):
     """
     Write the export variables to the corresponding HDF5 or NetCDF file.
     """
     extension = os.path.splitext(filename)[-1]
-    assert extension in ['.h5', '.nc'], "Extension must be either .h5 or .nc"
+    assert extension in [".h5", ".nc"], "Extension must be either .h5 or .nc"
 
     timestep_group = "timestep00000"
 
@@ -115,50 +110,45 @@ def write_exports(
             da = ds_gysela[varname]
 
         # Special case: fdistribu_sptor2Dv2D
-        if varname == 'fdistribu_sptor2Dv2D':
+        if varname == "fdistribu_sptor2Dv2D":
             base_varname = f"{varname}_timestep00000"
             da.name = base_varname
-            if extension == 'nc':
-                base_filename = f'{base_varname}.nc'
-                da.to_netcdf(base_filename, mode='w')
+            if extension == "nc":
+                base_filename = f"{base_varname}.nc"
+                da.to_netcdf(base_filename, mode="w")
             else:
-                base_filename = f'{base_varname}.h5'
-                with h5py.File(base_filename, 'w') as h5f:
+                base_filename = f"{base_varname}.h5"
+                with h5py.File(base_filename, "w") as h5f:
                     if varname in h5f:
                         del h5f[varname]
                     h5f.create_dataset(varname, data=data)
         else:
             # Standard export
-            if extension == 'nc':
-                da.to_netcdf(filename, mode='a', group=f"/{timestep_group}")
+            if extension == "nc":
+                da.to_netcdf(filename, mode="a", group=f"/{timestep_group}")
             else:
-                dset_path = f"{timestep_group}/{varname}"
-                with h5py.File(filename, 'a') as h5f:
+                with h5py.File(filename, "a") as h5f:
                     grp = h5f.require_group(timestep_group)
                     if varname in grp:
                         del grp[varname]
                     grp.create_dataset(varname, data=data)
 
-def write_input_files(
-    ds_gysela,
-    export_names,
-    output_filename="GyselaX_io.h5",
-    other_ds=None
-):
+
+def write_input_files(ds_gysela, export_names, output_filename="GyselaX_io.h5", other_ds=None):
     """
     Writes one input file for GyselaX, excluding the variables listed in `export_names`.
     """
     extension = os.path.splitext(output_filename)[-1]
 
     # Drop exported variables from ds_gysela
-    ds_input = ds_gysela.drop_vars(export_names, errors='ignore')
+    ds_input = ds_gysela.drop_vars(export_names, errors="ignore")
 
     # Write the remaining dataset to file
-    if extension == '.nc':
-        ds_input.to_netcdf(output_filename, mode='a')
+    if extension == ".nc":
+        ds_input.to_netcdf(output_filename, mode="a")
         print(f"Wrote input data to {output_filename}")
     else:
-        with h5py.File(output_filename, 'a') as h5f:
+        with h5py.File(output_filename, "a") as h5f:
             # Write data variables
             for varname in ds_input.data_vars:
                 if varname in h5f:
@@ -172,6 +162,7 @@ def write_input_files(
                 coord_data = ds_input.coords[coordname].values
                 h5f.create_dataset(coordname, data=coord_data)
 
+
 def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
     """
     Copies the content of the HDF5 files recursively to the NetCDF4 file
@@ -182,7 +173,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
         output_file = os.path.join(directory_path, "GyselaX_io.nc")
 
     with h5py.File(gyselax_io_file, "r") as f:
-        sim_dim = 3 if 'tor3' in f else 2
+        sim_dim = 3 if "tor3" in f else 2
 
     pattern = re.compile(r"fdistribu_sptor2Dv2D_timestep(\d{5})\.h5")
 
@@ -207,7 +198,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
             "tor2D": ["tor1", "tor2"],
             "v2D": ["vpar", "mu"],
         }
-        if var_name == 'fdistribu_sptor2Dv2D' and sim_dim == 3:
+        if var_name == "fdistribu_sptor2Dv2D" and sim_dim == 3:
             return ["species", "tor1", "tor2", "vpar", "mu", "tor3"]
         dims = []
         for key, names in mapping.items():
@@ -216,9 +207,9 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
         return dims if dims else None
 
     def _infer_dims_and_coords(h5f, data_shape):
-        candidates = ['species', 'tor1', 'tor2', 'vpar', 'mu']
+        candidates = ["species", "tor1", "tor2", "vpar", "mu"]
         if sim_dim == 3:
-            candidates.append('tor3')
+            candidates.append("tor3")
 
         dims = []
         coords = {}
@@ -240,7 +231,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
                 coords[matched_dim] = candidate_coords[matched_dim]
                 candidate_coords.pop(matched_dim)
             else:
-                dims.append(f'dim_{dim_index}')
+                dims.append(f"dim_{dim_index}")
 
         return dims, coords
 
@@ -322,8 +313,11 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
         os.remove(os.path.join(directory_path, filename))
     os.remove(gyselax_io_file)
 
-    print(f"Copied '{os.path.basename(gyselax_io_file)}' into '{os.path.basename(output_file)}' "
-          f"and inserted fdistribu datasets successfully from : {', '.join(fname for _, fname in matched_files)}.")
+    print(
+        f"Copied '{os.path.basename(gyselax_io_file)}' into '{os.path.basename(output_file)}' "
+        f"and inserted fdistribu datasets successfully from : {', '.join(fname for _, fname in matched_files)}."
+    )
+
 
 def copy_to_hdf5(nc_file, output_dir="."):
     """
@@ -343,4 +337,3 @@ def copy_to_hdf5(nc_file, output_dir="."):
                         fh5.create_dataset(vname, data=var[...])
                 else:
                     h5_group.create_dataset(vname, data=var[...])
-
