@@ -459,7 +459,10 @@ class Field(Diagnostic):
         print(f'--> Figure saved: {figname}')
 
     @staticmethod
-    def compare_slice(str_select, file1, *, file2=None, quantity=None, figname=None, axs=None, cmap='RdBu'):
+    def compare_slice(
+        str_select, file1, *, file2=None, quantity=None, figname=None,
+        axs=None, cmap='RdBu', cartesian_coords=False
+    ):
         field_diag1 = Field(file1)
         if file2 is None:
             file2 = file1
@@ -531,16 +534,39 @@ class Field(Diagnostic):
         ds2 = field_diag2.load(timestep=timestep_2, select_dims=dict_select, quantity=quantity)
         diff_select = ds1 - ds2
 
+        if cartesian_coords:
+            if ('tor1' not in dict_select.keys()) and ('tor2' not in dict_select.keys()):
+                R = field_diag1.load(quantity="R_coord")
+                Z = field_diag1.load(quantity="Z_coord")
+
+                ds1 = ds1.assign_coords(R=(('tor1', 'tor2'), R.values),
+                                        Z=(('tor1', 'tor2'), Z.values))
+                ds2 = ds2.assign_coords(R=(('tor1', 'tor2'), R.values),
+                                        Z=(('tor1', 'tor2'), Z.values))
+                diff_select = diff_select.assign_coords(R=(('tor1', 'tor2'), R.values),
+                                                        Z=(('tor1', 'tor2'), Z.values))
+            else:
+                cartesian_coords = False
+
         usr_ax = True
         if axs is None:
             usr_ax = False
-            fig, axs = plt.subplots(1,3, figsize=(24,6))
-        ds1.plot(ax=axs[0], cmap=cmap)
-        axs[0].set_title(f'{file1}, timestep {timestep_1}')
-        ds2.plot(ax=axs[1], cmap=cmap)
-        axs[1].set_title(f'{file2}, timestep {timestep_2}')
-        diff_select.plot(ax=axs[2], cmap=cmap)
-        axs[2].set_title('Difference')
+            fig, axs = plt.subplots(1, 3, figsize=(24, 6))
+
+        if cartesian_coords:
+            ds1.plot.pcolormesh(ax=axs[0], x='R', y='Z', cmap=cmap, add_colorbar=True, cbar_kwargs={'label': quantity})
+            axs[0].set_title(f'{file1}, timestep {timestep_1}')
+            ds2.plot.pcolormesh(ax=axs[1], x='R', y='Z', cmap=cmap, add_colorbar=True, cbar_kwargs={'label': quantity})
+            axs[1].set_title(f'{file2}, timestep {timestep_2}')
+            diff_select.plot.pcolormesh(ax=axs[2], x='R', y='Z', cmap=cmap, add_colorbar=True, cbar_kwargs={'label': f"{quantity} (diff)"})
+            axs[2].set_title('Difference')
+        else:
+            ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={'label': quantity})
+            axs[0].set_title(f'{file1}, timestep {timestep_1}')
+            ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={'label': quantity})
+            axs[1].set_title(f'{file2}, timestep {timestep_2}')
+            diff_select.plot(ax=axs[2], cmap=cmap, cbar_kwargs={'label': f"{quantity} (diff)"})
+            axs[2].set_title('Difference')
 
         if figname is None:
             figname = f'compare_slice_{quantity}_{str_select_OK}_t{timestep_1}_vs_t{timestep_2}.png'

@@ -48,6 +48,9 @@ if __name__ == '__main__':
     parser.add_argument("--keys",
                         action="store_true",
                         help = 'Shows the keys stored in the hdf5 file.')
+    parser.add_argument("--no_cart",
+                        action="store_false",
+                        help = "Whether the generated slice should be in cartesian coordinates")
 
     args = parser.parse_args()
 
@@ -141,9 +144,9 @@ if __name__ == '__main__':
         for i, str_select in enumerate(str_selects):
             ax_group = axs[i*3:(i+1)*3]
             if args.input_file_2 is None:
-                field.compare_slice(str_select, args.input_file_1, quantity=args.dataset, axs=ax_group)
+                field.compare_slice(str_select, args.input_file_1, quantity=args.dataset, axs=ax_group, cartesian_coords=args.no_cart)
             else:
-                field.compare_slice(str_select, args.input_file_1, file2 = args.input_file_2, quantity=args.dataset, axs=ax_group)
+                field.compare_slice(str_select, args.input_file_1, file2 = args.input_file_2, quantity=args.dataset, axs=ax_group, cartesian_coords=args.no_cart)
 
         output = f"combined_compared_plot_{args.dataset}.png" if args.output is None else args.output
         fig.savefig(output)
@@ -152,11 +155,11 @@ if __name__ == '__main__':
 
     if args.input_file_2 is None:
         if args.dataset is None:
-            Field.compare_slice(args.select, file1=args.input_file_1, figname=args.output)
+            Field.compare_slice(args.select, file1=args.input_file_1, figname=args.output, cartesian_coords=args.no_cart)
         else:
-            Field.compare_slice(args.select, file1=args.input_file_1, quantity=args.dataset, figname=args.output)
+            Field.compare_slice(args.select, file1=args.input_file_1, quantity=args.dataset, figname=args.output, cartesian_coords=args.no_cart)
     else:
         if args.dataset is None:
-            Field.compare_slice(args.select, file1=args.input_file_1, file2=args.input_file_2, figname=args.output)
+            Field.compare_slice(args.select, file1=args.input_file_1, file2=args.input_file_2, figname=args.output, cartesian_coords=args.no_cart)
         else:
-            Field.compare_slice(args.select, file1=args.input_file_1, file2=args.input_file_2, quantity=args.dataset, figname=args.output)
+            Field.compare_slice(args.select, file1=args.input_file_1, file2=args.input_file_2, quantity=args.dataset, figname=args.output, cartesian_coords=args.no_cart)
