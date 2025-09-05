@@ -1,4 +1,5 @@
 """Module for visualising and processing diagnostic field data."""
+
 import os
 import re
 import xarray as xr
@@ -9,6 +10,7 @@ class Diagnostic:
     """
     Mother class for all diagnostics (Scalars, Fields)
     """
+
     def __init__(self, data_path):
         self.data_path = data_path
         self.data_dir = os.path.dirname(data_path)
@@ -29,7 +31,7 @@ class Diagnostic:
     def init_sim_dim(self):
         if self.keys is None:
             self.retrieve_keys()
-        self.sim_dim = 3 if 'tor3' in self.keys else 2
+        self.sim_dim = 3 if "tor3" in self.keys else 2
 
     def retrieve_keys(self):
         if self.keys is not None:
@@ -52,7 +54,7 @@ class Diagnostic:
         diagnostic_quantities = set()
         quantity_timesteps = {}
 
-        with nc.Dataset(self.data_path, "r") as root: #pylint: disable=no-member
+        with nc.Dataset(self.data_path, "r") as root:  # pylint: disable=no-member
             for group_name, group in root.groups.items():
                 match = timestep_pattern.match(group_name)
                 if not match:

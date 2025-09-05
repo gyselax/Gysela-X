@@ -1,9 +1,10 @@
 """
 CLI Tool to convert GyselaX NetCDF4 files into a HDF5 restart file.
 
-Usage : 
-        python copy_to_hdf5.py <gyselax_io_nc> <output_dir> 
+Usage :
+        python copy_to_hdf5.py <gyselax_io_nc> <output_dir>
 """
+
 import argparse
 from utils.function_utils import copy_to_hdf5
 
@@ -16,5 +17,5 @@ if __name__ == "__main__":
     parser.add_argument("output_dir", type=str, help="Output directory for the HDF5 files")
     args = parser.parse_args()
 
-    copy_to_hdf5(args.gyselax_io_nc, output_dir = args.output_dir)
-    print('--> Generated restart files.')
+    copy_to_hdf5(args.gyselax_io_nc, output_dir=args.output_dir)
+    print("--> Generated restart files.")
