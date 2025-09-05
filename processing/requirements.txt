@@ -10,3 +10,6 @@ pyyaml
 vtk
 xarray
 
+# Code formatting and linting tools
+black>=23.0.0
+ruff>=0.1.0

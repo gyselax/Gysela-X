@@ -119,6 +119,27 @@ cmake_gpu_debug_tests:
     reports:
       junit: ./build/tests.xml
 
+python_formatting:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  needs: []
+  image: python:3.11
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+  before_script: |
+    export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
+    python -m pip install --upgrade pip
+    python -m pip install -r processing/requirements.txt
+  script: |
+    echo "Checking Python code formatting..."
+    echo "Running format_python_files.py in dry-run mode..."
+    python bin/python_formatter/format_python_files.py --dry-run --verbose
+    echo "Python formatting check completed!"
+  artifacts:
+    expire_in: 4 days
+
 python_best_practices:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
