@@ -1,17 +1,8 @@
 import numpy as np
-import sys
 import xarray as xr
 
 from argparse import ArgumentParser
-from pathlib import Path
 
-# Add processing directory in Python path
-current_directory = Path(__file__).parent
-gys_dir = current_directory.parent.parent
-processing_dir = gys_dir / "processing"
-print(f"{processing_dir} added in path")
-
-sys.path.append(str(processing_dir))
 import utils.math_utils as mut
 
 

@@ -15,20 +15,11 @@ from pathlib import Path
 import xarray as xr
 
 import h5py
-import os
 import sys
-
-# getting the name of the directory
-# where the this file is present.
-current = os.path.dirname(os.path.realpath(__file__))
-
-# Getting the parent directory name
-# where the current directory is present.
-parent = os.path.dirname(current)
 
 # adding the parent directory to
 # the sys.path.
-sys.path.append(parent)
+sys.path.append(Path(__file__).parent.parent)
 
 import init_culham_magnetconfig as init_magnetconfig
 import init_distribution_function as init_fdistribu
