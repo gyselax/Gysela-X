@@ -134,12 +134,12 @@ def plot_magnetic_field(ds_magnetconf):
     print("Figure saved: " + fig_name)
 
 
-def plot_electric_potential(ds_magnetconf, ds_potential):
+def plot_electric_potential(ds_magnetconf, da_potential):
 
     # Set up the figure and axes for the three plots
     fig, ax = plt.subplots(1, 1, figsize=(6, 6))
 
-    potential_2D = ds_potential.electrostatic_potential_tor2D
+    potential_2D = da_potential.data
 
     potential_1D = potential_2D[:, 0]
     tor1 = ds_magnetconf["tor1"]
@@ -154,5 +154,29 @@ def plot_electric_potential(ds_magnetconf, ds_potential):
     # Adjust layout
     plt.tight_layout()
     fig_name = "fig_electric_potential.png"
+    fig.savefig(fig_name)
+    print("Figure saved: " + fig_name)
+
+
+def plot_density_perturbation(ds_magnetconf, da_density_fluct):
+
+    # Set up the figure and axes for the three plots
+    fig, ax = plt.subplots(1, 1, figsize=(8, 8))
+
+    # Plot 1: Colormesh of delta n using R_coord and Z_coord
+    nb_dims = len(ds_magnetconf.R_coord.dims)
+    iphi = 0
+    R_coord = ds_magnetconf.R_coord if nb_dims == 2 else ds_magnetconf.R_coord.isel(tor3=iphi)
+    Z_coord = ds_magnetconf.Z_coord if nb_dims == 2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
+    delta_n = da_density_fluct.isel(species=1)
+    c = ax.pcolormesh(R_coord, Z_coord, delta_n, cmap="viridis")
+    ax.set_xlabel("$R/a$")
+    ax.set_ylabel("$Z/a$")
+    ax.set_title(r"$\Delta n$")
+    fig.colorbar(c, ax=ax, label="delta_n")
+
+    # Adjust layout
+    plt.tight_layout()
+    fig_name = "fig_density_perturbation.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
