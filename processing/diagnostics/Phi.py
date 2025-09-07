@@ -25,13 +25,14 @@ if __name__ == "__main__":
     # Select the data for plotting
     phi_final = phi.isel(time=-1)
     phi_rt = phi.mean(dim="tor2")
+    final_time = time[-1].values
 
     # Plotting of the electric potential at the end of the simulation
     fig, ax = plt.subplots(1, 1)
     c = ax.pcolormesh(R_coord, Z_coord, phi_final, cmap="viridis")
     ax.set_xlabel("$R/a$")
     ax.set_ylabel("$Z/a$")
-    ax.set_title(r"$\phi$")
+    ax.set_title(r"$\phi$ at time t={}".format(final_time))
     fig.colorbar(c, ax=ax)
 
     # Adjust layout

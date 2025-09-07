@@ -19,6 +19,8 @@ trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
 
+export PYTHONPATH=${PYTHONPATH}:${GYSELAX_SRCDIR}/processing
+
 GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
 GYSELAX_PYINIT_DIR="${GYSELAX_PROCESS_DIR}/initialisation/"
 ${PYTHON3_EXE} ${GYSELAX_PYINIT_DIR}/gyselaX_init.py -i ${GYSELAX_PYINIT_DIR}/input_examples/input_paramsTokamAxi_culham.yaml -o GyselaX_TokamAxi_00000.h5

@@ -25,7 +25,7 @@ def Maxwellian_func(N_loc, Upar_loc, T_loc, B_loc, vpar_loc, mu_loc):
     return N_loc * (1.0 / (2.0 * np.pi * T_loc)) ** 1.5 * np.exp(-Energy)
 
 
-def init_Maxwellian(ds_magnetconf):
+def init_Maxwellian(ds_magnetconf, da_density_fluct):
 
     start_time = time.time()
     toroidal_coords = {coord: ds_magnetconf.coords[coord] for coord in ds_magnetconf.coords if coord.startswith("tor")}
@@ -43,7 +43,8 @@ def init_Maxwellian(ds_magnetconf):
             "fdistribu_sptor2Dv2D": (["species", "tor1", "tor2", "vpar", "mu"], np.zeros(shape_fdistribu, dtype=float)),
         },
     )
-    N_sptor2D = ds_magnetconf["density_sptor2D"]
+
+    N_sptor2D = ds_magnetconf["density_sptor2D"] + da_density_fluct.data
     T_sptor2D = ds_magnetconf["temperature_sptor2D"]
     Upar_sptor2D = ds_magnetconf["Upar_sptor2D"]
     B_norm = ds_magnetconf["B_norm"]
