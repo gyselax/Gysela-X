@@ -360,16 +360,22 @@ int main(int argc, char** argv)
     // Initialisation of the distribution function layouts
     //------------------------------------------------------
     steady_clock::time_point const start_init_fdistribu = steady_clock::now();
-    // fdistribu on the Tor2DDistributed layout
-    auto fdistribu_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
+    // fdistribu at time tn on the Tor2DDistributed layout
+    auto fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
-    DFieldSpTor2DV2D fdistribu_sptor2Dv2D_tor2Dsplit
-            = get_field(fdistribu_sptor2Dv2D_tor2Dsplit_alloc);
+    DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
 
-    // uninitialised allfdistribu on the V2DDistributed layout
-    DFieldMemSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
-    DFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit = get_field(fdistribu_spv2Dtor2D_v2Dsplit_alloc);
+    // fdistribu at time tn+1 on the Tor2DDistributed layout
+    DFieldMemSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc);
+
+    // temporary fdistribu on the V2DDistributed layout
+    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
+            = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
     steady_clock::time_point const end_init_fdistribu = steady_clock::now();
     double const time_init_fdistribu
@@ -526,7 +532,6 @@ int main(int argc, char** argv)
         collision_operator = std::make_unique<CollisionOperator<decltype(collision_configuration)>>(
                 collision_configuration);
     }
-
     steady_clock::time_point const end_init_collisions = steady_clock::now();
     double const time_init_collisions
             = std::chrono::duration<double>(end_init_collisions - start_init_collisions).count();
@@ -583,84 +588,105 @@ int main(int argc, char** argv)
 
 
     //----------------------------------------------
-    // Algorithm
+    // ALGORITHM
     //----------------------------------------------
-    // ---> Algorithm time loop
     ddc::expose_to_pdi("iter_start", iter_globsimu);
     if (rank == 0) {
         ddc::PdiEvent("write_fixed_quantities");
     }
 
+    //VG//[TODO] BEGIN DELETE
     DFieldTor2D_host B_norm_host = get_field(B_norm_alloc_host);
     ddc::parallel_deepcopy(B_norm_host, B_norm);
     if (rank == 0) {
         ddc::PdiEvent("write_Bnorm").with("B_norm", B_norm_host);
     }
+    //VG//[TODO] END DELETE
 
+    //VG//[TODO] Treat correctly a restart
     double time_algo(0.);
     double time_write(0.);
 
+    //---------------------------------------------------------------------
+    //-- Step 0 : Compute electrostatic potential and its derivatives
+    //---------------------------------------------------------------------
+    //VG// [TODO] See if we keep this first because redundant with the
+    //VG//  fact to read the electrostatic potential
+    //--> Get the values of f(tn) on the V2DDistributed layout
+    transpose(
+            Kokkos::DefaultExecutionSpace(),
+            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
+            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
+
+    //--> Poisson solver
+    qn_solver(
+            electrostatic_potential,
+            gradPhi_cov,
+            get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+
+    //---------------------------------------------------------------------
+    //-- Global algorithm in time
+    //---------------------------------------------------------------------
+    int MAXITERPREDCORR = 2;
     int iter_run = 0;
     for (; iter_run < nbiter + 1; ++iter_run) {
+        steady_clock::time_point const start_algo = steady_clock::now();
         if (rank == 0) {
             cout << "iter_run = " << iter_run << " ; time_simu = " << time_globsimu << endl;
         }
 
-        steady_clock::time_point const start_algo = steady_clock::now();
+        // --> Predictor-corrector iteration
+        for (int iter_predcorr = MAXITERPREDCORR; iter_predcorr >= 1; --iter_predcorr) {
+            int is_final_substep = (iter_predcorr == 1);
+            double const predratio = 1. / pow(2., (iter_predcorr - 1));
+            double const effectivedt = predratio * deltat;
 
-        //---------------------------------------------------------------
-        // Get the values of allfdistribu on the V2DDistributed layout
-        //---------------------------------------------------------------
-        transpose(
-                Kokkos::DefaultExecutionSpace(),
-                fdistribu_spv2Dtor2D_v2Dsplit,
-                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+            //--> Copy f(tn) into f(tn+1)
+            ddc::parallel_deepcopy(
+                    fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+                    fdistribu_tn_sptor2Dv2D_tor2Dsplit);
 
-        //---------------------------------------------------------------
-        // Poisson solver
-        //---------------------------------------------------------------
-        qn_solver(
-                electrostatic_potential,
-                gradPhi_cov,
-                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
-
-        //---------------------------------------------------------------
-        // Get the values of allfdistribu on the Tor2DDistributed layout
-        //---------------------------------------------------------------
-        transpose(
-                Kokkos::DefaultExecutionSpace(),
-                fdistribu_sptor2Dv2D_tor2Dsplit,
-                get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
-
-        //---------------------------------------------------------------
-        // Collision operator on dt
-        //---------------------------------------------------------------
-        if (nbstep_collisions != -1 && iter_run % nbstep_collisions == 0) {
-            if (rank == 0) {
-                std::cout << iter_run << "- Collision operator" << std::endl;
+            // --> Collision operator on nbstep_collision * dt
+            if (nbstep_collisions != -1) {
+                if (is_final_substep && iter_run % nbstep_collisions == 0) {
+                    if (rank == 0) {
+                        std::cout << iter_run << "- Collision operator" << std::endl;
+                    }
+                    (*collision_operator)(
+                            fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+                            nbstep_collisions * deltat);
+                }
             }
-            (*collision_operator)(fdistribu_sptor2Dv2D_tor2Dsplit, deltat);
+
+            // --> Solve Vlasov
+            vlasov_solver(
+                    fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+                    fdistribu_buffer_spv2Dtor2D_v2Dsplit,
+                    get_const_field(electrostatic_potential),
+                    get_const_field(gradPhi_cov),
+                    effectivedt);
+
+            //--> Get the values of allfdistribu on the V2DDistributed layout
+            transpose(
+                    Kokkos::DefaultExecutionSpace(),
+                    fdistribu_buffer_spv2Dtor2D_v2Dsplit,
+                    get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit));
+
+            //--> Poisson solver
+            qn_solver(
+                    electrostatic_potential,
+                    gradPhi_cov,
+                    get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+
+            //--> Get the values of f(tn+1) on the Tor2DDistributed layout
+            transpose(
+                    Kokkos::DefaultExecutionSpace(),
+                    fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+                    get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
         }
-
-        vlasov_solver(
-                fdistribu_sptor2Dv2D_tor2Dsplit,
-                fdistribu_spv2Dtor2D_v2Dsplit,
-                get_const_field(electrostatic_potential),
-                get_const_field(gradPhi_cov),
-                deltat);
-
-        // [TODO] Compute the three fluid moments
-        //  ATTENTION need another transpose if we want to use fdistribu_sptor2Dv2D_tor2Dsplit
-        //VG//ComputeFluidMoments(
-        //VG//        density_sptor2D,
-        //VG//        mean_velocity_sptor2D,
-        //VG//        temperature_sptor2D,
-        //VG//        magnetic_field,
-        //VG//        fdistribu_sptor2Dv2D_tor2Dsplit);
 
         steady_clock::time_point const end_algo = steady_clock::now();
         time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
-
 
         //----------------------------------------------
         // Save in I/O file
@@ -669,6 +695,17 @@ int main(int argc, char** argv)
         if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
             iter_saved = iter_saved + 1;
             if (iter_run < nbiter + 1) {
+                //VG//// --> Compute Fluid momentsi and transfer them to Host
+                //VG//ComputeFluidMoments(
+                //VG//        density_sptor2D,
+                //VG//        mean_velocity_sptor2D,
+                //VG//        temperature_sptor2D,
+                //VG//        magnetic_field,
+                //VG//        fdistribu_buffer_spv2Dtor2D_v2Dsplit);
+                //VG//ddc::parallel_deepcopy(density_sptor2D_host, density_sptor2D);
+                //VG//ddc::parallel_deepcopy(mean_velocity_sptor2D_host, mean_velocity_sptor2D);
+                //VG//ddc::parallel_deepcopy(temperature_sptor2D_host, temperature_sptor2D);
+                // --> Transfer electrostatic potential
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {
                     std::cout << " ---> Save changed quantities not distributed at iteration "
@@ -685,7 +722,7 @@ int main(int argc, char** argv)
             if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
                 ddc::parallel_deepcopy(
                         fdistribu_sptor2Dv2D_tor2Dsplit_host,
-                        fdistribu_sptor2Dv2D_tor2Dsplit);
+                        fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
                 if (rank == 0) {
                     std::cout << " ---> Save distribution function at iteration " << iter_saved
                               << " for time " << time_globsimu << std::endl;
@@ -694,12 +731,13 @@ int main(int argc, char** argv)
                         .with("iter_saved", iter_saved)
                         .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
             }
-        }
-        steady_clock::time_point const end_write = steady_clock::now();
-        time_write += std::chrono::duration<double>(end_write - start_write).count();
 
-        time_globsimu = time_globsimu + deltat;
-        iter_globsimu = iter_globsimu + 1;
+            steady_clock::time_point const end_write = steady_clock::now();
+            time_write += std::chrono::duration<double>(end_write - start_write).count();
+
+            time_globsimu = time_globsimu + deltat;
+            iter_globsimu = iter_globsimu + 1;
+        }
     }
 
     if (rank == 0) {
