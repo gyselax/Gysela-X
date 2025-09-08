@@ -13,7 +13,6 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 import xarray as xr
-
 import h5py
 import sys
 
@@ -21,13 +20,11 @@ import sys
 # the sys.path.
 sys.path.append(Path(__file__).parent.parent)
 
-import init_culham_magnetconfig as init_magnetconfig
-import init_distribution_function as init_fdistribu
-import init_electric_potential as init_potential
-import plotting_initial_state as plotting
-
-from utils.function_utils import write_exports
-from utils.function_utils import write_input_files
+from utils.function_utils import write_exports, write_input_files
+import initialisation.init_culham_magnetconfig as init_magnetconfig
+import initialisation.init_distribution_function as init_fdistribu
+import initialisation.init_electric_potential as init_potential
+import initialisation.plotting_initial_state as plotting
 
 if __name__ == "__main__":
     parser = ArgumentParser(description="Initialisation of GyselaX")
@@ -50,11 +47,19 @@ if __name__ == "__main__":
         help="output NetCDF or HDF5 file (default: GyselaX_io.h5)",
     )
     parser.add_argument("-p", "--plots", action="store_true", help="Activate plots")
+    parser.add_argument(
+        "-g",
+        "--geometry",
+        choices=["culham", "gvec"],
+        default="culham",
+        help="Choose geometry solver: culham (default) or gvec",
+    )
     args = parser.parse_args()
 
     input_YAMLfile = args.input_file
     output_file = args.output_file
     plot_bool = args.plots
+    geometry_choice = args.geometry
     export_names = [
         "density_sptor2D",
         "temperature_sptor2D",
@@ -66,11 +71,22 @@ if __name__ == "__main__":
 
     # Compute the magnetic configuration
     input_YAMLfilename = input_YAMLfile.name
-    print("Read {}".format(input_YAMLfilename))
-    [ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield] = (
-        init_magnetconfig.init_culham_magnetconfig(input_YAMLfile)
-    )
-    ds_magnetconf = xr.merge([ds_mesh, ds_species_info, ds_init_radialprofiles, ds_culham_geometry, ds_magnetfield])
+    print(f"Read {input_YAMLfilename}")
+
+    # Set geometry choice in the module
+    if geometry_choice == "gvec":
+        # Force GVEC usage if requested
+        init_magnetconfig.GVEC_AVAILABLE = True
+        print("Forcing GVEC geometry usage")
+    elif geometry_choice == "culham":
+        # Force Culham usage
+        init_magnetconfig.GVEC_AVAILABLE = False
+        print("Using Culham geometry")
+    else:
+        raise ValueError("Invalid geometry choice. Please choose culham or gvec.")
+
+    ds_info = init_magnetconfig.init_culham_magnetconfig(input_YAMLfile)
+    ds_magnetconf = xr.merge(ds_info)
 
     # Compute the initial electric potential perturbation
     da_potential, da_density_fluct = init_potential.perturbation_initialisation(ds_magnetconf, input_YAMLfile)
@@ -93,7 +109,7 @@ if __name__ == "__main__":
         plotting.plot_electric_potential(ds_magnetconf, da_potential)
         plotting.plot_density_perturbation(ds_magnetconf, da_density_fluct)
     # --> Saving in NetCDF file
-    print("--> Save NetCDF file {}".format(output_file.name))
+    print(f"--> Save NetCDF file {output_file.name}")
     # VG#ds_gysela.to_netcdf( path=output_file, mode='w', engine='h5netcdf' );
     # ds_gysela.to_netcdf( path=output_file, mode='w', engine='netcdf4' );
     with h5py.File(output_file, "r+") as f:

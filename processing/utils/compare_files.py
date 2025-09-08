@@ -1,11 +1,19 @@
-import h5py
-import numpy as np
-import sys
+"""
+Compare two HDF5 files.
+"""
 
+import sys
 from argparse import ArgumentParser
 
 
+import h5py
+import numpy as np
+
+
 def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None, relative_tolerance=None):
+    """
+    Compare two HDF5 files.
+    """
     # Open the HDF5 files
     with h5py.File(file1_path, "r") as file1, h5py.File(file2_path, "r") as file2:
         # Get the keys (dataset names) from both files

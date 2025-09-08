@@ -10,15 +10,14 @@ Created on 2025-01-03
 @author: V. Grandgirard
 """
 
-from argparse import ArgumentParser
-from pathlib import Path
-
 import os
 import sys
 import time
+from argparse import ArgumentParser
+from pathlib import Path
 
-import matplotlib.pyplot as plt
 import matplotlib.cm as cm
+import matplotlib.pyplot as plt
 import xarray as xr
 
 # getting the name of the directory

@@ -1,15 +1,22 @@
+"""
+Utility functions for Gysela-X processing.
+"""
+
+import os
+import re
+
 import h5py
-from netCDF4 import Dataset  # pylint: disable=no-name-in-module
+from netCDF4 import Dataset
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
-import re
-import os
 
 
 # Construct a parabolic profile
 def parabolic_prof(val_0, val_a, radius):
-
+    """
+    Construct a parabolic profile
+    """
     return val_0 + (val_a - val_0) * radius**2
 
 
@@ -46,7 +53,7 @@ def plot_profiles(ds_gysela, figure_name):
     ax13.plot(ds_gysela.grid_tor1.data, ds_gysela.temperature_sptor2D.data[:, 0])
     ax13.set_ylabel("$T_e / T_e^{ref}$", fontsize=20)
 
-    print("--> Saving of the figure {}".format(figure_name))
+    print(f"--> Saving of the figure {figure_name}")
     plt.savefig(figure_name)
 
 
@@ -56,6 +63,7 @@ def create_Xarray_from_hdf5_restartfile(hdf5_restart_file):
     Create an Xarray from the reading of an HDF5 GyselaX restart file
     """
 
+    ds_gysela = None
     if hdf5_restart_file.suffix == ".nc":
         ds_gysela = xr.open_dataset(hdf5_restart_file)
     elif hdf5_restart_file.suffix == ".h5":
@@ -97,6 +105,7 @@ def write_exports(ds_gysela, export_names, filename="GyselaX_io.h5", other_ds=No
 
     for varname in export_names:
         # Extract data from ds_gysela or fallback to other_ds
+        da = None
         if varname not in ds_gysela:
             print(f"Warning: {varname} not found in ds_gysela, checking other_ds.")
             if other_ds is not None and varname in other_ds:

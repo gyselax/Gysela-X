@@ -12,6 +12,21 @@ import numpy as np
 
 # Interpolation
 def function_interp(rr, function_vec):
+    """
+    Linear interpolation function for 1D arrays.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial position to interpolate at (normalised, 0 <= rr <= 1)
+    function_vec : array-like
+        Array of function values to interpolate from
+
+    Returns:
+    --------
+    float
+        Interpolated value at position rr
+    """
     Nr = len(function_vec)
     dr = 1.0 / (Nr - 1)
     ri = int(rr / dr)
@@ -25,6 +40,29 @@ def function_interp(rr, function_vec):
 
 # Compute dg
 def dg(rr, g_loc, zeta_loc, s_loc, dp_loc, beta):
+    """
+    Compute the derivative dg/dr for the Grad-Shafranov equation.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    g_loc : float
+        Current value of g function
+    zeta_loc : float
+        Magnetic field parameter zeta = r/(q*R0)
+    s_loc : float
+        Shear parameter s = (r/q)*(dq/dr)
+    dp_loc : float
+        Pressure gradient dp/dr
+    beta : float
+        Plasma beta parameter
+
+    Returns:
+    --------
+    float
+        Derivative dg/dr
+    """
     zeta2 = zeta_loc**2
     return -((zeta2 / rr) * (2.0 - s_loc) * g_loc**2 + beta * dp_loc) / (1.0 + zeta2 * g_loc)
 
@@ -35,11 +73,35 @@ def dg(rr, g_loc, zeta_loc, s_loc, dp_loc, beta):
 #           val (respectively d_val) is the value of the field E or T (respectively its derivative)
 #           g_loc (respectively dg_loc) corresponds to g(rr)( respectively dg(rr) )
 def double_deriv(rr, c, g_loc, dg_loc, s_loc, val, d_val):
+    """
+    Compute second derivative for E'' or T'' in the Grad-Shafranov equation.
+    """
 
     return c * val / rr**2 - d_val * ((3.0 - 2 * s_loc) / rr + 2.0 * dg_loc / g_loc)
 
 
 def P_loc(rr, R0, E_vec, T_vec, Delta_vec):
+    """
+    Compute the P function for tokamak geometry.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    T_vec : array-like
+        Triangularity function values
+    Delta_vec : array-like
+        Shafranov shift function values
+
+    Returns:
+    --------
+    float
+        P function value at radius rr
+    """
     if rr == 0:
         return 0.0
     else:
@@ -52,6 +114,33 @@ def P_loc(rr, R0, E_vec, T_vec, Delta_vec):
 
 
 def dP_loc(rr, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec):
+    """
+    Compute the derivative dP/dr of the P function for tokamak geometry.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    E_prime_vec : array-like
+        Derivative of elongation function
+    T_vec : array-like
+        Triangularity function values
+    T_prime_vec : array-like
+        Derivative of triangularity function
+    Delta_vec : array-like
+        Shafranov shift function values
+    Delta_prime_vec : array-like
+        Derivative of Shafranov shift function
+
+    Returns:
+    --------
+    float
+        Derivative dP/dr at radius rr
+    """
     if rr == 0:
         return 0.0
     else:
@@ -74,6 +163,34 @@ def dP_loc(rr, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prim
 # The other inputs are related to the edge elongation "Ea", and triangularity "Ta". Finally, beta corresponds to
 # p0*mu_0/B**2 (warning, we do not put a factor 2 in the definition of beta)
 def Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta):
+    """
+    Compute radial profile metric functions for tokamak equilibrium using 4th order Runge-Kutta.
+
+    This function solves the Grad-Shafranov equation to compute the metric functions
+    needed for tokamak geometry calculations. It integrates from the magnetic axis (r=0)
+    to the plasma edge (r=1) using a 4th order Runge-Kutta method.
+
+    INPUTS:
+    - q_vec: Safety factor profile (array of length Nr)
+    - p_vec: Pressure profile (array of length Nr)
+    - R0: Major radius (aspect ratio parameter)
+    - kappa: Edge elongation parameter
+    - delta: Edge triangularity parameter
+    - beta: Plasma beta = p0*mu_0/B^2 (note: no factor of 2 included)
+
+    OUTPUTS:
+    - f_vec: Poloidal flux function f(r) ~ B_phi
+    - g_vec: Metric function g(r) related to magnetic field structure
+    - Delta_vec: Shafranov shift function Δ(r)
+    - Delta_prime_vec: Derivative of Shafranov shift dΔ/dr
+    - E_vec: Elongation function E(r)
+    - T_vec: Triangularity function T(r)
+    - E_prime_vec: Derivative of elongation dE/dr
+    - T_prime_vec: Derivative of triangularity dT/dr
+
+    All radial coordinates are normalised to the minor radius a, so r=1 corresponds
+    to the plasma edge.
+    """
 
     # Numerical parameters
     Nr = len(q_vec)
@@ -96,7 +213,9 @@ def Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta):
     T_vec[0] = 0.0
     T_prime_vec[0] = 0.0
     r_vec = np.empty_like(g_vec)
-    r_vec[0] = 0.0
+    r_vec[0] = 0.0  # Magnetic axis
+
+    # Set first grid point (r = dr)
     rr = dr
     r_vec[1] = rr
     g_vec[1] = 1.0
@@ -162,7 +281,8 @@ def Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta):
         T_prime_vec[i + 1] = T_prime_vec[i] + dr * (ddT_1 + 2 * ddT_2 + 2 * ddT_3 + ddT_4) / 6.0
         r_vec[i + 1] = rr
 
-    # We treat the last point separately to avoid going out of the range for p_vec & q_vec in step 4 of the RK4
+    # Special treatment for the last grid point to avoid array bounds issues
+    # Use first-order finite differences instead of centred differences for the final step
     # Step 1
     i = Nr - 2
     s_1 = rr / q_vec[i] * (q_vec[i + 1] - q_vec[i - 1]) / (2 * dr)
@@ -247,11 +367,43 @@ def Compute_radial_profile_metric(q_vec, p_vec, R0, kappa, delta, beta):
     current_Delta_a = function_interp(1.0, Delta_vec)
     Delta_vec[:] -= current_Delta_a
 
-    return f_vec, g_vec, Delta_vec, Delta_prime_vec, E_vec, T_vec, E_prime_vec, T_prime_vec
+    return (
+        f_vec,
+        g_vec,
+        Delta_vec,
+        Delta_prime_vec,
+        E_vec,
+        T_vec,
+        E_prime_vec,
+        T_prime_vec,
+    )
 
 
 # Horizontal coordinate R
 def R(rr, theta, R0, E_vec, T_vec, Delta_vec):
+    """
+    Compute the R coordinate in tokamak geometry.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    T_vec : array-like
+        Triangularity function values
+    Delta_vec : array-like
+        Shafranov shift function values
+
+    Returns:
+    --------
+    float
+        R coordinate value
+    """
     return (
         R0
         + function_interp(rr, Delta_vec)
@@ -262,13 +414,67 @@ def R(rr, theta, R0, E_vec, T_vec, Delta_vec):
 
 # Vertical coordinate Z
 def Z(rr, theta, R0, E_vec, T_vec, Delta_vec):
+    """
+    Compute the Z coordinate in tokamak geometry.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    T_vec : array-like
+        Triangularity function values
+    Delta_vec : array-like
+        Shafranov shift function values
+
+    Returns:
+    --------
+    float
+        Z coordinate value
+    """
     return (rr + function_interp(rr, E_vec) - P_loc(rr, R0, E_vec, T_vec, Delta_vec)) * np.sin(theta) - function_interp(
         rr, T_vec
     ) * np.sin(2.0 * theta)
 
 
 # Compute \partial_r R
-def partial_r_of_R(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec):
+def partial_r_of_R(
+    rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec
+):  # pylint: disable=too-many-positional-arguments
+    """
+    Compute the partial derivative of R with respect to r.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    E_prime_vec : array-like
+        Derivative of elongation function
+    T_vec : array-like
+        Triangularity function values
+    T_prime_vec : array-like
+        Derivative of triangularity function
+    Delta_vec : array-like
+        Shafranov shift function values
+    Delta_prime_vec : array-like
+        Derivative of Shafranov shift function
+
+    Returns:
+    --------
+    float
+        Partial derivative ∂R/∂r
+    """
     return (
         function_interp(rr, Delta_prime_vec)
         + (
@@ -283,6 +489,35 @@ def partial_r_of_R(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_
 
 # Compute \partial_r Z
 def partial_r_of_Z(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec):
+    """
+    Compute the partial derivative of Z with respect to r.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    E_prime_vec : array-like
+        Derivative of elongation function
+    T_vec : array-like
+        Triangularity function values
+    T_prime_vec : array-like
+        Derivative of triangularity function
+    Delta_vec : array-like
+        Shafranov shift function values
+    Delta_prime_vec : array-like
+        Derivative of Shafranov shift function
+
+    Returns:
+    --------
+    float
+        Partial derivative ∂Z/∂r
+    """
     return (
         1.0
         + function_interp(rr, E_prime_vec)
@@ -292,6 +527,29 @@ def partial_r_of_Z(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_
 
 # Compute \partial_theta R
 def partial_theta_of_R(rr, theta, R0, E_vec, T_vec, Delta_vec):
+    """
+    Compute the partial derivative of R with respect to theta.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    T_vec : array-like
+        Triangularity function values
+    Delta_vec : array-like
+        Shafranov shift function values
+
+    Returns:
+    --------
+    float
+        Partial derivative ∂R/∂θ
+    """
     return (-rr + function_interp(rr, E_vec) + P_loc(rr, R0, E_vec, T_vec, Delta_vec)) * np.sin(
         theta
     ) - 2.0 * function_interp(rr, T_vec) * np.sin(2 * theta)
@@ -299,16 +557,90 @@ def partial_theta_of_R(rr, theta, R0, E_vec, T_vec, Delta_vec):
 
 # Compute \partial_theta Z
 def partial_theta_of_Z(rr, theta, R0, E_vec, T_vec, Delta_vec):
+    """
+    Compute the partial derivative of Z with respect to theta.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    T_vec : array-like
+        Triangularity function values
+    Delta_vec : array-like
+        Shafranov shift function values
+
+    Returns:
+    --------
+    float
+        Partial derivative ∂Z/∂θ
+    """
     return (rr + function_interp(rr, E_vec) - P_loc(rr, R0, E_vec, T_vec, Delta_vec)) * np.cos(
         theta
     ) - 2.0 * function_interp(rr, T_vec) * np.cos(2 * theta)
 
 
 # Compute the covariant matrix coefficients (in the poloidal plan)
-def covariant_coefficients(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec):
+def covariant_coefficients(
+    rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec
+):  # pylint: disable=too-many-positional-arguments
+    """
+    Compute covariant metric tensor coefficients in the poloidal plane.
 
-    dr_R = partial_r_of_R(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
-    dr_Z = partial_r_of_Z(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    E_prime_vec : array-like
+        Derivative of elongation function
+    T_vec : array-like
+        Triangularity function values
+    T_prime_vec : array-like
+        Derivative of triangularity function
+    Delta_vec : array-like
+        Shafranov shift function values
+    Delta_prime_vec : array-like
+        Derivative of Shafranov shift function
+
+    Returns:
+    --------
+    tuple
+        (g_rr, g_rtheta, g_thetatheta) covariant metric coefficients
+    """
+
+    dr_R = partial_r_of_R(
+        rr,
+        theta,
+        R0,
+        E_vec,
+        E_prime_vec,
+        T_vec,
+        T_prime_vec,
+        Delta_vec,
+        Delta_prime_vec,
+    )
+    dr_Z = partial_r_of_Z(
+        rr,
+        theta,
+        R0,
+        E_vec,
+        E_prime_vec,
+        T_vec,
+        T_prime_vec,
+        Delta_vec,
+        Delta_prime_vec,
+    )
     dtheta_R = partial_theta_of_R(rr, theta, R0, E_vec, T_vec, Delta_vec)
     dtheta_Z = partial_theta_of_Z(rr, theta, R0, E_vec, T_vec, Delta_vec)
 
@@ -320,14 +652,65 @@ def covariant_coefficients(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec
 
 
 # Compute the contravariant matrix coefficients (in the poloidal plan)
-def contravariant_coefficients(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec):
+def contravariant_coefficients(  # pylint: disable=too-many-positional-arguments
+    rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec
+):
+    """
+    Compute contravariant metric tensor coefficients in the poloidal plane.
+
+    Parameters:
+    -----------
+    rr : float
+        Radial coordinate
+    theta : float
+        Poloidal angle
+    R0 : float
+        Major radius
+    E_vec : array-like
+        Elongation function values
+    E_prime_vec : array-like
+        Derivative of elongation function
+    T_vec : array-like
+        Triangularity function values
+    T_prime_vec : array-like
+        Derivative of triangularity function
+    Delta_vec : array-like
+        Shafranov shift function values
+    Delta_prime_vec : array-like
+        Derivative of Shafranov shift function
+
+    Returns:
+    --------
+    tuple
+        (g_rr, g_rtheta, g_thetatheta) contravariant metric coefficients
+    """
 
     # To avoid difficulties (Jacobian=0), we slightly modify the radius
     if rr == 0.0:
         rr = 0.0000001
 
-    dr_R = partial_r_of_R(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
-    dr_Z = partial_r_of_Z(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime_vec, Delta_vec, Delta_prime_vec)
+    dr_R = partial_r_of_R(
+        rr,
+        theta,
+        R0,
+        E_vec,
+        E_prime_vec,
+        T_vec,
+        T_prime_vec,
+        Delta_vec,
+        Delta_prime_vec,
+    )
+    dr_Z = partial_r_of_Z(
+        rr,
+        theta,
+        R0,
+        E_vec,
+        E_prime_vec,
+        T_vec,
+        T_prime_vec,
+        Delta_vec,
+        Delta_prime_vec,
+    )
     dtheta_R = partial_theta_of_R(rr, theta, R0, E_vec, T_vec, Delta_vec)
     dtheta_Z = partial_theta_of_Z(rr, theta, R0, E_vec, T_vec, Delta_vec)
 
@@ -344,6 +727,21 @@ def contravariant_coefficients(rr, theta, R0, E_vec, E_prime_vec, T_vec, T_prime
 # Inputs contravariant components of vec_A & covariant metric
 # Output: A_norm = \sqrt{ \sum_{i=0:2,j=0:2} A^i *A^j * g_ij }
 def compute_norm_atpoint(contra_vecA, co_metric):
+    """
+    Compute the norm of a vector at a single point.
+
+    Parameters:
+    -----------
+    contra_vecA : array-like
+        Contravariant components of vector A
+    co_metric : array-like
+        Covariant metric tensor
+
+    Returns:
+    --------
+    float
+        Norm of vector A at the point
+    """
 
     # Ensure contra_vecA is a numpy array
     contra_vecA = np.array(contra_vecA)
@@ -361,6 +759,21 @@ def compute_norm_atpoint(contra_vecA, co_metric):
 # Inputs contravariant components of vec_A & covariant metric
 # Output: A_norm = \sqrt{ \sum_{i=0:2,j=0:2} A^i *A^j * g_ij }
 def compute_norm_novecto(contra_vecA, co_metric):
+    """
+    Compute the norm of a vector field without vectorization (legacy implementation).
+
+    Parameters:
+    -----------
+    contra_vecA : array-like
+        Contravariant components of vector field A
+    co_metric : array-like
+        Covariant metric tensor field
+
+    Returns:
+    --------
+    array-like
+        Norm of vector field A
+    """
 
     shape_co_metric = np.shape(co_metric)
     nb_dims = len(shape_co_metric) - 2
@@ -378,6 +791,21 @@ def compute_norm_novecto(contra_vecA, co_metric):
 
 
 def compute_norm(contra_vecA, co_metric):
+    """
+    Compute the norm of a vector field using vectorized operations.
+
+    Parameters:
+    -----------
+    contra_vecA : array-like
+        Contravariant components of vector field A
+    co_metric : array-like
+        Covariant metric tensor field
+
+    Returns:
+    --------
+    array-like
+        Norm of vector field A
+    """
     # Ensure inputs are numpy arrays
     contra_vecA = np.array(contra_vecA)
     co_metric = np.array(co_metric)
@@ -400,6 +828,25 @@ def compute_norm(contra_vecA, co_metric):
 #  Rk: J is the jacobian of the metric tensor {g_ij},
 #      i.e J^{-1}=gradphi x gradr.gradtheta
 def compute_magnetic_field_contra_novecto(R0, f_func, g_func, contra_metric):
+    """
+    Compute magnetic field contravariant components without vectorization (legacy).
+
+    Parameters:
+    -----------
+    R0 : float
+        Major radius
+    f_func : array-like
+        Poloidal flux function f(r)
+    g_func : array-like
+        Magnetic field function g(r)
+    contra_metric : array-like
+        Contravariant metric tensor
+
+    Returns:
+    --------
+    array-like
+        Contravariant components of magnetic field
+    """
 
     # Ensure f_loc and g_loc are a numpy array
     f_func = np.array(f_func)
@@ -432,6 +879,25 @@ def compute_magnetic_field_contra_novecto(R0, f_func, g_func, contra_metric):
 #  Rk: J is the jacobian of the metric tensor {g_ij},
 #      i.e J^{-1}=gradphi x gradr.gradtheta
 def compute_magnetic_field_contra(R0, f_func, g_func, contra_metric):
+    """
+    Compute magnetic field contravariant components using vectorized operations.
+
+    Parameters:
+    -----------
+    R0 : float
+        Major radius
+    f_func : array-like
+        Poloidal flux function f(r)
+    g_func : array-like
+        Magnetic field function g(r)
+    contra_metric : array-like
+        Contravariant metric tensor
+
+    Returns:
+    --------
+    array-like
+        Contravariant components of magnetic field
+    """
 
     # Ensure f_func and g_func are numpy arrays
     f_func = np.array(f_func)

@@ -8,9 +8,10 @@ Created on 2024-01-04
 @author: P. Donnel & V. Grandgirard
 """
 
+import time
+
 import numpy as np
 import xarray as xr
-import time
 
 
 # Construct a Maxwellian distribution function
@@ -26,6 +27,9 @@ def Maxwellian_func(N_loc, Upar_loc, T_loc, B_loc, vpar_loc, mu_loc):
 
 
 def init_Maxwellian(ds_magnetconf, da_density_fluct):
+    """
+    Initialise the distribution function as a Maxwellian + a perturbation
+    """
 
     start_time = time.time()
     toroidal_coords = {coord: ds_magnetconf.coords[coord] for coord in ds_magnetconf.coords if coord.startswith("tor")}
@@ -65,6 +69,6 @@ def init_Maxwellian(ds_magnetconf, da_density_fluct):
     ) * np.exp(-energy)
 
     final_time = time.time()
-    print("--> Total time to initialise the distribution function is : {} s".format(final_time - start_time))
+    print(f"--> Total time to initialise the distribution function is : {final_time - start_time} s")
 
     return ds_fdistribu

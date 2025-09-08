@@ -1,0 +1,388 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{cleveref}
+\usepackage{natbib}
+\usepackage{subcaption}
+
+\newcommand{\highlight}[1]{\textit{#1}}
+\geometry{margin=2.5cm}
+
+% Code listing settings
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Integration of GVEC Equilibrium Solver into Gysela-X++}
+\author{P. Krah}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document describes the integration of the GVEC (The Galerkin Variational Equilibrium Code) \textit{v.1.2} equilibrium solver into the Gysela-X++ gyrokinetic simulation framework. GVEC provides advanced MHD equilibrium solutions for stellarator and tokamak configurations, complementing the existing Culham equilibrium solver. The integration enables users to choose between different equilibrium approaches, enhancing the flexibility and accuracy of Gysela-X++ simulations. In this document the coordinate transformations, metric tensor calculations, and magnetic field representations required for seamless integration between the two codes are explained.
+\end{abstract}
+
+\section{Introduction}
+
+Currently \texttt{Gysela-X++ TokamAxi} requires various inputs organized into different categories as summarized in \cref{tab:gysela_inputs}.
+
+\begin{table}[htp!]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{Quantity} & \textbf{Mathematical Notation} & \textbf{Variable Name in Gysela-X++} \\
+    \midrule
+    \rowcolor{gray!20}
+    \multicolumn{3}{l}{\textbf{Computational Grid}} \\
+    Radial breakpoints & $r_i$ & \texttt{breakpoints\_tor1} \\
+    Poloidal breakpoints & $\theta_j$ & \texttt{breakpoints\_tor2} \\
+    Parallel velocity breakpoints & $v_{\parallel,k}$ & \texttt{breakpoints\_vpar} \\
+    Magnetic moment breakpoints & $\mu_l$ & \texttt{breakpoints\_mu} \\
+    \rowcolor{gray!20}
+    \multicolumn{3}{l}{\textbf{Species Information}} \\
+    Number of species & $N_s$ & \texttt{species\_extents[0]} \\
+    Species masses & $m_s$ & \texttt{masses} \\
+    Species charges & $Z_s$ & \texttt{charges} \\
+
+    \rowcolor{gray!20}
+    \multicolumn{3}{l}{\textbf{Magnetic Configuration}} \\
+    Geometric coordinates & $R_{ij}, Z_{ij}$ & \texttt{R\_coord}, \texttt{Z\_coord} \\
+    Magnetic field components & $B^r_{ij}, B^\theta_{ij}, B^\phi_{ij}$ & \texttt{B\_tor1\_contra}, \texttt{B\_tor2\_contra}, \texttt{B\_tor3\_contra} \\
+    Magnetic field magnitude & $\Vert B_{ij} \Vert$ & \texttt{B\_norm} \\
+    Safety factor & $q(r_i)$ & \texttt{safety\_factor\_tor1} \\
+    \rowcolor{gray!20}
+    \multicolumn{3}{l}{\textbf{Fluid Moments}} \\
+    Density profiles & $n_s(r_i,\theta_j)$ & \texttt{density\_sptor2D} \\
+    Temperature profiles & $T_s(r_i,\theta_j)$ & \texttt{temperature\_sptor2D} \\
+    Parallel velocity profiles & $u_{\parallel,s}(r_i,\theta_j)$ & \texttt{Upar\_sptor2D} \\
+    \rowcolor{gray!20}
+    \multicolumn{3}{l}{\textbf{Distribution Function}} \\
+    Full distribution function & $f_s(r_i,\theta_j,v_{\parallel,k},\mu_l)$ & \texttt{fdistribu\_sptor2Dv2D} \\
+    \rowcolor{gray!20}
+    \multicolumn{3}{l}{\textbf{Electrostatic Potential}} \\
+    Initial potential & $\Phi(r_i,\theta_j)$ & \texttt{electrostatic\_potential\_tor2D} \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \caption{Summary of all input quantities required by Gysela-X++ TokamAxi and their corresponding variable names in the code. The indices $i,j,k,l$ represent the grid points in each dimension, and $s$ represents the species index.}
+    \label{tab:gysela_inputs}
+    \end{table}
+
+These include computational grid specifications, species information, magnetic configuration data, fluid moments, the distribution function, and electrostatic potential.
+The initialization is done in the \texttt{gyselaX\_init.py} script.
+One part of the initialization is the computation of the magnetic field configuration, which can be computed with the Culham equilibrium solver or with GVEC.
+This document describes only the magnetic field configuration.
+
+\textbf{Remark:}
+In contrast to the original Gysela Fortran code, the metric tensor $G=[g_{ij}]$ does not need to be provided explicitly in the initialization. Instead, it is computed automatically using the spline parametrization of $R(r,\theta),Z(r,\theta)$, i.e., the Jacobian $J_{\mathcal{F}}$ of the mapping $\mathcal{F}: (r,\theta) \mapsto (R,Z)$ and the corresponding metric tensor $G = (J_{\mathcal{F}})^T J_{\mathcal{F}}$. This approach provides better numerical consistency and reduces input data requirements.
+
+\section{Magnetic Configuration}
+In the following next sections I describe the two different approaches to compute the magnetic configuration and how to convert the Culham inputs to GVEC inputs.
+\subsection{Magnetic Configuration with GVEC}
+
+GVEC builds upon the ideas of the well-established VMEC code \cite{HW83} and solves the MHD equilibrium problem by minimizing the total MHD energy functional:
+
+\begin{equation}
+    \label{eq:mhd_energy}
+W_{\text{MHD}} = \int_{\Omega} \frac{|\vec{B}|^2}{2\mu_0} + \frac{p}{(\gamma - 1)} \, \mathrm{d}x
+\end{equation}
+
+The geometry is defined by an embedding map $f: (\rho,\theta,\zeta) \mapsto (x,y,z)$, where $(x,y,z)$ are Cartesian coordinates and $(\rho,\theta,\zeta) \in [0,1] \times [0,2\pi) \times [0,2\pi)$ are logical coordinates.
+
+The coordinate transformation $f:=h\circ\tilde{X}$ involves two maps:
+\begin{align}
+\tilde{X} &: (\rho,\theta,\zeta) \mapsto (q^1,q^2,q^3) = \big(X^1(\rho,\theta,\zeta),X^2(\rho,\theta,\zeta),\zeta\big) \\
+h &: (q^1,q^2,q^3) \mapsto (x,y,z) = h(q^1,q^2,q^3)
+\end{align}
+Here the map $\tilde{X}$ including $X^1,X^2$ is used to describe the geometric cross section at each toroidal slice $\zeta$.
+These are subject to the optimization of \cref{eq:mhd_energy}.
+The function $h$ is used to transform the logical coordinates to Cartesian coordinates and are predefined by the user.
+For Gysela-X++ we use cylindrical coordinates:
+\begin{align}
+(x,y,z) = (R \cos(\zeta), R \sin(\zeta), Z) \quad \text{with} \quad R = X^1, Z = X^2
+\end{align}
+Therefore we set \texttt{params["which\_map"] = 1} in the gvec input structure, that uses cylindrical coordinates by default.
+
+GVEC computes the magnetic configuration (see \cref{tab:gysela_inputs}) given the \highlight{rotational transformation} $\iota(s)=1/q(s)$ and \highlight{pressure profile} $p(s), s =\rho^2$ and the \highlight{boundary shape}:
+\begin{align}
+    \label{eq:gvec_boundary_shape}
+X^1 &= X_{0,0}^1 + X_{1,0}^1 \cos(\theta) +\dots + X_{m,n}^1 \cos(m\theta - n N_{FP}\zeta) \\
+X^2 &= \phantom{X_{0,0}^2 +} X_{1,0}^2 \sin(\theta) +\dots + X_{m,n}^2 \sin(m\theta - n N_{FP}\zeta)
+\end{align}
+
+\begin{lstlisting}[caption=GVEC input structure for elliptic Stellerator taken from \cite{GVEC_docs}]
+params = {"ProjectName": "GVEC_ellipstell"}
+# set hmap to cylinder coordinates: X1=R,X2=Z,zeta=-phi
+params["which_hmap"] = 1
+# Fourier resolution parameters: --------------------------------------------------
+params["X1_mn_max"] = [3, 3]  # maximum Fourier mode numbers for X1 [m:poloidal,n:toroidal]
+params["X2_mn_max"] = [3, 3]  # maximum Fourier mode numbers for X2
+params["LA_mn_max"] = [3, 3]  # maximum Fourier mode numbers for LA
+# Fourier modes of boundary shape -------------------------------------------------
+# number of field periods
+params["nfp"] = 3
+# (m,n) cosine Fourier mode coefficient for X1
+params["X1_b_cos"] = {
+    (0, 0): 3.0,
+    (1, 0): 1.0,
+    (1, 1): 0.4,
+}
+# (m,n) sine Fourier mode coefficient for X2
+params["X2_b_sin"] = {
+    (1, 0): 1.0,
+    (1, 1): -0.4,
+    (0, 1): -0.25,
+}
+# initial guess for magnetic axis is computed from the boundary shape
+params["init_average_axis"] = True
+# profile definitions for iota and pressure ---------------------------------------
+# total toroidal flux (scales magnetic field strength)
+"PhiEdge": 1.0,
+"iota": {
+    "type": "polynomial",
+    "coefs": [0.625, 0.35],
+},
+"pres": {
+    "type": "polynomial",
+    "coefs": [1.0, -1.0],
+    "scale": 1000.0,
+},
+# radial resolution parameters ----------------------------------------------------
+# number of radial B-spline elements
+"sgrid_nElems": 2,
+# degree of B-splines for X1 and X2
+"X1X2_deg": 5,
+# degree of B-splines for LA
+"LA_deg": 5,
+# Minimizer parameters ------------------------------------------------------------
+# maximum number of iterations
+"totalIter": 10000,
+# abort tolerance on sqrt(|forces|^2) in the energy minimization
+"minimize_tol": 1e-6,
+# optional parameters -------------------------------------------------------------
+"logIter": 100,  # log interval for diagnostics
+
+\end{lstlisting}
+
+After setting the parameters GVEC calculates the equilibrium using
+\begin{lstlisting}[caption=GVEC equilibrium calculation]
+run = gvec.run(params, runpath=str(gvec_run_dir))
+...
+state = run.state
+...
+ev = state.evaluate("X1", "X2", "LA", "iota", "p", "B", "I_tor", "B_contra_t", "B_contra_z", "dPhi_dr", "J", "e_rho", "g_rr", "g_rt", "g_rz", "g_tt", "g_tz", "g_zz",
+                       rho=rho, theta=theta, zeta=zeta)
+\end{lstlisting}
+
+\subsection{Magnetic Configuration using Culham Equilibrium Solver}
+In the implementation using the Culham equilibrium solver \cite{EmilyKevinCulham2024}, the boundary shape is defined in terms of the aspect ratio $\epsilon=a/R_0$,the elongation $\kappa$ and the triangularity $\delta$.
+Given these and the safety factor $q(s)$, the pressure profile $p(s)$ (its derivative $p'(s)$ and the toroidal $\beta_T$.
+the flux surface coordinates $R(r,\theta), Z(r,\theta)$ are computed using the following equations:
+\begin{align}
+R(r,\theta) &= R_0 + \Delta(r) + (r - E(r) -P(r)) \cos(\theta) + T(r) \cos(2\theta) \\
+Z(r,\theta) &=+ (r + E(r) -P(r)) \sin(\theta) + T(r) \sin(2\theta)
+\end{align}
+where $R_0$ is the major radius of the tokamak, $E(r),T(r)$ are the local elongation and triangularity profiles, and $P(r)$ is a correction term.
+$\Delta(r)$ is a correction term known as Shafranov shift.
+
+At $r = a$ we have \citep[Sec 2.2]{EmilyKevinCulham2024}:
+\begin{align}
+    \label{eq:culham_boundary_shape}
+R(a,\theta) &= R_0 + \Delta(a) + (a - E(a) -P(a)) \cos(\theta) + T(a) \cos(2\theta) \\
+Z(a,\theta) &= (a + E(a) -P(a)) \sin(\theta) + T(a) \sin(2\theta)
+\end{align}
+and
+\begin{align}
+\Delta(a) &=0\\
+    P(a)/a &= \frac{\epsilon^2}{8}-\frac{(E(a)/a)^2}{2}-(T(a)/a)^2\\
+    E(a)/a &= \frac{\kappa-1}{\kappa+1}\\
+    T(a)/a &= \frac{\delta}{4}
+    \end{align}
+
+
+\subsection{Conversion of Culham inputs to GVEC inputs}
+
+By comparing \cref{eq:culham_boundary_shape} and \cref{eq:gvec_boundary_shape} we can identify the following correspondences:
+\begin{align}
+    X_{0,0}^1 &= R_0 \\
+    X_{1,0}^1 &= a - E(a) -P(a) \\
+    X_{2,0}^1 &= T(a) \\
+    X_{1,0}^2 &= a + E(a) -P(a) \\
+    X_{2,0}^2 &= -T(a)
+\end{align}
+for the boundary shape, with $X_{m,n}=0$ for $n>0$ or $m>2$.
+
+Furthermore the iota profile is converted from the safety factor:
+\begin{align}
+    \iota(s) &= \frac{1}{q(s)}
+\end{align}
+
+\paragraph{Magnetic field normalization:}
+
+Note that GVEC normalizes the magnetic field strength by setting the toroidal magnetic flux $\Phi(s)=\Phi_\text{edge}$ at the edge $s=(r/a)^2=1$.
+We change this normalization such that $\Vert \mathbf{B} \Vert = 1$ at the magnetic axis. Therefore we divide the magnetic field components by the magnetic field strength at the magnetic axis,
+after computing the equilibrium.
+
+The function \texttt{create\_gvec\_parameters} does the conversion
+\begin{lstlisting}[caption=Conversion of Culham inputs to GVEC inputs,language=Python]
+    def create_gvec_parameters(
+        rho_values, R0, *, kappa, delta, beta, q_profile, p_profile, fit_deg=4
+    ):
+        """
+        Create GVEC parameters dictionary from the given parameters.
+
+        This function converts Culham equilibrium parameters into GVEC-compatible format:
+        1. Fits pressure and iota (rotational transform) profiles to polynomials
+        2. Converts boundary shape parameters (R0, kappa, delta) to Fourier coefficients
+        3. Creates a GVEC parameters dictionary
+
+        For reference see: https://gvec.readthedocs.io/main/tutorials/notebooks/010_tokamak.html
+        """
+        params = {}
+        # Project name
+        params["ProjectName"] = "GyselaX"
+        # Physics parameters
+        params["PhiEdge"] = np.pi  # toroidal flux at s=1
+        # Rotational transform profile (iota = 1/q)
+        iota_profile = 1.0 / q_profile
+        params["iota"] = {
+            "type": "interpolation",
+            "rho2": rho_values**2,
+            "vals": iota_profile,
+        }
+        # Pressure profile
+        params["pres"] = {
+            "type": "interpolation",
+            "rho2": rho_values**2,
+            "vals": p_profile,
+        }
+
+        # Boundary shape parameters
+        params["which_hmap"] = 1  # cylindrical coordinates: X1=R, X2=Z
+        params["nfp"] = 1  # number of field periods
+
+        # Culham parameters for the boundary shape
+        a = 1  # minor radius
+        eps = a / R0  # elongation
+        Ea = a * (kappa - 1) / (kappa + 1)
+        Ta = a * delta / 4
+        Pa = a * ((eps**2) / 8 - 0.5 * (Ea / a) ** 2 - (Ta / a) ** 2)
+
+        # Fourier coefficients for boundary shape
+        # R_edge(theta) = a_0 + a_1*cos(theta) + a_2*cos(2*theta)
+        a_0 = R0
+        a_1 = a - Ea - Pa
+        a_2 = Ta
+        params["X1_b_cos"] = {(0, 0): a_0, (1, 0): a_1, (2, 0): a_2}
+
+        # Z_edge(theta) = b_1*sin(theta) + b_2*sin(2*theta)
+        b_1 = a + Ea - Pa
+        b_2 = -Ta
+        params["X2_b_sin"] = {(1, 0): b_1, (2, 0): b_2}
+
+        # Initial guess for magnetic axis
+        params["X1_a_cos"] = {(0, 0): a_0, (1, 0): a_1, (2, 0): a_2}
+        params["X2_a_sin"] = {(1, 0): b_1, (2, 0): b_2}
+
+        # Numerical parameters
+        params["X1_mn_max"] = [2, 0]  # maximum Fourier modes for X1
+        params["X2_mn_max"] = [2, 0]  # maximum Fourier modes for X2
+        params["LA_mn_max"] = [2, 0]  # maximum Fourier modes for LA
+
+        params["sgrid_nElems"] = 2  # number of radial B-spline elements
+        params["X1X2_deg"] = 5  # degree of B-splines for X1 and X2
+        params["LA_deg"] = 5  # degree of B-splines for LA
+
+        # Minimiser parameters
+        params["totalIter"] = 10000  # maximum number of iterations
+        params["minimize_tol"] = 1e-6  # stopping tolerance
+
+        return params
+\end{lstlisting}
+
+
+\section{Comparison of results}
+In the following we compare the inputs $R_{ij},Z_{ij}, \mathbf{B}_{ij}$ of Gysela-X++, which are the outputs of Culham and GVEC.
+The results can be obtained with the script \texttt{compare\_equilibria.py} in the \texttt{processing/initialisation} directory.
+\Cref{fig:Grid_points} shows the grid points of the Culham and GVEC for circular and Tokamak geometry.
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \includegraphics[width=0.95\textwidth]{Figures/comparison_plots_circular/geometry_comparison.png}
+        \caption{Circular geometry}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.45\textwidth}
+        \includegraphics[width=0.95\textwidth]{Figures/comparison_plots_culham/geometry_comparison.png}
+        \caption{Tokamak geometry}
+    \end{subfigure}
+    \caption{Grid points of Culham and GVEC for circular and Tokamak geometry.}
+    \label{fig:Grid_points}
+\end{figure}
+One can observe a slight difference in both the $Z$ and $R$ coordinates, which however vanishes towards the boundaries of both coordinates.
+
+Next we compare the magnetic field strength and vector components in \cref{fig:B_comparison_circular,fig:B_comparison_tokamak}.
+The horrizontal offset in the field strength is due to the different normalizations.
+    \begin{figure}[hp!]
+        \includegraphics[width=0.95\textwidth]{Figures/comparison_plots_circular/magnetic_field_comparison.png}
+        \caption{Magnetic field strength and vector components of Culham and GVEC for Circular geometry}
+        \label{fig:B_comparison_circular}
+    \end{figure}
+    \begin{figure}[hp!]
+        \includegraphics[width=0.95\textwidth]{Figures/comparison_plots_culham/magnetic_field_comparison.png}
+        \caption{Magnetic field strength and vector components of Culham and GVEC for Tokamak geometry}
+        \label{fig:B_comparison_tokamak}
+    \end{figure}
+
+
+
+
+
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+\bibitem{HW83}
+S. P. Hirshman and J. C. Whitson.
+\textit{Steepest‐descent moment method for three‐dimensional magnetohydrodynamic equilibria}.
+The Physics of Fluids, 26(12):3553–3568, 1983.
+
+\bibitem{GVEC_docs}
+GVEC Documentation v.1.2.
+\textit{GVEC Theory and User Guide}.
+\url{https://gvec.readthedocs.io/main/user/theory.html}, 2025.
+
+\bibitem{EmilyKevinCulham2024}
+Kevin Obrejan, Emily Bourne, and Guillaume Ferrière.
+\textit{GYSELA: Culham equilibrium}.
+Note on Gitlab Fortran, March 18, 2024.
+
+\end{thebibliography}
+
+\end{document}

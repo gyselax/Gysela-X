@@ -8,9 +8,10 @@ Created on 2025-07-18
 @author: P. Donnel
 """
 
+import time
+
 import numpy as np
 import xarray as xr
-import time
 import yaml
 from yaml.loader import SafeLoader
 
@@ -27,12 +28,12 @@ def init_cos(radial_mode_number, rho_loc):
     return 1.0 - np.cos(phase)
 
 
-# Compute the perpendicular gradient of the potential
-# V_tor1 = g_tor1tor1*dphi_dtor1 + g_tor1tor2*dphi_dtor2
-# V_tor2 = g_tor1tor2*dphi_dtor1 + g_tor2tor2*dphi_dtor2
-
-
 def compute_perpendicular_gradient(da_potential, ds_magnetconf):
+    """
+    Compute the perpendicular gradient of the potential
+     V_tor1 = g_tor1tor1*dphi_dtor1 + g_tor1tor2*dphi_dtor2
+     V_tor2 = g_tor1tor2*dphi_dtor1 + g_tor2tor2*dphi_dtor2
+    """
 
     dphi_dtor1 = da_potential.differentiate("tor1")
     dphi_dtor2 = da_potential.differentiate("tor2")
@@ -46,12 +47,12 @@ def compute_perpendicular_gradient(da_potential, ds_magnetconf):
     return da_V_tor1, da_V_tor2
 
 
-# Compute the curl of a vector V = V_tor1 * e_1 + V_tor2 * e_2
-# curl (V) = (1/Jacobian) * d_tor1(Jacobian * V_tor1) +
-#           (1/Jacobian) * d_tor2(Jacobian * V_tor2)
-
-
 def compute_curl(da_V_tor1, da_V_tor2, ds_magnetconf):
+    """
+    Compute the curl of a vector V = V_tor1 * e_1 + V_tor2 * e_2
+     curl (V) = (1/Jacobian) * d_tor1(Jacobian * V_tor1) +
+              (1/Jacobian) * d_tor2(Jacobian * V_tor2)
+    """
 
     Covariant_matrix = ds_magnetconf.CovariantMetricTensor
     det_Cov = xr.apply_ufunc(
@@ -77,11 +78,14 @@ def compute_curl(da_V_tor1, da_V_tor2, ds_magnetconf):
 
 
 def perturbation_initialisation(ds_magnetconf, inputYAMLfile):
+    """
+    Compute the initial perturbation
+    """
 
     start_time = time.time()
 
     # Extract the inputs from the field 'Electric_perturbation'
-    with open(inputYAMLfile) as f:
+    with open(inputYAMLfile, encoding="utf-8") as f:
         d_input = yaml.load(f, Loader=SafeLoader)
         dic_phi = d_input["Electric_perturbation"]
 
@@ -104,7 +108,7 @@ def perturbation_initialisation(ds_magnetconf, inputYAMLfile):
     da_potential.data = potential_radial.broadcast_like(da_potential)
 
     final_time = time.time()
-    print("--> Total time to initialise the electric potential : {} s".format(final_time - start_time))
+    print(f"--> Total time to initialise the electric potential : {final_time - start_time} s")
 
     # Compute the self consistent fluctuation of charge separation by computing the direct solution
     # of the quasi-neutrality equation

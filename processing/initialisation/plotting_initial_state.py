@@ -10,12 +10,15 @@ Created on 2023-11-17
 @author: P. Donnel & V. Grandgirard
 """
 
-import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.cm as cm
+import numpy as np
 
 
 def plot_poloidalCSprofiles(ds_magnetconf):
+    """
+    Plot the poloidal cross-section profiles of the magnetic configuration
+    """
 
     # Set up the figure and axes for the three plots
     fig, axs = plt.subplots(2, 3, figsize=(12, 8))
@@ -55,6 +58,9 @@ def plot_poloidalCSprofiles(ds_magnetconf):
 
 
 def plot_culham_geometry(ds_magnetconf):
+    """
+    Plot the geometry of the Culham magnetic configuration
+    """
 
     N_surf = 10  # Number of surfaces to be plotted
     nb_grid_tor1 = ds_magnetconf.sizes["tor1"]
@@ -97,6 +103,9 @@ def plot_culham_geometry(ds_magnetconf):
 
 
 def plot_magnetic_field(ds_magnetconf):
+    """
+    Plot the magnetic field of the Culham magnetic configuration
+    """
 
     # Set up the figure and axes for the three plots
     fig, axs = plt.subplots(1, 3, figsize=(12, 4))
@@ -135,6 +144,9 @@ def plot_magnetic_field(ds_magnetconf):
 
 
 def plot_electric_potential(ds_magnetconf, da_potential):
+    """
+    Plot the electric potential of the Culham magnetic configuration
+    """
 
     # Set up the figure and axes for the three plots
     fig, ax = plt.subplots(1, 1, figsize=(6, 6))
