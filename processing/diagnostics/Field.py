@@ -1,5 +1,6 @@
 """Module for visualising and processing diagnostic field data."""
 
+import warnings
 import xarray as xr
 import numpy as np
 import matplotlib.pyplot as plt
@@ -143,6 +144,11 @@ class Field(Diagnostic):
                     data_var = data_var.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
 
                 else:
+                    warnings.warn(
+                        "Current dimension selection doesn't allow for cartesian plots. "
+                        "Remove tor1 or tor2 component.",
+                        UserWarning
+                    )
                     cartesian_coords = False
 
             usr_ax = True
@@ -248,33 +254,38 @@ class Field(Diagnostic):
                         except ValueError:
                             R = self.load(quantity="R_coord")
                             Z = self.load(quantity="Z_coord")
+
+                        first_slice = first_slice.assign_coords(
+                            R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
+                        )
+                        pcm = first_slice.plot.pcolormesh(
+                            ax=ax,
+                            x="R",
+                            y="Z",
+                            add_colorbar=True,
+                            cmap=cmap,
+                            cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
+                        )
+
+                        def update(frame_idx):
+                            time = timesteps[frame_idx]
+                            sec = time_values[frame_idx]
+                            data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)
+                            data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+                            pcm.set_array(data.values.ravel())
+                            ax.set_title(f"{quantity} at time step {time:05} : {sec:.3f} seconds")
+                            return [pcm]
+
+                        ani = animation.FuncAnimation(fig, update, frames=len(timesteps), blit=False)
                     else:
-                        raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
+                        warnings.warn(
+                            "Current dimension selection doesn't allow for cartesian plots. "
+                            "Falling back to normal plotting.",
+                            UserWarning
+                        )
+                        cartesian_coords = False
 
-                    first_slice = first_slice.assign_coords(
-                        R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
-                    )
-                    pcm = first_slice.plot.pcolormesh(
-                        ax=ax,
-                        x="R",
-                        y="Z",
-                        add_colorbar=True,
-                        cmap=cmap,
-                        cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
-                    )
-
-                    def update(frame_idx):
-                        time = timesteps[frame_idx]
-                        sec = time_values[frame_idx]
-                        data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)
-                        data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
-                        pcm.set_array(data.values.ravel())
-                        ax.set_title(f"{quantity} at time step {time:05} : {sec:.3f} seconds")
-                        return [pcm]
-
-                    ani = animation.FuncAnimation(fig, update, frames=len(timesteps), blit=False)
-
-                else:
+                if not cartesian_coords:
                     x_vals = first_slice.coords[dims[1]].values
                     y_vals = first_slice.coords[dims[0]].values
                     extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
@@ -540,6 +551,11 @@ class Field(Diagnostic):
                 diff_select = diff_select.assign_coords(R=(("tor1", "tor2"), R.values),
                                                         Z=(("tor1", "tor2"), Z.values))
             else:
+                warnings.warn(
+                    "Current dimension selection doesn't allow for cartesian plots. "
+                    "Remove tor1 or tor2 component.",
+                    UserWarning
+                )
                 cartesian_coords = False
 
         usr_ax = True
