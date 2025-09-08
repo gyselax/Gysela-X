@@ -52,16 +52,16 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, Tor3DBasis> m_B_contra;
-    DVectorField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
-    DVectorField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
+    DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
+    DVectorConstField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
+    DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
 
 public:
     explicit AdvectionFieldRhoTheta(
             ToroidalToCartesianMapping const& mapping,
-            DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
-            DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
+            DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
+            DVectorConstField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
+            DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -71,7 +71,7 @@ public:
 
     KOKKOS_FUNCTION DVector<Rho, Theta> operator()(
             IdxSpV2DTor2D const ispv2dtor2d,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(ispv2dtor2d);
         IdxSpTor2DVpar isptor2dvpar(ispv2dtor2d);
@@ -123,7 +123,7 @@ public:
 
     void operator()(
             DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_tor2d,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield_tor2d);
         IdxRangeAdvecFieldRhoThetaWithoutTor1 const idxrange_advector2d_notor1(idxrange_advector2d);

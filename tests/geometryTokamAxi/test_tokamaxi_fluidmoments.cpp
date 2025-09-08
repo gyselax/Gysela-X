@@ -93,7 +93,6 @@ static void ComputeFluidMoments(
         DFieldTor2D const magnetic_field,
         DFieldSpV2DTor2D const allfdistribu)
 {
-    IdxRangeSpV2DTor2D idxrange_spv2dtor2d(get_idx_range(allfdistribu));
     IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
     IdxRangeV2D idxrange_v2d(get_idx_range(allfdistribu));
 
@@ -179,7 +178,6 @@ static void TestMaxwellianTokamAxi()
     IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_spv2dtor2d));
     IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTor2, GridTor1>(idxrange_spv2dtor2d));
     IdxRangeTor2D idxrange_tor2d(ddc::select<GridTor2, GridTor1>(idxrange_spv2dtor2d));
-    IdxRangeV2D idxrange_v2d(ddc::select<GridVpar, GridMu>(idxrange_spv2dtor2d));
 
     // Initialisation of the density, mean velocity and temperature
     DFieldMemSpTor2D_host density_host_alloc("density_host", idxrange_sptor2d);
