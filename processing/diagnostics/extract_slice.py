@@ -4,6 +4,7 @@ CLI Tool to extract a slice from the simulation data.
 Usage :
         python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
 """
+
 from Field import Field # pylint: disable=import-error
 from netCDF4 import Dataset # pylint: disable=no-name-in-module
 import matplotlib.pyplot as plt
@@ -11,41 +12,44 @@ import numpy as np
 import argparse
 import sys
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Extract slice from 5D distribution function")
-    parser.add_argument('-i','--input_file',
-                        action='store',
-                        nargs='?',
-                        default='GyselaX_io.nc',
-                        type=str,
-                        required=False,
-                        help='NetCDF4 IO file (default:GyselaX_io.nc)')
-    parser.add_argument('-s','--select',
-                        action='store',
-                        nargs='?',
-                        default=None,
-                        type=str,
-                        help="Position of the slice to extract")
-    parser.add_argument('-o','--output',
-                        action='store',
-                        nargs='?',
-                        default=None,
-                        type=str,
-                        required=False,
-                        help='output PNG/MP4 filename for the plot')
-    parser.add_argument('-d','--dataset',
-                        action='store',
-                        nargs='?',
-                        default=None,
-                        type=str,
-                        help='Name of the dataset to plot')
-    parser.add_argument("--keys",
-                        action="store_true",
-                        help = 'Shows the keys stored in the hdf5 file')
-    parser.add_argument("--no_cart",
-                        action="store_false",
-                        help = "Whether the generated slice should be in cartesian coordinates")
-
+    parser.add_argument(
+        "-i",
+        "--input_file",
+        action="store",
+        nargs="?",
+        default="GyselaX_io.nc",
+        type=str,
+        required=False,
+        help="NetCDF4 IO file (default:GyselaX_io.nc)",
+    )
+    parser.add_argument(
+        "-s",
+        "--select",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        help="Position of the slice to extract (default: '')",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        required=False,
+        help="output PNG/MP4 filename for the plot",
+    )
+    parser.add_argument(
+        "-d", "--dataset", action="store", nargs="?", default=None, type=str, help="Name of the dataset to plot"
+    )
+    parser.add_argument("--keys", action="store_true", help="Shows the keys stored in the hdf5 file")
+    parser.add_argument(
+        "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
+    )
 
     args = parser.parse_args()
 
@@ -69,7 +73,7 @@ if __name__ == '__main__':
             else:
                 print("None")
         sys.exit(0)
-    
+
     if args.dataset is None:
         print("Choose a dataset contained in the NetCDF4 file. To list available quantities, use '--keys'")
         sys.exit(0)
@@ -108,4 +112,4 @@ if __name__ == '__main__':
         sys.exit(0)
 
     field_diag = Field(args.input_file)
-    field_diag.plot_slice(args.dataset, str_select=args.select, figname = args.output, cartesian_coords = args.no_cart)
+    field_diag.plot_slice(args.dataset, str_select=args.select, figname=args.output, cartesian_coords=args.no_cart)
