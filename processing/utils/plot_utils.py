@@ -8,10 +8,10 @@ General functions used for plot
 
 from io import BytesIO
 
+import imageio
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
-import imageio
 
 
 def plot_field2d(data, titlename, figure_name, **opt_args):
@@ -28,7 +28,7 @@ def plot_field2d(data, titlename, figure_name, **opt_args):
     """
 
     if data.ndim != 2:
-        raise ValueError("Expected 2D data, got {}D, {}".format(data.ndim, data.coords))
+        raise ValueError(f"Expected 2D data, got {data.ndim}D, {data.coords}")
 
     figsize = opt_args.get("figsize", (10, 10))
     fontsize = opt_args.get("fontsize", figsize[0] * 2)
@@ -60,12 +60,12 @@ def plot_field2d(data, titlename, figure_name, **opt_args):
         rasterized=True,
     )
     ax.set_title(title, **title_font)
-    ax.set_xlabel(r"${}$".format(data.dims[1]), **axis_font)
-    ax.set_ylabel(r"${}$".format(data.dims[0]), **axis_font)
+    ax.set_xlabel(f"${data.dims[1]}$", **axis_font)
+    ax.set_ylabel(f"${data.dims[0]}$", **axis_font)
     ax.axis("tight")
     fig.colorbar(im, ax=ax)
 
-    print("--> Save figure {}.png".format(figure_name))
+    print(f"--> Save figure {figure_name}.png")
     fig.savefig(figure_name)
     plt.close(fig)
 
@@ -89,7 +89,7 @@ def anim_field3d_append(data, out_writer, anim_dim="time", **opt_args):
         the dimension over which to generate the animation
     """
     if data.ndim != 3:
-        raise ValueError("Expected 3D data, got {}D, {}".format(data.ndim, data.coords))
+        raise ValueError(f"Expected 3D data, got {data.ndim}D, {data.coords}")
 
     for it in range(data.sizes[anim_dim]):
         it_val = float(data.coords[anim_dim][it])

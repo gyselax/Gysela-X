@@ -90,7 +90,7 @@ disable=invalid-name,
         no-else-break,
         no-else-continue,
         no-else-raise,
-        
+
 
 # Enable the message, report, category or checker with the given id(s). You can
 # either give multiple identifier separated by comma (,) or put this option
@@ -478,8 +478,10 @@ preferred-modules=
 
 [DESIGN]
 
+
 # Maximum number of arguments for function / method.
-max-args=5
+max-args=8
+max-positional-arguments=8
 
 # Maximum number of attributes for a class (see R0902).
 max-attributes=7
