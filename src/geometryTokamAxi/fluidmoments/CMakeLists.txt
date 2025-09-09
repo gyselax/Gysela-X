@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: MIT
 
-add_library("fluidmoments_tokamaxi" STATIC
-    fluid_moments.cpp
+add_library("fluidmoments_tokamaxi" INTERFACE
 )
 
 target_include_directories("fluidmoments_tokamaxi"
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+	INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
 target_link_libraries("fluidmoments_tokamaxi"
-    PUBLIC
-        DDC::core
+	INTERFACE
+	DDC::core
         gslx::quadrature
         gslx::speciesinfo
         gyselax::geometry_tokamaxi
+	gyselax::gyrokinetic_tokamaxi
 )
 
 add_library("gyselax::fluidmoments_tokamaxi" ALIAS "fluidmoments_tokamaxi")

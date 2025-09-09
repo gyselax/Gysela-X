@@ -2,9 +2,12 @@
 
 #pragma once
 
+#include <mpi.h>
+
 #include <ddc/ddc.hpp>
 
 #include "geometry.hpp"
+#include "mpitools.hpp"
 #include "quadrature.hpp"
 
 /**
@@ -13,7 +16,7 @@
  * These fluid moments are the density, mean velocity and temperature of 
  * the distribution function.
  */
-
+template <class Bstar>
 class FluidMoments
 {
 private:
@@ -27,7 +30,7 @@ private:
     using IdxMoment = typename IdxRangeMoment::discrete_element_type;
 
     Quadrature<IdxRangeV2D, IdxRangeFdistribu> m_integrate_v2d;
-    DConstFieldSpTor2DVpar m_Bstar;
+    Bstar m_Bstars_op;
 
 public:
     /**
@@ -72,9 +75,11 @@ public:
      *
      * @param[in] integrate_v2d A quadrature method which integrates over the velocity space.
      */
-    FluidMoments(
-            Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d,
-            DConstFieldSpTor2DVpar Bstar);
+    FluidMoments(Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d, Bstar Bstars_op)
+        : m_integrate_v2d(integrate_v2d)
+        , m_Bstars_op(Bstars_op)
+    {
+    }
 
     ~FluidMoments() = default;
 
@@ -82,43 +87,167 @@ public:
      * Calculate the density of the distribution function.
      *
      * @param[out] density The density for each species.
-     * @param[in] allfdistribu The distribution function of all species.
+     * @param[in] fdistribu_spv2Dtor2D_v2Dsplit The distribution function of all species.
      * @param[in] moment_density A tag to ensure that the correct operator is called.
      */
     void operator()(
-            DFieldSpTor2D density,
-            DConstFieldSpV2DTor2D allfdistribu,
-            MomentDensity moment_density);
+            DFieldSpTor2D const density,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
+            MomentDensity)
+    {
+        Bstar Bstars_op_proxy = m_Bstars_op;
+        m_integrate_v2d(
+                Kokkos::DefaultExecutionSpace(),
+                density,
+                KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                    IdxBstar const idx_bstar(idx_fdistribu);
+                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
+                    return jacobian_velocity * fdistribu_spv2Dtor2D_v2Dsplit(idx_fdistribu);
+                });
+    }
+
 
     /**
      * Calculate the mean velocity of the distribution function.
      *
      * @param[out] mean_velocity The mean velocity for each species.
-     * @param[in] allfdistribu The distribution function for all species.
+     * @param[in] fdistribu_spv2Dtor2D_v2Dsplit The distribution function for all species.
      * @param[in] density The density for each species.
      * @param[in] moment_velocity A tag to ensure that the correct operator is called.
      */
     void operator()(
-            DFieldSpTor2D mean_velocity,
-            DConstFieldSpV2DTor2D allfdistribu,
-            DConstFieldSpTor2D density,
-            MomentVelocity moment_velocity);
+            DFieldSpTor2D const mean_velocity,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
+            DConstFieldSpTor2D const density,
+            MomentVelocity)
+    {
+        // --> Computation of n*Upar = \int fM vpar Jv dvpar dmu
+        Bstar Bstars_op_proxy = m_Bstars_op;
+        m_integrate_v2d(
+                Kokkos::DefaultExecutionSpace(),
+                mean_velocity,
+                KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                    IdxVpar const ivpar(idx_fdistribu);
+                    IdxBstar const idx_bstar(idx_fdistribu);
+                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
+                    return jacobian_velocity * ddc::coordinate(ivpar)
+                           * fdistribu_spv2Dtor2D_v2Dsplit(idx_fdistribu);
+                });
+
+        // --> Computation of Upar = n*Upar / n
+        IdxRangeMoment idxrange_moment(get_idx_range(fdistribu_spv2Dtor2D_v2Dsplit));
+        ddc::parallel_for_each(
+                Kokkos::DefaultExecutionSpace(),
+                idxrange_moment,
+                KOKKOS_LAMBDA(IdxMoment const idx_moment) {
+                    mean_velocity(idx_moment) = mean_velocity(idx_moment) / density(idx_moment);
+                });
+    }
+
 
     /**
      * Calculate the mean temperature of the distribution function.
      *
      * @param[out] temperature The mean temperature for each species.
-     * @param[in] magnetic_field The magnetic field.
-     * @param[in] allfdistribu The distribution function of all species.
+     * @param[in] fdistribu_spv2Dtor2D_v2Dsplit The distribution function of all species.
      * @param[in] density The density for each species.
      * @param[in] mean_velocity The mean velocity for each species.
      * @param[in] moment_temperature A tag to ensure that the correct operator is called.
      */
     void operator()(
-            DFieldSpTor2D temperature,
-            DConstFieldTor2D magnetic_field, //TODO : Should be deduced from Bstar
-            DConstFieldSpV2DTor2D allfdistribu,
-            DConstFieldSpTor2D density,
-            DConstFieldSpTor2D mean_velocity,
-            MomentTemperature moment_temperature);
+            DFieldSpTor2D const temperature,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
+            DConstFieldSpTor2D const density,
+            DConstFieldSpTor2D const mean_velocity,
+            MomentTemperature)
+    {
+        // Computation of the temperature that is deduced as
+        //    T = (Tpar + 2*Tperp)/3
+        //  with
+        //    Tpar = Ppar/n and Tperp = Pperp/ n (n being the density)
+        //  where
+        //    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
+        //    . Perp = \int fM mu B Jv dvpar dmu
+        Bstar Bstars_op_proxy = m_Bstars_op;
+        m_integrate_v2d(
+                Kokkos::DefaultExecutionSpace(),
+                temperature,
+                KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                    IdxBstar const idx_Bstar(idx_fdistribu);
+                    IdxMoment const idx_moment(idx_fdistribu);
+                    IdxB const idx_B(idx_fdistribu);
+                    IdxVpar const ivpar(idx_fdistribu);
+                    IdxMu const imu(idx_fdistribu);
+                    double const vpar_minus_Upar
+                            = ddc::coordinate(ivpar) - mean_velocity(idx_moment);
+                    double const mu = ddc::coordinate(imu);
+                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_Bstar);
+                    double const magnetic_field = Bstars_op_proxy.get_magnetic_field(idx_B);
+                    return jacobian_velocity
+                           * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * magnetic_field) / 3.
+                           * fdistribu_spv2Dtor2D_v2Dsplit(idx_fdistribu);
+                });
+
+        IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(fdistribu_spv2Dtor2D_v2Dsplit));
+        ddc::parallel_for_each(
+                Kokkos::DefaultExecutionSpace(),
+                idxrange_sptor2d,
+                KOKKOS_LAMBDA(IdxSpTor2D const isptor2d) {
+                    temperature(isptor2d) = temperature(isptor2d) / density(isptor2d);
+                });
+    }
+
+
+    /**
+     * Compute all the moments of the distribution function.
+     */
+    void compute_all_moments(
+            MPI_Comm mpi_comm,
+            DFieldSpTor2D const density,
+            DFieldSpTor2D const mean_velocity,
+            DFieldSpTor2D const temperature,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit)
+    {
+        IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(fdistribu_spv2Dtor2D_v2Dsplit));
+        DFieldMemSpTor2D density_local_alloc(idxrange_sptor2d);
+        DFieldMemSpTor2D mean_velocity_local_alloc(idxrange_sptor2d);
+        DFieldMemSpTor2D temperature_local_alloc(idxrange_sptor2d);
+        DFieldSpTor2D density_local = get_field(density_local_alloc);
+        DFieldSpTor2D mean_velocity_local = get_field(mean_velocity_local_alloc);
+        DFieldSpTor2D temperature_local = get_field(temperature_local_alloc);
+        (*this)(density_local, fdistribu_spv2Dtor2D_v2Dsplit, s_density);
+        (*this)(mean_velocity_local,
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(density_local),
+                s_velocity);
+        (*this)(temperature_local,
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(density_local),
+                get_const_field(mean_velocity_local),
+                s_temperature);
+
+        Kokkos::DefaultExecutionSpace().fence("Fence local fluid moments computation");
+
+        MPI_Allreduce(
+                density_local.data_handle(),
+                density.data_handle(),
+                density.size(),
+                MPI_type_descriptor_t<double>,
+                MPI_SUM,
+                mpi_comm);
+        MPI_Allreduce(
+                mean_velocity_local.data_handle(),
+                mean_velocity.data_handle(),
+                mean_velocity.size(),
+                MPI_type_descriptor_t<double>,
+                MPI_SUM,
+                mpi_comm);
+        MPI_Allreduce(
+                temperature_local.data_handle(),
+                temperature.data_handle(),
+                temperature.size(),
+                MPI_type_descriptor_t<double>,
+                MPI_SUM,
+                mpi_comm);
+    }
 };

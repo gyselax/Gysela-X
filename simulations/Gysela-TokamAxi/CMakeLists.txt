@@ -16,10 +16,11 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::speciesinfo
   gslx::timestepper
   gslx::utils
-  gyselax::bstar_tokamaxi
   gyselax::collisions_tokamaxi
   gyselax::coord_transformations_tokamaxi
+  gyselax::fluidmoments_tokamaxi
   gyselax::geometry_tokamaxi
+  gyselax::gyrokinetic_tokamaxi
   gyselax::math_tools_tokamaxi
   gyselax::poisson_tokamaxi
   gyselax::vlasov_tokamaxi
