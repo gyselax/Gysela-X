@@ -9,6 +9,7 @@ import argparse
 import sys
 from itertools import chain
 from Field import Field
+import matplotlib.pyplot as plt
 from netCDF4 import Dataset  # pylint: disable=no-name-in-module,import-error
 
 if __name__ == "__main__":
@@ -28,7 +29,7 @@ if __name__ == "__main__":
         "--input_file_2",
         action="store",
         nargs="?",
-        default="GyselaX_io.nc",
+        default=None,
         type=str,
         required=False,
         help="NetCDF4 IO file (default: GyselaX_io.nc)",
@@ -38,7 +39,7 @@ if __name__ == "__main__":
         "--select",
         action="store",
         nargs="?",
-        default="",
+        default=None,
         type=str,
         required=False,
         help="Position of the slice to extract (default: '')",
@@ -50,6 +51,9 @@ if __name__ == "__main__":
         "-o", "--output", action="store", nargs="?", default=None, type=str, help="output PNG/MP4 filename for the plot"
     )
     parser.add_argument("--keys", action="store_true", help="Shows the keys stored in the hdf5 file.")
+    parser.add_argument(
+        "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
+    )
 
     args = parser.parse_args()
 
@@ -109,14 +113,101 @@ if __name__ == "__main__":
 
         sys.exit(0)
 
+    if args.select is None:
+        field = Field(args.input_file_1)
+        n_species = field.load(quantity="species").shape[0]
+        vpar_idx = int(field.load(quantity="vpar").shape[0] / 2)
+
+        dim_keys = [
+            ("time", "tor1", "tor2"),
+            ("time", "species", "tor1", "tor2"),
+            ("time", "species", "tor1", "tor2", "vpar", "mu"),
+        ]
+        timestep_1 = field.quantity_timesteps[args.dataset][0]
+        if args.input_file_2 is not None:
+            selects_and_shapes = [
+                ([f"timestep={timestep_1}"], {"nrows": 1, "ncols": 3, "figsize": (15, 5)}),
+                (
+                    [f"species={s},timestep={timestep_1}" for s in range(n_species)],
+                    {"nrows": n_species, "ncols": 3, "figsize": (20, 10)},
+                ),
+                (
+                    [f"species={s},timestep={timestep_1},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                    + [f"species={s},timestep={timestep_1},tor1=0,tor2=0" for s in range(n_species)],
+                    {"nrows": n_species, "ncols": 6, "figsize": (30, 10)},
+                ),
+            ]
+        else:
+            timestep_2 = field.quantity_timesteps[args.dataset][-1]
+            selects_and_shapes = [
+                ([f"timestep1={timestep_1},timestep2={timestep_2}"], {"nrows": 1, "ncols": 3, "figsize": (15, 5)}),
+                (
+                    [f"species={s},timestep1={timestep_1},timestep2={timestep_2}" for s in range(n_species)],
+                    {"nrows": n_species, "ncols": 3, "figsize": (20, 10)},
+                ),
+                (
+                    [
+                        f"species={s},timestep1={timestep_1},timestep2={timestep_2},vpar={vpar_idx},mu=0"
+                        for s in range(n_species)
+                    ]
+                    + [
+                        f"species={s},timestep1={timestep_1},timestep2={timestep_2},tor1=0,tor2=0"
+                        for s in range(n_species)
+                    ],
+                    {"nrows": n_species, "ncols": 6, "figsize": (30, 10)},
+                ),
+            ]
+
+        dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
+
+        q_dims = field.load(quantity=args.dataset).dims
+        str_selects, shape_dict = dims_state_dict[q_dims]
+        fig, axs = plt.subplots(**shape_dict)
+        axs = axs.flatten()
+
+        for i, str_select in enumerate(str_selects):
+            ax_group = axs[i * 3 : (i + 1) * 3]
+            if args.input_file_2 is None:
+                field.compare_slice(
+                    str_select, args.input_file_1, quantity=args.dataset, axs=ax_group, cartesian_coords=args.no_cart
+                )
+            else:
+                field.compare_slice(
+                    str_select,
+                    args.input_file_1,
+                    file2=args.input_file_2,
+                    quantity=args.dataset,
+                    axs=ax_group,
+                    cartesian_coords=args.no_cart,
+                )
+
+        output = f"combined_compared_plot_{args.dataset}.png" if args.output is None else args.output
+        fig.savefig(output)
+        print(f"--> Subplots saved : {output}")
+        sys.exit(0)
+
     if args.input_file_2 is None:
         if args.dataset is None:
-            Field.compare_slice(args.select, file1=args.input_file_1, figname=args.output)
+            Field.compare_slice(
+                args.select, file1=args.input_file_1, figname=args.output, cartesian_coords=args.no_cart
+            )
         else:
-            Field.compare_slice(args.select, file1=args.input_file_1, quantity=args.dataset, figname=args.output)
+            Field.compare_slice(
+                args.select,
+                file1=args.input_file_1,
+                quantity=args.dataset,
+                figname=args.output,
+                cartesian_coords=args.no_cart,
+            )
     else:
         if args.dataset is None:
-            Field.compare_slice(args.select, file1=args.input_file_1, file2=args.input_file_2, figname=args.output)
+            Field.compare_slice(
+                args.select,
+                file1=args.input_file_1,
+                file2=args.input_file_2,
+                figname=args.output,
+                cartesian_coords=args.no_cart,
+            )
         else:
             Field.compare_slice(
                 args.select,
@@ -124,4 +215,5 @@ if __name__ == "__main__":
                 file2=args.input_file_2,
                 quantity=args.dataset,
                 figname=args.output,
+                cartesian_coords=args.no_cart,
             )

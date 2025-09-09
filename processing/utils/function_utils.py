@@ -215,7 +215,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
                 dims.extend(names)
         return dims if dims else None
 
-    def _infer_dims_and_coords(h5f, data_shape):
+    def _infer_dims_and_coords(h5f, data_shape, var_name):
         candidates = ["species", "tor1", "tor2", "vpar", "mu"]
         if sim_dim == 3:
             candidates.append("tor3")
@@ -227,20 +227,26 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
             if dim in h5f:
                 coord = h5f[dim]
                 if coord.shape and len(coord.shape) == 1:
-                    candidate_coords[dim] = coord[()]
+                    candidate_coords[dim] = coord
 
         for dim_index, dim_len in enumerate(data_shape):
             matched_dim = None
-            for candidate_dim, coord_array in candidate_coords.items():
-                if len(coord_array) == dim_len:
-                    matched_dim = candidate_dim
-                    break
-            if matched_dim is not None:
-                dims.append(matched_dim)
+
+            matches = [d for d, arr in candidate_coords.items() if len(arr) == dim_len]
+
+            if matches:
+                # prefer the one that matches var_name
+                if var_name in matches:
+                    matched_dim = var_name
+                else:
+                    matched_dim = matches[0]
+            else:
+                matched_dim = f"dim_{dim_index}"
+
+            dims.append(matched_dim)
+            if matched_dim in candidate_coords:
                 coords[matched_dim] = candidate_coords[matched_dim]
                 candidate_coords.pop(matched_dim)
-            else:
-                dims.append(f"dim_{dim_index}")
 
         return dims, coords
 
@@ -251,7 +257,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
         if parsed and len(parsed) == len(shape):
             dims = parsed
         else:
-            dims, _ = _infer_dims_and_coords(h5root, shape)
+            dims, _ = _infer_dims_and_coords(h5root, shape, var_name)
 
             dims = [d if not d.startswith("dim_") else f"{var_name}_{d}" for d in dims]
 

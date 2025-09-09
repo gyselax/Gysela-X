@@ -1,5 +1,6 @@
 """Module for visualising and processing diagnostic field data."""
 
+import warnings
 import xarray as xr
 import numpy as np
 import matplotlib.pyplot as plt
@@ -58,7 +59,7 @@ class Field(Diagnostic):
 
         if quantity in self.quantities:
             if timestep is not None:
-                ds = xr.open_dataset(self.data_path, group=f"timestep{timestep:05}")
+                ds = xr.open_dataset(self.data_path, group=f"timestep{timestep:05}", chunks={})
                 if quantity not in ds:
                     raise KeyError(f"Quantity '{quantity}' not found in timestep {timestep}")
 
@@ -143,17 +144,26 @@ class Field(Diagnostic):
                     data_var = data_var.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
 
                 else:
-                    raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
+                    warnings.warn(
+                        "Current dimension selection doesn't allow for cartesian plots. "
+                        "Remove tor1 or tor2 component.",
+                        UserWarning,
+                    )
+                    cartesian_coords = False
+
+            usr_ax = True
 
             if ax is None:
                 ax = plt.axes()
+                usr_ax = False
 
             if ndim == 1:
                 data_var.plot(ax=ax)
-                ax.set_title(f"{quantity} at timestep {timestep} with {str_select_OK}")
-                plt.savefig(figname)
-                plt.close(ax.figure)
-                print(f"--> 1D plot saved: {figname}")
+                ax.set_title(f"{quantity} at timestep {timestep} \n with {str_select_OK}")
+                if not usr_ax:
+                    plt.savefig(figname)
+                    plt.close(ax.figure)
+                    print(f"--> 1D plot saved: {figname}")
                 self.quantity = None
                 return
 
@@ -169,10 +179,11 @@ class Field(Diagnostic):
                     )
                 else:
                     data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
-                ax.set_title(f"{quantity} at timestep {timestep} with {str_select_OK}")
-                plt.savefig(figname)
-                plt.close(ax.figure)
-                print(f"--> 2D plot saved: {figname}")
+                ax.set_title(f"{quantity} at timestep {timestep} \n with {str_select_OK}")
+                if not usr_ax:
+                    plt.savefig(figname)
+                    plt.close(ax.figure)
+                    print(f"--> 2D plot saved: {figname}")
                 self.quantity = None
                 return
 
@@ -243,33 +254,38 @@ class Field(Diagnostic):
                         except ValueError:
                             R = self.load(quantity="R_coord")
                             Z = self.load(quantity="Z_coord")
+
+                        first_slice = first_slice.assign_coords(
+                            R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
+                        )
+                        pcm = first_slice.plot.pcolormesh(
+                            ax=ax,
+                            x="R",
+                            y="Z",
+                            add_colorbar=True,
+                            cmap=cmap,
+                            cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
+                        )
+
+                        def update(frame_idx):
+                            time = timesteps[frame_idx]
+                            sec = time_values[frame_idx]
+                            data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)
+                            data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+                            pcm.set_array(data.values.ravel())
+                            ax.set_title(f"{quantity} at time step {time:05} : {sec:.3f} seconds")
+                            return [pcm]
+
+                        ani = animation.FuncAnimation(fig, update, frames=len(timesteps), blit=False)
                     else:
-                        raise KeyError("Don't include 'tor1' or 'tor2' in dict_select when using cartesian_coords")
+                        warnings.warn(
+                            "Current dimension selection doesn't allow for cartesian plots. "
+                            "Falling back to normal plotting.",
+                            UserWarning,
+                        )
+                        cartesian_coords = False
 
-                    first_slice = first_slice.assign_coords(
-                        R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
-                    )
-                    pcm = first_slice.plot.pcolormesh(
-                        ax=ax,
-                        x="R",
-                        y="Z",
-                        add_colorbar=True,
-                        cmap=cmap,
-                        cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
-                    )
-
-                    def update(frame_idx):
-                        time = timesteps[frame_idx]
-                        sec = time_values[frame_idx]
-                        data = self.load(timestep=time, select_dims=non_time_dims, quantity=quantity)
-                        data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
-                        pcm.set_array(data.values.ravel())
-                        ax.set_title(f"{quantity} at time step {time:05} : {sec:.3f} seconds")
-                        return [pcm]
-
-                    ani = animation.FuncAnimation(fig, update, frames=len(timesteps), blit=False)
-
-                else:
+                if not cartesian_coords:
                     x_vals = first_slice.coords[dims[1]].values
                     y_vals = first_slice.coords[dims[0]].values
                     extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
@@ -446,7 +462,9 @@ class Field(Diagnostic):
         print(f"--> Figure saved: {figname}")
 
     @staticmethod
-    def compare_slice(str_select, file1, file2=None, quantity=None, figname=None, cmap="RdBu"):
+    def compare_slice(
+        str_select, file1, *, file2=None, quantity=None, figname=None, axs=None, cmap="RdBu", cartesian_coords=False
+    ):
         field_diag1 = Field(file1)
         if file2 is None:
             file2 = file1
@@ -520,19 +538,46 @@ class Field(Diagnostic):
         ds2 = field_diag2.load(timestep=timestep_2, select_dims=dict_select, quantity=quantity)
         diff_select = ds1 - ds2
 
-        fig = plt.figure(figsize=(24, 6))
-        ax1 = fig.add_subplot(1, 3, 1)
-        ds1.plot(ax=ax1, cmap=cmap)
-        ax1.set_title(f"{file1}, timestep {timestep_1}")
-        ax2 = fig.add_subplot(1, 3, 2)
-        ds2.plot(ax=ax2, cmap=cmap)
-        ax2.set_title(f"{file2}, timestep {timestep_2}")
-        ax3 = fig.add_subplot(1, 3, 3)
-        diff_select.plot(ax=ax3, cmap=cmap)
-        ax3.set_title("Difference")
+        if cartesian_coords:
+            if ("tor1" not in dict_select.keys()) and ("tor2" not in dict_select.keys()):
+                R = field_diag1.load(quantity="R_coord")
+                Z = field_diag1.load(quantity="Z_coord")
+
+                ds1 = ds1.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+                ds2 = ds2.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+                diff_select = diff_select.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+            else:
+                warnings.warn(
+                    "Current dimension selection doesn't allow for cartesian plots. " "Remove tor1 or tor2 component.",
+                    UserWarning,
+                )
+                cartesian_coords = False
+
+        usr_ax = True
+        if axs is None:
+            usr_ax = False
+            fig, axs = plt.subplots(1, 3, figsize=(24, 6))
+
+        if cartesian_coords:
+            ds1.plot.pcolormesh(ax=axs[0], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
+            axs[0].set_title(f"{file1}, timestep {timestep_1}")
+            ds2.plot.pcolormesh(ax=axs[1], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
+            axs[1].set_title(f"{file2}, timestep {timestep_2}")
+            diff_select.plot.pcolormesh(
+                ax=axs[2], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"}
+            )
+            axs[2].set_title("Difference")
+        else:
+            ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": quantity})
+            axs[0].set_title(f"{file1}, timestep {timestep_1}")
+            ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": quantity})
+            axs[1].set_title(f"{file2}, timestep {timestep_2}")
+            diff_select.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{quantity} (diff)"})
+            axs[2].set_title("Difference")
 
         if figname is None:
             figname = f"compare_slice_{quantity}_{str_select_OK}_t{timestep_1}_vs_t{timestep_2}.png"
 
-        plt.savefig(figname)
-        print("--> Figure saved in: {}".format(figname))
+        if not usr_ax:
+            plt.savefig(figname)
+            print("--> Figure saved in: {}".format(figname))
