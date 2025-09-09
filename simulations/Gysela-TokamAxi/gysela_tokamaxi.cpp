@@ -23,6 +23,7 @@
 //VG//#include "fluid_moments.hpp"
 #include "RZ_metric_tensor_evaluator.hpp"
 #include "fke_qnsolver.hpp"
+#include "fluid_moments.hpp"
 #include "geometry.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
@@ -586,6 +587,10 @@ int main(int argc, char** argv)
             compute_rhs,
             gradient_cov);
 
+    //--> Initialisation of the fluid moments
+    Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
+            get_const_field(local_quadrature_coeffs));
+    FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
 
     //----------------------------------------------
     // ALGORITHM
@@ -695,16 +700,16 @@ int main(int argc, char** argv)
         if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
             iter_saved = iter_saved + 1;
             if (iter_run < nbiter + 1) {
-                //VG//// --> Compute Fluid momentsi and transfer them to Host
-                //VG//ComputeFluidMoments(
-                //VG//        density_sptor2D,
-                //VG//        mean_velocity_sptor2D,
-                //VG//        temperature_sptor2D,
-                //VG//        magnetic_field,
-                //VG//        fdistribu_buffer_spv2Dtor2D_v2Dsplit);
-                //VG//ddc::parallel_deepcopy(density_sptor2D_host, density_sptor2D);
-                //VG//ddc::parallel_deepcopy(mean_velocity_sptor2D_host, mean_velocity_sptor2D);
-                //VG//ddc::parallel_deepcopy(temperature_sptor2D_host, temperature_sptor2D);
+                // --> Compute Fluid moments and transfer them to Host
+                fluid_moments_op.compute_all_moments(
+                        MPI_COMM_WORLD,
+                        density_sptor2D,
+                        Upar_sptor2D,
+                        temperature_sptor2D,
+                        get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+                ddc::parallel_deepcopy(density_sptor2D_host, density_sptor2D);
+                ddc::parallel_deepcopy(Upar_sptor2D_host, Upar_sptor2D);
+                ddc::parallel_deepcopy(temperature_sptor2D_host, temperature_sptor2D);
                 // --> Transfer electrostatic potential
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {
@@ -734,10 +739,9 @@ int main(int argc, char** argv)
 
             steady_clock::time_point const end_write = steady_clock::now();
             time_write += std::chrono::duration<double>(end_write - start_write).count();
-
-            time_globsimu = time_globsimu + deltat;
-            iter_globsimu = iter_globsimu + 1;
         }
+        time_globsimu = time_globsimu + deltat;
+        iter_globsimu = iter_globsimu + 1;
     }
 
     if (rank == 0) {
