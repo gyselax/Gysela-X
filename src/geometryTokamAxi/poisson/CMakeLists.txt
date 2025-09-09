@@ -18,8 +18,8 @@ target_link_libraries("poisson_tokamaxi"
 	gslx::pde_solvers
         gslx::speciesinfo
         gslx::utils
-	gyselax::bstar_tokamaxi
         gyselax::geometry_tokamaxi
+	gyselax::gyrokinetic_tokamaxi
         gyselax::math_tools_tokamaxi
 )
 

@@ -29,7 +29,7 @@ public:
      * @param[in] idx_Bstar Index where Bstar is computed.
      * @return Value of Bstar at asked position.
      */
-    KOKKOS_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const;
+    KOKKOS_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const override;
 
     /**
      * @brief Computes @f$\hatBparstar(r,\theta,\vpar) @f$
