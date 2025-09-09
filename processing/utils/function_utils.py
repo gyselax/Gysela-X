@@ -227,7 +227,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
             if dim in h5f:
                 coord = h5f[dim]
                 if coord.shape and len(coord.shape) == 1:
-                    candidate_coords[dim] = coord[...]
+                    candidate_coords[dim] = coord
 
         for dim_index, dim_len in enumerate(data_shape):
             matched_dim = None
