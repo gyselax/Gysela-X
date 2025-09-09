@@ -5,8 +5,8 @@ Usage :
         python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
 """
 
-from Field import Field # pylint: disable=import-error
-from netCDF4 import Dataset # pylint: disable=no-name-in-module
+from Field import Field  # pylint: disable=import-error
+from netCDF4 import Dataset  # pylint: disable=no-name-in-module
 import matplotlib.pyplot as plt
 import numpy as np
 import argparse
@@ -84,16 +84,22 @@ if __name__ == "__main__":
         vpar_idx = int(field.load(quantity="vpar").shape[0] / 2)
 
         dim_keys = [
-                ('time', 'tor1', 'tor2'),
-                ('time', 'species', 'tor1', 'tor2'),
-                ('time', 'species', 'tor1', 'tor2', 'vpar', 'mu')
+            ("time", "tor1", "tor2"),
+            ("time", "species", "tor1", "tor2"),
+            ("time", "species", "tor1", "tor2", "vpar", "mu"),
         ]
         timestep_0 = field.quantity_timesteps[args.dataset][0]
         selects_and_shapes = [
-                ([f"timestep={timestep_0}"], {"nrows" : 1, "ncols": 1, "figsize" : (8,8)}),
-                ([f"species={s},timestep={timestep_0}" for s in range(n_species)], {"nrows": 1, "ncols": n_species, "figsize" : (16,8)}),
-                ([f"species={s},timestep={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
-                    + [f"species={s},timestep={timestep_0},tor1=0,tor2=0" for s in range(n_species)],{"nrows": 2, "ncols": n_species, "figsize" : (16,16)})
+            ([f"timestep={timestep_0}"], {"nrows": 1, "ncols": 1, "figsize": (8, 8)}),
+            (
+                [f"species={s},timestep={timestep_0}" for s in range(n_species)],
+                {"nrows": 1, "ncols": n_species, "figsize": (16, 8)},
+            ),
+            (
+                [f"species={s},timestep={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                + [f"species={s},timestep={timestep_0},tor1=0,tor2=0" for s in range(n_species)],
+                {"nrows": 2, "ncols": n_species, "figsize": (16, 16)},
+            ),
         ]
 
         dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
@@ -104,7 +110,7 @@ if __name__ == "__main__":
         axs = np.ravel(axs)
 
         for ax, str_select in zip(axs, str_selects):
-            field.plot_slice(args.dataset, str_select=str_select, ax=ax, cartesian_coords = args.no_cart)
+            field.plot_slice(args.dataset, str_select=str_select, ax=ax, cartesian_coords=args.no_cart)
 
         output = "combined_plot.png" if args.output is None else args.output
         fig.savefig(output)

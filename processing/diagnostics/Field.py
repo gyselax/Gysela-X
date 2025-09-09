@@ -147,7 +147,7 @@ class Field(Diagnostic):
                     warnings.warn(
                         "Current dimension selection doesn't allow for cartesian plots. "
                         "Remove tor1 or tor2 component.",
-                        UserWarning
+                        UserWarning,
                     )
                     cartesian_coords = False
 
@@ -281,7 +281,7 @@ class Field(Diagnostic):
                         warnings.warn(
                             "Current dimension selection doesn't allow for cartesian plots. "
                             "Falling back to normal plotting.",
-                            UserWarning
+                            UserWarning,
                         )
                         cartesian_coords = False
 
@@ -463,8 +463,7 @@ class Field(Diagnostic):
 
     @staticmethod
     def compare_slice(
-        str_select, file1, *, file2=None, quantity=None, figname=None,
-        axs=None, cmap="RdBu", cartesian_coords=False
+        str_select, file1, *, file2=None, quantity=None, figname=None, axs=None, cmap="RdBu", cartesian_coords=False
     ):
         field_diag1 = Field(file1)
         if file2 is None:
@@ -544,17 +543,13 @@ class Field(Diagnostic):
                 R = field_diag1.load(quantity="R_coord")
                 Z = field_diag1.load(quantity="Z_coord")
 
-                ds1 = ds1.assign_coords(R=(("tor1", "tor2"), R.values),
-                                        Z=(("tor1", "tor2"), Z.values))
-                ds2 = ds2.assign_coords(R=(("tor1", "tor2"), R.values),
-                                        Z=(("tor1", "tor2"), Z.values))
-                diff_select = diff_select.assign_coords(R=(("tor1", "tor2"), R.values),
-                                                        Z=(("tor1", "tor2"), Z.values))
+                ds1 = ds1.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+                ds2 = ds2.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
+                diff_select = diff_select.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
             else:
                 warnings.warn(
-                    "Current dimension selection doesn't allow for cartesian plots. "
-                    "Remove tor1 or tor2 component.",
-                    UserWarning
+                    "Current dimension selection doesn't allow for cartesian plots. " "Remove tor1 or tor2 component.",
+                    UserWarning,
                 )
                 cartesian_coords = False
 
@@ -568,14 +563,16 @@ class Field(Diagnostic):
             axs[0].set_title(f"{file1}, timestep {timestep_1}")
             ds2.plot.pcolormesh(ax=axs[1], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
             axs[1].set_title(f"{file2}, timestep {timestep_2}")
-            diff_select.plot.pcolormesh(ax=axs[2], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"})
+            diff_select.plot.pcolormesh(
+                ax=axs[2], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"}
+            )
             axs[2].set_title("Difference")
         else:
             ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": quantity})
             axs[0].set_title(f"{file1}, timestep {timestep_1}")
             ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": quantity})
             axs[1].set_title(f"{file2}, timestep {timestep_2}")
-            diff_select.plot(ax=axs[2], cmap=cmap, cbar_kwargs={'label': f"{quantity} (diff)"})
+            diff_select.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{quantity} (diff)"})
             axs[2].set_title("Difference")
 
         if figname is None:
