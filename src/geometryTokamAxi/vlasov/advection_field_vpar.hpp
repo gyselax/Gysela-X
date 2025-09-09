@@ -54,16 +54,16 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, Tor3DBasis> m_B_contra;
-    DVectorField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
-    DVectorField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
+    DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
+    DVectorConstField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
+    DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
 
 public:
     explicit AdvectionFieldVpar(
             ToroidalToCartesianMapping const& mapping,
-            DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
-            DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
+            DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
+            DVectorConstField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
+            DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -73,7 +73,7 @@ public:
 
     KOKKOS_FUNCTION double operator()(
             IdxSpTor2DV2D const isptor2dv2d,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(isptor2dv2d);
         IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
@@ -118,7 +118,7 @@ public:
 
     void operator()(
             DFieldSpTor2DV2D advectionfield_vpar,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
         IdxRangeAdvecFieldVparWithoutTor1 const idxrange_advecvpar_notor1(idxrange_advecvpar);
