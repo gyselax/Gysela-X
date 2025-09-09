@@ -215,7 +215,7 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
                 dims.extend(names)
         return dims if dims else None
 
-    def _infer_dims_and_coords(h5f, data_shape):
+    def _infer_dims_and_coords(h5f, data_shape, var_name):
         candidates = ["species", "tor1", "tor2", "vpar", "mu"]
         if sim_dim == 3:
             candidates.append("tor3")
@@ -247,8 +247,6 @@ def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
             if matched_dim in candidate_coords:
                 coords[matched_dim] = candidate_coords[matched_dim]
                 candidate_coords.pop(matched_dim)
-            else:
-                dims.append(f"dim_{dim_index}")
 
         return dims, coords
 

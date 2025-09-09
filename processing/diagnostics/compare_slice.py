@@ -8,7 +8,8 @@ Usage :
 import argparse
 import sys
 from itertools import chain
-from Field import *
+from Field import Field
+import matplotlib.pyplot as plt
 from netCDF4 import Dataset  # pylint: disable=no-name-in-module,import-error
 
 if __name__ == "__main__":
