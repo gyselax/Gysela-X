@@ -61,10 +61,8 @@ class VparTor2DVparVlasovSolver : public IVlasovSolver
 {
     vlasov_vpar2dvpar::Mapping2D const& m_mapping2d;
     vlasov_vpar2dvpar::AdvecFieldVpar const& m_advectionfield_vpar;
-    DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> const&
-            m_advecfield_vpar_deriv_vpar_min;
-    DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> const&
-            m_advecfield_vpar_deriv_vpar_max;
+    DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> m_advecfield_vpar_deriv_vpar_min;
+    DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> m_advecfield_vpar_deriv_vpar_max;
     vlasov_vpar2dvpar::AdvectionVpar const& m_advection_vpar;
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
     vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
@@ -101,7 +99,7 @@ public:
      * @param[in] fdistribu_buffer_sptv2Dtor2D_v2Dsplit buffer used to temporary store the distribution function distributed in v2D direction.
      * @param[in] electrostatic_potential The electrostatic potential.
      * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential
-     * @param[in] dt The timestep. 
+     * @param[in] dt The timestep.
      *
      */
     void operator()(
