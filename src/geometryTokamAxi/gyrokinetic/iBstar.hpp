@@ -28,13 +28,6 @@ public:
     }
 
     /**
-     * @brief Computes @f$\hatBparstar(r,\theta,\vpar) @f$ at a specific position
-     * @param[in] idx_Bstar Index where Bstar is computed.
-     * @return Value of Bstar at asked position.
-     */
-    virtual KOKKOS_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const = 0;
-
-    /**
      * @brief Operator for initialising Bstar(species,r,theta,vpar).
      * @param[in, out] Bstar On input: the uninitialised Bstar.
      *                       On output: the initialised Bstar.
