@@ -24,7 +24,7 @@ public:
      * @param[in] idx_Bstar Index where Bstar is computed.
      * @return Value of Bstar at asked position.
      */
-    KOKKOS_INLINE_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const override
+    KOKKOS_INLINE_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const
     {
         IdxTor2D idx_tor2D(idx_Bstar);
         return m_magnetic_field(idx_tor2D);
