@@ -49,6 +49,7 @@ def init_Maxwellian(ds_magnetconf, da_density_fluct):
     )
 
     N_sptor2D = ds_magnetconf["density_sptor2D"] + da_density_fluct.data
+    ds_magnetconf["density_sptor2D"] = N_sptor2D
     T_sptor2D = ds_magnetconf["temperature_sptor2D"]
     Upar_sptor2D = ds_magnetconf["Upar_sptor2D"]
     B_norm = ds_magnetconf["B_norm"]
