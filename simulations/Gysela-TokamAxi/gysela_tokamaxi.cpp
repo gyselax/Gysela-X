@@ -682,13 +682,12 @@ int main(int argc, char** argv)
                     electrostatic_potential,
                     gradPhi_cov,
                     get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-
-            //--> Get the values of f(tn+1) on the Tor2DDistributed layout
-            transpose(
-                    Kokkos::DefaultExecutionSpace(),
-                    fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
-                    get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
         }
+
+        //--> Copy f(tn) into f(tn+1)
+        ddc::parallel_deepcopy(
+                fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+                fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
 
         steady_clock::time_point const end_algo = steady_clock::now();
         time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
