@@ -125,7 +125,8 @@ def perturbation_initialisation(ds_magnetconf, inputYAMLfile):
 
     da_rho_fluctuation = -compute_curl(alpha * da_V_tor1, alpha * da_V_tor2, ds_magnetconf)
     # Modify the rho fluctuation on the magnetic axis
-    da_rho_fluctuation.loc[0, :] = 0
+    if tor1[0] == 0.0:
+        da_rho_fluctuation.loc[0, :] = 0
 
     shape_density_fluct = (ds_magnetconf.sizes["species"], ds_magnetconf.sizes["tor1"], ds_magnetconf.sizes["tor2"])
     da_density_fluct = xr.DataArray(
