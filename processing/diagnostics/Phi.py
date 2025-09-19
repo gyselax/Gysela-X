@@ -21,9 +21,16 @@ if __name__ == "__main__":
     tor1 = field_diag.tor1
     time = field_diag.time_saved
 
+    # Remove initial time
+    phi = field_diag.electrostatic_potential_tor2D
+    phi = phi.isel(time=slice(1, None))
+    time = time.isel(time=slice(1, None))
+
     # Select the data for plotting
-    phi_final = field_diag.electrostatic_potential_tor2D.isel(time=-1)
-    phi_rt = field_diag.electrostatic_potential_tor2D.mean(dim="tor2")
+    phi_final = phi.isel(time=-1)
+    phi_rt = phi.mean(dim="tor2")  # poloidal average of the potential
+    phi_rmean_t = phi_rt.isel(tor1=int(np.size(tor1) / 2))  # Select data at mid-radius
+    phi_rmean_t = phi_rmean_t / phi_rmean_t.isel(time=0)  # Normalise to the initial time
     final_time = time[-1].values
 
     # Plotting of the electric potential at the end of the simulation
@@ -51,5 +58,17 @@ if __name__ == "__main__":
     # Adjust layout
     plt.tight_layout()
     fig_name = "fig_electric_potential_time_evolution.png"
+    fig.savefig(fig_name)
+    print("Figure saved: " + fig_name)
+
+    # Plotting of the time evolution of the electric potential averaged poloidally normalised
+    fig, ax = plt.subplots(1, 1)
+    phi_rmean_t.plot(x="time")
+    ax.set_xlabel("time")
+    ax.set_ylabel("$\phi_{00}(r=a/2)/ \phi_{00}(r=a/2,t=0)$")
+
+    # Adjust layout
+    plt.tight_layout()
+    fig_name = "fig_electric_potential_normalised_time_evolution.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
