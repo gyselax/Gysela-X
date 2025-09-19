@@ -10,21 +10,20 @@ if __name__ == "__main__":
         "--path",
         required=True,
         type=str,
-        help="Path to the hdf5 file containing the export quantities including electrostatic_potential_tor2D",
+        help="Path to the netcdf4 file containing the export quantities including electrostatic_potential_tor2D",
     )
     args = parser.parse_args()
 
     # Read the data file
     field_diag = Field(args.path)
-    phi = field_diag.load(quantity="electrostatic_potential_tor2D")
-    R_coord = field_diag.load(quantity="R_coord")
-    Z_coord = field_diag.load(quantity="Z_coord")
-    tor1 = field_diag.load(quantity="tor1")
-    time = field_diag.load(quantity="time_saved")
+    R_coord = field_diag["R_coord"]
+    Z_coord = field_diag.Z_coord
+    tor1 = field_diag.tor1
+    time = field_diag.time_saved
 
     # Select the data for plotting
-    phi_final = phi.isel(time=-1)
-    phi_rt = phi.mean(dim="tor2")
+    phi_final = field_diag.electrostatic_potential_tor2D.isel(time=-1)
+    phi_rt = field_diag.electrostatic_potential_tor2D.mean(dim="tor2")
     final_time = time[-1].values
 
     # Plotting of the electric potential at the end of the simulation
