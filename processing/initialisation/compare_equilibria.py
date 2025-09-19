@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-import initialisation.init_culham_magnetconfig as init_magnetconfig
-import initialisation.init_distribution_function as init_fdistribu
-import initialisation.init_electric_potential as init_potential
+import init_culham_magnetconfig as init_magnetconfig
+import init_distribution_function as init_fdistribu
+import init_electric_potential as init_potential
 
 
 def load_equilibrium(geometry_choice, output_prefix):
@@ -74,15 +74,8 @@ def load_equilibrium(geometry_choice, output_prefix):
     if "tor3" in ds_gysela:
         ds_magnetconf["tor3"] = ds_gysela.tor3
 
-    # Electric potential component
-    ds_potential = xr.Dataset(
-        {
-            "electrostatic_potential_tor2D": ds_gysela.electrostatic_potential_tor2D,
-        }
-    )
-
     print(f"Successfully loaded {geometry_choice.upper()} equilibrium")
-    return ds_magnetconf, ds_potential, output_file
+    return ds_magnetconf
 
 
 def generate_equilibrium(input_file, geometry_choice, output_prefix):
@@ -119,19 +112,19 @@ def generate_equilibrium(input_file, geometry_choice, output_prefix):
     ds_info = init_magnetconfig.init_culham_magnetconfig(input_file)
     ds_magnetconf = xr.merge(ds_info)
 
-    # Compute the initial distribution function
-    ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf)
+    # Compute the initial electric potential perturbation
+    da_potential, da_density_fluct = init_potential.perturbation_initialisation(ds_magnetconf, input_file)
 
-    # Compute the initial electric potential
-    ds_potential = init_potential.GAM_initialisation(ds_magnetconf, input_file)
+    # Compute the initial distribution function
+    ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconf, da_density_fluct)
 
     # Save to file
     output_file = f"{output_prefix}_{geometry_choice}.nc"
-    ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu, ds_potential])
+    ds_gysela = xr.merge([ds_magnetconf, ds_fdistribu])
     ds_gysela.to_netcdf(path=output_file, mode="w", engine="netcdf4")
     print(f"Saved equilibrium to: {output_file}")
 
-    return ds_magnetconf, ds_potential, output_file
+    return ds_magnetconf, output_file
 
 
 def compare_geometry(ds_culham, ds_gvec, output_dir="comparison_plots"):
@@ -646,8 +639,8 @@ def main():
 
     if load_existing:
         # Try to load existing equilibria
-        ds_culham, _, _ = load_equilibrium("culham", prefix)
-        ds_gvec, _, _ = load_equilibrium("gvec", prefix)
+        ds_culham = load_equilibrium("culham", prefix)
+        ds_gvec = load_equilibrium("gvec", prefix)
 
         # If loading failed for either, generate them
         if ds_culham is None or ds_gvec is None:
@@ -658,8 +651,8 @@ def main():
                 ds_gvec, _, _ = generate_equilibrium(input_file, "gvec", prefix)
     else:
         # Generate new equilibria
-        ds_culham, _, _ = generate_equilibrium(input_file, "culham", prefix)
-        ds_gvec, _, _ = generate_equilibrium(input_file, "gvec", prefix)
+        ds_culham, _ = generate_equilibrium(input_file, "culham", prefix)
+        ds_gvec, _ = generate_equilibrium(input_file, "gvec", prefix)
 
     # Create comparison plots
     compare_geometry(ds_culham, ds_gvec, output_dir)
