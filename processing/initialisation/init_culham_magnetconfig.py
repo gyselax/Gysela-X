@@ -289,11 +289,11 @@ def init_gvec_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, beta
         state = run.state
 
         # Create evaluation points using modern API
-        if tor1_values[0] == 0.0:
-            tor1_values[0] = 1e-13
-            print("WARNING: tor1_values[0]==0.0, setting to 1e-13", file=sys.stderr)
+        rho = tor1_values.copy()  # Use tor1 as radial coordinate
+        if rho[0] == 0.0:
+            rho[0] = 1e-15
+            print("WARNING: rho[0]==0.0, setting to 1e-15 in GVEC", file=sys.stderr)
 
-        rho = tor1_values  # Use tor1 as radial coordinate
         theta = tor2_values  # Use tor2 as poloidal coordinate
         zeta = np.array([0.0]) if tor3_values is None else tor3_values.values
 
