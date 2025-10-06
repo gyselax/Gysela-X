@@ -25,6 +25,8 @@ types:
     size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
 
 metadata:
+  rank: int
+
   gysela_io_filename_size: size_t
   gysela_io_filename: {type: array, subtype: char, size: "$gysela_io_filename_size"}
   iter_start : int
@@ -119,6 +121,12 @@ data:
 
 plugins:
   mpi:
+  pycall:
+    on_event:
+      read_magnetic_config:
+        with: {}
+        exec: |
+          print("hello!")
   decl_hdf5:
     #-- Read species info
     - file: '${gysela_io_filename}'
