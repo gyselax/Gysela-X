@@ -73,6 +73,7 @@ int main(int argc, char** argv)
     PDI_init(conf_pdi);
 
     ddc::expose_to_pdi("iter_start", iter_start);
+    ddc::expose_to_pdi("rank", rank);
 
     //----------------------------------------------
     // Extract information from the YAML file
