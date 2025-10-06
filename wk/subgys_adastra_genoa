@@ -82,11 +82,47 @@ PROFILE_COMMAND=""
 # PROFILE_COMMAND="rocprof --stats"
 # PROFILE_COMMAND="rocprof --hip-trace"
 
-GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $3}')
+GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $2}')
 GYSIOFILENETCDF=$(basename ${GYSIOFILE} .h5).nc
 
 exec_file="${HOMEDIR}/build-genoa/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
-CMD_MPIRUN="srun -l --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpus-per-task=${NTHREADS} --threads-per-core=2 -- ${exec_file} ${SIMUYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
+#CMD_MPIRUN="srun -l --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpus-per-task=${NTHREADS} --threads-per-core=2 -- ${exec_file} ${SIMUYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
+
+export PDI_INSTALL=${HOMEDIR}/pdi-1.8.3/install
+
+export PDI_INSTALL="${HOMEDIR}/pdi-1.8.3/install"
+
+# Pre-quote the values so they’re safe (spaces, special chars, etc.)
+EXEC_Q=$(printf '%q' "$exec_file")
+SIM_Q=$(printf '%q' "$SIMUYAML")
+RES_Q=$(printf '%q' "$RESDIR")
+HOMEDIR_Q=$(printf '%q' "$HOMEDIR")
+PDI_Q=$(printf '%q' "$PDI_INSTALL")
+
+CMD_MPIRUN='srun -l --ntasks-per-node='${MAXIMUM_RANK_PER_NODE}' --cpus-per-task='${NTHREADS}' --threads-per-core=2 bash -c '"'"'
+  # set -euo pipefail
+
+  # Activate local Python venv (HOMEDIR expanded now)
+  source '"$HOMEDIR_Q"'/doreisa-env/bin/activate
+  source '"$PDI_Q"'/share/pdi/env.sh
+
+  # PDI bits (PDI_INSTALL expanded now)
+  export LD_LIBRARY_PATH='"$PDI_Q"'/lib64:${LD_LIBRARY_PATH:-}
+  export PDI_PLUGIN_PATH='"$PDI_Q"'/lib64/pdi/plugins_1.8.3
+
+  # Ensure Python libdir is on LD_LIBRARY_PATH (helps on Cray)
+  py_libdir=$(python3 -c "import sysconfig; print(sysconfig.get_config_var(\"LIBDIR\") or sysconfig.get_config_var(\"LIBPL\") or \"\")")
+  if [ -n "$py_libdir" ]; then
+    export LD_LIBRARY_PATH="$py_libdir:${LD_LIBRARY_PATH:-}"
+  fi
+
+  # Run the code (values are fully expanded here)
+  exec '"$EXEC_Q"' '"$SIM_Q"' 1>>'"$RES_Q"'/GyselaAxi.out 2>>'"$RES_Q"'/GyselaAxi.err
+'"'"''
+
+
+
+
 
 CMD_SUB="sbatch ${go_file_cmd}"
 
@@ -112,7 +148,10 @@ export OMP_DISPLAY_AFFINITY=TRUE
 export OMP_PROC_BIND=CLOSE
 export OMP_PLACES=THREADS
 export OMP_NUM_THREADS=${NTHREADS}
-set +v
+set +vxeu
+
+# Activate python venv
+source ${HOMEDIR}/doreisa-env/bin/activate
 
 EOF
 
@@ -131,6 +170,7 @@ EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 
 #VG#printf " #Delete your job with:\n scancel Job_ID\n" 
+#exit 0
 
 # --------------------------------------------------------------------- 
 # Launch submission
