@@ -104,6 +104,7 @@ metadata:
   safety_factor_tor1: tor1_double
 
 data:
+  iter_run: int
   #-- Magnetic config: B_norm
   B_norm: tor1tor2_double
 
@@ -123,10 +124,45 @@ plugins:
   mpi:
   pycall:
     on_event:
-      read_magnetic_config:
+      Init:
+        with:
+          rank: $rank
+          g0: '$species_extents[0]'
+          g1: '$tor1_extents[0]'
+          g2: '$tor2_extents[0]'
+          g3: '$vpar_extents[0]'
+          g4: '$mu_extents[0]'
+          l0: '$local_fdistribu_extents[0]'
+          l1: '$local_fdistribu_extents[1]'
+          l2: '$local_fdistribu_extents[2]'
+          l3: '$local_fdistribu_extents[3]'
+          l4: '$local_fdistribu_extents[4]'
+          s0: '$local_fdistribu_starts[0]'
+          s1: '$local_fdistribu_starts[1]'
+          s2: '$local_fdistribu_starts[2]'
+          s3: '$local_fdistribu_starts[3]'
+          s4: '$local_fdistribu_starts[4]'
+        exec: |
+          import time
+          start = time.time()
+
+          g = [int(g0), int(g1), int(g2), int(g3), int(g4)]
+          l = [int(l0), int(l1), int(l2), int(l3), int(l4)]
+          s = [int(s0), int(s1), int(s2), int(s3), int(s4)]
+
+          n_mpi_ranks_per_dim = tuple(G // L for G, L in zip(g, l))
+          mpi_rank_coords     = tuple(S // L for S, L in zip(s, l))
+
+          end = time.time()
+          print(f"rank={int(rank)} n_mpi_ranks_per_dim={n_mpi_ranks_per_dim}, mpi_rank_coords={mpi_rank_coords}")
+          print(f"[PDI, SETUP] START: {start} END: {end} DIFF: {end - start}")
+      Share:
         with: {}
         exec: |
-          print("hello!")
+          import time
+          start = time.time()
+          end = time.time()
+          print(f"[PDI, AVAILABLE, {int(rank)}] START: {start} END: {end} DIFF: {end - start}")
   decl_hdf5:
     #-- Read species info
     - file: '${gysela_io_filename}'

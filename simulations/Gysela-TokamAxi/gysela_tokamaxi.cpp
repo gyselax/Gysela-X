@@ -75,6 +75,7 @@ int main(int argc, char** argv)
     ddc::expose_to_pdi("iter_start", iter_start);
     ddc::expose_to_pdi("rank", rank);
 
+
     //----------------------------------------------
     // Extract information from the YAML file
     //----------------------------------------------
@@ -406,6 +407,7 @@ int main(int argc, char** argv)
             = std::chrono::duration<double>(end_init_elecpotential - start_init_elecpotential)
                       .count();
 
+    ddc::PdiEvent("Init");
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
     //-------------------------------------------------------------------
@@ -692,6 +694,13 @@ int main(int argc, char** argv)
 
         steady_clock::time_point const end_algo = steady_clock::now();
         time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
+
+        //----------------------------------------------
+        // Insitu
+        //----------------------------------------------
+        ddc::PdiEvent("Share")
+                      .with("iter_run", iter_run)
+                      .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
         //----------------------------------------------
         // Save in I/O file
