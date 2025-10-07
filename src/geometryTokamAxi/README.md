@@ -4,6 +4,21 @@ The `geometryTokamAxi` folder contains all the code describing methods which are
 
 - [collisions](./collisions/README.md) : Configuration of the collision operator for this geometry.
 
-- [geometry](./geometry/README.md) : All the dimension tags used for a simulation in the geometry.
+- [coord_transformations](./coord_transformations/README.md) : Coordinate transformation for this geometry.
 
-- [initialisation](./initialization/README.md) : Methods related to the initialisation of the TokamAxi geometry.
+- [fluidmoments](./fluidmoments/README.md) : Computation of the fluid moments (density, velocity and temperature) for this geometry.
+
+- [geometry](./geometry/README.md) : All the dimension tags used for an axisymmetric simulation.
+
+- [gyrokinetic](./gyrokinetic/README.md) : Gyrokinetic tools for this geometry.
+
+- [initialisation](./initialisation/README.md) : Methods related to the initialisation of the TokamAxi geometry.
+
+- [math_tools](./math_tools/README.md) : Mathematic tools for this geometry.
+
+- [poisson](./poisson/README.md) : Poisson solver for this geometry.
+
+- [time_integration](./time_integration/README.md) : Time integration to solve the Vlasov-Poisson for axisymmetric simulations.
+
+- [vlasov](./vlasov/README.md) : Advection tools for Vlasov equations for this geometry.
+

@@ -12,20 +12,22 @@ PDI_YAML="$3"
 PYTHON3_EXE="$4"
 if [ -n "$4" ]
 then
-  RELATIVE_TOLERANCE="$5"
+    RELATIVE_TOLERANCE="$5"
 fi
 if [ -n "$6" ]
 then
-  ABSOLUTE_TOLERANCE="$6"
+    ABSOLUTE_TOLERANCE="$6"
 fi
 
 TMPDIR="$(mktemp -p "${PWD}" -d run-XXXXXXXXXX)"
 function finish {
-  rm -rf "${TMPDIR}"
+    rm -rf "${TMPDIR}"
 }
 trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
+
+export PYTHONPATH=${PYTHONPATH}:${GYSELAX_SRCDIR}/processing
 
 GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
 GYSELAX_TEST_DIR="${GYSELAX_SRCDIR}/tests/PDIreadwrite"

@@ -19,10 +19,18 @@ public:
     virtual ~IBstar() = default;
 
     /**
+     * @param[in] idx_tor2d Index in (tor1, tor2)
+     * @return Value of the magnetic field at position idx_tor2d
+     */
+    KOKKOS_FUNCTION double get_magnetic_field(IdxTor2D idx_tor2d) const
+    {
+        return m_magnetic_field(idx_tor2d);
+    }
+
+    /**
      * @brief Operator for initialising Bstar(species,r,theta,vpar).
-     * @param[in, out] allfequilibrium On input: the uninitialised Bstar.
-     *                                 On output: the initialised Bstar.
-     * @return The initialised Bstar.
+     * @param[in, out] Bstar On input: the uninitialised Bstar.
+     *                       On output: the initialised Bstar.
      */
     virtual void operator()(DFieldSpTor2DVpar Bstar) const = 0;
 };

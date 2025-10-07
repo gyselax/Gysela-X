@@ -52,16 +52,16 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, Tor3DBasis> m_B_contra;
-    DVectorField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
-    DVectorField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
+    DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
+    DVectorConstField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
+    DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
 
 public:
     explicit AdvectionFieldRhoTheta(
             ToroidalToCartesianMapping const& mapping,
-            DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
-            DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
+            DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
+            DVectorConstField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
+            DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -71,7 +71,7 @@ public:
 
     KOKKOS_FUNCTION DVector<Rho, Theta> operator()(
             IdxSpV2DTor2D const ispv2dtor2d,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(ispv2dtor2d);
         IdxSpTor2DVpar isptor2dvpar(ispv2dtor2d);
@@ -87,41 +87,42 @@ public:
                 ddcHelper::get<Theta>(bstar_contra_point));
         //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
         DVector<Rho, Theta, Phi> vE_contra_point = m_calculate_poisson_bracket(
-                gradPhi_cov(itor2d),
-                id,
-                m_B_contra(itor2d),
-                coord_point);
+                                                           gradPhi_cov(itor2d),
+                                                           id,
+                                                           m_B_contra(itor2d),
+                                                           coord_point)
+                                                   / Bstar_norm_point;
         DVector<Rho, Theta> vE_gradtor2d_point(
                 ddcHelper::get<Rho>(vE_contra_point),
                 ddcHelper::get<Theta>(vE_contra_point));
-        // --> Compute covariant coordinates of B
-        DVector<Rho_cov, Theta_cov, Phi_cov> B_cov_point = tensor_mul(
-                index<'i', 'j'>(m_get_metric(coord_point)),
-                index<'j'>(m_B_contra(itor2d)));
-        //--> vD.gradx^i = (vpars^2 + mus B)/(qs * Bpars B) [B, x^i]
-        double qs = charge(IdxSp(ispv2dtor2d));
+        // --> Compute covariant coordinates of grad B
+        DVector<Rho_cov, Theta_cov, Phi_cov> gradB_cov_point = m_gradB_cov(itor2d);
+        //--> vD.gradx^i = (vpars^2 + mus B)/(hat_Zs * Bpars B) [B, x^i]
+        double hat_As = mass(IdxSp(ispv2dtor2d));
+        double hat_Zs = charge(IdxSp(ispv2dtor2d));
+        double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         double mus = ddc::coordinate(IdxMu(ispv2dtor2d));
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double coeff_vD
-                = (vpars * vpars + mus * Bnorm_point) / (qs * Bstar_norm_point * Bnorm_point);
+                = (vpars * vpars + mus * Bnorm_point) / (hat_Zs * Bstar_norm_point * Bnorm_point);
         DVector<Rho, Theta, Phi> vD_contra_point
-                = m_calculate_poisson_bracket(B_cov_point, id, m_B_contra(itor2d), coord_point);
+                = m_calculate_poisson_bracket(gradB_cov_point, id, m_B_contra(itor2d), coord_point);
         DVector<Rho, Theta> vD_gradtor2d_point(
                 ddcHelper::get<Rho>(vD_contra_point),
                 ddcHelper::get<Theta>(vD_contra_point));
-        //--> Compute Adv(rho,theta) = vpars * bstars.gradxi + vE.gradxi + vD.gradxi
+        //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
-        DVector<Rho, Theta> advectionfield_rhotheta_point = vpars * bstar_gradtor2d_point
-                                                            + vE_gradtor2d_point
-                                                            + coeff_vD * vD_gradtor2d_point;
+        DVector<Rho, Theta> advectionfield_rhotheta_point
+                = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point + vE_gradtor2d_point
+                  + coeff_vD * vD_gradtor2d_point;
         return advectionfield_rhotheta_point;
     }
 
 
     void operator()(
             DVectorFieldSpV2DTor2D<Rho, Theta> advectionfield_tor2d,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield_tor2d);
         IdxRangeAdvecFieldRhoThetaWithoutTor1 const idxrange_advector2d_notor1(idxrange_advector2d);

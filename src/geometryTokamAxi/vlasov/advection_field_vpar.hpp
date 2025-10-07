@@ -54,16 +54,16 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
     LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
-    DVectorField<IdxRangeB, Tor3DBasis> m_B_contra;
-    DVectorField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
-    DVectorField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
+    DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
+    DVectorConstField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
+    DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
 
 public:
     explicit AdvectionFieldVpar(
             ToroidalToCartesianMapping const& mapping,
-            DVectorField<IdxRangeB, Tor3DBasis> const& B_contra,
-            DVectorField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
-            DVectorField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
+            DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
+            DVectorConstField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
+            DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
         : m_mapping(mapping)
         , m_get_metric(mapping)
         , m_calculate_poisson_bracket(mapping)
@@ -73,7 +73,7 @@ public:
 
     KOKKOS_FUNCTION double operator()(
             IdxSpTor2DV2D const isptor2dv2d,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxTor2D itor2d(isptor2dv2d);
         IdxSpTor2DVpar isptor2dvpar(isptor2dv2d);
@@ -101,14 +101,16 @@ public:
                 coord_point);
         //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
-        //--> Return:  -mus / ms * bstars.gradB - qs / ms * bstars.gradPhi + vpars * vE.gradB / Bnorm
+        //--> Return:  - mus / sqrt(hat_As) * bstars.gradB -
+        //             hat_Zs / sqrt(hat_As) * bstars.gradPhi + vpars * vE.gradB / Bnorm
         double vpars = ddc::coordinate(IdxVpar(isptor2dv2d));
         double mus = ddc::coordinate(IdxMu(isptor2dv2d));
-        double qs = charge(IdxSp(isptor2dv2d));
-        double inv_ms = 1. / mass(IdxSp(isptor2dv2d));
+        double hat_Zs = charge(IdxSp(isptor2dv2d));
+        double hat_As = mass(IdxSp(isptor2dv2d));
+        double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        double advecfield_point = -mus * inv_ms * bstars_dot_gradB
-                                  - qs * inv_ms * bstars_dot_gradPhi
+        double advecfield_point = -mus * inv_sqrt_hatAs * bstars_dot_gradB
+                                  - hat_Zs * inv_sqrt_hatAs * bstars_dot_gradPhi
                                   + vpars * vE_dot_gradB / Bnorm_point;
         return advecfield_point;
     }
@@ -116,7 +118,7 @@ public:
 
     void operator()(
             DFieldSpTor2DV2D advectionfield_vpar,
-            DVectorField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
         IdxRangeAdvecFieldVparWithoutTor1 const idxrange_advecvpar_notor1(idxrange_advecvpar);
@@ -126,20 +128,11 @@ public:
         double coord_tor1_min = ddc::coordinate(idxtor1_firstpoint);
         //--> In the case of first point is equal to O-point, this point must be excluded
         // because it is a singular point (Jacobian=0)
-        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
-        //VG// Anyway you will have to pay ATTENTION to MPI decomposition.
         if (coord_tor1_min < 1.e-15) {
             IdxRangeAdvecFieldVpar const idxrange_advecvpar_no_Opoint(
                     idxrange_tor1.remove_first(IdxStepTor1(1)),
                     idxrange_advecvpar_notor1);
-            IdxRangeAdvecFieldVpar const idxrange_advecvpar_Opoint(
-                    idxrange_tor1.take_first(IdxStepTor1(1)),
-                    idxrange_advecvpar_notor1);
             idxrange_advecvpar = idxrange_advecvpar_no_Opoint;
-            ddc::parallel_fill(
-                    Kokkos::DefaultExecutionSpace(),
-                    advectionfield_vpar[idxrange_advecvpar_Opoint],
-                    0.);
         }
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
@@ -148,6 +141,17 @@ public:
                     advectionfield_vpar(idx_advecfieldvpar)
                             = (*this)(idx_advecfieldvpar, gradPhi_cov);
                 });
+        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
+        //VG// Anyway you will have to pay ATTENTION to MPI decomposition.
+        if (coord_tor1_min < 1.e-15) {
+            IdxRangeAdvecFieldVpar const idxrange_advecvpar_Opoint(
+                    idxrange_tor1.take_first(IdxStepTor1(1)),
+                    idxrange_advecvpar_notor1);
+            ddc::parallel_fill(
+                    Kokkos::DefaultExecutionSpace(),
+                    advectionfield_vpar[idxrange_advecvpar_Opoint],
+                    0.);
+        }
     }
 };
 

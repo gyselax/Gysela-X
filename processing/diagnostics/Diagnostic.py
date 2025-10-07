@@ -1,22 +1,21 @@
 """Module for visualising and processing diagnostic field data."""
+
 import os
 import re
 import xarray as xr
 import netCDF4 as nc
-import h5py
 
 
 class Diagnostic:
     """
     Mother class for all diagnostics (Scalars, Fields)
     """
+
     def __init__(self, data_path):
         self.data_path = data_path
         self.data_dir = os.path.dirname(data_path)
         self.data_filename = os.path.basename(data_path)
-        self.extension = os.path.splitext(self.data_filename)[-1].lower().replace('.', '')
-        self.internal_paths = None
-        self.timesteps = None
+
         self.time_values = None
         self.n_timesteps = None
         self.keys = None
@@ -24,106 +23,61 @@ class Diagnostic:
         self.quantities = None
         self.quantity_timesteps = None
 
-        self.retrieve_inner_paths()
-        self.retrieve_timesteps()
-        self.retrieve_ntimesteps()
-        self.retrieve_time_values()
         self.retrieve_keys()
-        self.retrieve_diagnostic_quantities()
+        self.retrieve_quantities_and_timevalues()
+        self.retrieve_ntimesteps()
         self.init_sim_dim()
 
     def init_sim_dim(self):
         if self.keys is None:
             self.retrieve_keys()
-        self.sim_dim = 3 if 'tor3' in self.keys else 2
-
-    def retrieve_inner_paths(self):
-        if self.internal_paths is not None:
-            print("Internal Paths are already loaded")
-            return
-
-        self.internal_paths = []
-
-        if self.extension == 'h5':
-            with h5py.File(self.data_path, 'r') as h5f:
-                def visit(name, obj):
-                    if isinstance(obj, h5py.Dataset):
-                        self.internal_paths.append(name)
-                h5f.visititems(visit)
-
-        elif self.extension == 'nc':
-            with nc.Dataset(self.data_path, 'r') as ncf: # pylint: disable=no-member
-                def visit(group, path=''):
-                    for key in group.groups:
-                        visit(group.groups[key], f"{path}/{key}")
-                    for var in group.variables:
-                        self.internal_paths.append(f"{path}/{var}")
-                visit(ncf)
-
-        else:
-            raise ValueError(f"Unsupported file extension: {self.extension}")
+        self.sim_dim = 3 if "tor3" in self.keys else 2
 
     def retrieve_keys(self):
         if self.keys is not None:
             print("Keys are already loaded")
             return
 
-        self.keys = set()
-        if self.extension == 'h5':
-            with h5py.File(self.data_path, 'r') as h5md:
-                self.keys = list(h5md.keys())
-        if self.extension == 'nc':
-            ds = xr.open_dataset(self.data_path)
+        with xr.open_dataset(self.data_path) as ds:
             self.keys = list(ds.variables.keys())
-            ds.close()
 
-    def retrieve_timesteps(self):
-        if self.internal_paths is None:
-            self.retrieve_inner_paths()
-
-        timesteps = set()
-        for path in self.internal_paths:
-            match = re.search(r'timestep(\d+)', path)
-            if match:
-                timesteps.add(int(match.group(1)))
-
-        self.timesteps = sorted(timesteps)
-
-    def retrieve_time_values(self):
-        if self.extension == 'h5':
-            with h5py.File(self.data_path, 'r') as h5f:
-                self.time_values = [h5f[f'timestep{t:05}/time_saved'][()] for t in self.timesteps]
-        elif self.extension == 'nc':
-            with xr.open_dataset(self.data_path) as ds:
-                self.time_values = ds['time_saved'].values.tolist()
-
-    def retrieve_ntimesteps(self):
-        self.n_timesteps = len(self.timesteps)
-
-    def retrieve_diagnostic_quantities(self):
+    def retrieve_quantities_and_timevalues(self):
         """
-        Retrieves list of unique quantity names stored inside timestep groups,
-        and maps each quantity to the list of timesteps it appears in.
+        Scans the NetCDF file for timestep groups and extracts:
+        - self.time_values: list of saved time values
+        - self.quantities: unique diagnostic quantity names
+        - self.quantity_timesteps: mapping {quantity: [timesteps]}
         """
-        if self.internal_paths is None:
-            self.retrieve_inner_paths()
+        timestep_pattern = re.compile(r"^timestep(\d+)$")
 
+        time_values = []
         diagnostic_quantities = set()
-        timestep_pattern = re.compile(r'^timestep(\d+)/(.*)$')
         quantity_timesteps = {}
 
-        for path in self.internal_paths:
-            match = timestep_pattern.match(path)
-            if match:
+        with nc.Dataset(self.data_path, "r") as root:  # pylint: disable=no-member
+            for group_name, group in root.groups.items():
+                match = timestep_pattern.match(group_name)
+                if not match:
+                    continue
                 timestep = int(match.group(1))
-                quantity = match.group(2)
 
-                diagnostic_quantities.add(quantity)
+                if "time_saved" in group.variables:
+                    time_values.append(group.variables["time_saved"][()].item())
 
-                if quantity not in quantity_timesteps:
-                    quantity_timesteps[quantity] = []
-                quantity_timesteps[quantity].append(timestep)
+                for var in group.variables:
+                    if var == "time_saved":
+                        continue
+                    diagnostic_quantities.add(var)
+                    if var not in quantity_timesteps:
+                        quantity_timesteps[var] = []
+                    quantity_timesteps[var].append(timestep)
 
-        quantities_list = sorted(diagnostic_quantities)
-        self.quantities = quantities_list
+        self.time_values = time_values
+        self.quantities = sorted(diagnostic_quantities)
         self.quantity_timesteps = quantity_timesteps
+
+    def retrieve_ntimesteps(self):
+        """
+        Retrieves the total number of timesteps.
+        """
+        self.n_timesteps = len(self.time_values)

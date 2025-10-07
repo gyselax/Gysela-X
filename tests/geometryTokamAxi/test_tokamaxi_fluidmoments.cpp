@@ -93,7 +93,6 @@ static void ComputeFluidMoments(
         DFieldTor2D const magnetic_field,
         DFieldSpV2DTor2D const allfdistribu)
 {
-    IdxRangeSpV2DTor2D idxrange_spv2dtor2d(get_idx_range(allfdistribu));
     IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
     IdxRangeV2D idxrange_v2d(get_idx_range(allfdistribu));
 
@@ -109,18 +108,17 @@ static void ComputeFluidMoments(
     DFieldMemSpTor2DVpar Bstar_alloc(idxrange_Bstar);
     DFieldSpTor2DVpar Bstar(get_field(Bstar_alloc));
     Bstar_builder(Bstar);
-    FluidMoments moments(integrate_v2d, get_const_field(Bstar));
-    moments(density_res, get_const_field(allfdistribu), FluidMoments::s_density);
+    FluidMoments<BstarEqB> moments(integrate_v2d, Bstar_builder);
+    moments(density_res, get_const_field(allfdistribu), FluidMoments<BstarEqB>::s_density);
     moments(mean_velocity_res,
             get_const_field(allfdistribu),
             get_const_field(density_res),
-            FluidMoments::s_velocity);
+            FluidMoments<BstarEqB>::s_velocity);
     moments(temperature_res,
-            get_const_field(magnetic_field),
             get_const_field(allfdistribu),
             get_const_field(density_res),
             get_const_field(mean_velocity_res),
-            FluidMoments::s_temperature);
+            FluidMoments<BstarEqB>::s_temperature);
 
     // Print density, mean velocity and temperature for one (r,theta) value
     IdxRangeSp idxrange_kinsp(get_idx_range(allfdistribu));
@@ -179,7 +177,6 @@ static void TestMaxwellianTokamAxi()
     IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_spv2dtor2d));
     IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTor2, GridTor1>(idxrange_spv2dtor2d));
     IdxRangeTor2D idxrange_tor2d(ddc::select<GridTor2, GridTor1>(idxrange_spv2dtor2d));
-    IdxRangeV2D idxrange_v2d(ddc::select<GridVpar, GridMu>(idxrange_spv2dtor2d));
 
     // Initialisation of the density, mean velocity and temperature
     DFieldMemSpTor2D_host density_host_alloc("density_host", idxrange_sptor2d);

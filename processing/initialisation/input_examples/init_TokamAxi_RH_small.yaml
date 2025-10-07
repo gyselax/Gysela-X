@@ -1,7 +1,7 @@
 Mesh:
-  npts_tor1: 64      # number of interpolation points in the radial direction
-  npts_tor2: 128     # number of interpolation points in the poloidal direction
-  npts_vpar: 512     # number of interpolation points in the parallel velocity direction
+  npts_tor1: 32      # number of interpolation points in the radial direction
+  npts_tor2: 64      # number of interpolation points in the poloidal direction
+  npts_vpar: 128      # number of interpolation points in the parallel velocity direction
   npts_mu:   64      # number of interpolation points in the adiabatic invariant direction
 
   min_tor1: 0.0
@@ -35,5 +35,5 @@ SpeciesInfo:
     T_min : 1.0      # minimum temperature, assuming a parabolic decreasing profile 
 
 Electric_perturbation:
-  amplitude: 0.01
+  amplitude: 0.001
   radial_mode_number: 0

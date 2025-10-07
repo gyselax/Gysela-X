@@ -44,6 +44,7 @@ DIR=$(basename $(dirname $PWD))
 go_file_cmd="go_"$DATANAME"_nbgpu"$NBGPU".cmd"
 
 HOMEDIR="$(readlink -f "$(dirname "$0")/..")"
+GYSPYTHONDIR=${HOMEDIR}/processing
 WKDIR=${HOMEDIR}/wk
 RESDIR1=${SCRATCHDIR}/${DIR}
 echo "DIR = ${DIR}"
@@ -87,6 +88,8 @@ PROFILE_COMMAND=""
 
 
 GYSIOFILE=$(grep 'gysela_io_filename' ${SIMUYAML} | awk '{print $3}')
+GYSIOFILENETCDF=$(basename ${GYSIOFILE} .h5).nc
+
 exec_file="${HOMEDIR}/build-mi250/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
 
 # NOTE: Used by adastra.embind.sh
@@ -112,7 +115,7 @@ ulimit -s unlimited
 ulimit -c 0
 
 source ${HOMEDIR}/gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh
-export KOKKOS_TOOLS_LIBS=${HOMEDIR}/gyselalibxx/vendor/kokkos-tools/build/profiling/simple-kernel-timer/libkp_kernel_timer.so
+export KOKKOS_TOOLS_LIBS=libkp_kernel_timer.so
 export MPICH_GPU_SUPPORT_ENABLED=1
 
 set +v
@@ -125,11 +128,11 @@ cp ${SIMUYAML} ${RESDIR}
 cd ${RESDIR}
 
 #--- Create the initial file
-export PYTHONPATH=${HOMEDIR}/GyselaX_dev_git/processing/utils:${HOMEDIR}/GyselaX_dev_git/processing:$PYTHONPATH
-python ${HOMEDIR}/processing/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
+export PYTHONPATH=${GYSPYTHONDIR}:${GYSPYTHONDIR}/utils:${GYSPYTHONDIR}/diagnostics:$PYTHONPATH
+python ${GYSPYTHONDIR}/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
 
 ${CMD_MPIRUN}
-python ${HOMEDIR}/processing/diagnostics/group_fdistribu_datasets.py . ${GYSIOFILE}
+python ${GYSPYTHONDIR}/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
 EOF
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 

@@ -391,6 +391,7 @@ using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridVpa
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species, GridTor1, GridTor2>;
 using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
+using IdxRangeTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DVpar, Species>;
 using IdxRangeTor3D = IdxRange<GridTor1, GridTor2, GridTor3>;
 
 //-----------------------------------------------------
@@ -632,6 +633,21 @@ template <class ElementType>
 using ConstFieldSpTor2DVpar = ConstField<ElementType, IdxRangeSpTor2DVpar>;
 using DConstFieldSpTor2DVpar = ConstFieldSpTor2DVpar<double>;
 
+// ---- IdxTor2DVpar = Tor2D distributed and all Vpar ----
+using IdxTor2DVpar = typename IdxRangeTor2DVpar::discrete_element_type;
+using IdxStepTor2DVpar = typename IdxRangeTor2DVpar::discrete_vector_type;
+
+template <class ElementType>
+using FieldMemTor2DVpar = FieldMem<ElementType, IdxRangeTor2DVpar>;
+using DFieldMemTor2DVpar = FieldMemTor2DVpar<double>;
+
+template <class ElementType>
+using FieldTor2DVpar = Field<ElementType, IdxRangeTor2DVpar>;
+using DFieldTor2DVpar = FieldTor2DVpar<double>;
+
+template <class ElementType>
+using ConstFieldTor2DVpar = ConstField<ElementType, IdxRangeTor2DVpar>;
+using DConstFieldTor2DVpar = ConstFieldTor2DVpar<double>;
 
 //-----------------------------------------------------
 // Define Vector Field
@@ -728,6 +744,18 @@ using SplineTor1Tor2Evaluator_host = ddc::SplineEvaluator2D<
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
 
+using SplineTor1Tor2EvaluatorNullBound = ddc::SplineEvaluator2D<
+        Kokkos::DefaultExecutionSpace,
+        typename Kokkos::DefaultExecutionSpace::memory_space,
+        BSplinesTor1,
+        BSplinesTor2,
+        GridTor1,
+        GridTor2,
+        ddc::NullExtrapolationRule, // boundary at r=0
+        ddc::NullExtrapolationRule, // boundary at rmax
+        ddc::PeriodicExtrapolationRule<Tor2>,
+        ddc::PeriodicExtrapolationRule<Tor2>>;
+
 // 1D spline builder and evaluator in vpar direction
 using SplineVparBuilder = ddc::SplineBuilder<
         Kokkos::DefaultExecutionSpace,
@@ -761,7 +789,7 @@ using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
 using SplineTor2DBuilder = SplineTor1Tor2Builder;
 using SplineTor2DEvaluator = SplineTor1Tor2Evaluator;
 using SplineTor2DEvaluator_host = SplineTor1Tor2Evaluator_host;
-
+using SplineTor2DEvaluatorNullBound = SplineTor1Tor2EvaluatorNullBound;
 using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
 using SplineTor2D = DField<IdxRangeBSTor2D>;
 using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
@@ -771,3 +799,9 @@ using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 //-----------------------------------------------------
 using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
 using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+
+
+//-----------------------------------------------------
+// --> Mapping
+//-----------------------------------------------------
+using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
