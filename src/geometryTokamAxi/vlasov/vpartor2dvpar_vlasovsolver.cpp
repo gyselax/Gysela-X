@@ -5,7 +5,6 @@
 using namespace vlasov_vpar2dvpar;
 
 VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
-        Mapping2D const& mapping2d,
         AdvecFieldVpar const& advectionfield_vpar,
         DConstField<IdxRangeSpTor2DMuAdvecVpar> const& advecfield_vpar_deriv_vpar_min,
         DConstField<IdxRangeSpTor2DMuAdvecVpar> const& advecfield_vpar_deriv_vpar_max,
@@ -13,8 +12,7 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
         AdvectionTor2D const& advection_tor2d)
-    : m_mapping2d(mapping2d)
-    , m_advectionfield_vpar(advectionfield_vpar)
+    : m_advectionfield_vpar(advectionfield_vpar)
     , m_advecfield_vpar_deriv_vpar_min(advecfield_vpar_deriv_vpar_min)
     , m_advecfield_vpar_deriv_vpar_max(advecfield_vpar_deriv_vpar_min)
     , m_advection_vpar(advection_vpar)
@@ -71,14 +69,7 @@ void VparTor2DVparVlasovSolver::operator()(
     m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
 
     // ---> Advection in (r,theta) direction on dt
-    // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
-    Coord<R, Z> mapping2d_centre = m_mapping2d.o_point();
-    DVector<R, Z> advecfield_tor2d_centre(mapping2d_centre);
-    m_advection_tor2d(
-            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-            advecfield_tor2d,
-            advecfield_tor2d_centre,
-            dt);
+    m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the Tor2DDistributed layout

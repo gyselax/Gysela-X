@@ -484,7 +484,6 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
-            mapping_2d,
             advection_field_vpar,
             get_const_field(advecfield_vpar_deriv_vpar_min),
             get_const_field(advecfield_vpar_deriv_vpar_max),
