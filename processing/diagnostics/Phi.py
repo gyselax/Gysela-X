@@ -63,7 +63,7 @@ if __name__ == "__main__":
 
     # Plotting of the time evolution of the electric potential averaged poloidally normalised
     fig, ax = plt.subplots(1, 1)
-    phi_rmean_t.plot(x="time")
+    phi_rmean_t.plot.line(x="time", color="b", linestyle="-", marker="+")
     ax.set_xlabel("time")
     ax.set_ylabel("$\phi_{00}(r=a/2)/ \phi_{00}(r=a/2,t=0)$")
 
