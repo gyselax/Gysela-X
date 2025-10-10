@@ -120,12 +120,7 @@ CMD_MPIRUN='srun -l --ntasks-per-node='${MAXIMUM_RANK_PER_NODE}' --cpus-per-task
   exec '"$EXEC_Q"' '"$SIM_Q"' 1>>'"$RES_Q"'/GyselaAxi.out 2>>'"$RES_Q"'/GyselaAxi.err
 '"'"''
 
-
-
-
-
 CMD_SUB="sbatch ${go_file_cmd}"
-
 
 cat <<EOF > ${go_file_cmd}
 #!/bin/bash
