@@ -226,7 +226,7 @@ srun --cpu-bind=verbose,core \
   [ -n "$py_libdir" ] && export LD_LIBRARY_PATH="$py_libdir:$LD_LIBRARY_PATH"
 
   eval "${ANALYTICS_CMD}"
-' 2>./errors/analytics.e &
+' 2>./errors/analytics.e 1>"${RESDIR}/GyselaAxi.out" &
 
 ANALYTICS_PID=$!
 sleep 10
@@ -282,7 +282,7 @@ srun --cpu-bind=verbose,core \
   export OMP_NUM_THREADS='${NTHREADS}'
 
   exec ${EXEC_FILE} ${SIMUYAML}
-' 1>>"${RESDIR}/GyselaAxi.out" 2>>"${RESDIR}/GyselaAxi.err"
+' 1>"${RESDIR}/GyselaAxi.out" 2>"${RESDIR}/GyselaAxi.err"
 
 echo "Simulation finished. Waiting for analytics to complete..."
 wait ${ANALYTICS_PID} || true

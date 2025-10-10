@@ -144,23 +144,23 @@ plugins:
           s4: '$local_fdistribu_starts[4]'
         exec: |
           import time
+          from doreisa.simulation_node import Client
           start = time.time()
-
           g = [int(g0), int(g1), int(g2), int(g3), int(g4)]
           l = [int(l0), int(l1), int(l2), int(l3), int(l4)]
           s = [int(s0), int(s1), int(s2), int(s3), int(s4)]
-
           n_mpi_ranks_per_dim = tuple(G // L for G, L in zip(g, l))
           mpi_rank_coords     = tuple(S // L for S, L in zip(s, l))
-
+          client = Client()
           end = time.time()
           print(f"rank={int(rank)} n_mpi_ranks_per_dim={n_mpi_ranks_per_dim}, mpi_rank_coords={mpi_rank_coords}")
           print(f"[PDI, SETUP] START: {start} END: {end} DIFF: {end - start}")
       Share:
-        with: {}
+        with: {iter: $iter_run, data: $fdistribu_sptor2Dv2D}
         exec: |
           import time
           start = time.time()
+          client.add_chunk("data", mpi_rank_coords, n_mpi_ranks_per_dim, 4, iter.item(), data, store_externally=False)
           end = time.time()
           print(f"[PDI, AVAILABLE, {int(rank)}] START: {start} END: {end} DIFF: {end - start}")
   decl_hdf5:
