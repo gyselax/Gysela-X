@@ -44,6 +44,7 @@ cppcheck_static_analysis:
   variables:
     GIT_SUBMODULE_STRATEGY: recursive
   script: |
+    export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/serial
     git config --global --add safe.directory $(pwd)
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
