@@ -71,7 +71,7 @@ class Field(xr.Dataset):
         except AttributeError:
             quantities = []
 
-        if name in quantities or name == "time_saved":
+        if name in quantities or name == "time_glob":
             return self.load(name)
 
         return super().__getattr__(name)
@@ -87,7 +87,7 @@ class Field(xr.Dataset):
         except AttributeError:
             quantities = []
 
-        if isinstance(key, str) and ((key in quantities) or (key == "time_saved")):
+        if isinstance(key, str) and ((key in quantities) or (key == "time_glob")):
             return self.load(key)
 
         return super().__getitem__(key)
@@ -121,11 +121,11 @@ class Field(xr.Dataset):
                 ts = int(m.group(1))
                 grp = root.groups[gname]
 
-                if "time_saved" in grp.variables:
-                    self.time_values.append(float(grp.variables["time_saved"][...]))
+                if "time_glob" in grp.variables:
+                    self.time_values.append(float(grp.variables["time_glob"][...]))
 
                 for var_name, var in grp.variables.items():
-                    if var_name == "time_saved":
+                    if var_name == "time_glob":
                         continue
                     if var_name in grp.dimensions:
                         continue
@@ -164,7 +164,7 @@ class Field(xr.Dataset):
         try:
             with xr.open_dataset(self.data_path, group="timestep00000") as ref_ts:
                 for q, da in ref_ts.variables.items():
-                    if q == "time_saved":
+                    if q == "time_glob":
                         continue
                     dims_str = "{SCALAR}" if len(da.dims) == 0 else ("{time, " + ", ".join(da.dims) + "}")
                     ts_idx = sorted(self.quantity_timesteps.get(q, []))
@@ -188,9 +188,9 @@ class Field(xr.Dataset):
         """
         select_dims = select_dims or {}
 
-        if quantity == "time_saved":
+        if quantity == "time_glob":
             times = np.array(self.time_values)
-            return xr.DataArray(data=times, dims=["time"], coords={"time": times}, name="time_saved")
+            return xr.DataArray(data=times, dims=["time"], coords={"time": times}, name="time_glob")
 
         if quantity in self.quantities:
             ts_list = self.quantity_timesteps[quantity]
@@ -649,7 +649,7 @@ class Field(xr.Dataset):
         if quantity is not None:
             assert (quantity in field_diag1.quantities) and (quantity in field_diag2.quantities)
         else:
-            available_quantities = [q for q in field_diag1.quantities if q != "time_saved"]
+            available_quantities = [q for q in field_diag1.quantities if q != "time_glob"]
             if file2 is not None:
                 available_quantities = [q for q in available_quantities if q in field_diag2.quantities]
             print("\nAvailable quantities for diagnostics:")

@@ -77,7 +77,7 @@ def compute_curl(da_V_tor1, da_V_tor2, ds_magnetconf):
     return da_curl_V
 
 
-def perturbation_initialisation(ds_magnetconf, inputYAMLfile):
+def perturbation_initialisation(ds_magnetconf, ds_poloidalCSprofiles, inputYAMLfile):
     """
     Compute the initial perturbation
     """
@@ -119,7 +119,7 @@ def perturbation_initialisation(ds_magnetconf, inputYAMLfile):
     # Computes alpha while assuming 1 index corresponds to ions (with 2 species).
     # TODO: makes it a sum on all ion species, i.e. sum on species other than electrons
     B_norm = ds_magnetconf.B_norm
-    N_sptor2D = ds_magnetconf.density_sptor2D.isel(species=1)
+    N_sptor2D = ds_poloidalCSprofiles.density_sptor2D.isel(species=1)
     mass = ds_magnetconf.masses.isel(species=1)
     alpha = mass * N_sptor2D / B_norm**2
 

@@ -180,15 +180,11 @@ def init_species_info(dic_species_info):
     return ds_species_info
 
 
-def init_poloidalCSprofiles(tor1_values, tor2_values, ds_species_info, q0, qa):
+def init_fluidmoments(tor1_values, tor2_values, ds_species_info):
     """
-    Initialisation of the poloidal cross-section profiles
+    Initialisation of the fluid moments
     """
-
     nspecies = ds_species_info.sizes["species"]
-
-    # Initialise the safety factor
-    q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
 
     # Initialise the density (N) and temperature (T) profiles for each species
     N_sptor1tor2 = np.array(
@@ -209,7 +205,31 @@ def init_poloidalCSprofiles(tor1_values, tor2_values, ds_species_info, q0, qa):
     # [TODO] See how Upar must be initialised
     Upar_sptor1tor2 = np.zeros((nspecies, len(tor1_values), len(tor2_values)), dtype=float)
 
+    # --> Save fluid moments in a Xarray.Dataset
+    ds_fluidmoments = xr.Dataset(
+        data_vars={
+            "density_sptor2D": (["species", "tor1", "tor2"], N_sptor1tor2),
+            "temperature_sptor2D": (["species", "tor1", "tor2"], T_sptor1tor2),
+            "Upar_sptor2D": (["species", "tor1", "tor2"], Upar_sptor1tor2),
+        },
+        coords={"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values},
+    )
+    return ds_fluidmoments
+
+
+def init_radialprofiles(q0, qa, ds_fluidmoments):
+    """
+    Initialisation of the radial profiles (safety factor and pressure)
+    """
+
+    # Initialise the safety factor
+    tor1_values = ds_fluidmoments.coords["tor1"].values
+    q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
+
     # Deduce the averaged pressure (p) profile
+    nspecies = len(ds_fluidmoments.coords["species"].values)
+    N_sptor1tor2 = ds_fluidmoments.density_sptor2D
+    T_sptor1tor2 = ds_fluidmoments.temperature_sptor2D
     p_tor1 = np.sum(
         [
             np.mean(N_sptor1tor2[ispec, :, :], axis=1) * np.mean(T_sptor1tor2[ispec, :, :], axis=1)
@@ -219,22 +239,19 @@ def init_poloidalCSprofiles(tor1_values, tor2_values, ds_species_info, q0, qa):
     )
 
     # --> Save the radial profiles in a Xarray.Dataset
-    ds_poloidalCSprofiles = xr.Dataset(
+    ds_radialprofiles = xr.Dataset(
         data_vars={
             "q0": ((), q0),
             "qa": ((), qa),
             "safety_factor_tor1": ("tor1", q_tor1),
             "pressure_tor1": ("tor1", p_tor1),
-            "density_sptor2D": (["species", "tor1", "tor2"], N_sptor1tor2),
-            "temperature_sptor2D": (["species", "tor1", "tor2"], T_sptor1tor2),
-            "Upar_sptor2D": (["species", "tor1", "tor2"], Upar_sptor1tor2),
         },
-        coords={"species": ds_species_info.coords["species"].values, "tor1": tor1_values},
+        coords={"tor1": tor1_values},
     )
-    return ds_poloidalCSprofiles
+    return ds_radialprofiles
 
 
-def init_gvec_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, beta):
+def init_gvec_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta):
     """
     Initialise geometry using GVEC instead of Culham equilibrium.
 
@@ -244,6 +261,7 @@ def init_gvec_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, beta
     Uses the modern GVEC API as shown in:
     https://gvec.readthedocs.io/main/tutorials/notebooks/010_tokamak.html
     """
+
     if not GVEC_AVAILABLE:
         raise ImportError("GVEC is not available. Please install gvec package.")
 
@@ -262,8 +280,8 @@ def init_gvec_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, beta
         kappa=kappa,
         delta=delta,
         beta=beta,
-        q_profile=ds_poloidalCSprofiles["safety_factor_tor1"].values,
-        p_profile=ds_poloidalCSprofiles["pressure_tor1"].values,
+        q_profile=ds_radialprofiles["safety_factor_tor1"].values,
+        p_profile=ds_radialprofiles["pressure_tor1"].values,
     )
 
     # Create temporary directory for GVEC run
@@ -475,6 +493,7 @@ def create_gvec_parameters(rho_values, R0, *, kappa, delta, beta, q_profile, p_p
 
     For reference see: https://gvec.readthedocs.io/main/tutorials/notebooks/010_tokamak.html
     """
+
     params = {}
     # Project name
     params["ProjectName"] = "GyselaX"
@@ -537,7 +556,7 @@ def create_gvec_parameters(rho_values, R0, *, kappa, delta, beta, q_profile, p_p
     return params
 
 
-def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, beta, Shafranov_shift):
+def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, Shafranov_shift):
     """
     Initialise Culham geometry configuration.
 
@@ -574,8 +593,8 @@ def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, be
         E_prime_tor1,
         T_prime_tor1,
     ) = culham.Compute_radial_profile_metric(
-        ds_poloidalCSprofiles["safety_factor_tor1"].values,
-        ds_poloidalCSprofiles["pressure_tor1"].values,
+        ds_radialprofiles["safety_factor_tor1"].values,
+        ds_radialprofiles["pressure_tor1"].values,
         R0,
         kappa,
         delta,
@@ -704,7 +723,7 @@ def init_culham_geometry(ds_mesh, ds_poloidalCSprofiles, *, R0, kappa, delta, be
     return ds_culham_geometry
 
 
-def init_culham_magneticfield(ds_culham_geometry):
+def init_magneticfield(ds_culham_geometry):
     """
     Initialise Culham magnetic field configuration.
 
@@ -744,14 +763,15 @@ def init_culham_magneticfield(ds_culham_geometry):
     return ds_magnetconf
 
 
-def init_culham_magnetconfig(inputYAMLfile):
+def init_all(inputYAMLfile):
     """
     Initialise the complete magnetic configuration from YAML input file.
 
     This is the main function that orchestrates the initialisation of:
     - Mesh
     - Species information
-    - Poloidal cross-section profiles
+    - Fluid moments (density, temperature, velocity)
+    - Radial profiles (safety factor & pressure)
     - Geometry (GVEC or Culham)
     - Magnetic field
 
@@ -763,8 +783,9 @@ def init_culham_magnetconfig(inputYAMLfile):
     Returns:
     --------
     list
-        List containing [ds_mesh, ds_species_info, ds_poloidalCSprofiles,
-                        ds_geometry, ds_magnetfield]
+        List containing
+        [ ds_mesh, ds_species_info, ds_fluidmoments,
+          ds_radialprofiles, ds_geometry, ds_magnetfield ]
     """
 
     with open(inputYAMLfile, encoding="utf-8") as f:
@@ -785,15 +806,12 @@ def init_culham_magnetconfig(inputYAMLfile):
         # Initialisation of species info
         ds_species_info = init_species_info(dic_species_info)
 
-        # Initialisation of the radial and poloidal cross-section profiles
+        # Initialisation of the fluid moments and radial profiles
         start_time = time.time()
-        ds_poloidalCSprofiles = init_poloidalCSprofiles(
-            ds_mesh.coords["tor1"].values,
-            ds_mesh.coords["tor2"].values,
-            ds_species_info,
-            dic_geom["q0"],
-            dic_geom["qa"],
+        ds_fluidmoments = init_fluidmoments(
+            ds_mesh.coords["tor1"].values, ds_mesh.coords["tor2"].values, ds_species_info
         )
+        ds_radialprofiles = init_radialprofiles(dic_geom["q0"], dic_geom["qa"], ds_fluidmoments)
         end_time = time.time()
         print(f"time to generate profiles is : {end_time - start_time} s")
 
@@ -804,7 +822,7 @@ def init_culham_magnetconfig(inputYAMLfile):
                 # GVEC)
                 ds_geometry, ds_magnetfield = init_gvec_geometry(
                     ds_mesh,
-                    ds_poloidalCSprofiles,
+                    ds_radialprofiles,
                     R0=dic_geom["R0"],
                     kappa=dic_geom["kappa"],
                     delta=dic_geom["delta"],
@@ -818,7 +836,7 @@ def init_culham_magnetconfig(inputYAMLfile):
                 print(f"GVEC geometry failed, falling back to Culham: {e}")
                 ds_geometry = init_culham_geometry(
                     ds_mesh,
-                    ds_poloidalCSprofiles,
+                    ds_radialprofiles,
                     R0=dic_geom["R0"],
                     kappa=dic_geom["kappa"],
                     delta=dic_geom["delta"],
@@ -826,10 +844,9 @@ def init_culham_magnetconfig(inputYAMLfile):
                     Shafranov_shift=dic_geom["Shafranov_shift"],
                 )
         else:
-
             ds_geometry = init_culham_geometry(
                 ds_mesh,
-                ds_poloidalCSprofiles,
+                ds_radialprofiles,
                 R0=dic_geom["R0"],
                 kappa=dic_geom["kappa"],
                 delta=dic_geom["delta"],
@@ -841,17 +858,11 @@ def init_culham_magnetconfig(inputYAMLfile):
 
             # Initialisation of the magnetic field
             start_time = time.time()
-            ds_magnetfield = init_culham_magneticfield(ds_geometry)
+            ds_magnetfield = init_magneticfield(ds_geometry)
             end_time = time.time()
             print(f"time to generate magnetic field is : {end_time - start_time} s")
 
         final_time = time.time()
         print(f"--> Total time to generate magnetic configuration is : {final_time - initial_time} s")
 
-    return [
-        ds_mesh,
-        ds_species_info,
-        ds_poloidalCSprofiles,
-        ds_geometry,
-        ds_magnetfield,
-    ]
+    return [ds_mesh, ds_species_info, ds_fluidmoments, ds_radialprofiles, ds_geometry, ds_magnetfield]

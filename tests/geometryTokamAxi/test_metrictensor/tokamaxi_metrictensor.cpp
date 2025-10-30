@@ -34,7 +34,7 @@ int main(int argc, char** argv)
 
     PDI_init(conf_gyselax);
 
-    std::string read_input_filename = "GyselaX_TokamAxi_00000.h5";
+    std::string read_input_filename = "GyselaX_initconfig.h5";
     std::string write_output_filename = "GyselaX_TokamAxi_magnetconfig.h5";
     int64_t read_input_filename_size = read_input_filename.size();
     int64_t write_output_filename_size = write_output_filename.size();
@@ -43,10 +43,10 @@ int main(int argc, char** argv)
 
     PDI_multi_expose(
             "ReadFileNames",
-            "read_input_filename_size",
+            "initconfig_filename_size",
             &read_input_filename_size,
             PDI_OUT,
-            "read_input_filename",
+            "initconfig_filename",
             read_input_filename.c_str(),
             PDI_OUT,
             "write_output_filename_size",

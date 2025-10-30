@@ -19,8 +19,8 @@ types:
     size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
 
 metadata:
-  read_input_filename_size: size_t
-  read_input_filename: {type: array, subtype: char, size: "$read_input_filename_size"}
+  initconfig_filename_size: size_t
+  initconfig_filename: {type: array, subtype: char, size: "$initconfig_filename_size"}
   write_output_filename_size: size_t
   write_output_filename: {type: array, subtype: char, size: "$write_output_filename_size"}
 
@@ -73,29 +73,29 @@ plugins:
   decl_hdf5:
     
     #-- Read mesh
-    - file: '${read_input_filename}'
+    - file: '${initconfig_filename}'
       on_event: [read_tor1_extents]
       read:
         breakpoints_tor1_extents: {size_of: breakpoints_tor1}
         tor1_extents: {size_of: tor1}
-    - file: '${read_input_filename}'
+    - file: '${initconfig_filename}'
       on_event: [read_tor1]
       read:
         breakpoints_tor1: ~
         tor1: ~
-    - file: '${read_input_filename}'
+    - file: '${initconfig_filename}'
       on_event: [read_tor2_extents]
       read:
         breakpoints_tor2_extents: {size_of: breakpoints_tor2}
         tor2_extents: {size_of: tor2}
-    - file: '${read_input_filename}'
+    - file: '${initconfig_filename}'
       on_event: [read_tor2]
       read:
         breakpoints_tor2: ~
         tor2: ~
 
     #-- Read magnetic config
-    - file: '${read_input_filename}'
+    - file: '${initconfig_filename}'
       on_event: [read_magnetic_config]
       read:
         R0: ~
@@ -108,7 +108,7 @@ plugins:
         safety_factor_tor1: ~
 
     #-- Read metric tensor
-    - file: '${read_input_filename}'
+    - file: '${initconfig_filename}'
       on_event: [read_metric_tensor]
       read:
         CovariantMetricTensor_11: ~

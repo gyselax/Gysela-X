@@ -61,11 +61,11 @@ class Diagnostic:
                     continue
                 timestep = int(match.group(1))
 
-                if "time_saved" in group.variables:
-                    time_values.append(group.variables["time_saved"][()].item())
+                if "time_glob" in group.variables:
+                    time_values.append(group.variables["time_glob"][()].item())
 
                 for var in group.variables:
-                    if var == "time_saved":
+                    if var == "time_glob":
                         continue
                     diagnostic_quantities.add(var)
                     if var not in quantity_timesteps:
