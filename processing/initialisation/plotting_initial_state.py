@@ -3,9 +3,10 @@
 """
 Created on 2023-11-17
 
- Contains functions to initialise the magnetic configuration for the TokamAxi geometry
+ Contains functions to plot the initial magnetic configuration for the TokamAxi geometry
   - mesh
   - magnetic field
+  - fluid moments
 
 @author: P. Donnel & V. Grandgirard
 """
@@ -15,9 +16,12 @@ import matplotlib.cm as cm
 import numpy as np
 
 
-def plot_poloidalCSprofiles(ds_magnetconf):
+def plot_init_profiles(ds_magnetconf, ds_fluidmoments, save_folder="."):
     """
-    Plot the poloidal cross-section profiles of the magnetic configuration
+    Plot initial radial profiles:
+     - safety factor
+     - averaged pressure
+     - averaged density, parallel velocity and temperature
     """
 
     # Set up the figure and axes for the three plots
@@ -34,32 +38,32 @@ def plot_poloidalCSprofiles(ds_magnetconf):
     axs[0][1].set_ylabel("averaged pressure")
 
     # Densities
-    N_sp_meantor2 = np.mean(ds_magnetconf.density_sptor2D, axis=2)
+    N_sp_meantor2 = np.mean(ds_fluidmoments.density_sptor2D, axis=2)
     N_sp_meantor2.plot(ax=axs[1][0], x="tor1", hue="species", marker="o")
     axs[1][0].set_ylabel(r"$<N_s>_\theta$")
 
     # Parallel velocity
-    Upar_sp_meantor2 = np.mean(ds_magnetconf.Upar_sptor2D, axis=2)
+    Upar_sp_meantor2 = np.mean(ds_fluidmoments.Upar_sptor2D, axis=2)
     Upar_sp_meantor2.plot(ax=axs[1][1], x="tor1", hue="species", marker="o")
     axs[1][1].set_xlabel("$r/a$")
     axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")
 
     # Temperature
-    T_sp_meantor2 = np.mean(ds_magnetconf.temperature_sptor2D, axis=2)
+    T_sp_meantor2 = np.mean(ds_fluidmoments.temperature_sptor2D, axis=2)
     T_sp_meantor2.plot(ax=axs[1][2], x="tor1", hue="species", marker="o")
     axs[1][2].set_xlabel("$r/a$")
     axs[1][2].set_ylabel(r"$<T_{s}>_\theta$")
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_input_profiles.png"
+    fig_name = f"{save_folder}/fig_input_profiles.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
 
 
-def plot_culham_geometry(ds_magnetconf):
+def plot_magnetic_geometry(ds_magnetconf, save_folder="."):
     """
-    Plot the geometry of the Culham magnetic configuration
+    Plot the geometry of the magnetic configuration
     """
 
     N_surf = 10  # Number of surfaces to be plotted
@@ -97,14 +101,14 @@ def plot_culham_geometry(ds_magnetconf):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_geometry.png"
+    fig_name = f"{save_folder}/fig_geometry.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
 
 
-def plot_magnetic_field(ds_magnetconf):
+def plot_magnetic_field(ds_magnetconf, save_folder="."):
     """
-    Plot the magnetic field of the Culham magnetic configuration
+    Plot magnetic field information (dpsi/dr, current, norm)
     """
 
     # Set up the figure and axes for the three plots
@@ -138,12 +142,12 @@ def plot_magnetic_field(ds_magnetconf):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_magnetic_field.png"
+    fig_name = f"{save_folder}/fig_magnetic_field.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
 
 
-def plot_electric_potential(ds_magnetconf, da_potential):
+def plot_electrostatic_potential(ds_magnetconf, da_potential, save_folder="."):
     """
     Plot the electric potential of the Culham magnetic configuration
     """
@@ -165,12 +169,12 @@ def plot_electric_potential(ds_magnetconf, da_potential):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_electric_potential.png"
+    fig_name = f"{save_folder}/fig_electric_potential.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)
 
 
-def plot_density_perturbation(ds_magnetconf, da_density_fluct):
+def plot_density_perturbation(ds_magnetconf, da_density_fluct, save_folder="."):
 
     # Set up the figure and axes for the three plots
     fig, ax = plt.subplots(1, 1, figsize=(8, 8))
@@ -189,6 +193,6 @@ def plot_density_perturbation(ds_magnetconf, da_density_fluct):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_density_perturbation.png"
+    fig_name = f"{save_folder}/fig_density_perturbation.png"
     fig.savefig(fig_name)
     print("Figure saved: " + fig_name)

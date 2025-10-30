@@ -19,7 +19,7 @@ if __name__ == "__main__":
     R_coord = field_diag["R_coord"]
     Z_coord = field_diag.Z_coord
     tor1 = field_diag.tor1
-    time = field_diag.time_saved
+    time = field_diag.time_glob
 
     # Remove initial time
     phi = field_diag.electrostatic_potential_tor2D

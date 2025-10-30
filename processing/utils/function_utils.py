@@ -94,84 +94,6 @@ def create_Xarray_from_hdf5_restartfile(hdf5_restart_file):
     return ds_gysela
 
 
-def write_exports(ds_gysela, export_names, filename="GyselaX_io.h5", other_ds=None):
-    """
-    Write the export variables to the corresponding HDF5 or NetCDF file.
-    """
-    extension = os.path.splitext(filename)[-1]
-    assert extension in [".h5", ".nc"], "Extension must be either .h5 or .nc"
-
-    timestep_group = "timestep00000"
-
-    for varname in export_names:
-        # Extract data from ds_gysela or fallback to other_ds
-        da = None
-        if varname not in ds_gysela:
-            print(f"Warning: {varname} not found in ds_gysela, checking other_ds.")
-            if other_ds is not None and varname in other_ds:
-                data = other_ds[varname].data
-                da = other_ds[varname]
-            else:
-                print(f"Warning: {varname} not found in other_ds, skipping.")
-                continue
-        else:
-            data = ds_gysela[varname].data
-            da = ds_gysela[varname]
-
-        # Special case: fdistribu_sptor2Dv2D
-        if varname == "fdistribu_sptor2Dv2D":
-            base_varname = f"{varname}_timestep00000"
-            da.name = base_varname
-            if extension == "nc":
-                base_filename = f"{base_varname}.nc"
-                da.to_netcdf(base_filename, mode="w")
-            else:
-                base_filename = f"{base_varname}.h5"
-                with h5py.File(base_filename, "w") as h5f:
-                    if varname in h5f:
-                        del h5f[varname]
-                    h5f.create_dataset(varname, data=data)
-        else:
-            # Standard export
-            if extension == "nc":
-                da.to_netcdf(filename, mode="a", group=f"/{timestep_group}")
-            else:
-                with h5py.File(filename, "a") as h5f:
-                    grp = h5f.require_group(timestep_group)
-                    if varname in grp:
-                        del grp[varname]
-                    grp.create_dataset(varname, data=data)
-
-
-def write_input_files(ds_gysela, export_names, output_filename="GyselaX_io.h5", other_ds=None):
-    """
-    Writes one input file for GyselaX, excluding the variables listed in `export_names`.
-    """
-    extension = os.path.splitext(output_filename)[-1]
-
-    # Drop exported variables from ds_gysela
-    ds_input = ds_gysela.drop_vars(export_names, errors="ignore")
-
-    # Write the remaining dataset to file
-    if extension == ".nc":
-        ds_input.to_netcdf(output_filename, mode="a")
-        print(f"Wrote input data to {output_filename}")
-    else:
-        with h5py.File(output_filename, "a") as h5f:
-            # Write data variables
-            for varname in ds_input.data_vars:
-                if varname in h5f:
-                    del h5f[varname]
-                h5f.create_dataset(varname, data=ds_input[varname].values)
-
-            # Write coordinates
-            for coordname in ds_input.coords:
-                if coordname in h5f:
-                    continue  # Skip if already exists
-                coord_data = ds_input.coords[coordname].values
-                h5f.create_dataset(coordname, data=coord_data)
-
-
 def copy_to_netcdf(directory_path, gyselax_io_file=None, output_file=None):
     """
     Copies the content of the HDF5 files recursively to the NetCDF4 file
@@ -352,3 +274,18 @@ def copy_to_hdf5(nc_file, output_dir="."):
                         fh5.create_dataset(vname, data=var[...])
                 else:
                     h5_group.create_dataset(vname, data=var[...])
+
+
+def save_xarray_dataset(xarray_dataset, save_filename):
+    """
+    Saves the dataset in an HDF5 or NetCDF file save_filename.
+    """
+    print(f"--> Save file {save_filename}")
+    all_vars = list(xarray_dataset.data_vars) + list(xarray_dataset.coords)
+    encoding = {var: {"_FillValue": None} for var in all_vars}
+    #     xarray_dataset.to_netcdf(path=save_filename, mode="w", engine="h5netcdf", encoding=encoding)
+    xarray_dataset.to_netcdf(path=save_filename, mode="w", engine="netcdf4", encoding=encoding)
+    with h5py.File(save_filename, "r+") as f:
+        for name, dataset in f.items():
+            if "DIMENSION_LIST" in dataset.attrs:
+                del dataset.attrs["DIMENSION_LIST"]
