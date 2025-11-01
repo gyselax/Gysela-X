@@ -43,7 +43,7 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct):
     ds_fdistribu = xr.Dataset(
         coords=toroidal_coords,
         data_vars={
-            "time_glob": ((), 0.0),
+            "time_fdistribu": ((), 0.0),
             "fdistribu_sptor2Dv2D": (["species", "tor1", "tor2", "vpar", "mu"], np.zeros(shape_fdistribu, dtype=float)),
         },
     )

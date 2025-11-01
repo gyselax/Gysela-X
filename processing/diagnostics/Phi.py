@@ -10,7 +10,7 @@ if __name__ == "__main__":
         "--path",
         required=True,
         type=str,
-        help="Path to the netcdf4 file containing the export quantities including electrostatic_potential_tor2D",
+        help="Path to the directory containing the simulation's results.",
     )
     args = parser.parse_args()
 
@@ -19,18 +19,19 @@ if __name__ == "__main__":
     R_coord = field_diag["R_coord"]
     Z_coord = field_diag.Z_coord
     tor1 = field_diag.tor1
-    time = field_diag.time_glob
 
     # Remove initial time
     phi = field_diag.electrostatic_potential_tor2D
-    phi = phi.isel(time=slice(1, None))
-    time = time.isel(time=slice(1, None))
+    time_name = phi.dims[0]
+    phi = phi.isel({time_name: slice(1, None)})
+    time = field_diag[time_name]
+    time = time.isel({time_name: slice(1, None)})
 
     # Select the data for plotting
-    phi_final = phi.isel(time=-1)
+    phi_final = phi.isel({time_name: -1})
     phi_rt = phi.mean(dim="tor2")  # poloidal average of the potential
     phi_rmean_t = phi_rt.isel(tor1=int(np.size(tor1) / 2))  # Select data at mid-radius
-    phi_rmean_t = phi_rmean_t / phi_rmean_t.isel(time=0)  # Normalise to the initial time
+    phi_rmean_t = phi_rmean_t / phi_rmean_t.isel({time_name: 0})  # Normalise to the initial time
     final_time = time[-1].values
 
     # Plotting of the electric potential at the end of the simulation
@@ -63,7 +64,7 @@ if __name__ == "__main__":
 
     # Plotting of the time evolution of the electric potential averaged poloidally normalised
     fig, ax = plt.subplots(1, 1)
-    phi_rmean_t.plot.line(x="time", color="b", linestyle="-", marker="+")
+    phi_rmean_t.plot.line(x=f"{time_name}", color="b", linestyle="-", marker="+")
     ax.set_xlabel("time")
     ax.set_ylabel("$\phi_{00}(r=a/2)/ \phi_{00}(r=a/2,t=0)$")
 

@@ -106,12 +106,12 @@ if __name__ == "__main__":
     ds_diags = ds_fluidmoments
     ds_diags["electrostatic_potential_tor2D"] = da_potential
     ds_diags["iter_diags"] = 0
-    ds_diags["time_glob"] = 0.0
+    ds_diags["time_diags"] = 0.0
 
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct)
     ds_fdistribu["iter_glob"] = 0
-    ds_fdistribu["time_glob"] = 0.0
+    ds_fdistribu["time_fdistribu"] = 0.0
     ds_fdistribu["nb_restart"] = 0
     ds_fdistribu["iter_fdistribu"] = 0
 

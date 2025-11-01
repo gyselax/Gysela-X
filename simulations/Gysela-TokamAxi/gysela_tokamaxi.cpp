@@ -342,7 +342,7 @@ int main(int argc, char** argv)
     ddc::PdiEvent("read_fdistribu")
             .with("nb_restart", nb_restart)
             .with("iter_glob", iter_globsimu)
-            .with("time_glob", time_globsimu)
+            .with("time_fdistribu", time_globsimu)
             .with("iter_fdistribu", iter_fdistribu)
             .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     nb_restart = nb_restart + 1;
@@ -707,7 +707,6 @@ int main(int argc, char** argv)
         if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
             iter_diags = iter_diags + 1;
             ddc::expose_to_pdi("iter_glob", iter_globsimu);
-            ddc::expose_to_pdi("time_glob", time_globsimu);
             ddc::expose_to_pdi("nb_restart", nb_restart);
             if (iter_run < nbiter + 1) {
                 // --> Compute Fluid moments and transfer them to Host
@@ -728,6 +727,7 @@ int main(int argc, char** argv)
                     std::cout << " -----> Not distributed quantities " << std::endl;
                     ddc::PdiEvent("write_notdistrib_changed_quantities")
                             .with("iter_diags", iter_diags)
+                            .with("time_diags", time_globsimu)
                             .with("density_sptor2D", density_sptor2D_host)
                             .with("temperature_sptor2D", temperature_sptor2D_host)
                             .with("Upar_sptor2D", Upar_sptor2D_host)
@@ -745,6 +745,7 @@ int main(int argc, char** argv)
                 }
                 ddc::PdiEvent("write_changed_quantities")
                         .with("iter_fdistribu", iter_fdistribu)
+                        .with("time_fdistribu", time_globsimu)
                         .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
             }
 

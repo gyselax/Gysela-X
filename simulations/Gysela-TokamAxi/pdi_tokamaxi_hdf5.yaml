@@ -27,7 +27,8 @@ metadata:
   fdistribu_filename_size: size_t
   fdistribu_filename: {type: array, subtype: char, size: "$fdistribu_filename_size"}
   iter_glob: int
-  time_glob: double
+  time_fdistribu: double
+  time_diags: double
   nb_restart: int
   iter_diags: int
   iter_fdistribu: int
@@ -216,8 +217,8 @@ plugins:
       read:
         iter_glob:
           - dataset: iter_glob
-        time_glob:
-          - dataset: time_glob
+        time_fdistribu:
+          - dataset: time_fdistribu
         nb_restart:
           - dataset: nb_restart
         iter_fdistribu:
@@ -237,8 +238,8 @@ plugins:
         tor2: ~
         iter_diags:
           - dataset: iter_diags
-        time_glob:
-          - dataset: time_glob
+        time_diags:
+          - dataset: time_diags
         density_sptor2D:
           - dataset: density_sptor2D
         temperature_sptor2D:
@@ -266,8 +267,8 @@ plugins:
         mu: ~
         iter_glob:
           - dataset: iter_glob
-        time_glob:
-          - dataset: time_glob
+        time_fdistribu:
+          - dataset: time_fdistribu
         nb_restart:
           - dataset: nb_restart
         iter_fdistribu:
