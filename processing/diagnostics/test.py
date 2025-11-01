@@ -28,11 +28,6 @@ if __name__ == "__main__":
     print(diag)
     print("\n")
 
-    print("\n")
-    print("-------- Diagnostic's Keys (_key()) --------")
-    print(diag._keys())
-    print("\n")
-
     tracemalloc.start()
     t0 = time.perf_counter()
 
@@ -46,23 +41,25 @@ if __name__ == "__main__":
     print(f"  peak memory: {peak / 1024**2:.2f} MiB")
     print(f"  fdistribu's content :\n{f}")
 
-    diag.plot_slice("fdistribu_sptor2Dv2D", str_select="species=0,vpar=0,mu=0,tor2=0.5", cartesian_coords=True)
+    diag.export_dataset("fdistribu_sptor2Dv2D", "timestep=1,species=0,vpar=0,mu=0.1111", "fdistribu_export.nc")
 
     if args.a:
         diag.plot_slice(
-            "fdistribu_sptor2Dv2D", str_select="timestep=2,species=0,vpar=0,mu=0,tor1=0.5555", cartesian_coords=True
+            "fdistribu_sptor2Dv2D", str_select="timestep=1,species=0,vpar=0,mu=0,tor1=0.5555", cartesian_coords=True
         )
         diag.plot_slice(
-            "fdistribu_sptor2Dv2D", str_select="timestep=2,species=0,vpar=0,mu=0.1111", cartesian_coords=True
+            "fdistribu_sptor2Dv2D", str_select="timestep=1,species=0,vpar=0,mu=0.1111", cartesian_coords=True
         )
 
         diag.plot_slice(
             "fdistribu_sptor2Dv2D", str_select="species=0,vpar=0,mu=0,tor1=0.5,tor2=0", cartesian_coords=True
         )
         diag.plot_slice("fdistribu_sptor2Dv2D", str_select="species=0,vpar=0.753,mu=0,tor1=0.5", cartesian_coords=True)
-
         diag.plot_slice("fdistribu_sptor2Dv2D", str_select="species=0,tor1=0,tor2=0.0", cartesian_coords=False)
+        diag.plot_slice("fdistribu_sptor2Dv2D", str_select="species=0,vpar=0.753,mu=0", cartesian_coords=True)
 
         diag.plot_slice("electrostatic_potential_tor2D", str_select="timestep=-1,vpar=0", cartesian_coords=False)
         diag.plot_slice("electrostatic_potential_tor2D", str_select="timestep=1.5,vpar=0", cartesian_coords=False)
+        diag.plot_slice("electrostatic_potential_tor2D", str_select="tor1=0", cartesian_coords=False)
+        diag.plot_slice("electrostatic_potential_tor2D", str_select="", cartesian_coords=False)
         diag.plot_poloidalCS()

@@ -1,4 +1,3 @@
-import os
 import re
 from typing import Dict, List, Optional, Any
 
@@ -6,8 +5,46 @@ import numpy as np
 import xarray as xr
 import matplotlib.pyplot as plt
 import warnings
-from netCDF4 import Dataset
 from matplotlib import animation
+
+
+def preprocess(ds):
+    """
+    Preprocess datasets before combination.
+    - Expand along the correct time coordinate ('time_fdistribu' or 'time_diags')
+    - Merge the datasets
+    """
+    if "time_fdistribu" in ds.variables:
+        time_var = "time_fdistribu"
+
+        def dynamic_selector(v):
+            return "fdistribu" in v
+
+    elif "time_diags" in ds.variables:
+        time_var = "time_diags"
+
+        def dynamic_selector(v):
+            return "tor2D" in v or "diag" in v
+
+    else:
+        return ds
+
+    t = float(ds[time_var].values)
+    ds = ds.drop_vars(time_var)
+
+    dynamic_vars = [v for v in ds.data_vars if dynamic_selector(v)]
+    static_vars = [v for v in ds.data_vars if v not in dynamic_vars]
+
+    dynamic = ds[dynamic_vars].expand_dims({time_var: [t]})
+    static = ds[static_vars]
+
+    ds_out = xr.merge([dynamic, static])
+    ds_out.attrs.update(ds.attrs)
+
+    for coord in ds.coords:
+        ds_out[coord] = ds[coord]
+
+    return ds_out
 
 
 class Field(xr.Dataset):
@@ -18,15 +55,14 @@ class Field(xr.Dataset):
 
     TIMESTEP_GROUP_RE = re.compile(r"^timestep(\d+)$")
     __slots__ = (
-        "data_path",
+        "data_paths",
         "data_dir",
-        "data_filename",
         "time_values",
         "n_timesteps",
-        "keys",
         "spatial_dim",
         "quantities",
         "quantity_timesteps",
+        "time_dep_keys",
     )
     xr.set_options(
         display_style="text",
@@ -39,108 +75,32 @@ class Field(xr.Dataset):
     )
     xr.core.formatting.DISPLAY_MAX_VARS = None
 
-    def __init__(self, data_path: str):
-        self.data_path = data_path
-        self.data_dir = os.path.dirname(data_path)
-        self.data_filename = os.path.basename(data_path)
+    def __init__(self, data_dir: str):
+        self.data_dir = data_dir if data_dir.endswith("/") else data_dir + "/"
+        self.data_paths = self.data_dir + "*.nc"
 
-        self.time_values: List[float] = []
-        self.n_timesteps: Optional[int] = None
-        self.keys: Optional[List[str]] = None
         self.spatial_dim: Optional[int] = None
         self.quantities: List[str] = []
         self.quantity_timesteps: Dict[str, List[int]] = {}
 
-        self._retrieve_keys()
-        self._retrieve_quantities_and_timevalues()
+        mf_dataset = xr.open_mfdataset(
+            self.data_paths, engine="netcdf4", preprocess=preprocess, combine="by_coords", mask_and_scale=False
+        )
+        super().__init__(mf_dataset)
         self._init_spatial_dim()
-
-        root = xr.open_dataset(data_path, group="/")
-        super().__init__(root)
-
-    # ---------- Overrides ----------
-
-    def __getattr__(self, name: str):
-        """
-        Handle attribute access for diagnostic quantities.
-        If the requested name matches a known quantity, load it as a DataArray.
-        Otherwise, fall back to the parent class behaviour.
-        """
-        try:
-            quantities = object.__getattribute__(self, "quantities")
-        except AttributeError:
-            quantities = []
-
-        if name in quantities or name == "time_glob":
-            return self.load(name)
-
-        return super().__getattr__(name)
-
-    def __getitem__(self, key):
-        """
-        Handle indexing like obj[key].
-        If the key is a known quantity, load it as a DataArray.
-        Otherwise, fall back to the parent class behaviour.
-        """
-        try:
-            quantities = object.__getattribute__(self, "quantities")
-        except AttributeError:
-            quantities = []
-
-        if isinstance(key, str) and ((key in quantities) or (key == "time_glob")):
-            return self.load(key)
-
-        return super().__getitem__(key)
+        self.time_dep_keys = [
+            k
+            for k, v in self.data_vars.items()
+            if (v.dims and v.dims[0] in ("time_diags", "time_fdistribu") and not any(x in k for x in ("iter", "nb")))
+        ]
 
     # ---------- init helpers (used on init) ----------
-
-    def _retrieve_keys(self) -> None:
-        """
-        Retrieve root-level variable names (keys) using xarray.
-        """
-        if self.keys is not None and len(self.keys) > 0:
-            return
-        with xr.open_dataset(self.data_path) as ds:
-            self.keys = list(ds.variables.keys())
-
-    def _retrieve_quantities_and_timevalues(self) -> None:
-        """
-        Retrieve diagnostic quantities and their available timesteps
-        using netCDF4. Excludes coordinate variables cleanly.
-        """
-        self.time_values = []
-        diagnostic_quantities = set()
-        self.quantity_timesteps = {}
-
-        with Dataset(self.data_path, "r") as root:
-            for gname in root.groups:
-                m = self.TIMESTEP_GROUP_RE.match(gname)
-                if not m:
-                    continue
-
-                ts = int(m.group(1))
-                grp = root.groups[gname]
-
-                if "time_glob" in grp.variables:
-                    self.time_values.append(float(grp.variables["time_glob"][...]))
-
-                for var_name, var in grp.variables.items():
-                    if var_name == "time_glob":
-                        continue
-                    if var_name in grp.dimensions:
-                        continue
-                    diagnostic_quantities.add(var_name)
-                    self.quantity_timesteps.setdefault(var_name, []).append(ts)
-
-        self.quantities = sorted(diagnostic_quantities)
-        self.n_timesteps = len(self.time_values)
 
     def _init_spatial_dim(self) -> None:
         """
         Set simulation's spatial dimension (2 or 3).
         """
-        keys_and_quantities = (self.keys or []) + self.quantities
-        self.spatial_dim = 3 if any("tor3" in k for k in keys_and_quantities) else 2
+        self.spatial_dim = 3 if "tor3" in self.keys() else 2
 
     # ---------- Class Methods ----------
 
@@ -148,116 +108,35 @@ class Field(xr.Dataset):
         """
         Print a summary of available time-independent and time-dependent variables,
         including their dimensions, shapes, and timesteps.
+        Works on the combined Field dataset.
         """
+        # Identify time dimensions in the dataset
+        time_dims = [d for d in self.dims if d.startswith("time")]
+
         print("\nTime independent keys available:")
-        with xr.open_dataset(self.data_path, group="/") as root:
-            for key, da in root.variables.items():
-                if key.startswith("timestep"):
-                    continue
-                dims_str = "{SCALAR}" if len(da.dims) == 0 else ("{" + ", ".join(da.dims) + "}")
-                print(f"/{key:<35} Variable {dims_str} Shape {da.shape}")
+        for key, da in self.data_vars.items():
+            if any(td in da.dims for td in time_dims):
+                continue
+            dims_str = "{SCALAR}" if len(da.dims) == 0 else "{" + ", ".join(da.dims) + "}"
+            print(f"/{key:<35} Variable {dims_str} Shape {da.shape}")
 
         print("\nTime dependent quantities available:")
-        if self.quantity_timesteps is None:
-            self._retrieve_quantities_and_timevalues()
+        for key, da in self.data_vars.items():
+            if ("iter" in key) or (key == "nb_restart"):
+                continue
+            time_in_da = [td for td in time_dims if td in da.dims]
+            if not time_in_da:
+                continue
 
-        try:
-            with xr.open_dataset(self.data_path, group="timestep00000") as ref_ts:
-                for q, da in ref_ts.variables.items():
-                    if q == "time_glob":
-                        continue
-                    dims_str = "{SCALAR}" if len(da.dims) == 0 else ("{time, " + ", ".join(da.dims) + "}")
-                    ts_idx = sorted(self.quantity_timesteps.get(q, []))
-                    timesteps = np.array(self.time_values)[ts_idx].tolist()
-                    shape = (len(timesteps),) + da.shape
-                    print(f"/{q:<35} Variable {dims_str} Shape {shape} Timesteps {timesteps}")
-        except OSError:
-            print("None")
+            other_dims = [d for d in da.dims if d not in time_in_da]
+            dims_str = "{time, " + ", ".join(other_dims) + "}" if other_dims else "{time}"
 
-    def load(
-        self, quantity: str, timestep: Optional[int] = None, select_dims: Optional[Dict[str, float]] = None
-    ) -> xr.DataArray:
-        """
-        Load a diagnostic quantity from the dataset.
-        Supports loading at a specific timestep or across all timesteps,
-        with optional dimension selection.
+            timesteps = []
+            for td in time_in_da:
+                timesteps.extend(self[td].values.tolist())
 
-        Dimension selection behaviour:
-        - If the value in `select_dims` is an int → use `.isel` (index-based selection).
-        - If the value is a float → use `.sel(..., method="nearest")` (coordinate-based selection).
-        """
-        select_dims = select_dims or {}
-
-        if quantity == "time_glob":
-            times = np.array(self.time_values)
-            return xr.DataArray(data=times, dims=["time"], coords={"time": times}, name="time_glob")
-
-        if quantity in self.quantities:
-            ts_list = self.quantity_timesteps[quantity]
-
-            def _open_group_ts(ts: int) -> xr.Dataset:
-                group_name = f"timestep{ts:05}"
-                return xr.open_dataset(self.data_path, group=group_name, chunks={})
-
-            def _apply_selection(da: xr.DataArray) -> xr.DataArray:
-                """Apply selection with int→isel, float→sel (nearest)."""
-                isel_dict = {d: v for d, v in select_dims.items() if isinstance(v, int) and d in da.dims}
-                sel_dict = {d: v for d, v in select_dims.items() if isinstance(v, float) and d in da.dims}
-
-                if isel_dict:
-                    da = da.isel(isel_dict)
-                if sel_dict:
-                    da = da.sel(sel_dict, method="nearest")
-                return da
-
-            if timestep is not None:
-                if timestep == -1:
-                    timestep = self.quantity_timesteps[quantity][-1]
-                if timestep not in self.quantity_timesteps[quantity]:
-                    raise IndexError(f"timestep index {timestep} out of range for quantity '{quantity}'")
-
-                ds = _open_group_ts(timestep)
-                da = ds[quantity]
-
-                with xr.open_dataset(self.data_path) as root_ds:
-                    coords = {dim: root_ds[dim].values for dim in da.dims if dim in root_ds}
-                    da = da.assign_coords(coords)
-
-                da = _apply_selection(da)
-
-                da.attrs["description"] = f"Mesh data for {quantity} at timestep {timestep}"
-                return da.squeeze()
-
-            else:
-                dataarrays = []
-                time_coords = []
-                with xr.open_dataset(self.data_path) as root_ds:
-                    for ts in ts_list:
-                        ds = _open_group_ts(ts)
-                        if quantity not in ds:
-                            raise KeyError(f"Quantity '{quantity}' not found in timestep {ts}")
-                        da = ds[quantity]
-                        coords = {dim: root_ds[dim].values for dim in da.dims if dim in root_ds}
-                        da = da.assign_coords(coords)
-                        da = _apply_selection(da)
-                        dataarrays.append(da)
-                        time_coords.append(self.time_values[ts])
-
-                stacked = xr.concat(dataarrays, dim="time")
-                stacked = stacked.assign_coords(time=time_coords)
-                stacked.name = quantity
-                return stacked
-
-        else:
-            with xr.open_dataset(self.data_path) as root_ds:
-                if quantity not in root_ds:
-                    raise KeyError(f"Quantity '{quantity}' not found in file {self.data_path}")
-                da = root_ds[quantity]
-                coords = {dim: root_ds[dim].values for dim in da.dims if dim in root_ds}
-                if coords:
-                    da = da.assign_coords(coords)
-                da = da.rename(quantity)
-                return da
+            shape = da.shape
+            print(f"/{key:<35} Variable {dims_str} Shape {shape} Timesteps {timesteps}")
 
     # ---------- convenience / plotting / export methods ----------
 
@@ -285,32 +164,29 @@ class Field(xr.Dataset):
             figname = figname.replace("species", "sp")
             figname = figname.replace("fdistribu", "f")
 
+        if not any(dim in ["time_diags", "time_fdistribu"] for dim in self[quantity].dims):
+            raise KeyError(f"{quantity} is not recognised as time-dependent.")
+
         if timestep_locked:
-            timestep = dict_select.pop("timestep")
-
-            if not isinstance(timestep, int):
-                times = np.array(self.time_values)
-                nearest_idx = int(np.argmin(np.abs(times - timestep)))
-                timestep = self.quantity_timesteps[quantity][nearest_idx]
-
-            if quantity not in self.quantity_timesteps:
-                raise KeyError(f"Quantity '{quantity}' is not recognised as time-dependent in this file.")
-            if timestep >= len(self.quantity_timesteps[quantity]):
-                raise IndexError(f"Timestep index {timestep} out of range for quantity '{quantity}'")
-
-            sim_time = self.time_values[self.quantity_timesteps[quantity][timestep]]
+            time_dim = self[quantity].dims[0]
+            dict_select[time_dim] = dict_select.pop("timestep")
+            max_timestep = len(self[quantity][time_dim])
+            assert dict_select[time_dim] < max_timestep
+            if isinstance(dict_select[time_dim], int):
+                sim_time = self[time_dim][dict_select[time_dim]].values
+            else:
+                sim_time = dict_select[time_dim]
             sel_str = ", ".join(
-                f"{k}={self.load(k)[v]:.2f}" if isinstance(v, int) else f"{k}={v:.2f}" for k, v in dict_select.items()
+                f"{k}={self[k].isel({self[k].dims[0]: v}):.2f}" if isinstance(v, int) else f"{k}={v:.2f}"
+                for k, v in dict_select.items()
             )
-
-            data_var = self.load(quantity, timestep=timestep, select_dims=dict_select)
+            data_var = _apply_selection(self[quantity], dict_select)
             ndim = data_var.ndim
             dims = data_var.dims
-
             if cartesian_coords:
                 if ("tor1" not in dict_select.keys()) and ("tor2" not in dict_select.keys()):
-                    R = self.load("R_coord")
-                    Z = self.load("Z_coord")
+                    R = self["R_coord"]
+                    Z = self["Z_coord"]
                     data_var = data_var.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
                 else:
                     warnings.warn(
@@ -319,7 +195,6 @@ class Field(xr.Dataset):
                         UserWarning,
                     )
                     cartesian_coords = False
-
             usr_ax = True
             if ax is None:
                 ax = plt.axes()
@@ -335,17 +210,7 @@ class Field(xr.Dataset):
                 return
 
             elif ndim == 2:
-                if cartesian_coords:
-                    data_var.plot.pcolormesh(
-                        ax=ax,
-                        x="R",
-                        y="Z",
-                        add_colorbar=True,
-                        cmap=cmap,
-                        cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
-                    )
-                else:
-                    data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
+                data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
                 ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}")
                 if not usr_ax:
                     plt.savefig(figname)
@@ -360,16 +225,16 @@ class Field(xr.Dataset):
         else:
             # time evolution / animation
             sel_str = ", ".join(
-                f"{k}={self.load(k)[v]:.2f}" if isinstance(v, int) else f"{k}={v:.2f}" for k, v in dict_select.items()
+                f"{k}={self[k].isel({self[k].dims[0]: v}):.2f}" if isinstance(v, int) else f"{k}={v:.2f}"
+                for k, v in dict_select.items()
             )
-            if quantity not in self.quantity_timesteps:
-                raise KeyError(f"Quantity '{quantity}' is not time-dependent in this file.")
 
-            timesteps = self.quantity_timesteps[quantity]
-            time_values = [self.time_values[i] for i in timesteps]
+            time_name = self[quantity].dims[0]
+            time_values = self[time_name].values
+            list(range(len(time_values)))
             non_time_dims = {k: v for k, v in dict_select.items() if k != "timestep"}
 
-            first_slice = self.load(quantity, timestep=0, select_dims=non_time_dims)
+            first_slice = _apply_selection(self[quantity].isel({time_name: 0}), non_time_dims)
             ndim = first_slice.ndim + 1  # +time
             dims = first_slice.dims
 
@@ -379,7 +244,7 @@ class Field(xr.Dataset):
                 fig = ax.figure
 
             if ndim == 1:
-                values = self.load(quantity, select_dims=non_time_dims).values
+                values = _apply_selection(self[quantity], non_time_dims).values
                 ax.plot(values, time_values, marker="o")
                 ax.set_xlabel(quantity)
                 ax.set_ylabel("Time (s)")
@@ -391,10 +256,10 @@ class Field(xr.Dataset):
                 return
 
             elif ndim == 2:
-                data_2d = self.load(quantity, select_dims=non_time_dims)
+                data_2d = _apply_selection(self[quantity], non_time_dims)
                 name = first_slice.coords[dims[0]].name
                 if name == "tor2":
-                    x = self.load("breakpoints_" + name)
+                    x = self["breakpoints_tor2"]
                     dt = np.diff(time_values).mean()
                     time_values = np.append(time_values, time_values[-1] + dt)
                 else:
@@ -414,13 +279,8 @@ class Field(xr.Dataset):
                 # 3D time evolution -> create animation
                 if cartesian_coords:
                     if ("tor1" not in non_time_dims.keys()) and ("tor2" not in non_time_dims.keys()):
-                        try:
-                            R = self.load("R_coord")
-                            Z = self.load("Z_coord")
-                        except Exception:
-                            R = self.load("R_coord")
-                            Z = self.load("Z_coord")
-
+                        R = self["R_coord"]
+                        Z = self["Z_coord"]
                         first_slice = first_slice.assign_coords(
                             R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
                         )
@@ -435,14 +295,13 @@ class Field(xr.Dataset):
 
                         def update(frame_idx):
                             sec = time_values[frame_idx]
-                            timestep = timesteps[frame_idx]
-                            data = self.load(quantity, timestep=timestep, select_dims=non_time_dims)
+                            data = _apply_selection(self[quantity].isel({time_name: frame_idx}), non_time_dims)
                             data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
                             pcm.set_array(data.values.ravel())
                             ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}")
                             return [pcm]
 
-                        ani = animation.FuncAnimation(fig, update, frames=len(timesteps), blit=False)
+                        ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
                     else:
                         warnings.warn(
                             "Current dimension selection doesn't allow for cartesian plots. "
@@ -459,16 +318,15 @@ class Field(xr.Dataset):
                     fig.colorbar(im, ax=ax, label=quantity)
 
                     def update(frame_idx):
-                        timestep = timesteps[frame_idx]
                         sec = time_values[frame_idx]
-                        data = self.load(quantity, timestep=timestep, select_dims=non_time_dims).data
+                        data = _apply_selection(self[quantity].isel({time_name: frame_idx}), non_time_dims).data
                         im.set_array(data)
                         ax.set_xlabel(first_slice.coords[dims[0]].name)
                         ax.set_ylabel(first_slice.coords[dims[1]].name)
                         ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}")
                         return [im]
 
-                    ani = animation.FuncAnimation(fig, update, frames=len(timesteps), blit=False)
+                    ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
 
                 else:
                     pass
@@ -488,16 +346,18 @@ class Field(xr.Dataset):
         Export a subset (or whole) dataset to a NetCDF4/HDF5 file using xarray's to_netcdf.
         """
         str_select = (str_select or "").replace(" ", "")
-        dict_select = {
-            key: int(value) for key, value in (pair.split("=") for pair in str_select.split(",") if "=" in pair)
-        }
+        #         dict_select = {
+        #             key: int(value) for key, value in (pair.split("=") for pair in str_select.split(",") if "=" in pair)
+        #         }
+        dict_select = parse_str_select(str_select) if str_select else {}
         str_select_OK = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
 
         if filename is None:
             filename = f"exported_dataset_{quantity}_{str_select_OK}.nc"
 
-        timestep = dict_select.pop("timestep", None)
-        dataset = self.load(quantity, timestep=timestep, select_dims=dict_select).to_dataset(name=quantity)
+        time_name = self[quantity].dims[0]
+        dict_select[time_name] = dict_select.pop("timestep")
+        dataset = _apply_selection(self[quantity], dict_select).to_dataset(name=quantity)
         dataset.to_netcdf(filename, mode="w")
         print(f"--> Dataset exported to {filename}")
 
@@ -508,11 +368,11 @@ class Field(xr.Dataset):
         """
         if self.spatial_dim != 3:
             raise ValueError(f"Expected 3D data, but got {self.spatial_dim}D data")
-        r_coord = self.load("R_coord")
-        z_coord = self.load("Z_coord")
-        tor1 = self.load("tor1")
-        tor2 = self.load("tor2")
-        tor3 = self.load("tor3")
+        r_coord = self["R_coord"]
+        z_coord = self["Z_coord"]
+        tor1 = self["tor1"]
+        tor2 = self["tor2"]
+        tor3 = self["tor3"]
 
         phi_values = np.broadcast_to(tor3.values.reshape((1, 1, -1)), r_coord.shape)
         phi = xr.DataArray(
@@ -553,8 +413,9 @@ class Field(xr.Dataset):
         dict_select = {
             key: int(value) for key, value in (pair.split("=") for pair in str_select.split(",") if "=" in pair)
         }
-
-        ds = self.load(quantity, timestep=timestep, select_dims=dict_select)
+        time_name = self[quantity].dims[0]
+        dict_select[time_name] = dict_select.pop("timestep")
+        ds = _apply_selection(self[quantity], dict_select)
 
         data = ds.values.astype(np.float32)
         x = x.values.astype(np.float32)
@@ -589,16 +450,14 @@ class Field(xr.Dataset):
         """
         Plot poloidal cross-section profiles for the field data. Similar behaviour to original method.
         """
-        other_quantities = [
-            q for q in self.quantities if q not in ["fdistribu_sptor2Dv2D", "electrostatic_potential_tor2D"]
-        ]
+        other_quantities = ["Upar_sptor2D", "density_sptor2D", "temperature_sptor2D"]
 
         _, axs = plt.subplots(2, 3, figsize=(12, 8))
 
         # Static plots
         try:
-            safety_factor = self.load("safety_factor_tor1")
-            pressure_tor1 = self.load("pressure_tor1")
+            safety_factor = self["safety_factor_tor1"]
+            pressure_tor1 = self["pressure_tor1"]
         except KeyError as e:
             warnings.warn(f"Missing expected static quantity: {e}")
             return
@@ -611,8 +470,9 @@ class Field(xr.Dataset):
         axs[0][1].set_xlabel("$r/a$")
         axs[0][1].set_ylabel("averaged pressure")
 
-        for i, quantity in enumerate(other_quantities[:3]):
-            data_ds = self.load(quantity, timestep)
+        for i, quantity in enumerate(other_quantities):
+            time_name = self[quantity].dims[0]
+            data_ds = self[quantity].isel({time_name: timestep})
             ax = axs[1][i]
             data_mean = data_ds.mean(dim="tor2")
             if "species" in data_mean.dims:
@@ -646,12 +506,13 @@ class Field(xr.Dataset):
         else:
             field_diag2 = Field(file2)
 
+        av_keys_d1 = field_diag1.time_dep_keys
+        av_keys_d2 = field_diag2.time_dep_keys
+        available_quantities = [q for q in av_keys_d1 if q in av_keys_d2]
+
         if quantity is not None:
-            assert (quantity in field_diag1.quantities) and (quantity in field_diag2.quantities)
+            assert quantity in available_quantities
         else:
-            available_quantities = [q for q in field_diag1.quantities if q != "time_glob"]
-            if file2 is not None:
-                available_quantities = [q for q in available_quantities if q in field_diag2.quantities]
             print("\nAvailable quantities for diagnostics:")
             for idx, q in enumerate(available_quantities):
                 print(f" - [{idx}] : {q}")
@@ -675,19 +536,23 @@ class Field(xr.Dataset):
         timestep_2 = dict_select.pop("timestep2", None)
         timestep = dict_select.pop("timestep", None)
 
+        time_name = field_diag1[quantity].dims[0]
+        time_values_d1 = field_diag1[time_name].values
+        time_values_d2 = field_diag2[time_name].values
+        n_timesteps_d1 = len(time_values_d1)
+        n_timesteps_d2 = len(time_values_d2)
+        max_idx_timesteps = min(n_timesteps_d1, n_timesteps_d2)
+
         if timestep is not None:
-            assert (
-                timestep in field_diag1.quantity_timesteps[quantity]
-                and timestep in field_diag2.quantity_timesteps[quantity]
-            )
+            assert timestep < max_idx_timesteps
             timestep_1 = timestep_2 = timestep
 
         if timestep_1 is None:
-            print(f"Available timesteps for {quantity} : {field_diag1.quantity_timesteps[quantity]}")
+            print(f"Available timesteps for {quantity} : {range(n_timesteps_d1)}")
             while timestep_1 is None:
                 try:
                     choice = int(input(f"Select the first timestep ({file1}): "))
-                    if choice in field_diag1.quantity_timesteps[quantity]:
+                    if choice < n_timesteps_d1:
                         timestep_1 = choice
                     else:
                         print("Invalid timestep for file1.")
@@ -695,25 +560,25 @@ class Field(xr.Dataset):
                     print("Please enter a valid integer.")
 
         if timestep_2 is None:
-            print(f"Available timesteps for {quantity} : {field_diag2.quantity_timesteps[quantity]}")
+            print(f"Available timesteps for {quantity} : {range(n_timesteps_d2)}")
             while timestep_2 is None:
                 try:
                     choice = int(input(f"Select the second timestep ({file2}): "))
-                    if choice in field_diag2.quantity_timesteps[quantity]:
+                    if choice < n_timesteps_d2:
                         timestep_2 = choice
                     else:
                         print("Invalid timestep for file2.")
                 except ValueError:
                     print("Please enter a valid integer.")
 
-        ds1 = field_diag1.load(quantity, timestep=timestep_1, select_dims=dict_select)
-        ds2 = field_diag2.load(quantity, timestep=timestep_2, select_dims=dict_select)
+        ds1 = _apply_selection(field_diag1[quantity].isel({time_name: timestep_1}), dict_select)
+        ds2 = _apply_selection(field_diag2[quantity].isel({time_name: timestep_2}), dict_select)
         diff_select = ds1 - ds2
 
         if cartesian_coords:
             if ("tor1" not in dict_select.keys()) and ("tor2" not in dict_select.keys()):
-                R = field_diag1.load(quantity="R_coord")
-                Z = field_diag1.load(quantity="Z_coord")
+                R = field_diag1["R_coord"]
+                Z = field_diag1["Z_coord"]
 
                 ds1 = ds1.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
                 ds2 = ds2.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
@@ -756,6 +621,18 @@ class Field(xr.Dataset):
 
 
 # ------------ Helper Functions ------------
+
+
+def _apply_selection(da: xr.DataArray, select_dims) -> xr.DataArray:
+    """Apply selection with int -> isel, float -> sel (nearest)."""
+    isel_dict = {d: v for d, v in select_dims.items() if isinstance(v, int) and d in da.dims}
+    sel_dict = {d: v for d, v in select_dims.items() if isinstance(v, float) and d in da.dims}
+
+    if isel_dict:
+        da = da.isel(isel_dict)
+    if sel_dict:
+        da = da.sel(sel_dict, method="nearest")
+    return da
 
 
 def parse_str_select(str_select: str) -> dict:

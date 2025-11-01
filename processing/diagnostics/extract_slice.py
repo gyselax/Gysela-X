@@ -13,16 +13,16 @@ import argparse
 import sys
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Extract slice from 5D distribution function")
+    parser = argparse.ArgumentParser(description="Extract slice from the simulation results")
     parser.add_argument(
         "-i",
-        "--input_file",
+        "--input_dir",
         action="store",
         nargs="?",
-        default="GyselaX_io.nc",
+        default="./",
         type=str,
         required=False,
-        help="NetCDF4 IO file (default:GyselaX_io.nc)",
+        help="Path to the folder containing the NetCDF4 files (default : ./)",
     )
     parser.add_argument(
         "-s",
@@ -79,32 +79,32 @@ if __name__ == "__main__":
         sys.exit(0)
 
     if args.select is None:
-        field = Field(args.input_file)
-        n_species = field.load(quantity="species").shape[0]
-        vpar_idx = int(field.load(quantity="vpar").shape[0] / 2)
+        field = Field(args.input_dir)
+        n_species = field["species"].shape[0]
+        vpar_idx = int(field["vpar"].shape[0] / 2)
 
         dim_keys = [
-            ("time", "tor1", "tor2"),
-            ("time", "species", "tor1", "tor2"),
-            ("time", "species", "tor1", "tor2", "vpar", "mu"),
+            ("time_diags", "tor1", "tor2"),
+            ("time_diags", "species", "tor1", "tor2"),
+            ("time_fdistribu", "species", "tor1", "tor2", "vpar", "mu"),
         ]
-        timestep_0 = field.quantity_timesteps[args.dataset][0]
+        timestep_0 = 0
         selects_and_shapes = [
             ([f"timestep={timestep_0}"], {"nrows": 1, "ncols": 1, "figsize": (8, 8)}),
             (
                 [f"species={s},timestep={timestep_0}" for s in range(n_species)],
-                {"nrows": 1, "ncols": n_species, "figsize": (16, 8)},
+                {"nrows": 1, "ncols": n_species, "figsize": (20, 8)},
             ),
             (
                 [f"species={s},timestep={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
                 + [f"species={s},timestep={timestep_0},tor1=0,tor2=0" for s in range(n_species)],
-                {"nrows": 2, "ncols": n_species, "figsize": (16, 16)},
+                {"nrows": 2, "ncols": n_species, "figsize": (20, 16)},
             ),
         ]
 
         dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
 
-        q_dims = field.load(quantity=args.dataset).dims
+        q_dims = field[args.dataset].dims
         str_selects, shape_dict = dims_state_dict[q_dims]
         fig, axs = plt.subplots(**shape_dict)
         axs = np.ravel(axs)
@@ -117,5 +117,5 @@ if __name__ == "__main__":
         print(f"--> Subplots saved : {output}")
         sys.exit(0)
 
-    field_diag = Field(args.input_file)
+    field_diag = Field(args.input_dir)
     field_diag.plot_slice(args.dataset, str_select=args.select, figname=args.output, cartesian_coords=args.no_cart)
