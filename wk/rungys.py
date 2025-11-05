@@ -82,7 +82,7 @@ def main():
                 yaml.dump(run_data, f)
 
             # Run Gysela
-            subprocess.run([execfile, "run_gysela_tmp.yaml", pdi_yaml], check=True)
+            subprocess.run([execfile, "run_gysela_tmp.yaml", pdi_yaml.name], check=True)
 
 
 if __name__ == "__main__":

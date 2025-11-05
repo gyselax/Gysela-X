@@ -163,9 +163,9 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
     gysinitconfig_file = rundir / gysinitconfig_filename
     try:
         with open(gysinitconfig_file, "rb"):
-            [gysdiag_lastfile, gysdiag_lasttime] = find_maxvalue(f"{rundir}/GyselaX_d*{IOfile_suffix}", "time_glob")
+            [gysdiag_lastfile, gysdiag_lasttime] = find_maxvalue(f"{rundir}/GyselaX_d*{IOfile_suffix}", "time_diags")
             [gysfdistribu_lastfile, gysfdistribu_lasttime] = find_maxvalue(
-                f"{rundir}/GyselaX_fdistribu_d*{IOfile_suffix}", "time_glob"
+                f"{rundir}/GyselaX_fdistribu_d*{IOfile_suffix}", "time_fdistribu"
             )
             print(f" - Last diagnostic file is = {gysdiag_lastfile.name} at time {gysdiag_lasttime}")
             print(f" - Last fdistribu file is = {gysfdistribu_lastfile} at time {gysfdistribu_lasttime}")
