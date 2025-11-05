@@ -1,7 +1,7 @@
 Input:
-  initconfig_filename: GyselaX_initconfig.h5       # File containing initial magnetic configuration
-  diags_filename: GyselaX_d00000.h5                # File containing all the time variables saved except the distribution functions
-  fdistribu_filename: GyselaX_fdistribu_d00000.h5  # File containing the distribution function of all kinetic species
+  initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
+  diags_filename: GyselaX_d00000.nc                # File containing all the time variables saved except the distribution functions
+  fdistribu_filename: GyselaX_fdistribu_d00000.nc  # File containing the distribution function of all kinetic species
   max_restart: 2                                          # Maximum of restarts
 
 Collisions:
@@ -10,9 +10,9 @@ Collisions:
   nu_ref : 0.
 
 Algorithm:
-  deltat: 0.125
+  deltat: 0.2
   nbiter: 4
 
 Output:
-  time_diag: 0.25
-  time_fdistribu: 0.5
+  time_diag: 0.2
+  time_fdistribu: 0.4
