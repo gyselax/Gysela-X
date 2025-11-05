@@ -11,6 +11,7 @@ int main(int argc, char** argv)
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
     MPI_Init(&argc, &argv);
-    return RUN_ALL_TESTS();
+    int const result = RUN_ALL_TESTS();
     MPI_Finalize();
+    return result;
 }
