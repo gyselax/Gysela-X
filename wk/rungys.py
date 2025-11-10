@@ -31,7 +31,7 @@ def main():
 
     # Set default values if not provided
     gyseladir = Path(str(execfile).split("/build")[0])
-    pdi_yaml = args.pdi_yaml or gyseladir / "simulations/Gysela-TokamAxi/pdi_tokamaxi_hdf5.yaml"
+    pdi_yaml = args.pdi_yaml or Path(gyseladir / "simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml")
     case_name = subutils.generate_case_filename(run_yaml)
     resudir = args.resudir or gyseladir / f"wk/{case_name}"
     resudir = resudir.resolve()

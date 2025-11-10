@@ -7,12 +7,13 @@ arg=$#
 
 if [ $# -lt 4 ]; then
     echo " Syntaxe:  subgys INIT_YAML_filename SIMU_YAML_filename nGPUs"
-    #example: ./subgys_adastra_mi250 input_paramsRosenbluth_Hinton.yaml input_gys_tokamaxi_RosenbluthHinton.yaml 8
+    #example: ./subgys_adastra_mi250 init_TokamAxi_RH_small.yaml run_TokamAxi_RH_small.yaml pdi_tokamaxi.yaml 1
 fi
 
 INITYAML=$1
 SIMUYAML=$2
-((NBGPU="$3"))
+PDIYAML=$3
+((NBGPU="$4"))
 
 # data name
 # ---------
@@ -94,7 +95,7 @@ exec_file="${HOMEDIR}/build-mi250/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
 
 # NOTE: Used by adastra.embind.sh
 export BINDING_VARIANT="Adastra_MI250_8TasksWith16ThreadsAnd1GPU"
-CMD_MPIRUN="srun --label --nodes=${NODE_COUNT} --ntasks=${NPES} --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpu-bind=none --mem-bind=none -- ${exec_file} ${SIMUYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
+CMD_MPIRUN="srun --label --nodes=${NODE_COUNT} --ntasks=${NPES} --ntasks-per-node=${MAXIMUM_RANK_PER_NODE} --cpu-bind=none --mem-bind=none -- ${exec_file} ${SIMUYAML} ${PDIYAML} 1>> ${RESDIR}/GyselaAxi.out 2>> ${RESDIR}/GyselaAxi.err"
 
 CMD_SUB="sbatch ${go_file_cmd}"
 
@@ -125,15 +126,18 @@ EOF
 cat <<EOF >> ${go_file_cmd}
 cp ${INITYAML} ${RESDIR}
 cp ${SIMUYAML} ${RESDIR}
+cp ${PDIYAML} ${RESDIR}
 cd ${RESDIR}
 
 #--- Create the initial file
 export PYTHONPATH=${GYSPYTHONDIR}:${GYSPYTHONDIR}/utils:${GYSPYTHONDIR}/diagnostics:$PYTHONPATH
-python ${GYSPYTHONDIR}/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
+python ${GYSPYTHONDIR}/initialisation/gyselaX_init.py -i ${INITYAML} -o ${RESDIR} -f NetCDF
 
 ${CMD_MPIRUN}
-python ${GYSPYTHONDIR}/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
 EOF
+
+#AD# Add copy_to_netcdf call if the chosen yaml file name has *_hdf5.yaml
+#AD#python ${GYSPYTHONDIR}/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF}
 
 #VG#printf " #Watch your job with:\n  squeue -u \$USER\n" 
 #VG#printf " #Delete your job with:\n scancel Job_ID\n" 
