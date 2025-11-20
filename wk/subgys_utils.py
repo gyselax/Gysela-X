@@ -1,220 +1,125 @@
-#!/usr/bin/env python3
-import glob
+"""
+Unified script to run or submit Gysela jobs.
+Supports interactive runs and batch submissions for different architectures.
+"""
+
 import os
-import sys
-import shutil
 import subprocess
-import xarray as xr
-import yaml  # PyYAML
-
-from pathlib import Path
 
 
-def generate_case_filename(resu_yaml: Path, nbgpu=1):
-    """
-    Generate the CASE filename based on the RESU_YAML filename and the number of GPUs.
+class ArchConfig:
+    """Configuration for different architectures."""
 
-    Args:
-        resu_yaml: Path to the RESU_YAML file (e.g., "run_default.yaml").
-        nbgpu: Number of GPUs.
+    CONFIGS = {
+        "adastra_genoa": {
+            "constraint": "GENOA",
+            "max_rank_per_node": 8,
+            "nthreads": 48,
+            "thread_per_node": 384,
+            "build_dir": "build-genoa",
+            "environment": "gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh",
+            "srun_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={tasks} --threads-per-core=2",
+            "extra_env": {
+                "OMP_DISPLAY_AFFINITY": "TRUE",
+                "OMP_PROC_BIND": "CLOSE",
+                "OMP_PLACES": "THREADS",
+                "OMP_NUM_THREADS": "48",
+            },
+        },
+        "adastra_mi250": {
+            "constraint": "MI250",
+            "max_rank_per_node": 8,
+            "nthreads": 1,
+            "thread_per_node": 128,
+            "build_dir": "build-mi250",
+            "environment": "gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh",
+            "srun_cmd": "srun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
+            "extra_sbatch": ["#SBATCH --mem=0"],
+            "extra_env": {
+                "MPICH_GPU_SUPPORT_ENABLED": "1",
+                "BINDING_VARIANT": "Adastra_MI250_8TasksWith16ThreadsAnd1GPU",
+            },
+        },
+    }
 
-    Returns:
-        The generated CASE filename (e.g., "D_RUN_DEFAULT_NBGPU8").
-    """
-    # Extract the basename and remove the .yaml extension
-    data_name = Path(resu_yaml).stem
-    case_name = data_name.upper()
-
-    # Get the machine name from the environment variable ARCH, default to "adastra"
-    mach_name = os.getenv("ARCH", "").upper()
-
-    # Generate the CASE string
-    case_name = f"D{mach_name}_{case_name}_NBGPU{nbgpu}"
-
-    return case_name
-
-
-def create_resu_folder(gyseladir, resu_dir):
-    """Create result_folder in gyseladir/resu_dir with a symbolic to scratch dir if exists"""
-    resu_dir = Path(resu_dir)  # Ensure resu_dir is a Path object
-
-    # Automatically create a symbolic link to $SCRATCHDIR if it is set and not empty
-    scratch_dir = os.getenv("SCRATCHDIR")
-
-    if scratch_dir:
-        scratch_case_dir = Path(scratch_dir) / gyseladir.name / resu_dir.name  # Use only the last component of resu_dir
-        scratch_case_dir.mkdir(parents=True, exist_ok=True)
-
-        symlink_path = resu_dir  # Create symlink inside resu_dir
-        if not symlink_path.exists():
-            print(f" -->> Create the symbolic link {symlink_path} to scratch directory {scratch_case_dir}.")
-            symlink_path.symlink_to(scratch_case_dir, target_is_directory=True)
-    else:
-        resu_dir.mkdir(parents=True, exist_ok=True)
-
-
-def extract_value_fromfile(input_file, variable_name: str):
-    """Extract the value of variable from a HDF5 or NetCDF file using xarray."""
-    try:
-        # Open the file (works for both HDF5 and NetCDF)
-        ds = xr.open_dataset(input_file)
-        # Extract the time_glob variable
-        variable_value = ds[variable_name].values
-    except Exception as e:
-        raise ValueError(f"Failed to read {variable_name} from {input_file}: {e}")
-
-    return variable_value
+    @classmethod
+    def get_config(cls, arch):
+        """Get configuration for a specific architecture."""
+        if arch not in cls.CONFIGS:
+            raise ValueError(f"Unknown architecture: {arch}. Available: {list(cls.CONFIGS.keys())}")
+        return cls.CONFIGS[arch]
 
 
-def check_file_format(IOfile_name):
-    """Check if I/O files are in HDF5 or NetCDF format"""
+def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_yaml_file, pdi_yaml_file):
+    """Generate SLURM batch script for job submission."""
 
-    IOfile_suffix = Path(IOfile_name).suffix
-    if IOfile_suffix == ".nc":
-        IOfile_format = "NetCDF"
-    elif IOfile_suffix == ".h5":
-        IOfile_format = "HDF5"
-    else:
-        print(f"Unsupported file format: {IOfile_suffix}")
-        sys.exit(1)
-    return [IOfile_suffix, IOfile_format]
+    node_count = (args.nmpi + arch_config["max_rank_per_node"] - 1) // arch_config["max_rank_per_node"]
+    active_project = os.environ.get("ACTIVE_PROJECT", "default_project")
 
-
-def deduce_file_suffix(IOfile_format: str):
-    """Deduce suffix of the IO files depending of the IOfile_format format chosen."""
-
-    if IOfile_format == "NetCDF":
-        IOfile_suffix = ".nc"
-    elif IOfile_format == "HDF5":
-        IOfile_suffix = ".h5"
-    else:
-        print(f"Unsupported file format: {IOfile_format}")
-        sys.exit(1)
-    return IOfile_suffix
-
-
-def prepare_inputfiles_fromYAML(gyseladir: Path, init_YAMLfile, resudir: Path, IOfile_format="NetCDF"):
-    """
-    Prepare the input files that correspond to the initialisation of Gysela, i.e
-     run automatically the python script GyselaX_init.py based on the parameters given in the initYAMLfile.
-    This generates three files containing:
-      - GyselaX_initconfig.nc[or .h5]: the magnetic configuration,
-      - GyselaX_d00000.nc[or .h5] the initial fluid moments (density, temperature, mean velocity) and the electrostatic potential
-      - GyselaX_fdistribu_d00000.nc[or .h5] the initial distribution function of each kinetic species
-    All are saved in resudir folder.
-    """
-
-    print(f"Initialisation with YAML file: {init_YAMLfile}")
-
-    IOfile_suffix = deduce_file_suffix(IOfile_format)
-    gysinitconfig_file = resudir / f"GyselaX_initconfig{IOfile_suffix}"
-    if not gysinitconfig_file.exists():
-        subprocess.run(
-            [
-                "python",
-                f"{gyseladir}/processing/initialisation/gyselaX_init.py",
-                "-i",
-                init_YAMLfile,
-                "-f",
-                IOfile_format,
-                "-o",
-                resudir,
-                "-p",
-            ],
-            check=True,
-        )
-        shutil.copy(init_YAMLfile, resudir)
-    else:
-        print(f" -->> {gysinitconfig_file} already exists")
-
-    return gysinitconfig_file
-
-
-def find_maxvalue(file_pattern: str, variable_name: str):
-    """
-    Find the file that contains the maximum value of a given variable in a list of files
-    Args:
-        file_pattern: Glob pattern to match files
-        variable_name: Variable name
-    Returns:
-        [max_file, max_value]: where max_file is the file containing maximum value max_value of variable_name
-    """
-    max_value = -float("inf")
-    max_file = None
-
-    list_files = glob.glob(file_pattern)
-    for file in list_files:
-        file_value = extract_value_fromfile(file, variable_name)
-        if file_value > max_value:
-            max_value = file_value
-            max_file = file
-    return [Path(max_file), max_value]
-
-
-def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
-    """
-    Find the three input files (NetCDF of HDF5) needed to run Gysela, i.e:
-      - GyselaX_initconfig.nc[or .h5]
-      - GyselaX_d<last_diags>.nc[or .h5]
-      - GyselaX_fdistribu_d<last_fdistribu>.nc[or .h5]
-
-    """
-    gysinitconfig_filename = f"GyselaX_initconfig{IOfile_suffix}"
-    gysinitconfig_file = rundir / gysinitconfig_filename
-    try:
-        with open(gysinitconfig_file, "rb"):
-            [gysdiag_lastfile, gysdiag_lasttime] = find_maxvalue(f"{rundir}/GyselaX_d*{IOfile_suffix}", "time_diags")
-            [gysfdistribu_lastfile, gysfdistribu_lasttime] = find_maxvalue(
-                f"{rundir}/GyselaX_fdistribu_d*{IOfile_suffix}", "time_fdistribu"
-            )
-            print(f" - Last diagnostic file is = {gysdiag_lastfile.name} at time {gysdiag_lasttime}")
-            print(f" - Last fdistribu file is = {gysfdistribu_lastfile} at time {gysfdistribu_lasttime}")
-
-    except FileNotFoundError:
-        print(f" -->> Error: Init config file {gysinitconfig_file} does not exist.", file=sys.stderr)
-        sys.exit(1)
-
-    return [gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile]
-
-
-def prepare_restart_files(execfile, run_yaml, resudir, init_args):
-    """Read restart files"""
-    # Extract the real path for Gysela and set Python environment variable
-    gyseladir = Path(str(execfile).split("/build")[0])
-
-    # Load RUN_YAML file
-    with open(run_yaml, "r") as f:
-        run_data = yaml.safe_load(f)
-
-    # Check if input files are HDF5 or NetCDF files
-    gysinitconfig_filename = run_data["Input"]["initconfig_filename"]
-    [IOfile_suffix, IOfile_format] = check_file_format(gysinitconfig_filename)
-
-    # Create the result directory if needed and copy the YAML files
-    create_resu_folder(gyseladir, resudir)
-
-    # Run the Python script to generate the files for Gysela initialisation if they don't already exist
-    if init_args.is_file():
-        init_YAMLfile = init_args
-        initdir = resudir
-        prepare_inputfiles_fromYAML(gyseladir, init_YAMLfile, initdir, IOfile_format)
-    elif init_args.is_dir():
-        initdir = init_args.resolve()
-        print(f"Initialisation from directory: {initdir}")
-
-    # Find the last Gysela files contained in initdir folder and copy them in resudir folder if initdir and resudir are not the same
-    [gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile] = find_restart_files(initdir, IOfile_suffix)
-    if initdir.resolve() != resudir.resolve():
-        print(f" -->> Copy {gysinitconfig_file} into {resudir}")
-        shutil.copy(gysinitconfig_file, resudir)
-        print(f" -->> Copy {gysdiag_lastfile} into {resudir}")
-        shutil.copy(gysdiag_lastfile, resudir)
-        print(f" -->> Copy {gysfdistribu_lastfile} into {resudir}")
-        shutil.copy(initdir / gysfdistribu_lastfile, resudir)
-
-    return [
-        IOfile_suffix,
-        resudir / gysinitconfig_filename,
-        resudir / gysdiag_lastfile.name,
-        resudir / gysfdistribu_lastfile.name,
+    # Generate batch script content
+    script_lines = [
+        "#!/bin/bash",
+        f'#SBATCH --account="{active_project}"',
+        f'#SBATCH --job-name="{args.jobname}"',
+        f'#SBATCH --constraint={arch_config["constraint"]}',
+        f"#SBATCH --nodes={node_count}",
+        "#SBATCH --exclusive",
+        f"#SBATCH --time={args.time}",
+        f"#SBATCH -o {args.jobname}.o.%j.out",
+        f"#SBATCH -e {args.jobname}.e.%j.out",
     ]
+
+    # Add extra SBATCH directives if present
+    if "extra_sbatch" in arch_config:
+        script_lines.extend(arch_config["extra_sbatch"])
+
+    script_lines.extend(
+        [
+            "",
+            "ulimit -s unlimited",
+            "ulimit -c 0",
+            "",
+            f"source {gyseladir}/{arch_config['environment']}",
+            "export KOKKOS_TOOLS_LIBS=libkp_kernel_timer.so",
+        ]
+    )
+
+    # Add extra environment variables
+    for key, value in arch_config.get("extra_env", {}).items():
+        script_lines.append(f"export {key}={value}")
+
+    # Add the run command
+    cmd_mpirun = arch_config["srun_cmd"].format(
+        max_rank_per_node=arch_config["max_rank_per_node"], nodes=node_count, tasks=args.nmpi
+    )
+    cmd_mpirun += f" -- {execfile} {run_yaml_file} {os.path.basename(pdi_yaml_file)} 1>> {resudir}/Gysela.out 2>> {resudir}/Gysela.err"
+    script_lines.extend(
+        [
+            "set +v",
+            "",
+            f"cp {args.run_yaml} {resudir}",
+            f"cd {resudir}",
+            cmd_mpirun,
+        ]
+    )
+    batch_script_lines = "\n".join(script_lines)
+
+    # Write the script lines in a  batch script file
+    batch_script_filename = f"go_{resudir.name}.cmd"
+    with open(batch_script_filename, "w") as f:
+        f.write(batch_script_lines)
+
+    return batch_script_filename
+
+
+def submit_batch_script(args, batch_script_filepath):
+    """Submit a batch job for the specified architecture."""
+
+    batch_script_filepath.chmod(0o755)
+
+    # Submit job
+    print(f"Submitting job: sbatch {batch_script_filepath.name}")
+    subprocess.run(["sbatch", batch_script_filepath.name], check=True)
+    print("\nJob submitted successfully!")
+    print("Watch your job with: squeue -u $USER")
+    print("Delete your job with: scancel JOB_ID")
