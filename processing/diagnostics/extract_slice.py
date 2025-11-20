@@ -6,7 +6,6 @@ Usage :
 """
 
 from Field import Field  # pylint: disable=import-error
-from netCDF4 import Dataset  # pylint: disable=no-name-in-module
 import matplotlib.pyplot as plt
 import numpy as np
 import argparse
@@ -54,24 +53,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.keys:
-        with Dataset(args.input_file, "r") as ds:
-            print("\nTime independent keys available:")
-            for key, var in ds.variables.items():
-                if key.startswith("timestep"):
-                    continue
-                dims = var.dimensions
-                dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
-                print(f"/{key:<35} Variable {dims_str}")
-
-            print("\nTime dependent quantities available:")
-            if "timestep00000" in ds.groups:
-                group = ds.groups["timestep00000"]
-                for q, var in group.variables.items():
-                    dims = var.dimensions
-                    dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
-                    print(f"/{q:<35} Variable {dims_str}")
-            else:
-                print("None")
+        diag = Field(args.input_dir)
+        diag._keys()
         sys.exit(0)
 
     if args.dataset is None:
