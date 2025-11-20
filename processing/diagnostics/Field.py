@@ -157,7 +157,7 @@ class Field(xr.Dataset):
         str_select = str_select.replace(" ", "")
         dict_select = parse_str_select(str_select) if str_select else {}
 
-        timestep_locked = "timestep" in dict_select
+        timestep_locked = "time" in dict_select
         str_select_OK = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
         if figname is None:
             figname = f"FIELD_{quantity}_slice_{str_select_OK}.png"
@@ -169,7 +169,7 @@ class Field(xr.Dataset):
 
         if timestep_locked:
             time_dim = self[quantity].dims[0]
-            dict_select[time_dim] = dict_select.pop("timestep")
+            dict_select[time_dim] = dict_select.pop("time")
             max_timestep = len(self[quantity][time_dim])
             assert dict_select[time_dim] < max_timestep
             if isinstance(dict_select[time_dim], int):
@@ -202,7 +202,7 @@ class Field(xr.Dataset):
 
             if ndim == 1:
                 data_var.plot(ax=ax)
-                ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}")
+                ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}", pad=15)
                 if not usr_ax:
                     plt.savefig(figname)
                     plt.close(ax.figure)
@@ -211,7 +211,7 @@ class Field(xr.Dataset):
 
             elif ndim == 2:
                 data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
-                ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}")
+                ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}", pad=15)
                 if not usr_ax:
                     plt.savefig(figname)
                     plt.close(ax.figure)
@@ -232,7 +232,7 @@ class Field(xr.Dataset):
             time_name = self[quantity].dims[0]
             time_values = self[time_name].values
             list(range(len(time_values)))
-            non_time_dims = {k: v for k, v in dict_select.items() if k != "timestep"}
+            non_time_dims = {k: v for k, v in dict_select.items() if k != "time"}
 
             first_slice = _apply_selection(self[quantity].isel({time_name: 0}), non_time_dims)
             ndim = first_slice.ndim + 1  # +time
@@ -248,7 +248,7 @@ class Field(xr.Dataset):
                 ax.plot(values, time_values, marker="o")
                 ax.set_xlabel(quantity)
                 ax.set_ylabel("Time (s)")
-                ax.set_title(f"Evolution of {quantity} over time\n{sel_str}")
+                ax.set_title(f"Evolution of {quantity} over time\n{sel_str}", pad=15)
 
                 plt.savefig(figname)
                 plt.close(ax.figure)
@@ -268,7 +268,7 @@ class Field(xr.Dataset):
                 fig.colorbar(pcm, ax=ax, label=quantity)
                 ax.set_xlabel(first_slice.coords[dims[0]].name if dims else "")
                 ax.set_ylabel("Time (s)")
-                ax.set_title(f"Evolution of {quantity} over time\n{sel_str}")
+                ax.set_title(f"Evolution of {quantity} over time\n{sel_str}", pad=15)
 
                 plt.savefig(figname)
                 plt.close(ax.figure)
@@ -298,7 +298,7 @@ class Field(xr.Dataset):
                             data = _apply_selection(self[quantity].isel({time_name: frame_idx}), non_time_dims)
                             data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
                             pcm.set_array(data.values.ravel())
-                            ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}")
+                            ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}", pad=15)
                             return [pcm]
 
                         ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
@@ -356,7 +356,7 @@ class Field(xr.Dataset):
             filename = f"exported_dataset_{quantity}_{str_select_OK}.nc"
 
         time_name = self[quantity].dims[0]
-        dict_select[time_name] = dict_select.pop("timestep")
+        dict_select[time_name] = dict_select.pop("time")
         dataset = _apply_selection(self[quantity], dict_select).to_dataset(name=quantity)
         dataset.to_netcdf(filename, mode="w")
         print(f"--> Dataset exported to {filename}")
@@ -636,7 +636,7 @@ def _apply_selection(da: xr.DataArray, select_dims) -> xr.DataArray:
 
 
 def parse_str_select(str_select: str) -> dict:
-    """Parse string like 'timestep=1.5,vpar=0' into dict with int/float."""
+    """Parse string like 'time=1.5,vpar=0' into dict with int/float."""
     result = {}
     for pair in str_select.split(","):
         if "=" not in pair:

@@ -2,15 +2,37 @@
 CLI Tool to compare slices from the simulation data.
 
 Usage :
-        python extract_slice.py -i <input_dir_1> -j <input_dir_2>  -s <select> -d <dataset> -o <output>
+        python compare_slice.py -i <input_dir_1> -j <input_dir_2>  -s <select> -d <dataset> -o <output>
 """
 
 import argparse
 import sys
-from itertools import chain
 from Field import Field
 import matplotlib.pyplot as plt
-from netCDF4 import Dataset  # pylint: disable=no-name-in-module,import-error
+
+
+def time_independent_keys(field):
+    time_dims = [d for d in field.dims if d.startswith("time")]
+    return {k: da for k, da in field.data_vars.items() if not any(td in da.dims for td in time_dims)}
+
+
+def time_dependent_info(field):
+    """
+    Return dict: key -> (dataarray, time_dim, time_values)
+    """
+    out = {}
+    time_dims = [d for d in field.dims if d.startswith("time")]
+
+    for k, da in field.data_vars.items():
+        if ("iter" in k) or (k == "nb_restart"):
+            continue
+        tds = [td for td in time_dims if td in da.dims]
+        if len(tds) == 0:
+            continue
+        td = tds[0]  # time dependent dim
+        out[k] = (da, td, field[td].values.tolist())
+    return out
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare slices from 5D distribution function")
@@ -58,58 +80,36 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.keys:
-        with Dataset(args.input_dir_1, "r") as ds1:
-            keys = list(chain(ds1.variables.keys(), ds1.groups.keys()))
+        field1 = Field(args.input_dir_1)
+        if args.input_dir_2 is not None:
+            field2 = Field(args.input_dir_2)
+        else:
+            field1._keys()
+            sys.exit(0)
 
-            if args.input_dir_2 is not None:
-                with Dataset(args.input_dir_2, "r") as ds2:
-                    keys2 = list(chain(ds2.variables.keys(), ds2.groups.keys()))
-                    keys = [k for k in keys if k in keys2]
+        keys1 = time_independent_keys(field1)
+        keys2 = time_independent_keys(field2)
+        common_static = {k: keys1[k] for k in keys1 if k in keys2}
 
-            print("\nTime independent keys available:")
-            for key in keys:
-                if key.startswith("timestep"):
-                    continue
+        print("\Time dependent keys:")
+        for key, da in common_static.items():
+            dims_str = "{SCALAR}" if len(da.dims) == 0 else "{" + ", ".join(da.dims) + "}"
+            print(f"/{key:<35} Variable {dims_str} Shape {da.shape}")
 
-                if key in ds1.variables:
-                    var = ds1.variables[key]
-                    dims = var.dimensions
-                    dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
-                    print(f"/{key:<35} Variable {dims_str}")
+        dep1 = time_dependent_info(field1)
+        dep2 = time_dependent_info(field2)
+        common_dep_keys = [k for k in dep1 if k in dep2]
 
-                elif key in ds1.groups:
-                    print(f"/{key:<35} Group")
+        print("\nTime dependent keys:")
+        for k in common_dep_keys:
+            da1, td1, ts1 = dep1[k]
+            _, td2, ts2 = dep2[k]
+            common_ts = sorted(set(ts1).intersection(ts2))
+            time_dim = td1
+            other_dims = [d for d in da1.dims if d != time_dim]
+            dims_str = "{time" + (", " + ", ".join(other_dims) if other_dims else "") + "}"
 
-        with Dataset(args.input_dir_1, "r") as ds1:
-            if "timestep00000" in ds1.groups:
-                quantities = list(
-                    chain(ds1.groups["timestep00000"].variables.keys(), ds1.groups["timestep00000"].groups.keys())
-                )
-            else:
-                quantities = []
-
-            if args.input_dir_2 is not None:
-                with Dataset(args.input_dir_2, "r") as ds2:
-                    if "timestep00000" in ds2.groups:
-                        quantities2 = list(
-                            chain(
-                                ds2.groups["timestep00000"].variables.keys(), ds2.groups["timestep00000"].groups.keys()
-                            )
-                        )
-                        quantities = [q for q in quantities if q in quantities2]
-                    else:
-                        quantities = []
-
-            print("\nTime dependent quantities available:")
-            for q in quantities:
-                if q in ds1.groups["timestep00000"].variables:
-                    var = ds1.groups["timestep00000"].variables[q]
-                    dims = var.dimensions
-                    dims_str = "{SCALAR}" if len(dims) == 0 else ("{" + ", ".join(dims) + "}")
-                    print(f"/{q:<35} Variable {dims_str}")
-
-                elif q in ds1.groups["timestep00000"].groups:
-                    print(f"/{q:<35} Group")
+            print(f"/{k:<35} Variable {dims_str}  Shape {da1.shape} Timesteps {common_ts}")
 
         sys.exit(0)
 
