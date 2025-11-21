@@ -8,9 +8,10 @@ target_include_directories("geometry_tokamaxi"
 target_link_libraries("geometry_tokamaxi" INTERFACE
     DDC::core
     gslx::data_types
+    gslx::mpi_parallelisation
     gslx::polar_splines
     gslx::speciesinfo
-    gslx::mpi_parallelisation
+    gyselax::spline_extrapolation
 )
 add_library("gyselax::geometry_tokamaxi" ALIAS "geometry_tokamaxi")
 

@@ -6,6 +6,7 @@
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
 #include "ddc_helper.hpp"
+#include "extrapolation_across_the_origin.hpp"
 #include "mpilayout.hpp"
 #include "non_uniform_interpolation_points.hpp"
 #include "polar_bsplines.hpp"
@@ -716,7 +717,7 @@ using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        SplineTor1Boundary, // boundary at rho=0
+        SplineTor1Boundary, // boundary at rho=rhomin
         SplineTor1Boundary, // boundary at rho=rhomax
         SplineTor2Boundary,
         SplineTor2Boundary,
@@ -728,7 +729,9 @@ using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        AcrossTheOriginExtrapolationRule<
+                BSplinesTor1,
+                BSplinesTor2>, // boundary at rho=rhomin
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
@@ -739,7 +742,9 @@ using SplineTor1Tor2Evaluator_host = ddc::SplineEvaluator2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=0
+        AcrossTheOriginExtrapolationRule<
+                BSplinesTor1,
+                BSplinesTor2>, // boundary at rho=rmin
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
@@ -751,8 +756,10 @@ using SplineTor1Tor2EvaluatorNullBound = ddc::SplineEvaluator2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        ddc::NullExtrapolationRule, // boundary at r=0
-        ddc::NullExtrapolationRule, // boundary at rmax
+        AcrossTheOriginExtrapolationRule<
+                BSplinesTor1,
+                BSplinesTor2>, // boundary at rho=rhomin
+        ddc::NullExtrapolationRule, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
 
