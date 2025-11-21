@@ -51,11 +51,14 @@ public:
      */
     AcrossTheOriginExtrapolationRule(Coord<R> rmin) : m_rmin(rmin)
     {
-        std::vector<Coord<R>> r_break_points({Coord<R>(-rmin), Coord<R>(rmin)});
-        ddc::init_discrete_space<BSplinesRAcrossOrigin>(r_break_points);
-        m_idx_range_bspl_r = ddc::discrete_space<BSplinesRAcrossOrigin>().full_domain().take_first(
-                IdxStep<BSplinesRAcrossOrigin>((BSplinesR::degree() + 1) / 2));
-        m_idx_range_bspl_theta = ddc::discrete_space<BSplinesTheta>().full_domain();
+        if (rmin != -rmin) {
+            std::vector<Coord<R>> r_break_points({Coord<R>(-rmin), Coord<R>(rmin)});
+            ddc::init_discrete_space<BSplinesRAcrossOrigin>(r_break_points);
+            m_idx_range_bspl_r
+                    = ddc::discrete_space<BSplinesRAcrossOrigin>().full_domain().take_first(
+                            IdxStep<BSplinesRAcrossOrigin>((BSplinesR::degree() + 1) / 2));
+            m_idx_range_bspl_theta = ddc::discrete_space<BSplinesTheta>().full_domain();
+        }
     }
 
     /**

@@ -14,6 +14,7 @@
 
 #include "ddc_alias_inline_functions.hpp"
 #include "discrete_to_cartesian.hpp"
+#include "extrapolation_across_the_origin.hpp"
 #include "geometry.hpp"
 #include "input.hpp"
 #include "output.hpp"
@@ -138,7 +139,7 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create extrapolation rules
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
+    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min(
             ddc::coordinate(idxrange_glob_tor1.front()));
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
             ddc::coordinate(idxrange_glob_tor1.back()));

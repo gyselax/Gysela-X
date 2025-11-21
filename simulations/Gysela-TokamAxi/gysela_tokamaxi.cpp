@@ -179,7 +179,7 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create extrapolation rules
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
+    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min(
             ddc::coordinate(idxrange_glob_tor1.front()));
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
             ddc::coordinate(idxrange_glob_tor1.back()));
