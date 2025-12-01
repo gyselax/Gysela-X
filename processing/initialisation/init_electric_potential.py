@@ -119,9 +119,9 @@ def perturbation_initialisation(ds_magnetconf, ds_poloidalCSprofiles, inputYAMLf
     # Computes alpha while assuming 1 index corresponds to ions (with 2 species).
     # TODO: makes it a sum on all ion species, i.e. sum on species other than electrons
     B_norm = ds_magnetconf.B_norm
-    N_sptor2D = ds_poloidalCSprofiles.density_sptor2D.isel(species=1)
+    density = ds_poloidalCSprofiles.density.isel(species=1)
     mass = ds_magnetconf.masses.isel(species=1)
-    alpha = mass * N_sptor2D / B_norm**2
+    alpha = mass * density / B_norm**2
 
     da_rho_fluctuation = -compute_curl(alpha * da_V_tor1, alpha * da_V_tor2, ds_magnetconf)
     # Modify the rho fluctuation on the magnetic axis

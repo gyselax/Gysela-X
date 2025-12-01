@@ -195,22 +195,19 @@ plugins:
     - file: '${diags_filename}'
       on_event: [read_fluid_moments]
       variables:
-        density_sptor2D:
+        density:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        temperature_sptor2D:
+        temperature:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        Upar_sptor2D:
+        Upar:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
       read:
-        density_sptor2D:
-          variable: density_sptor2D
-        temperature_sptor2D:
-          variable: temperature_sptor2D
-        Upar_sptor2D:
-          variable: Upar_sptor2D
+        density: ~
+        temperature: ~
+        Upar: ~
 
     # -- Read potential
     - file: '${diags_filename}'
@@ -218,14 +215,12 @@ plugins:
       variables:
         iter_diags:
           type: int
-        electrostatic_potential_tor2D:
+        electrostatic_potential:
           type: tor1tor2_double
           dimensions: ['tor1','tor2']
       read:
-        iter_diags:
-          variable: iter_diags
-        electrostatic_potential_tor2D:
-          variable: electrostatic_potential_tor2D
+        iter_diags: ~
+        electrostatic_potential: ~
 
     # -- Read distribution functions of all kinetic species
     - file: '${fdistribu_filename}'
@@ -239,22 +234,17 @@ plugins:
           type: int
         iter_fdistribu:
           type: int
-        fdistribu_sptor2Dv2D:
+        fdistribu:
           type: array
           subtype: double
           dimensions: ['species', 'tor1', 'tor2', 'vpar', 'mu']
           size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
       read:
-        iter_glob:
-          variable: iter_glob
-        time_fdistribu:
-          variable: time_fdistribu
-        nb_restart:
-          variable: nb_restart
-        iter_fdistribu:
-          variable: iter_fdistribu
-        fdistribu_sptor2Dv2D:
-          variable: fdistribu_sptor2Dv2D
+        iter_glob: ~
+        time_fdistribu: ~
+        nb_restart: ~
+        iter_fdistribu: ~
+        fdistribu:
           variable_selection:
             start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
             subsize: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
@@ -279,34 +269,28 @@ plugins:
           type: int
         time_diags:
           type: double
-        density_sptor2D:
+        density:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        temperature_sptor2D:
+        temperature:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        Upar_sptor2D:
+        Upar:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        electrostatic_potential_tor2D:
+        electrostatic_potential:
           type: tor1tor2_double
           dimensions: ['tor1','tor2']
       write:
         species: ~
         tor1: ~
         tor2: ~
-        iter_diags:
-          variable: iter_diags
-        time_diags:
-          variable: time_diags
-        density_sptor2D:
-          variable: density_sptor2D
-        temperature_sptor2D:
-          variable: temperature_sptor2D
-        Upar_sptor2D:
-          variable: Upar_sptor2D
-        electrostatic_potential_tor2D:
-          variable: electrostatic_potential_tor2D
+        iter_diags: ~
+        time_diags: ~
+        density: ~
+        temperature: ~
+        Upar: ~
+        electrostatic_potential: ~
 
     # -- Write full distribution function in GyselaX_fdistribu_d*.nc
     - file: 'GyselaX_fdistribu_d${iter_fdistribu:05}.nc'
@@ -343,7 +327,7 @@ plugins:
           type: int
         iter_fdistribu:
           type: int
-        fdistribu_sptor2Dv2D:
+        fdistribu:
           type: array
           subtype: double
           dimensions: ['species', 'tor1', 'tor2', 'vpar', 'mu']
@@ -354,16 +338,11 @@ plugins:
         tor2: ~
         vpar: ~
         mu: ~
-        iter_glob:
-          variable: iter_glob
-        time_fdistribu:
-          variable: time_fdistribu
-        nb_restart:
-          variable: nb_restart
-        iter_fdistribu:
-          variable: iter_fdistribu
-        fdistribu_sptor2Dv2D:
-          variable: fdistribu_sptor2Dv2D
+        iter_glob: ~
+        time_fdistribu: ~
+        nb_restart: ~
+        iter_fdistribu: ~
+        fdistribu:
           variable_selection:
             start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]' ]
             subsize: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]

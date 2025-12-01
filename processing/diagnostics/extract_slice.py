@@ -73,14 +73,14 @@ if __name__ == "__main__":
         ]
         timestep_0 = 0
         selects_and_shapes = [
-            ([f"timestep={timestep_0}"], {"nrows": 1, "ncols": 1, "figsize": (8, 8)}),
+            ([f"time={timestep_0}"], {"nrows": 1, "ncols": 1, "figsize": (8, 8)}),
             (
-                [f"species={s},timestep={timestep_0}" for s in range(n_species)],
+                [f"species={s},time={timestep_0}" for s in range(n_species)],
                 {"nrows": 1, "ncols": n_species, "figsize": (20, 8)},
             ),
             (
-                [f"species={s},timestep={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
-                + [f"species={s},timestep={timestep_0},tor1=0,tor2=0" for s in range(n_species)],
+                [f"species={s},time={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                + [f"species={s},time={timestep_0},tor1=0,tor2=0" for s in range(n_species)],
                 {"nrows": 2, "ncols": n_species, "figsize": (20, 16)},
             ),
         ]

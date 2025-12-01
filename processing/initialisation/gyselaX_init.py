@@ -104,7 +104,7 @@ if __name__ == "__main__":
         ds_magnetconfig, ds_fluidmoments, input_YAMLfile
     )
     ds_diags = ds_fluidmoments
-    ds_diags["electrostatic_potential_tor2D"] = da_potential
+    ds_diags["electrostatic_potential"] = da_potential
     ds_diags["iter_diags"] = 0
     ds_diags["time_diags"] = 0.0
 

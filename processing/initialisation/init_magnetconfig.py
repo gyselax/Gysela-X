@@ -208,9 +208,9 @@ def init_fluidmoments(tor1_values, tor2_values, ds_species_info):
     # --> Save fluid moments in a Xarray.Dataset
     ds_fluidmoments = xr.Dataset(
         data_vars={
-            "density_sptor2D": (["species", "tor1", "tor2"], N_sptor1tor2),
-            "temperature_sptor2D": (["species", "tor1", "tor2"], T_sptor1tor2),
-            "Upar_sptor2D": (["species", "tor1", "tor2"], Upar_sptor1tor2),
+            "density": (["species", "tor1", "tor2"], N_sptor1tor2),
+            "temperature": (["species", "tor1", "tor2"], T_sptor1tor2),
+            "Upar": (["species", "tor1", "tor2"], Upar_sptor1tor2),
         },
         coords={"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values},
     )
@@ -228,8 +228,8 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
 
     # Deduce the averaged pressure (p) profile
     nspecies = len(ds_fluidmoments.coords["species"].values)
-    N_sptor1tor2 = ds_fluidmoments.density_sptor2D
-    T_sptor1tor2 = ds_fluidmoments.temperature_sptor2D
+    N_sptor1tor2 = ds_fluidmoments.density
+    T_sptor1tor2 = ds_fluidmoments.temperature
     p_tor1 = np.sum(
         [
             np.mean(N_sptor1tor2[ispec, :, :], axis=1) * np.mean(T_sptor1tor2[ispec, :, :], axis=1)
