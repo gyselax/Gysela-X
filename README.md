@@ -43,11 +43,12 @@ firefox build-docs/docs/html/index.html
 ## Running
 
 ```
-mkdir wk
-cd wk
-python ../processing/initialisation/gyselaX_init.py -i ../processing/initialisation/input_examples/input_params_forTokamAxi.yaml -o GyselaX_TokamAxi_00000.h5
-../build-cpu/simulations/Gysela-TokamAxi/Gysela-TokamAxi --dump-config input_GysAxi.yml
-../build-cpu/simulations/Gysela-TokamAxi/Gysela-TokamAxi input_GysAxi.yml
+mkdir simdir
+cd processing/
+export PYTHONPATH=$(pwd):$PYTHONPATH
+cd ../simdir
+python ../processing/initialisation/gyselaX_init.py -i ../processing/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o .
+../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml
 ```
 
 ***
