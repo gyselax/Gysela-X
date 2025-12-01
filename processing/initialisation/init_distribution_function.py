@@ -44,20 +44,20 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct):
         coords=toroidal_coords,
         data_vars={
             "time_fdistribu": ((), 0.0),
-            "fdistribu_sptor2Dv2D": (["species", "tor1", "tor2", "vpar", "mu"], np.zeros(shape_fdistribu, dtype=float)),
+            "fdistribu": (["species", "tor1", "tor2", "vpar", "mu"], np.zeros(shape_fdistribu, dtype=float)),
         },
     )
 
-    N_sptor2D = ds_fluidmoments["density_sptor2D"] + da_density_fluct.data
-    ds_fluidmoments["density_sptor2D"] = N_sptor2D
-    T_sptor2D = ds_fluidmoments["temperature_sptor2D"]
-    Upar_sptor2D = ds_fluidmoments["Upar_sptor2D"]
+    N = ds_fluidmoments["density"] + da_density_fluct.data
+    ds_fluidmoments["density"] = N
+    T = ds_fluidmoments["temperature"]
+    Upar = ds_fluidmoments["Upar"]
     B_norm = ds_initconfig["B_norm"]
 
     # Align arrays for broadcasting
     vpar_expanded = ds_initconfig["vpar"].broadcast_like(ds_fdistribu)
     mu_expanded = ds_initconfig["mu"].broadcast_like(ds_fdistribu)
-    Upar_expanded = Upar_sptor2D.broadcast_like(ds_fdistribu)
+    Upar_expanded = Upar.broadcast_like(ds_fdistribu)
     B_norm_expanded = B_norm.broadcast_like(ds_fdistribu)
 
     # Calculate energy = ((vpar - Upar)**2 + (2* mu * B_norm / ms)) / 2 vTs**2 with vTs = sqrt(Ts/ms)
@@ -65,9 +65,7 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct):
 
     # Initialise the distribution function as a Maxwellian
     #  f = ns * / ( sqrt(2* pi) * vTs)**3 with vTs = sqrt(Ts/ms)
-    ds_fdistribu["fdistribu_sptor2Dv2D"] = (N_sptor2D / (2 * np.pi * T_sptor2D) ** 1.5).broadcast_like(
-        ds_fdistribu
-    ) * np.exp(-energy)
+    ds_fdistribu["fdistribu"] = (N / (2 * np.pi * T) ** 1.5).broadcast_like(ds_fdistribu) * np.exp(-energy)
 
     final_time = time.time()
     print(f"--> Total time to initialise the distribution function is : {final_time - start_time} s")

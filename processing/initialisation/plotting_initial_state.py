@@ -38,18 +38,18 @@ def plot_init_profiles(ds_magnetconf, ds_fluidmoments, save_folder="."):
     axs[0][1].set_ylabel("averaged pressure")
 
     # Densities
-    N_sp_meantor2 = np.mean(ds_fluidmoments.density_sptor2D, axis=2)
+    N_sp_meantor2 = np.mean(ds_fluidmoments.density, axis=2)
     N_sp_meantor2.plot(ax=axs[1][0], x="tor1", hue="species", marker="o")
     axs[1][0].set_ylabel(r"$<N_s>_\theta$")
 
     # Parallel velocity
-    Upar_sp_meantor2 = np.mean(ds_fluidmoments.Upar_sptor2D, axis=2)
+    Upar_sp_meantor2 = np.mean(ds_fluidmoments.Upar, axis=2)
     Upar_sp_meantor2.plot(ax=axs[1][1], x="tor1", hue="species", marker="o")
     axs[1][1].set_xlabel("$r/a$")
     axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")
 
     # Temperature
-    T_sp_meantor2 = np.mean(ds_fluidmoments.temperature_sptor2D, axis=2)
+    T_sp_meantor2 = np.mean(ds_fluidmoments.temperature, axis=2)
     T_sp_meantor2.plot(ax=axs[1][2], x="tor1", hue="species", marker="o")
     axs[1][2].set_xlabel("$r/a$")
     axs[1][2].set_ylabel(r"$<T_{s}>_\theta$")

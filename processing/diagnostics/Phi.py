@@ -21,7 +21,7 @@ if __name__ == "__main__":
     tor1 = field_diag.tor1
 
     # Remove initial time
-    phi = field_diag.electrostatic_potential_tor2D
+    phi = field_diag.electrostatic_potential
     time_name = phi.dims[0]
     phi = phi.isel({time_name: slice(1, None)})
     time = field_diag[time_name]

@@ -126,34 +126,31 @@ if __name__ == "__main__":
         timestep_1 = 0
         if args.input_dir_2 is not None:
             selects_and_shapes = [
-                ([f"timestep={timestep_1}"], {"nrows": 1, "ncols": 3, "figsize": (20, 5)}),
+                ([f"time={timestep_1}"], {"nrows": 1, "ncols": 3, "figsize": (20, 5)}),
                 (
-                    [f"species={s},timestep={timestep_1}" for s in range(n_species)],
+                    [f"species={s},time={timestep_1}" for s in range(n_species)],
                     {"nrows": n_species, "ncols": 3, "figsize": (25, 10)},
                 ),
                 (
-                    [f"species={s},timestep={timestep_1},vpar={vpar_idx},mu=0" for s in range(n_species)]
-                    + [f"species={s},timestep={timestep_1},tor1=0,tor2=0" for s in range(n_species)],
+                    [f"species={s},time={timestep_1},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                    + [f"species={s},time={timestep_1},tor1=0,tor2=0" for s in range(n_species)],
                     {"nrows": n_species, "ncols": 6, "figsize": (35, 10)},
                 ),
             ]
         else:
             timestep_2 = -1
             selects_and_shapes = [
-                ([f"timestep1={timestep_1},timestep2={timestep_2}"], {"nrows": 1, "ncols": 3, "figsize": (20, 5)}),
+                ([f"time1={timestep_1},time2={timestep_2}"], {"nrows": 1, "ncols": 3, "figsize": (20, 5)}),
                 (
-                    [f"species={s},timestep1={timestep_1},timestep2={timestep_2}" for s in range(n_species)],
+                    [f"species={s},time1={timestep_1},time2={timestep_2}" for s in range(n_species)],
                     {"nrows": n_species, "ncols": 3, "figsize": (25, 10)},
                 ),
                 (
                     [
-                        f"species={s},timestep1={timestep_1},timestep2={timestep_2},vpar={vpar_idx},mu=0"
+                        f"species={s},time1={timestep_1},time2={timestep_2},vpar={vpar_idx},mu=0"
                         for s in range(n_species)
                     ]
-                    + [
-                        f"species={s},timestep1={timestep_1},timestep2={timestep_2},tor1=0,tor2=0"
-                        for s in range(n_species)
-                    ],
+                    + [f"species={s},time1={timestep_1},time2={timestep_2},tor1=0,tor2=0" for s in range(n_species)],
                     {"nrows": n_species, "ncols": 6, "figsize": (35, 10)},
                 ),
             ]
@@ -175,7 +172,7 @@ if __name__ == "__main__":
                 field.compare_slice(
                     str_select,
                     args.input_dir_1,
-                    file2=args.input_dir_2,
+                    dir2=args.input_dir_2,
                     quantity=args.dataset,
                     axs=ax_group,
                     cartesian_coords=args.no_cart,
@@ -188,11 +185,11 @@ if __name__ == "__main__":
 
     if args.input_dir_2 is None:
         if args.dataset is None:
-            Field.compare_slice(args.select, file1=args.input_dir_1, figname=args.output, cartesian_coords=args.no_cart)
+            Field.compare_slice(args.select, args.input_dir_1, figname=args.output, cartesian_coords=args.no_cart)
         else:
             Field.compare_slice(
                 args.select,
-                file1=args.input_dir_1,
+                args.input_dir_1,
                 quantity=args.dataset,
                 figname=args.output,
                 cartesian_coords=args.no_cart,
@@ -201,16 +198,16 @@ if __name__ == "__main__":
         if args.dataset is None:
             Field.compare_slice(
                 args.select,
-                file1=args.input_dir_1,
-                file2=args.input_dir_2,
+                args.input_dir_1,
+                dir2=args.input_dir_2,
                 figname=args.output,
                 cartesian_coords=args.no_cart,
             )
         else:
             Field.compare_slice(
                 args.select,
-                file1=args.input_dir_1,
-                file2=args.input_dir_2,
+                args.input_dir_1,
+                dir2=args.input_dir_2,
                 quantity=args.dataset,
                 figname=args.output,
                 cartesian_coords=args.no_cart,

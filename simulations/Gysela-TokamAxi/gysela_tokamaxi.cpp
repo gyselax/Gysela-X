@@ -344,7 +344,7 @@ int main(int argc, char** argv)
             .with("iter_glob", iter_globsimu)
             .with("time_fdistribu", time_globsimu)
             .with("iter_fdistribu", iter_fdistribu)
-            .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+            .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
     nb_restart = nb_restart + 1;
 
     // --> Check if the number of restart has not been reached and stop the simulation if it is the case
@@ -384,9 +384,9 @@ int main(int argc, char** argv)
     DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
     ddc::PdiEvent("read_fluid_moments")
             .with("iter_diags", iter_diags)
-            .with("density_sptor2D", density_sptor2D_host)
-            .with("temperature_sptor2D", temperature_sptor2D_host)
-            .with("Upar_sptor2D", Upar_sptor2D_host);
+            .with("density", density_sptor2D_host)
+            .with("temperature", temperature_sptor2D_host)
+            .with("Upar", Upar_sptor2D_host);
 
     auto density_sptor2D_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -415,7 +415,7 @@ int main(int argc, char** argv)
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
     ddc::PdiEvent("read_potential")
             .with("iter_diags", iter_diags)
-            .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+            .with("electrostatic_potential", electrostatic_potential_host);
     ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
 
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
@@ -728,10 +728,10 @@ int main(int argc, char** argv)
                     ddc::PdiEvent("write_notdistrib_changed_quantities")
                             .with("iter_diags", iter_diags)
                             .with("time_diags", time_globsimu)
-                            .with("density_sptor2D", density_sptor2D_host)
-                            .with("temperature_sptor2D", temperature_sptor2D_host)
-                            .with("Upar_sptor2D", Upar_sptor2D_host)
-                            .with("electrostatic_potential_tor2D", electrostatic_potential_host);
+                            .with("density", density_sptor2D_host)
+                            .with("temperature", temperature_sptor2D_host)
+                            .with("Upar", Upar_sptor2D_host)
+                            .with("electrostatic_potential", electrostatic_potential_host);
                 }
             }
             if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
@@ -746,7 +746,7 @@ int main(int argc, char** argv)
                 ddc::PdiEvent("write_changed_quantities")
                         .with("iter_fdistribu", iter_fdistribu)
                         .with("time_fdistribu", time_globsimu)
-                        .with("fdistribu_sptor2Dv2D", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+                        .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
             }
 
             steady_clock::time_point const end_write = steady_clock::now();

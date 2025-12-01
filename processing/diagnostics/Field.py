@@ -16,35 +16,17 @@ def preprocess(ds):
     """
     if "time_fdistribu" in ds.variables:
         time_var = "time_fdistribu"
-
-        def dynamic_selector(v):
-            return "fdistribu" in v
-
     elif "time_diags" in ds.variables:
         time_var = "time_diags"
-
-        def dynamic_selector(v):
-            return "tor2D" in v or "diag" in v
-
     else:
         return ds
 
     t = float(ds[time_var].values)
     ds = ds.drop_vars(time_var)
+    ds = ds.expand_dims({time_var: [t]})
+    ds = ds.assign_coords({time_var: [t]})
 
-    dynamic_vars = [v for v in ds.data_vars if dynamic_selector(v)]
-    static_vars = [v for v in ds.data_vars if v not in dynamic_vars]
-
-    dynamic = ds[dynamic_vars].expand_dims({time_var: [t]})
-    static = ds[static_vars]
-
-    ds_out = xr.merge([dynamic, static])
-    ds_out.attrs.update(ds.attrs)
-
-    for coord in ds.coords:
-        ds_out[coord] = ds[coord]
-
-    return ds_out
+    return ds
 
 
 class Field(xr.Dataset):
@@ -346,9 +328,6 @@ class Field(xr.Dataset):
         Export a subset (or whole) dataset to a NetCDF4/HDF5 file using xarray's to_netcdf.
         """
         str_select = (str_select or "").replace(" ", "")
-        #         dict_select = {
-        #             key: int(value) for key, value in (pair.split("=") for pair in str_select.split(",") if "=" in pair)
-        #         }
         dict_select = parse_str_select(str_select) if str_select else {}
         str_select_OK = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
 
@@ -356,7 +335,7 @@ class Field(xr.Dataset):
             filename = f"exported_dataset_{quantity}_{str_select_OK}.nc"
 
         time_name = self[quantity].dims[0]
-        dict_select[time_name] = dict_select.pop("time")
+        dict_select[time_name] = dict_select.pop("time", None)
         dataset = _apply_selection(self[quantity], dict_select).to_dataset(name=quantity)
         dataset.to_netcdf(filename, mode="w")
         print(f"--> Dataset exported to {filename}")
@@ -414,7 +393,7 @@ class Field(xr.Dataset):
             key: int(value) for key, value in (pair.split("=") for pair in str_select.split(",") if "=" in pair)
         }
         time_name = self[quantity].dims[0]
-        dict_select[time_name] = dict_select.pop("timestep")
+        dict_select[time_name] = dict_select.pop("time")
         ds = _apply_selection(self[quantity], dict_select)
 
         data = ds.values.astype(np.float32)
@@ -450,7 +429,7 @@ class Field(xr.Dataset):
         """
         Plot poloidal cross-section profiles for the field data. Similar behaviour to original method.
         """
-        other_quantities = ["Upar_sptor2D", "density_sptor2D", "temperature_sptor2D"]
+        other_quantities = ["Upar", "density", "temperature"]
 
         _, axs = plt.subplots(2, 3, figsize=(12, 8))
 
@@ -493,18 +472,18 @@ class Field(xr.Dataset):
 
     @staticmethod
     def compare_slice(
-        str_select, file1, *, file2=None, quantity=None, figname=None, axs=None, cmap="RdBu", cartesian_coords=False
+        str_select, dir1, *, dir2=None, quantity=None, figname=None, axs=None, cmap="RdBu", cartesian_coords=False
     ):
         """
         Compare a quantity between two datasets (or two timesteps of the same dataset).
         Produces side-by-side plots and their difference.
         """
-        field_diag1 = Field(file1)
-        if file2 is None:
-            file2 = file1
+        field_diag1 = Field(dir1)
+        if dir2 is None:
+            dir2 = dir1
             field_diag2 = field_diag1
         else:
-            field_diag2 = Field(file2)
+            field_diag2 = Field(dir2)
 
         av_keys_d1 = field_diag1.time_dep_keys
         av_keys_d2 = field_diag2.time_dep_keys
@@ -532,9 +511,9 @@ class Field(xr.Dataset):
 
         str_select_OK = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
 
-        timestep_1 = dict_select.pop("timestep1", None)
-        timestep_2 = dict_select.pop("timestep2", None)
-        timestep = dict_select.pop("timestep", None)
+        timestep_1 = dict_select.pop("time1", None)
+        timestep_2 = dict_select.pop("time2", None)
+        timestep = dict_select.pop("time", None)
 
         time_name = field_diag1[quantity].dims[0]
         time_values_d1 = field_diag1[time_name].values
@@ -551,11 +530,11 @@ class Field(xr.Dataset):
             print(f"Available timesteps for {quantity} : {range(n_timesteps_d1)}")
             while timestep_1 is None:
                 try:
-                    choice = int(input(f"Select the first timestep ({file1}): "))
+                    choice = int(input(f"Select the first timestep ({dir1}): "))
                     if choice < n_timesteps_d1:
                         timestep_1 = choice
                     else:
-                        print("Invalid timestep for file1.")
+                        print("Invalid timestep for dir1.")
                 except ValueError:
                     print("Please enter a valid integer.")
 
@@ -563,17 +542,23 @@ class Field(xr.Dataset):
             print(f"Available timesteps for {quantity} : {range(n_timesteps_d2)}")
             while timestep_2 is None:
                 try:
-                    choice = int(input(f"Select the second timestep ({file2}): "))
+                    choice = int(input(f"Select the second timestep ({dir2}): "))
                     if choice < n_timesteps_d2:
                         timestep_2 = choice
                     else:
-                        print("Invalid timestep for file2.")
+                        print("Invalid timestep for dir2.")
                 except ValueError:
                     print("Please enter a valid integer.")
 
         ds1 = _apply_selection(field_diag1[quantity].isel({time_name: timestep_1}), dict_select)
         ds2 = _apply_selection(field_diag2[quantity].isel({time_name: timestep_2}), dict_select)
         diff_select = ds1 - ds2
+
+        def resolve_time(field, time_name, t):
+            return field[time_name][t].values if isinstance(t, int) else t
+
+        sim_time1 = resolve_time(field_diag1, time_name, timestep_1)
+        sim_time2 = resolve_time(field_diag2, time_name, timestep_2)
 
         if cartesian_coords:
             if ("tor1" not in dict_select.keys()) and ("tor2" not in dict_select.keys()):
@@ -597,23 +582,23 @@ class Field(xr.Dataset):
 
         if cartesian_coords:
             ds1.plot.pcolormesh(ax=axs[0], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
-            axs[0].set_title(f"{file1}, timestep {timestep_1}")
+            axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1}", pad=12)
             ds2.plot.pcolormesh(ax=axs[1], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
-            axs[1].set_title(f"{file2}, timestep {timestep_2}")
+            axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2}", pad=12)
             diff_select.plot.pcolormesh(
                 ax=axs[2], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"}
             )
-            axs[2].set_title("Difference")
+            axs[2].set_title("Difference", pad=12)
         else:
             ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": quantity})
-            axs[0].set_title(f"{file1}, timestep {timestep_1}")
+            axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1}", pad=12)
             ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": quantity})
-            axs[1].set_title(f"{file2}, timestep {timestep_2}")
+            axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2}", pad=12)
             diff_select.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{quantity} (diff)"})
-            axs[2].set_title("Difference")
+            axs[2].set_title("Difference", pad=12)
 
         if figname is None:
-            figname = f"compare_slice_{quantity}_{str_select_OK}_t{timestep_1}_vs_t{timestep_2}.png"
+            figname = f"compare_slice_{quantity}_{str_select_OK}_t{sim_time1}_vs_t{sim_time2}.png"
 
         if not usr_ax:
             plt.savefig(figname)
