@@ -192,7 +192,12 @@ class Field(xr.Dataset):
                 return
 
             elif ndim == 2:
-                data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
+                if cartesian_coords:
+                    data_var.plot.pcolormesh(
+                        ax=ax, x="R", y="Z", cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap
+                    )
+                else:
+                    data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
                 ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}", pad=15)
                 if not usr_ax:
                     plt.savefig(figname)
@@ -550,8 +555,18 @@ class Field(xr.Dataset):
                 except ValueError:
                     print("Please enter a valid integer.")
 
-        ds1 = _apply_selection(field_diag1[quantity].isel({time_name: timestep_1}), dict_select)
-        ds2 = _apply_selection(field_diag2[quantity].isel({time_name: timestep_2}), dict_select)
+        ds1 = _apply_selection(field_diag1[quantity], dict_select)
+        ds2 = _apply_selection(field_diag2[quantity], dict_select)
+        ds1 = (
+            ds1.isel({time_name: timestep_1})
+            if isinstance(timestep_1, int)
+            else ds1.sel({time_name: timestep_1}, method="nearest")
+        )
+        ds2 = (
+            ds2.isel({time_name: timestep_2})
+            if isinstance(timestep_2, int)
+            else ds2.sel({time_name: timestep_2}, method="nearest")
+        )
         diff_select = ds1 - ds2
 
         def resolve_time(field, time_name, t):
