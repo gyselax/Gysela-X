@@ -533,6 +533,14 @@ template <class ElementType>
 using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 
+template <class ElementType>
+using FieldSpTor2DV2D_host = host_t<Field<ElementType, IdxRangeSpTor2DV2D>>;
+using DFieldSpTor2DV2D_host = FieldSpTor2DV2D_host<double>;
+
+template <class ElementType>
+using ConstFieldSpTor2DV2D_host = host_t<ConstField<ElementType, IdxRangeSpTor2DV2D>>;
+using DConstFieldSpTor2DV2D_host = ConstFieldSpTor2DV2D_host<double>;
+
 // ---- IdxTor2DV2D (used for Tor2D distributed and all V2D) ----
 using IdxTor2DV2D = typename IdxRangeTor2DV2D::discrete_element_type;
 using IdxStepTor2DV2D = typename IdxRangeTor2DV2D::discrete_vector_type;

@@ -33,6 +33,7 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "polarpoissonlikesolver.hpp"
+#include "pred_corr.hpp"
 #include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
@@ -52,6 +53,9 @@ using std::cout;
 using std::endl;
 using std::chrono::steady_clock;
 using namespace vlasov_vpar2dvpar;
+
+using CollisionConfigurationSpTor2DV2D
+        = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 
 int main(int argc, char** argv)
 {
@@ -365,16 +369,6 @@ int main(int argc, char** argv)
     DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit
             = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
 
-    // fdistribu at time tn+1 on the Tor2DDistributed layout
-    DFieldMemSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit
-            = get_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc);
-
-    // temporary fdistribu on the V2DDistributed layout
-    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
-    DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
-            = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
-
     //----------------------------------------------
     // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
     //----------------------------------------------
@@ -409,19 +403,17 @@ int main(int argc, char** argv)
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
     steady_clock::time_point const start_init_elecpotential = steady_clock::now();
-    DFieldMemTor2D_host electrostatic_potential_alloc_host(idxrange_tor2D);
-    DFieldTor2D_host electrostatic_potential_host(get_field(electrostatic_potential_alloc_host));
     DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
-    ddc::PdiEvent("read_potential")
-            .with("iter_diags", iter_diags)
-            .with("electrostatic_potential", electrostatic_potential_host);
-    ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
-
-    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
-            idxrange_tor2D);
-    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
-            = get_field(gradPhi_cov_alloc);
+    {
+        auto electrostatic_potential_alloc_host = ddc::create_mirror_view(electrostatic_potential);
+        DFieldTor2D_host electrostatic_potential_host(
+                get_field(electrostatic_potential_alloc_host));
+        ddc::PdiEvent("read_potential")
+                .with("iter_diags", iter_diags)
+                .with("electrostatic_potential", electrostatic_potential_host);
+        ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
+    }
 
     steady_clock::time_point const end_init_elecpotential = steady_clock::now();
     double const time_init_elecpotential
@@ -541,7 +533,7 @@ int main(int argc, char** argv)
     BstarTokamAxi Bstars_coll_builder(get_const_field(Bnorm_coll_alloc));
     Bstars_coll_builder(Bstars_coll);
 
-    CollisionConfiguration const collision_configuration(
+    CollisionConfigurationSpTor2DV2D const collision_configuration(
             conf_gyselax,
             idxrange_sptor2Dv2D_tor2Dsplit,
             get_const_field(coeff_intdmu),
@@ -549,9 +541,10 @@ int main(int argc, char** argv)
             get_const_field(Bnorm_coll_alloc),
             get_const_field(Bstars_coll_alloc));
 
-    std::unique_ptr<CollisionOperator<decltype(collision_configuration)>> collision_operator;
+    std::unique_ptr<CollisionOperator<CollisionConfigurationSpTor2DV2D>> collision_operator(
+            nullptr);
     if (nbstep_collisions != -1) {
-        collision_operator = std::make_unique<CollisionOperator<decltype(collision_configuration)>>(
+        collision_operator = std::make_unique<CollisionOperator<CollisionConfigurationSpTor2DV2D>>(
                 collision_configuration);
     }
     steady_clock::time_point const end_init_collisions = steady_clock::now();
@@ -613,148 +606,32 @@ int main(int argc, char** argv)
             get_const_field(local_quadrature_coeffs));
     FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
 
-    //----------------------------------------------
-    // ALGORITHM
-    //----------------------------------------------
-    double time_algo(0.);
-    double time_write(0.);
-
-    //---------------------------------------------------------------------
-    //-- Step 0 : Compute electrostatic potential and its derivatives
-    //---------------------------------------------------------------------
-    //VG// [TODO] See if we keep this first because redundant with the
-    //VG//  fact to read the electrostatic potential
-    //--> Get the values of f(tn) on the V2DDistributed layout
-    transpose(
-            Kokkos::DefaultExecutionSpace(),
-            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
-
-    //--> Poisson solver
-    qn_solver(
-            electrostatic_potential,
-            gradPhi_cov,
-            get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-
     //---------------------------------------------------------------------
     //-- Global algorithm in time
     //---------------------------------------------------------------------
-    int MAXITERPREDCORR = 2;
-    int iter_run = 0;
-    for (; iter_run < nbiter + 1; ++iter_run) {
-        steady_clock::time_point const start_algo = steady_clock::now();
-        if (rank == 0) {
-            cout << "iter_run = " << iter_run << " / " << nbiter
-                 << " ; iter_simu = " << iter_globsimu << "; time_simu = " << time_globsimu << endl;
-        }
+    PredCorr predictor_corrector(
+            collision_operator,
+            vlasov_solver,
+            qn_solver,
+            transpose,
+            fluid_moments_op,
+            deltat,
+            nbstep_collisions,
+            nb_restart);
 
-        // --> Predictor-corrector iteration
-        for (int iter_predcorr = MAXITERPREDCORR; iter_predcorr >= 1; --iter_predcorr) {
-            int is_final_substep = (iter_predcorr == 1);
-            double const predratio = 1. / pow(2., (iter_predcorr - 1));
-            double const effectivedt = predratio * deltat;
-
-            //--> Copy f(tn) into f(tn+1)
-            ddc::parallel_deepcopy(
-                    fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
-                    fdistribu_tn_sptor2Dv2D_tor2Dsplit);
-
-            // --> Collision operator on nbstep_collision * dt
-            if (nbstep_collisions != -1) {
-                if (is_final_substep && iter_run % nbstep_collisions == 0) {
-                    if (rank == 0) {
-                        std::cout << iter_run << "- Collision operator" << std::endl;
-                    }
-                    (*collision_operator)(
-                            fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
-                            nbstep_collisions * deltat);
-                }
-            }
-
-            // --> Solve Vlasov
-            vlasov_solver(
-                    fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
-                    fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-                    get_const_field(electrostatic_potential),
-                    get_const_field(gradPhi_cov),
-                    effectivedt);
-
-            //--> Get the values of allfdistribu on the V2DDistributed layout
-            transpose(
-                    Kokkos::DefaultExecutionSpace(),
-                    fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-                    get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit));
-
-            //--> Poisson solver
-            qn_solver(
-                    electrostatic_potential,
-                    gradPhi_cov,
-                    get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-        }
-
-        //--> Copy f(tn) into f(tn+1)
-        ddc::parallel_deepcopy(
-                fdistribu_tn_sptor2Dv2D_tor2Dsplit,
-                fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
-
-        steady_clock::time_point const end_algo = steady_clock::now();
-        time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
-
-        //----------------------------------------------
-        // Save in I/O file
-        //----------------------------------------------
-        steady_clock::time_point const start_write = steady_clock::now();
-        if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
-            iter_diags = iter_diags + 1;
-            ddc::expose_to_pdi("iter_glob", iter_globsimu);
-            ddc::expose_to_pdi("nb_restart", nb_restart);
-            if (iter_run < nbiter + 1) {
-                // --> Compute Fluid moments and transfer them to Host
-                fluid_moments_op.compute_all_moments(
-                        MPI_COMM_WORLD,
-                        density_sptor2D,
-                        Upar_sptor2D,
-                        temperature_sptor2D,
-                        get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-                ddc::parallel_deepcopy(density_sptor2D_host, density_sptor2D);
-                ddc::parallel_deepcopy(Upar_sptor2D_host, Upar_sptor2D);
-                ddc::parallel_deepcopy(temperature_sptor2D_host, temperature_sptor2D);
-                // --> Transfer electrostatic potential
-                ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
-                if (rank == 0) {
-                    std::cout << " ---> Save diagnostic " << iter_diags << " at iteration "
-                              << iter_globsimu << " for time " << time_globsimu << std::endl;
-                    std::cout << " -----> Not distributed quantities " << std::endl;
-                    ddc::PdiEvent("write_notdistrib_changed_quantities")
-                            .with("iter_diags", iter_diags)
-                            .with("time_diags", time_globsimu)
-                            .with("density", density_sptor2D_host)
-                            .with("temperature", temperature_sptor2D_host)
-                            .with("Upar", Upar_sptor2D_host)
-                            .with("electrostatic_potential", electrostatic_potential_host);
-                }
-            }
-            if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
-                iter_fdistribu = iter_fdistribu + 1;
-                ddc::parallel_deepcopy(
-                        fdistribu_sptor2Dv2D_tor2Dsplit_host,
-                        fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
-                if (rank == 0) {
-                    std::cout << " ---> Save distribution function at iteration " << iter_globsimu
-                              << " for time " << time_globsimu << std::endl;
-                }
-                ddc::PdiEvent("write_changed_quantities")
-                        .with("iter_fdistribu", iter_fdistribu)
-                        .with("time_fdistribu", time_globsimu)
-                        .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-            }
-
-            steady_clock::time_point const end_write = steady_clock::now();
-            time_write += std::chrono::duration<double>(end_write - start_write).count();
-        }
-        time_globsimu = time_globsimu + deltat;
-        iter_globsimu = iter_globsimu + 1;
-    }
+    double time_algo, time_write;
+    predictor_corrector(
+            fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+            electrostatic_potential,
+            iter_globsimu,
+            iter_fdistribu,
+            iter_diags,
+            time_globsimu,
+            time_algo,
+            time_write,
+            nbiter,
+            nbstep_fdistribu,
+            nbstep_diag);
 
     if (rank == 0) {
         std::cout << " - Initialisation time : " << std::endl;
