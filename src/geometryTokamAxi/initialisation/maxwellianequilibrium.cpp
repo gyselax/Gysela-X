@@ -26,7 +26,7 @@ DFieldSpV2DTor2D MaxwellianEquilibrium::operator()(DFieldSpV2DTor2D const allfeq
     IdxRangeV2DTor2D const idxrange_v2dtor2d(get_idx_range(allfequilibrium));
 
     // Initialisation of the maxwellian
-    ddc::for_each(idxrange_sp, [&](IdxSp const isp) {
+    ddc::host_for_each(idxrange_sp, [&](IdxSp const isp) {
         compute_maxwellian(
                 allfequilibrium[isp],
                 m_density_eq[isp],

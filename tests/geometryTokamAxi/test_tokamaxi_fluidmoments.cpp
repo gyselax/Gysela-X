@@ -156,7 +156,7 @@ static void ComputeMaxError(
     IdxRangeTor2D idxrange_tor2d(get_idx_range(ref_value));
 
     // Compute the maximum error between ref_value and computed_value
-    ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
+    ddc::host_for_each(idxrange_kinsp, [&](IdxSp const isp) {
         max_error_host(isp) = ddc::parallel_transform_reduce(
                 idxrange_tor2d,
                 0.0,
@@ -244,7 +244,7 @@ static void TestMaxwellianTokamAxi()
     DFieldSp_host max_error_temperature_host(max_error_temperature_host_alloc);
     ComputeMaxError(max_error_temperature_host, temperature, temperature_res);
 
-    ddc::for_each(idxrange_kinsp, [&](IdxSp const isp) {
+    ddc::host_for_each(idxrange_kinsp, [&](IdxSp const isp) {
         EXPECT_LE(max_error_density_host(isp), 1e-3);
         EXPECT_LE(max_error_mean_velocity_host(isp), 1e-3);
         EXPECT_LE(max_error_temperature_host(isp), 1e-3);
