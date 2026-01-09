@@ -85,14 +85,12 @@ int main(int argc, char** argv)
     // -- Read B_contra the contravariant components of B
     // -- Read B_norm
     //-----------------------------------------------------
-    double R0;
     DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
     DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
-            .with("R0", R0)
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
             .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_host))

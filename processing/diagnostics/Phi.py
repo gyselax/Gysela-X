@@ -66,7 +66,7 @@ if __name__ == "__main__":
     fig, ax = plt.subplots(1, 1)
     phi_rmean_t.plot.line(x=f"{time_name}", color="b", linestyle="-", marker="+")
     ax.set_xlabel("time")
-    ax.set_ylabel("$\phi_{00}(r=a/2)/ \phi_{00}(r=a/2,t=0)$")
+    ax.set_ylabel("$\\phi_{00}(r=a/2)/ \\phi_{00}(r=a/2,t=0)$")
 
     # Adjust layout
     plt.tight_layout()
