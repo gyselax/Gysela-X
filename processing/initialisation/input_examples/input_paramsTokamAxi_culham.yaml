@@ -14,6 +14,7 @@ Mesh:
   max_mu: 12.0
 
 Geometry:
+  rhostar : 0.00666   # minor radius normalised to the reference Larmor radius
   aspect_ratio : 4.0     # major radius / minor radius
   kappa : 1.2            # Elongation
   delta : 0.3            # Triangularity

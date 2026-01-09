@@ -251,7 +251,7 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
     return ds_radialprofiles
 
 
-def init_gvec_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta):
+def init_gvec_geometry(ds_mesh, ds_radialprofiles, *, aspect_ratio, kappa, delta, beta, rhostar):
     """
     Initialise geometry using GVEC instead of Culham equilibrium.
 
@@ -276,7 +276,8 @@ def init_gvec_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta):
     # Create GVEC parameters dictionary
     params = create_gvec_parameters(
         tor1_values,
-        R0,
+        aspect_ratio,
+        rhostar,
         kappa=kappa,
         delta=delta,
         beta=beta,
@@ -419,7 +420,7 @@ def init_gvec_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta):
 
     ds_gvec_geometry = xr.Dataset(
         data_vars={
-            "R0": ((), R0),
+            "aspect_ratio": ((), aspect_ratio),
             "kappa": ((), kappa),
             "delta": ((), delta),
             "beta": ((), beta),
@@ -482,13 +483,13 @@ def init_gvec_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta):
     return ds_gvec_geometry, ds_magnetconf
 
 
-def create_gvec_parameters(rho_values, R0, *, kappa, delta, beta, q_profile, p_profile, fit_deg=4):
+def create_gvec_parameters(rho_values, aspect_ratio, rhostar, *, kappa, delta, beta, q_profile, p_profile, fit_deg=4):
     """
     Create GVEC parameters dictionary from the given parameters.
 
     This function converts Culham equilibrium parameters into GVEC-compatible format:
     1. Fits pressure and iota (rotational transform) profiles to polynomials
-    2. Converts boundary shape parameters (R0, kappa, delta) to Fourier coefficients
+    2. Converts boundary shape parameters (aspect_ratio, kappa, delta) to Fourier coefficients
     3. Creates a GVEC parameters dictionary
 
     For reference see: https://gvec.readthedocs.io/main/tutorials/notebooks/010_tokamak.html
@@ -518,15 +519,15 @@ def create_gvec_parameters(rho_values, R0, *, kappa, delta, beta, q_profile, p_p
     params["nfp"] = 1  # number of field periods
 
     # Culham parameters for the boundary shape
-    a = 1  # minor radius
-    eps = a / R0  # elongation
+    a = 1 / rhostar  # minor radius
+    eps = 1 / aspect_ratio  # inverse aspect ratio
     Ea = a * (kappa - 1) / (kappa + 1)
     Ta = a * delta / 4
     Pa = a * ((eps**2) / 8 - 0.5 * (Ea / a) ** 2 - (Ta / a) ** 2)
 
     # Fourier coefficients for boundary shape
     # R_edge(theta) = a_0 + a_1*cos(theta) + a_2*cos(2*theta)
-    a_0 = R0
+    a_0 = aspect_ratio * a
     a_1 = a - Ea - Pa
     a_2 = Ta
     params["X1_b_cos"] = {(0, 0): a_0, (1, 0): a_1, (2, 0): a_2}
@@ -556,7 +557,7 @@ def create_gvec_parameters(rho_values, R0, *, kappa, delta, beta, q_profile, p_p
     return params
 
 
-def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, Shafranov_shift):
+def init_culham_geometry(ds_mesh, ds_radialprofiles, *, aspect_ratio, kappa, delta, beta, Shafranov_shift, rhostar):
     """
     Initialise Culham geometry configuration.
 
@@ -566,8 +567,8 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
         Mesh dataset containing coordinate information
     ds_poloidalCSprofiles : xarray.Dataset
         Poloidal cross-section profiles dataset
-    R0 : float
-        Major radius
+    aspect_ratio : float
+        Aspect ratio R0/a
     kappa : float
         Elongation parameter
     delta : float
@@ -576,6 +577,8 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
         Beta parameter
     Shafranov_shift : bool
         Whether to include Shafranov shift
+    rhostar : float
+         minor radius divided by Larmor radius of reference
 
     Returns:
     --------
@@ -595,7 +598,7 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
     ) = culham.Compute_radial_profile_metric(
         ds_radialprofiles["safety_factor_tor1"].values,
         ds_radialprofiles["pressure_tor1"].values,
-        R0,
+        aspect_ratio,
         kappa,
         delta,
         beta,
@@ -624,8 +627,8 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
         for itheta, thetaj in enumerate(tor2_values):
             for iphi in range(nb_grid_tor3):
                 indices = (ir, itheta, iphi)
-                R_coord[indices] = culham.R(ri, thetaj, R0, E_tor1, T_tor1, Delta_tor1)
-                Z_coord[indices] = culham.Z(ri, thetaj, R0, E_tor1, T_tor1, Delta_tor1)
+                R_coord[indices] = culham.R(ri, thetaj, aspect_ratio, E_tor1, T_tor1, Delta_tor1, rhostar)
+                Z_coord[indices] = culham.Z(ri, thetaj, aspect_ratio, E_tor1, T_tor1, Delta_tor1, rhostar)
 
     # Compute the covariant and contravariant metric tensor
     shape_cocontra = (3, 3, nb_grid_tor1, nb_grid_tor2, nb_grid_tor3)
@@ -635,7 +638,16 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
         for itheta, thetaj in enumerate(tor2_values):
             for iphi in range(nb_grid_tor3):
                 cov_r2, cov_rtheta, cov_theta2 = culham.covariant_coefficients(
-                    ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1
+                    ri,
+                    thetaj,
+                    aspect_ratio,
+                    E_tor1,
+                    E_prime_tor1,
+                    T_tor1,
+                    T_prime_tor1,
+                    Delta_tor1,
+                    Delta_prime_tor1,
+                    rhostar,
                 )
                 indices = (ir, itheta, iphi)
                 CovariantMetricTensor[0, 0][indices] = cov_r2
@@ -645,7 +657,16 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
                 CovariantMetricTensor[2, 2][indices] = R_coord[indices] ** 2
 
                 contra_r2, contra_rtheta, contra_theta2 = culham.contravariant_coefficients(
-                    ri, thetaj, R0, E_tor1, E_prime_tor1, T_tor1, T_prime_tor1, Delta_tor1, Delta_prime_tor1
+                    ri,
+                    thetaj,
+                    aspect_ratio,
+                    E_tor1,
+                    E_prime_tor1,
+                    T_tor1,
+                    T_prime_tor1,
+                    Delta_tor1,
+                    Delta_prime_tor1,
+                    rhostar,
                 )
                 ContravariantMetricTensor[0, 0][indices] = contra_r2
                 ContravariantMetricTensor[1, 1][indices] = contra_theta2
@@ -666,7 +687,13 @@ def init_culham_geometry(ds_mesh, ds_radialprofiles, *, R0, kappa, delta, beta, 
     metric_coord = ["metric1", "metric2"] + tor_coord
     # -> Save the Culham geometry parameters + coordinates
     ds_culham_geometry = xr.Dataset(
-        data_vars={"R0": ((), R0), "kappa": ((), kappa), "delta": ((), delta), "beta": ((), beta)},
+        data_vars={
+            "rhostar": ((), rhostar),
+            "aspect_ratio": ((), aspect_ratio),
+            "kappa": ((), kappa),
+            "delta": ((), delta),
+            "beta": ((), beta),
+        },
         coords={name: ds_mesh.coords[name].values for name in tor_coord},
     )
     # -> Save the Culham radial intermediate functions
@@ -739,14 +766,15 @@ def init_magneticfield(ds_culham_geometry):
     """
 
     # Compute the current and d Psi / dr
-    R0 = ds_culham_geometry.R0.values
+    aspect_ratio = ds_culham_geometry.aspect_ratio.values
+    rhostar = ds_culham_geometry.rhostar.values
     func_f_tor1 = ds_culham_geometry["func_f_tor1"].values
     func_g_tor1 = ds_culham_geometry["func_g_tor1"].values
-    dPsidr_tor1 = R0 * func_f_tor1
-    current_tor1 = R0 * func_g_tor1
+    dPsidr_tor1 = aspect_ratio * func_f_tor1
+    current_tor1 = aspect_ratio * func_g_tor1
 
     B_contra = culham.compute_magnetic_field_contra(
-        R0, func_f_tor1, func_g_tor1, ds_culham_geometry["ContravariantMetricTensor"].values
+        aspect_ratio, func_f_tor1, func_g_tor1, ds_culham_geometry["ContravariantMetricTensor"].values, rhostar
     )
     B_norm = culham.compute_norm(B_contra, ds_culham_geometry["CovariantMetricTensor"].values)
 
@@ -793,9 +821,6 @@ def init_all(inputYAMLfile):
         dic_mesh = d_input["Mesh"]
         dic_species_info = d_input["SpeciesInfo"]
         dic_geom = d_input["Geometry"]
-        # hat_R0 = R0 / a = aspect ratio where hat_R0 is the normalised major radius.
-        #   For readability hat_ prefix is not kept.
-        dic_geom["R0"] = dic_geom["aspect_ratio"]
 
         # Initialisation of the mesh (breakpoints + grid)
         initial_time = start_time = time.time()
@@ -823,10 +848,11 @@ def init_all(inputYAMLfile):
                 ds_geometry, ds_magnetfield = init_gvec_geometry(
                     ds_mesh,
                     ds_radialprofiles,
-                    R0=dic_geom["R0"],
+                    aspect_ratio=dic_geom["aspect_ratio"],
                     kappa=dic_geom["kappa"],
                     delta=dic_geom["delta"],
                     beta=dic_geom["beta"],
+                    rhostar=dic_geom["rhostar"],
                 )
                 print("Using GVEC geometry")
                 end_time = time.time()
@@ -837,21 +863,23 @@ def init_all(inputYAMLfile):
                 ds_geometry = init_culham_geometry(
                     ds_mesh,
                     ds_radialprofiles,
-                    R0=dic_geom["R0"],
+                    aspect_ratio=dic_geom["aspect_ratio"],
                     kappa=dic_geom["kappa"],
                     delta=dic_geom["delta"],
                     beta=dic_geom["beta"],
                     Shafranov_shift=dic_geom["Shafranov_shift"],
+                    rhostar=dic_geom["rhostar"],
                 )
         else:
             ds_geometry = init_culham_geometry(
                 ds_mesh,
                 ds_radialprofiles,
-                R0=dic_geom["R0"],
+                aspect_ratio=dic_geom["aspect_ratio"],
                 kappa=dic_geom["kappa"],
                 delta=dic_geom["delta"],
                 beta=dic_geom["beta"],
                 Shafranov_shift=dic_geom["Shafranov_shift"],
+                rhostar=dic_geom["rhostar"],
             )
             end_time = time.time()
             print(f"time to generate geometry is : {end_time - start_time} s")

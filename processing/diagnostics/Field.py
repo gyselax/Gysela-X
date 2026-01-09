@@ -130,7 +130,7 @@ class Field(xr.Dataset):
         figname: Optional[str] = None,
         ax: Optional[Any] = None,
         cartesian_coords: bool = False,
-        cmap: str = "RdBu",
+        cmap: str = "hot",
     ):
         """
         Plot a slice of the dataset for a given quantity.
@@ -193,8 +193,20 @@ class Field(xr.Dataset):
 
             elif ndim == 2:
                 if cartesian_coords:
+                    max_value = data_var.max().compute().item()
+                    min_value = data_var.min().compute().item()
+                    if min_value < 0.01:
+                        max_value = max([abs(min_value), abs(max_value)])
+                        min_value = -max_value
+                        cmap: str = "seismic"
                     data_var.plot.pcolormesh(
-                        ax=ax, x="R", y="Z", cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap
+                        ax=ax,
+                        x="R",
+                        y="Z",
+                        cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
+                        cmap=cmap,
+                        vmin=min_value,
+                        vmax=max_value,
                     )
                 else:
                     data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
@@ -251,7 +263,13 @@ class Field(xr.Dataset):
                     time_values = np.append(time_values, time_values[-1] + dt)
                 else:
                     x = first_slice.coords[dims[0]].values
-                pcm = ax.pcolormesh(x, time_values, data_2d, cmap=cmap)
+                max_value = x.max().compute().item()
+                min_value = x.min().compute().item()
+                if min_value < 0.01:
+                    max_value = max([abs(min_value), abs(max_value)])
+                    min_value = -max_value
+                    cmap: str = "seismic"
+                pcm = ax.pcolormesh(x, time_values, data_2d, cmap=cmap, vmin=min_value, vmax=max_value)
                 fig.colorbar(pcm, ax=ax, label=quantity)
                 ax.set_xlabel(first_slice.coords[dims[0]].name if dims else "")
                 ax.set_ylabel("Time (s)")
@@ -271,6 +289,12 @@ class Field(xr.Dataset):
                         first_slice = first_slice.assign_coords(
                             R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
                         )
+                        max_value = first_slice.max().compute().item()
+                        min_value = first_slice.min().compute().item()
+                        if min_value < 0.01:
+                            max_value = max([abs(min_value), abs(max_value)])
+                            min_value = -max_value
+                            cmap: str = "seismic"
                         pcm = first_slice.plot.pcolormesh(
                             ax=ax,
                             x="R",
@@ -278,6 +302,8 @@ class Field(xr.Dataset):
                             add_colorbar=True,
                             cmap=cmap,
                             cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
+                            vmin=min_value,
+                            vmax=max_value,
                         )
 
                         def update(frame_idx):
@@ -477,7 +503,7 @@ class Field(xr.Dataset):
 
     @staticmethod
     def compare_slice(
-        str_select, dir1, *, dir2=None, quantity=None, figname=None, axs=None, cmap="RdBu", cartesian_coords=False
+        str_select, dir1, *, dir2=None, quantity=None, figname=None, axs=None, cmap="hot", cartesian_coords=False
     ):
         """
         Compare a quantity between two datasets (or two timesteps of the same dataset).

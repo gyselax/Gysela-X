@@ -41,7 +41,6 @@ metadata:
   tor2: tor2_double
 
   #-- Magnetic config: R_coord and Z_coord
-  R0: double
   R_coord: tor1tor2_double
   Z_coord: tor1tor2_double
 
@@ -98,7 +97,6 @@ plugins:
     - file: '${initconfig_filename}'
       on_event: [read_magnetic_config]
       read:
-        R0: ~
         R_coord: ~
         Z_coord: ~
         B_tor1_contra: ~
@@ -134,7 +132,6 @@ plugins:
        tor1: ~
        tor2: ~
       #--> Write Covariant and contravariant metric tensor info
-       R0: ~
        R_coord: ~
        Z_coord: ~
        CovariantMetricTensor_11: ~

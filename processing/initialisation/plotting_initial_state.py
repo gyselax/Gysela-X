@@ -95,8 +95,8 @@ def plot_magnetic_geometry(ds_magnetconf, save_folder="."):
     ax0 = fig.add_subplot(111)
     ax0.scatter(R_vec.values.flatten(), Z_vec.values.flatten(), c=cm.plasma(colors.flatten()))
     ax0.axis("scaled")
-    ax0.set_xlabel("$R/a$")
-    ax0.set_ylabel("$Z/a$")
+    ax0.set_xlabel("$R/\\rho_{ref}$")
+    ax0.set_ylabel("$Z/\\rho_{ref}$")
     ax0.set_title("Geometry")
 
     # Adjust layout
@@ -135,8 +135,8 @@ def plot_magnetic_field(ds_magnetconf, save_folder="."):
     Z_coord = ds_magnetconf.Z_coord if nb_dims == 2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
     B_norm = ds_magnetconf.B_norm if nb_dims == 2 else ds_magnetconf.B_norm.isel(tor3=iphi)
     c = axs[2].pcolormesh(R_coord, Z_coord, B_norm, cmap="viridis")
-    axs[2].set_xlabel("$R/a$")
-    axs[2].set_ylabel("$Z/a$")
+    axs[2].set_xlabel("$R/\\rho_{ref}$")
+    axs[2].set_ylabel("$Z/\\rho_{ref}$")
     axs[2].set_title(r"$\|B\|/B_0$")
     fig.colorbar(c, ax=axs[2], label="B_norm")
 
@@ -163,7 +163,7 @@ def plot_electrostatic_potential(ds_magnetconf, da_potential, save_folder="."):
     # Plot 1: potential in as function of tor1
     ax.plot(tor1, potential_1D)
     ax.set_xlabel("tor1")
-    ax.set_ylabel("$\phi$")
+    ax.set_ylabel("$\\phi$")
     ax.set_title("electric potential")
     ax.grid()
 
@@ -186,8 +186,8 @@ def plot_density_perturbation(ds_magnetconf, da_density_fluct, save_folder="."):
     Z_coord = ds_magnetconf.Z_coord if nb_dims == 2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
     delta_n = da_density_fluct.isel(species=1)
     c = ax.pcolormesh(R_coord, Z_coord, delta_n, cmap="viridis")
-    ax.set_xlabel("$R/a$")
-    ax.set_ylabel("$Z/a$")
+    ax.set_xlabel("$R/\\rho_{ref}$")
+    ax.set_ylabel("$Z/\\rho_{ref}$")
     ax.set_title(r"$\Delta n$")
     fig.colorbar(c, ax=ax, label="delta_n")
 

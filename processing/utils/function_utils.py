@@ -46,7 +46,7 @@ def plot_profiles(ds_gysela, figure_name):
 
     ax12 = fig1.add_subplot(312)
     ax12.plot(ds_gysela.grid_tor1.data, ds_gysela.Upar_sptor2D.data[:, 0])
-    ax12.set_ylabel("$U_{\parallel, e} / v_{Te}^{ref}$", fontsize=20)
+    ax12.set_ylabel("$U_{\\parallel, e} / v_{Te}^{ref}$", fontsize=20)
 
     ax13 = fig1.add_subplot(313)
     ax13.plot(ds_gysela.grid_tor1.data, ds_gysela.temperature_sptor2D.data[:, 0])

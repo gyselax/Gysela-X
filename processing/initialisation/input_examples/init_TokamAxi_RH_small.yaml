@@ -2,7 +2,7 @@ Mesh:
   npts_tor1: 32      # number of interpolation points in the radial direction
   npts_tor2: 64      # number of interpolation points in the poloidal direction
   npts_vpar: 128      # number of interpolation points in the parallel velocity direction
-  npts_mu:   64      # number of interpolation points in the adiabatic invariant direction
+  npts_mu:   32      # number of interpolation points in the adiabatic invariant direction
 
   min_tor1: 0.0
   max_tor1: 1.0
@@ -14,6 +14,7 @@ Mesh:
   max_mu: 12.0
 
 Geometry:
+  rhostar : 0.00625   # minor radius normalised to the reference Larmor radius
   aspect_ratio : 10.0 # major radius / minor radius
   kappa : 1.          # Elongation
   delta : 0.          # Triangularity
