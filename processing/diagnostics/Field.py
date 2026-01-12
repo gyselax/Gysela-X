@@ -195,7 +195,7 @@ class Field(xr.Dataset):
                 if cartesian_coords:
                     max_value = data_var.max().compute().item()
                     min_value = data_var.min().compute().item()
-                    if min_value < 0.01:
+                    if min_value < 0.0:
                         max_value = max([abs(min_value), abs(max_value)])
                         min_value = -max_value
                         cmap: str = "seismic"
@@ -263,9 +263,9 @@ class Field(xr.Dataset):
                     time_values = np.append(time_values, time_values[-1] + dt)
                 else:
                     x = first_slice.coords[dims[0]].values
-                max_value = x.max().compute().item()
-                min_value = x.min().compute().item()
-                if min_value < 0.01:
+                max_value = data_2d.max().compute().item()
+                min_value = data_2d.min().compute().item()
+                if min_value < 0.0:
                     max_value = max([abs(min_value), abs(max_value)])
                     min_value = -max_value
                     cmap: str = "seismic"
@@ -286,16 +286,16 @@ class Field(xr.Dataset):
                     if ("tor1" not in non_time_dims.keys()) and ("tor2" not in non_time_dims.keys()):
                         R = self["R_coord"]
                         Z = self["Z_coord"]
-                        first_slice = first_slice.assign_coords(
+                        da = _apply_selection(self[quantity], non_time_dims).assign_coords(
                             R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
                         )
-                        max_value = first_slice.max().compute().item()
-                        min_value = first_slice.min().compute().item()
-                        if min_value < 0.01:
+                        max_value = da.max().compute().item()
+                        min_value = da.min().compute().item()
+                        if min_value < 0.00:
                             max_value = max([abs(min_value), abs(max_value)])
                             min_value = -max_value
                             cmap: str = "seismic"
-                        pcm = first_slice.plot.pcolormesh(
+                        pcm = da.isel({time_name: 0}).plot.pcolormesh(
                             ax=ax,
                             x="R",
                             y="Z",
@@ -308,11 +308,9 @@ class Field(xr.Dataset):
 
                         def update(frame_idx):
                             sec = time_values[frame_idx]
-                            data = _apply_selection(self[quantity].isel({time_name: frame_idx}), non_time_dims)
-                            data = data.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
-                            pcm.set_array(data.values.ravel())
+                            pcm.set_array(da.isel({time_name: frame_idx}).values.ravel())
                             ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}", pad=15)
-                            return [pcm]
+                            return pcm
 
                         ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
                     else:
