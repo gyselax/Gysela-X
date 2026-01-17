@@ -49,6 +49,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
     )
+    parser.add_argument(
+        "--interp",
+        action="store",
+        default="bicubic",
+        type=str,
+        required=False,
+        help="Interpolation method tu use (none, bicubic, gaussian, spline16, spline36, quadratic)",
+    )
 
     args = parser.parse_args()
 
@@ -93,12 +101,20 @@ if __name__ == "__main__":
         axs = np.ravel(axs)
 
         for ax, str_select in zip(axs, str_selects):
-            field.plot_slice(args.dataset, str_select=str_select, ax=ax, cartesian_coords=args.no_cart)
+            field.plot_slice(
+                args.dataset, str_select=str_select, ax=ax, cartesian_coords=args.no_cart, interpolation=args.interp
+            )
 
-        output = "combined_plot.png" if args.output is None else args.output
+        output = f"combined_plot_{args.dataset}.png" if args.output is None else args.output
         fig.savefig(output)
         print(f"--> Subplots saved : {output}")
         sys.exit(0)
 
     field_diag = Field(args.input_dir)
-    field_diag.plot_slice(args.dataset, str_select=args.select, figname=args.output, cartesian_coords=args.no_cart)
+    field_diag.plot_slice(
+        args.dataset,
+        str_select=args.select,
+        figname=args.output,
+        cartesian_coords=args.no_cart,
+        interpolation=args.interp,
+    )

@@ -1,8 +1,14 @@
+# Remove file locking for faster file access
+import os
+
+os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
+
 import re
-from typing import Dict, List, Optional, Any
+from typing import List, Optional, Any
 
 import numpy as np
 import xarray as xr
+import dask
 import matplotlib.pyplot as plt
 import warnings
 from matplotlib import animation
@@ -43,7 +49,6 @@ class Field(xr.Dataset):
         "n_timesteps",
         "spatial_dim",
         "quantities",
-        "quantity_timesteps",
         "time_dep_keys",
     )
     xr.set_options(
@@ -63,11 +68,13 @@ class Field(xr.Dataset):
 
         self.spatial_dim: Optional[int] = None
         self.quantities: List[str] = []
-        self.quantity_timesteps: Dict[str, List[int]] = {}
 
         mf_dataset = xr.open_mfdataset(
             self.data_paths, engine="netcdf4", preprocess=preprocess, combine="by_coords", mask_and_scale=False
         )
+        #         mf_dataset = xr.open_mfdataset(
+        #             self.data_paths, engine="h5netcdf", preprocess=preprocess, combine="by_coords", mask_and_scale=False, backend_kwargs={"phony_dims": "sort"}, parallel=True
+        #         )
         super().__init__(mf_dataset)
         self._init_spatial_dim()
         self.time_dep_keys = [
@@ -76,7 +83,7 @@ class Field(xr.Dataset):
             if (v.dims and v.dims[0] in ("time_diags", "time_fdistribu") and not any(x in k for x in ("iter", "nb")))
         ]
 
-    # ---------- init helpers (used on init) ----------
+    # ---------- Helper Utilities ----------
 
     def _init_spatial_dim(self) -> None:
         """
@@ -84,7 +91,339 @@ class Field(xr.Dataset):
         """
         self.spatial_dim = 3 if "tor3" in self.keys() else 2
 
-    # ---------- Class Methods ----------
+    def _prepare_static_slice(self, quantity, select_dict, cartesian_coords):
+        """
+        Returns a metadata dictionary describing a fully prepared static slice:
+            - selected DataArray with associated coords
+            - simulation time
+            - selection string for title
+            - ndims, dims
+        """
+        time_dim = self[quantity].dims[0]
+        sel = dict(select_dict)
+        sel[time_dim] = select_dict.pop("time")
+        timestep = sel[time_dim]
+        if isinstance(timestep, int):
+            sim_time = self[time_dim][timestep].item()
+        else:
+            sim_time = timestep
+
+        da = _apply_selection(self[quantity], sel)
+        del sel[time_dim]
+        dims = da.dims
+        title_str = "\n" + ", ".join(f"{k}={da[k].item():.2f}" for k, _ in sel.items()) if len(sel) != 0 else ""
+        figname_suffix = "_" + "_".join(f"{k}eq{da[k].item():.2f}" for k, _ in sel.items()) if len(sel) != 0 else ""
+        figname = f"{quantity}_slice{figname_suffix}.png"
+        figname = figname.replace("species", "sp").replace("fdistribu", "f")
+
+        pcolormesh_dict = {}
+        if cartesian_coords:
+            da, pcolormesh_dict = self._maybe_convert_cartesian(da, sel)
+
+        return dict(
+            data=da,
+            sim_time=sim_time,
+            sel_str=title_str,
+            figname=figname,
+            dims=dims,
+            pcolormesh_dict=pcolormesh_dict,
+        )
+
+    def _prepare_dynamic_slice(self, quantity, select_dict, cartesian_coords):
+        """
+        Returns metadata for time evolution:
+            - full DataArray with selection
+            - first slice
+            - time dimension and values
+            - ndim including time dimension
+        """
+        time_name = self[quantity].dims[0]
+        time_values = self[time_name].values
+        da = _apply_selection(self[quantity], select_dict)
+        title_str = (
+            "\n" + ", ".join(f"{k}={da[k].item():.2f}" for k, _ in select_dict.items()) if len(select_dict) != 0 else ""
+        )
+        figname_suffix = (
+            "_" + "_".join(f"{k}eq{da[k].item():.2f}" for k, _ in select_dict.items()) if len(select_dict) != 0 else ""
+        )
+        figname = f"{quantity}_slice{figname_suffix}.png"
+        figname = figname.replace("species", "sp").replace("fdistribu", "f")
+        ndim = da.ndim
+        non_time_dims = da.dims[1:]
+
+        pcolormesh_dict = {}
+        if cartesian_coords:
+            da, pcolormesh_dict = self._maybe_convert_cartesian(da, select_dict)
+        return dict(
+            data=da,
+            time_name=time_name,
+            time_values=time_values,
+            sel_str=title_str,
+            figname=figname,
+            dims=non_time_dims,
+            ndim=ndim,
+            pcolormesh_dict=pcolormesh_dict,
+        )
+
+    def _make_tor2_periodic_cartesian(self, da):
+        """
+        Extend a DataArray periodically along tor2 for cartesian pcolormesh plots. Used to bypass
+        pcolormesh's cell-centred approach by combining periodic datasets and flat or gouraud shading.
+        Input :
+            var (non-periodic) xarray.DataArray with shape (tor1, tor2) or (time, tor1, tor2)
+        Returns a new var_p (periodic) DataArray with shape (tor1, tor2 + 1) or (time, tor1, tor2 + 1).
+        """
+        R = self["R_coord"]
+        Z = self["Z_coord"]
+
+        R0 = R.isel(tor2=0)
+        Z0 = Z.isel(tor2=0)
+        da0 = da.isel(tor2=0)
+
+        R_p = xr.concat([R, R0], dim="tor2")
+        Z_p = xr.concat([Z, Z0], dim="tor2")
+        da_p = xr.concat([da, da0], dim="tor2")
+
+        return da_p.assign_coords(
+            R=(("tor1", "tor2"), R_p.data),
+            Z=(("tor1", "tor2"), Z_p.data),
+        )
+
+    def _maybe_convert_cartesian(self, da, select_dict):
+        """
+        Convert a slice from (tor1, tor2) to cartesian coordinates if possible.
+        Resulting array has R/Z coordinates ready to be plotted using xarray.DataArray.plot(...).
+        Returns the pcolormesh parameters dict to use the cartesian coordinates.
+        """
+        if ("tor1" in select_dict) or ("tor2" in select_dict):
+            warnings.warn(
+                "Current dimension selection doesn't allow for cartesian plots." "Remove tor1 or tor2 component",
+                UserWarning,
+            )
+            return da, {}
+
+        if ("tor1" not in da.dims) or ("tor2" not in da.dims):
+            return da, {}
+
+        # Make tor2 periodic to bypass pcolormesh's cell-centred approach
+        da_periodic_tor2 = self._make_tor2_periodic_cartesian(da)
+        return da_periodic_tor2, {"x": "R", "y": "Z"}
+
+    def _plot_static_1d(self, quantity, meta, figname, ax=None, cmap="RdBu", interpolation="None"):
+        da = meta["data"]
+        sim_time = meta["sim_time"]
+        sel_str = meta["sel_str"]
+
+        own_ax = ax is None
+        if own_ax:
+            ax = plt.axes()
+        da.plot(ax=ax)
+        ax.set_title(f"{quantity} at {sim_time:.3f}s{sel_str}", pad=10)
+
+        if own_ax:
+            ax.figure.savefig(figname)
+            plt.close(ax.figure)
+            print(f"--> 1D plot saved: {figname}")
+
+    def _plot_static_2d(self, quantity, meta, figname, ax=None, cmap="RdBu", interpolation="None"):
+        da = meta["data"]
+        sim_time = meta["sim_time"]
+        sel_str = meta["sel_str"]
+        pcolormesh_dict = meta["pcolormesh_dict"]
+        dims = meta["dims"]
+
+        own_ax = ax is None
+        if own_ax:
+            fig, ax = plt.subplots()
+        else:
+            fig = ax.figure
+
+        vmin, vmax = dask.compute(da.min(), da.max())
+        min_value = vmin.item()
+        max_value = vmax.item()
+        if min_value < 0.0:
+            max_value = max([abs(min_value), abs(max_value)])
+            min_value = -max_value
+            cmap: str = "seismic"
+
+        if len(pcolormesh_dict) != 0:
+            interp_method = "flat" if interpolation == "None" else "gouraud"
+            interp_dict = {"shading": interp_method, "infer_intervals": False}
+            da.plot.pcolormesh(
+                ax=ax,
+                **pcolormesh_dict,
+                cbar_kwargs={"label": quantity, "cmap": cmap},
+                cmap=cmap,
+                vmin=min_value,
+                vmax=max_value,
+                **interp_dict,
+            )
+            ax.set_title(f"{quantity} at {sim_time:.3f}s{sel_str}", pad=12)
+
+        else:
+            x = da.coords[dims[0]].values
+            y = da.coords[dims[1]].values
+            pcm = ax.imshow(
+                da,
+                extent=[x.min(), x.max(), y.min(), y.max()],
+                origin="lower",
+                aspect="auto",
+                cmap=cmap,
+                vmin=min_value,
+                vmax=max_value,
+                interpolation=interpolation,
+            )
+            fig.colorbar(pcm, ax=ax, label=quantity)
+            ax.set_xlabel(da.coords[dims[0]].name)
+            ax.set_ylabel(da.coords[dims[1]].name)
+            ax.set_title(f"{quantity} at {sim_time:.3f}s{sel_str}", pad=12)
+        if own_ax:
+            fig.savefig(figname)
+            plt.close(ax.figure)
+            print(f"--> 2D Time plot saved: {figname}")
+
+    def _plot_time_1d(self, quantity, meta, figname, ax=None, cmap="RdBu", interpolation="None"):
+        da = meta["data"]
+        time_values = meta["time_values"]
+        sel_str = meta["sel_str"]
+
+        own_ax = ax is None
+        if own_ax:
+            ax = plt.axes()
+        values = da.values
+        ax.plot(values, time_values, marker="o")
+        ax.set_ylabel("Time (s)")
+        ax.set_xlabel(f"{quantity}")
+        ax.set_title(f"Evolution of {quantity}{sel_str}", pad=12)
+
+        if own_ax:
+            ax.figure.savefig(figname)
+            plt.close(ax.figure)
+            print(f"--> 1D Time plot saved: {figname}")
+
+    def _plot_time_2d(self, quantity, meta, figname, ax=None, cmap="RdBu", interpolation="None"):
+        da = meta["data"]
+        dims = meta["dims"]
+        time_values = meta["time_values"]
+        sel_str = meta["sel_str"]
+
+        own_ax = ax is None
+        if own_ax:
+            fig, ax = plt.subplots()
+        else:
+            fig = ax.figure
+
+        x = da.coords[dims[0]].values
+        vmin, vmax = dask.compute(da.min(), da.max())
+        min_value = vmin.item()
+        max_value = vmax.item()
+        if min_value < 0.0:
+            max_value = max([abs(min_value), abs(max_value)])
+            min_value = -max_value
+            cmap: str = "seismic"
+        pcm = ax.imshow(
+            da,
+            extent=[x.min(), x.max(), time_values.min(), time_values.max()],
+            origin="lower",
+            aspect="auto",
+            cmap=cmap,
+            vmin=min_value,
+            vmax=max_value,
+            interpolation=interpolation,
+        )
+        fig.colorbar(pcm, ax=ax, label=quantity)
+        ax.set_xlabel(da.coords[dims[0]].name)
+        ax.set_ylabel("Time (s)")
+        ax.set_title(f"Evolution of {quantity}{sel_str}", pad=12)
+        if own_ax:
+            fig.savefig(figname)
+            plt.close(ax.figure)
+            print(f"--> 2D Time plot saved: {figname}")
+
+    def _plot_time_3d(self, quantity, meta, figname, ax=None, cmap="RdBu", interpolation="None"):
+        da = meta["data"]
+        dims = meta["dims"]
+        time_values = meta["time_values"]
+        time_name = meta["time_name"]
+        sel_str = meta["sel_str"]
+        pcolormesh_dict = meta["pcolormesh_dict"]
+
+        own_ax = ax is None
+        if own_ax:
+            fig, ax = plt.subplots()
+        else:
+            fig = ax.figure
+
+        vmin, vmax = dask.compute(da.min(), da.max())
+        min_value = vmin.item()
+        max_value = vmax.item()
+        if min_value < 0.0:
+            max_value = max([abs(min_value), abs(max_value)])
+            min_value = -max_value
+            cmap: str = "seismic"
+
+        if len(pcolormesh_dict) != 0:
+            interp_method = "flat" if interpolation == "None" else "gouraud"
+            interp_dict = {"shading": interp_method, "infer_intervals": False}
+            pcm = da.sel({time_name: time_values[0]}).plot.pcolormesh(
+                ax=ax,
+                **pcolormesh_dict,
+                add_colorbar=True,
+                cmap=cmap,
+                vmin=min_value,
+                vmax=max_value,
+                cbar_kwargs={"label": quantity, "cmap": cmap},
+                **interp_dict,
+            )
+            title = ax.set_title(f"{quantity} at 0.000s{sel_str}", pad=12)
+
+            def update(frame_idx):
+                sec = time_values[frame_idx]
+                pcm.set_array(da[frame_idx].data.ravel())
+                title.set_text(f"{quantity} at {sec:.3f}s{sel_str}")
+                return pcm, title
+
+        else:
+            first_slice = da.sel({time_name: time_values[0]})
+            x_vals = first_slice.coords[dims[0]].values
+            y_vals = first_slice.coords[dims[1]].values
+            extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
+            im = ax.imshow(
+                first_slice.data,
+                origin="lower",
+                aspect="auto",
+                extent=extent,
+                cmap=cmap,
+                vmin=min_value,
+                vmax=max_value,
+                interpolation=interpolation,
+            )
+            fig.colorbar(im, ax=ax, label=quantity)
+            title = ax.set_title(f"{quantity} at 0.000s{sel_str}", pad=12)
+            ax.set_xlabel(first_slice.coords[dims[0]].name)
+            ax.set_ylabel(first_slice.coords[dims[1]].name)
+
+            def update(frame_idx):
+                sec = time_values[frame_idx]
+                im.set_array(da[frame_idx].data)
+                title.set_text(f"{quantity} at {sec:.3f}s{sel_str}")
+                return im, title
+
+        figname = figname.replace("png", "mp4")
+        ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
+        ani.save(figname, writer="ffmpeg", extra_args=["-vcodec", "mpeg4"])
+        plt.close(ax.figure)
+        print(f"--> Animation saved: {figname}")
+
+    _PLOTTERS_STATIC = {
+        1: _plot_static_1d,
+        2: _plot_static_2d,
+    }
+    _PLOTTERS_DYNAMIC = {
+        1: _plot_time_1d,
+        2: _plot_time_2d,
+        3: _plot_time_3d,
+    }
 
     def _keys(self):
         """
@@ -115,12 +454,12 @@ class Field(xr.Dataset):
 
             timesteps = []
             for td in time_in_da:
-                timesteps.extend(self[td].values.tolist())
+                timesteps.extend(round(value, 3) for value in self[td].values.tolist())
 
             shape = da.shape
             print(f"/{key:<35} Variable {dims_str} Shape {shape} Timesteps {timesteps}")
 
-    # ---------- convenience / plotting / export methods ----------
+    # ---------- Class Methods ----------
 
     def plot_slice(
         self,
@@ -131,6 +470,7 @@ class Field(xr.Dataset):
         ax: Optional[Any] = None,
         cartesian_coords: bool = False,
         cmap: str = "hot",
+        interpolation: str = "None",
     ):
         """
         Plot a slice of the dataset for a given quantity.
@@ -138,219 +478,28 @@ class Field(xr.Dataset):
         """
         str_select = str_select.replace(" ", "")
         dict_select = parse_str_select(str_select) if str_select else {}
-
         timestep_locked = "time" in dict_select
-        str_select_OK = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
-        if figname is None:
-            figname = f"FIELD_{quantity}_slice_{str_select_OK}.png"
-            figname = figname.replace("species", "sp")
-            figname = figname.replace("fdistribu", "f")
 
         if not any(dim in ["time_diags", "time_fdistribu"] for dim in self[quantity].dims):
             raise KeyError(f"{quantity} is not recognised as time-dependent.")
 
         if timestep_locked:
-            time_dim = self[quantity].dims[0]
-            dict_select[time_dim] = dict_select.pop("time")
-            max_timestep = len(self[quantity][time_dim])
-            assert dict_select[time_dim] < max_timestep
-            if isinstance(dict_select[time_dim], int):
-                sim_time = self[time_dim][dict_select[time_dim]].values
-            else:
-                sim_time = dict_select[time_dim]
-            sel_str = ", ".join(
-                f"{k}={self[k].isel({self[k].dims[0]: v}):.2f}" if isinstance(v, int) else f"{k}={v:.2f}"
-                for k, v in dict_select.items()
+            meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords)
+            if figname is None:
+                figname = meta["figname"]
+            ndim = meta["data"].ndim
+            return self._PLOTTERS_STATIC[ndim](
+                self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation
             )
-            data_var = _apply_selection(self[quantity], dict_select)
-            ndim = data_var.ndim
-            dims = data_var.dims
-            if cartesian_coords:
-                if ("tor1" not in dict_select.keys()) and ("tor2" not in dict_select.keys()):
-                    R = self["R_coord"]
-                    Z = self["Z_coord"]
-                    data_var = data_var.assign_coords(R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values))
-                else:
-                    warnings.warn(
-                        "Current dimension selection doesn't allow for cartesian plots. "
-                        "Remove tor1 or tor2 component.",
-                        UserWarning,
-                    )
-                    cartesian_coords = False
-            usr_ax = True
-            if ax is None:
-                ax = plt.axes()
-                usr_ax = False
-
-            if ndim == 1:
-                data_var.plot(ax=ax)
-                ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}", pad=15)
-                if not usr_ax:
-                    plt.savefig(figname)
-                    plt.close(ax.figure)
-                    print(f"--> 1D plot saved: {figname}")
-                return
-
-            elif ndim == 2:
-                if cartesian_coords:
-                    max_value = data_var.max().compute().item()
-                    min_value = data_var.min().compute().item()
-                    if min_value < 0.0:
-                        max_value = max([abs(min_value), abs(max_value)])
-                        min_value = -max_value
-                        cmap: str = "seismic"
-                    data_var.plot.pcolormesh(
-                        ax=ax,
-                        x="R",
-                        y="Z",
-                        cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
-                        cmap=cmap,
-                        vmin=min_value,
-                        vmax=max_value,
-                    )
-                else:
-                    data_var.plot(ax=ax, cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"}, cmap=cmap)
-                ax.set_title(f"{quantity} at {sim_time}s\n{sel_str}", pad=15)
-                if not usr_ax:
-                    plt.savefig(figname)
-                    plt.close(ax.figure)
-                    print(f"--> 2D plot saved: {figname}")
-                return
-
-            else:
-                print(f"[WARN] Cannot handle static data of shape {data_var.shape}")
-                return
 
         else:
-            # time evolution / animation
-            sel_str = ", ".join(
-                f"{k}={self[k].isel({self[k].dims[0]: v}):.2f}" if isinstance(v, int) else f"{k}={v:.2f}"
-                for k, v in dict_select.items()
+            meta = self._prepare_dynamic_slice(quantity, dict_select, cartesian_coords)
+            if figname is None:
+                figname = meta["figname"]
+            ndim = meta["data"].ndim
+            return self._PLOTTERS_DYNAMIC[ndim](
+                self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation
             )
-
-            time_name = self[quantity].dims[0]
-            time_values = self[time_name].values
-            list(range(len(time_values)))
-            non_time_dims = {k: v for k, v in dict_select.items() if k != "time"}
-
-            first_slice = _apply_selection(self[quantity].isel({time_name: 0}), non_time_dims)
-            ndim = first_slice.ndim + 1  # +time
-            dims = first_slice.dims
-
-            if ax is None:
-                fig, ax = plt.subplots()
-            else:
-                fig = ax.figure
-
-            if ndim == 1:
-                values = _apply_selection(self[quantity], non_time_dims).values
-                ax.plot(values, time_values, marker="o")
-                ax.set_xlabel(quantity)
-                ax.set_ylabel("Time (s)")
-                ax.set_title(f"Evolution of {quantity} over time\n{sel_str}", pad=15)
-
-                plt.savefig(figname)
-                plt.close(ax.figure)
-                print(f"--> Time plot saved: {figname}")
-                return
-
-            elif ndim == 2:
-                data_2d = _apply_selection(self[quantity], non_time_dims)
-                name = first_slice.coords[dims[0]].name
-                if name == "tor2":
-                    x = self["breakpoints_tor2"]
-                    dt = np.diff(time_values).mean()
-                    time_values = np.append(time_values, time_values[-1] + dt)
-                else:
-                    x = first_slice.coords[dims[0]].values
-                max_value = data_2d.max().compute().item()
-                min_value = data_2d.min().compute().item()
-                if min_value < 0.0:
-                    max_value = max([abs(min_value), abs(max_value)])
-                    min_value = -max_value
-                    cmap: str = "seismic"
-                pcm = ax.pcolormesh(x, time_values, data_2d, cmap=cmap, vmin=min_value, vmax=max_value)
-                fig.colorbar(pcm, ax=ax, label=quantity)
-                ax.set_xlabel(first_slice.coords[dims[0]].name if dims else "")
-                ax.set_ylabel("Time (s)")
-                ax.set_title(f"Evolution of {quantity} over time\n{sel_str}", pad=15)
-
-                plt.savefig(figname)
-                plt.close(ax.figure)
-                print(f"--> 2D colormesh over time saved: {figname}")
-                return
-
-            elif ndim == 3:
-                # 3D time evolution -> create animation
-                if cartesian_coords:
-                    if ("tor1" not in non_time_dims.keys()) and ("tor2" not in non_time_dims.keys()):
-                        R = self["R_coord"]
-                        Z = self["Z_coord"]
-                        da = _apply_selection(self[quantity], non_time_dims).assign_coords(
-                            R=(("tor1", "tor2"), R.values), Z=(("tor1", "tor2"), Z.values)
-                        )
-                        max_value = da.max().compute().item()
-                        min_value = da.min().compute().item()
-                        if min_value < 0.00:
-                            max_value = max([abs(min_value), abs(max_value)])
-                            min_value = -max_value
-                            cmap: str = "seismic"
-                        pcm = da.isel({time_name: 0}).plot.pcolormesh(
-                            ax=ax,
-                            x="R",
-                            y="Z",
-                            add_colorbar=True,
-                            cmap=cmap,
-                            cbar_kwargs={"label": f"{quantity}", "cmap": f"{cmap}"},
-                            vmin=min_value,
-                            vmax=max_value,
-                        )
-
-                        def update(frame_idx):
-                            sec = time_values[frame_idx]
-                            pcm.set_array(da.isel({time_name: frame_idx}).values.ravel())
-                            ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}", pad=15)
-                            return pcm
-
-                        ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
-                    else:
-                        warnings.warn(
-                            "Current dimension selection doesn't allow for cartesian plots. "
-                            "Falling back to normal plotting.",
-                            UserWarning,
-                        )
-                        cartesian_coords = False
-
-                if not cartesian_coords:
-                    x_vals = first_slice.coords[dims[1]].values
-                    y_vals = first_slice.coords[dims[0]].values
-                    extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
-                    im = ax.imshow(first_slice.values, origin="lower", aspect="auto", extent=extent, cmap=cmap)
-                    fig.colorbar(im, ax=ax, label=quantity)
-
-                    def update(frame_idx):
-                        sec = time_values[frame_idx]
-                        data = _apply_selection(self[quantity].isel({time_name: frame_idx}), non_time_dims).data
-                        im.set_array(data)
-                        ax.set_xlabel(first_slice.coords[dims[0]].name)
-                        ax.set_ylabel(first_slice.coords[dims[1]].name)
-                        ax.set_title(f"{quantity} at {sec:.3f}s\n{sel_str}")
-                        return [im]
-
-                    ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
-
-                else:
-                    pass
-
-                ani.save(figname.replace(".png", ".mp4"), writer="ffmpeg", extra_args=["-vcodec", "mpeg4"])
-                plt.close(ax.figure)
-                print(f'--> Animation saved: {figname.replace(".png", ".mp4")}')
-                return
-
-            else:
-                print(f"[WARN] Can't handle shape {first_slice.shape} with dims {dims}")
-                print("Maximum number of time-dependent dimensions is 2")
-                return
 
     def export_dataset(self, quantity: str, str_select: Optional[str] = None, filename: Optional[str] = None):
         """
@@ -406,12 +555,6 @@ class Field(xr.Dataset):
         except ImportError as e:
             raise ImportError("vtk python bindings are required for export_to_vtk") from e
 
-        if quantity not in self.quantity_timesteps:
-            raise KeyError(f"Quantity '{quantity}' not found or not time-dependent")
-
-        if timestep >= len(self.quantity_timesteps[quantity]):
-            raise IndexError(f"Timestep index {timestep} out of range for quantity '{quantity}'")
-
         if filename is None:
             filename = f"{quantity}.vts"
 
@@ -454,13 +597,13 @@ class Field(xr.Dataset):
         writer.Write()
         print(f"--> Exported to VTK : {filename}")
 
-    def plot_poloidalCS(self, timestep: int = 0, figname: str = "poloidal_CS_profiles.png"):
+    def plot_poloidalCS(self, timestep: int = 0, figname: str = "poloidal_CS_profiles.png", interpolation="spline16"):
         """
         Plot poloidal cross-section profiles for the field data. Similar behaviour to original method.
         """
         other_quantities = ["Upar", "density", "temperature"]
 
-        _, axs = plt.subplots(2, 3, figsize=(12, 8))
+        _, axs = plt.subplots(2, 3, figsize=(15, 8))
 
         # Static plots
         try:
@@ -495,6 +638,13 @@ class Field(xr.Dataset):
                 data_mean.plot(ax=ax, marker="o")
             ax.set_xlabel("tor1")
             ax.set_ylabel(quantity)
+        self.plot_slice(
+            "electrostatic_potential",
+            str_select="time=-1",
+            ax=axs[0][2],
+            cartesian_coords=True,
+            interpolation=interpolation,
+        )
         plt.tight_layout()
         plt.savefig(figname)
         print(f"--> Figure saved: {figname}")
@@ -621,23 +771,23 @@ class Field(xr.Dataset):
 
         if cartesian_coords:
             ds1.plot.pcolormesh(ax=axs[0], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
-            axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1}", pad=12)
+            axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1:.3f}", pad=12)
             ds2.plot.pcolormesh(ax=axs[1], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
-            axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2}", pad=12)
+            axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2:.3f}", pad=12)
             diff_select.plot.pcolormesh(
                 ax=axs[2], x="R", y="Z", cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"}
             )
             axs[2].set_title("Difference", pad=12)
         else:
             ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": quantity})
-            axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1}", pad=12)
+            axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1:.3f}", pad=12)
             ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": quantity})
-            axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2}", pad=12)
+            axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2:.3f}", pad=12)
             diff_select.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{quantity} (diff)"})
             axs[2].set_title("Difference", pad=12)
 
         if figname is None:
-            figname = f"compare_slice_{quantity}_{str_select_OK}_t{sim_time1}_vs_t{sim_time2}.png"
+            figname = f"compare_slice_{quantity}_{str_select_OK}_t{sim_time1:.3f}_vs_t{sim_time2:.3f}.png"
 
         if not usr_ax:
             plt.savefig(figname)
@@ -649,8 +799,11 @@ class Field(xr.Dataset):
 
 def _apply_selection(da: xr.DataArray, select_dims) -> xr.DataArray:
     """Apply selection with int -> isel, float -> sel (nearest)."""
-    isel_dict = {d: v for d, v in select_dims.items() if isinstance(v, int) and d in da.dims}
-    sel_dict = {d: v for d, v in select_dims.items() if isinstance(v, float) and d in da.dims}
+    invalid_dims = set(select_dims) - set(da.dims)
+    for d in invalid_dims:
+        del select_dims[d]
+    isel_dict = {d: v for d, v in select_dims.items() if isinstance(v, int)}
+    sel_dict = {d: v for d, v in select_dims.items() if isinstance(v, float)}
 
     if isel_dict:
         da = da.isel(isel_dict)
