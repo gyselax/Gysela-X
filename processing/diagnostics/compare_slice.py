@@ -91,7 +91,7 @@ if __name__ == "__main__":
         keys2 = time_independent_keys(field2)
         common_static = {k: keys1[k] for k in keys1 if k in keys2}
 
-        print("\Time dependent keys:")
+        print("\nTime dependent keys:")
         for key, da in common_static.items():
             dims_str = "{SCALAR}" if len(da.dims) == 0 else "{" + ", ".join(da.dims) + "}"
             print(f"/{key:<35} Variable {dims_str} Shape {da.shape}")
