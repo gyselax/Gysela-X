@@ -86,9 +86,11 @@ void PredCorr::operator()(
     // TODO: Move diagnostics to their own class
     DFieldMemSpTor2D density_sptor2D_alloc(idxrange_glob_sptor2d);
     DFieldMemSpTor2D temperature_sptor2D_alloc(idxrange_glob_sptor2d);
+    DFieldMemSpTor2D flux_sptor2D_alloc(idxrange_glob_sptor2d);
     DFieldMemSpTor2D Upar_sptor2D_alloc(idxrange_glob_sptor2d);
     DFieldSpTor2D density_sptor2D(density_sptor2D_alloc);
     DFieldSpTor2D temperature_sptor2D(temperature_sptor2D_alloc);
+    DFieldSpTor2D flux_sptor2D(flux_sptor2D_alloc);
     DFieldSpTor2D Upar_sptor2D(Upar_sptor2D_alloc);
 
     auto density_sptor2D_host_alloc = ddc::create_mirror_view(density_sptor2D);
@@ -189,10 +191,13 @@ void PredCorr::operator()(
                         density_sptor2D,
                         Upar_sptor2D,
                         temperature_sptor2D,
-                        get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+                        flux_sptor2D,
+                        get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit),
+                        get_const_field(gradPhi_cov));
                 ddc::parallel_deepcopy(density_sptor2D_host, density_sptor2D);
                 ddc::parallel_deepcopy(Upar_sptor2D_host, Upar_sptor2D);
                 ddc::parallel_deepcopy(temperature_sptor2D_host, temperature_sptor2D);
+                ddc::parallel_deepcopy(flux_sptor2D_host, flux_sptor2D);
                 // --> Transfer electrostatic potential
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {

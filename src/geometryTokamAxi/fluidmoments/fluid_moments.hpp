@@ -9,6 +9,7 @@
 #include "geometry.hpp"
 #include "mpitools.hpp"
 #include "quadrature.hpp"
+#include "advection_field_rhotheta.hpp"
 
 /**
  * @brief A class that computes fluid moments of the distribution function.
@@ -28,9 +29,11 @@ private:
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
     using IdxMoment = typename IdxRangeMoment::discrete_element_type;
+    using Mapping2D = Curvilinear2DToRZ;
 
     Quadrature<IdxRangeV2D, IdxRangeFdistribu> m_integrate_v2d;
     Bstar m_Bstars_op;
+    AdvectionFieldRhoTheta<Mapping2D, IdxRangeB, IdxRangeFdistribu> m_advectionfield_tor2d;
 
 public:
     /**
@@ -54,6 +57,14 @@ public:
     {
     };
 
+
+    /**
+     * A tag type to indicate that the particle flux should be calculated.
+     */
+    struct MomentFlux
+    {
+    };
+
     /**
      * A static instance of MomentDensity that can be used to indicated to the operator()
      * that the density should be calculated.
@@ -69,15 +80,25 @@ public:
      * that the temperature should be calculated.
      */
     static constexpr MomentTemperature s_temperature = MomentTemperature();
+    /**
+     * A static instance of MomentFlux that can be used to indicated to the operator()
+     * that the particle flux should be calculated.
+     */
+    static constexpr MomentFlux s_flux = MomentFlux();
 
     /**
      * The constructor for the operator.
      *
      * @param[in] integrate_v2d A quadrature method which integrates over the velocity space.
+     * @param[in] Bstars_op Bstar
+     * @param[in] advectionfield_tor2d Advection field operator in (tor1,tor2) direction.
      */
-    FluidMoments(Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d, Bstar Bstars_op)
+    FluidMoments(Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d,
+                 Bstar Bstars_op,
+                 AdvectionFieldRhoTheta<Mapping2D,IdxRangeB, IdxRangeFdistribu> advectionfield_tor2d)
         : m_integrate_v2d(integrate_v2d)
         , m_Bstars_op(Bstars_op)
+        , m_advectionfield_tor2d(advectionfield_tor2d)
     {
     }
 
@@ -199,6 +220,40 @@ public:
 
 
     /**
+     * Calculate the radial flux of the distribution function.
+     *
+     * @param[out] flux The flux for each species.
+     * @param[in] fdistribu_spv2Dtor2D_v2Dsplit The distribution function of all species.
+     * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential.
+     * @param[in] moment_flux A tag to ensure that the correct operator is called.
+     */
+    void operator()(
+            DFieldSpTor2D const flux,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
+            DVectorConstFieldTor2D_cov const gradPhi_cov,
+            MomentFlux)
+    {
+        // Computation of the flux given by
+        //    Gamma_r = \int fM * Adv(rho,theta)_gradr Jv dvpar dmu
+        Bstar Bstars_op_proxy = m_Bstars_op;
+
+        IdxRangeFdistribu idxrange_spv2Dtor2D_v2Dsplit(get_idx_range(fdistribu_spv2Dtor2D_v2Dsplit));
+        DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+        DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
+        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+
+        m_integrate_v2d(
+                Kokkos::DefaultExecutionSpace(),
+                flux,
+                KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                    IdxBstar const idx_bstar(idx_fdistribu);
+                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
+                    return jacobian_velocity * ddcHelper::get<Rho>(advecfield_tor2d(idx_fdistribu)) * fdistribu_spv2Dtor2D_v2Dsplit(idx_fdistribu);
+                });
+    }
+
+
+    /**
      * Compute all the moments of the distribution function.
      */
     void compute_all_moments(
@@ -206,15 +261,19 @@ public:
             DFieldSpTor2D const density,
             DFieldSpTor2D const mean_velocity,
             DFieldSpTor2D const temperature,
-            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit)
+            DFieldSpTor2D const flux,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
+            DVectorConstFieldTor2D_cov const gradPhi_cov)
     {
         IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(fdistribu_spv2Dtor2D_v2Dsplit));
         DFieldMemSpTor2D density_local_alloc(idxrange_sptor2d);
         DFieldMemSpTor2D mean_velocity_local_alloc(idxrange_sptor2d);
         DFieldMemSpTor2D temperature_local_alloc(idxrange_sptor2d);
+        DFieldMemSpTor2D flux_local_alloc(idxrange_sptor2d);
         DFieldSpTor2D density_local = get_field(density_local_alloc);
         DFieldSpTor2D mean_velocity_local = get_field(mean_velocity_local_alloc);
         DFieldSpTor2D temperature_local = get_field(temperature_local_alloc);
+        DFieldSpTor2D flux_local = get_field(flux_local_alloc);
         (*this)(density_local, fdistribu_spv2Dtor2D_v2Dsplit, s_density);
         (*this)(mean_velocity_local,
                 fdistribu_spv2Dtor2D_v2Dsplit,
@@ -225,6 +284,10 @@ public:
                 get_const_field(density_local),
                 get_const_field(mean_velocity_local),
                 s_temperature);
+        (*this)(flux_local,
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                get_const_field(gradPhi_cov),
+                s_flux);
 
         Kokkos::DefaultExecutionSpace().fence("Fence local fluid moments computation");
 
@@ -246,6 +309,13 @@ public:
                 temperature_local.data_handle(),
                 temperature.data_handle(),
                 temperature.size(),
+                MPI_type_descriptor_t<double>,
+                MPI_SUM,
+                mpi_comm);
+        MPI_Allreduce(
+                flux_local.data_handle(),
+                flux.data_handle(),
+                flux.size(),
                 MPI_type_descriptor_t<double>,
                 MPI_SUM,
                 mpi_comm);
