@@ -95,9 +95,11 @@ void PredCorr::operator()(
 
     auto density_sptor2D_host_alloc = ddc::create_mirror_view(density_sptor2D);
     auto temperature_sptor2D_host_alloc = ddc::create_mirror_view(temperature_sptor2D);
+    auto flux_sptor2D_host_alloc = ddc::create_mirror_view(flux_sptor2D);
     auto Upar_sptor2D_host_alloc = ddc::create_mirror_view(Upar_sptor2D);
     DFieldSpTor2D_host density_sptor2D_host(density_sptor2D_host_alloc);
     DFieldSpTor2D_host temperature_sptor2D_host(temperature_sptor2D_host_alloc);
+    DFieldSpTor2D_host flux_sptor2D_host(flux_sptor2D_host_alloc);
     DFieldSpTor2D_host Upar_sptor2D_host(Upar_sptor2D_host_alloc);
 
     //---------------------------------------------------------------------
@@ -209,6 +211,7 @@ void PredCorr::operator()(
                             .with("time_diags", time_globsimu)
                             .with("density", density_sptor2D_host)
                             .with("temperature", temperature_sptor2D_host)
+                            .with("flux", flux_sptor2D_host)
                             .with("Upar", Upar_sptor2D_host)
                             .with("electrostatic_potential", electrostatic_potential_host);
                 }
@@ -235,3 +238,4 @@ void PredCorr::operator()(
         iter_globsimu = iter_globsimu + 1;
     }
 }
+

@@ -30,6 +30,8 @@ private:
     using IdxB = typename IdxRangeB::discrete_element_type;
     using IdxMoment = typename IdxRangeMoment::discrete_element_type;
     using Mapping2D = Curvilinear2DToRZ;
+    using DVectorConstFieldTor2D_cov
+            = VectorConstField<double, IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>;
 
     Quadrature<IdxRangeV2D, IdxRangeFdistribu> m_integrate_v2d;
     Bstar m_Bstars_op;
@@ -286,7 +288,7 @@ public:
                 s_temperature);
         (*this)(flux_local,
                 fdistribu_spv2Dtor2D_v2Dsplit,
-                get_const_field(gradPhi_cov),
+                gradPhi_cov,
                 s_flux);
 
         Kokkos::DefaultExecutionSpace().fence("Fence local fluid moments computation");
@@ -321,3 +323,4 @@ public:
                 mpi_comm);
     }
 };
+

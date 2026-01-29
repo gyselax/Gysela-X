@@ -14,6 +14,7 @@ target_link_libraries("fluidmoments_tokamaxi"
         gslx::speciesinfo
         gyselax::geometry_tokamaxi
 	gyselax::gyrokinetic_tokamaxi
+	gyselax::vlasov_tokamaxi
 )
 
 add_library("gyselax::fluidmoments_tokamaxi" ALIAS "fluidmoments_tokamaxi")
