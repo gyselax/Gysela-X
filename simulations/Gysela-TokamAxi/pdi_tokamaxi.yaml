@@ -109,6 +109,7 @@ data:
   #-- Fluid moments
   density_sptor2D: sptor1tor2_double
   temperature_sptor2D: sptor1tor2_double
+  flux_sptor2D: sptor1tor2_double
   Upar_sptor2D: sptor1tor2_double
   
   #-- Electrostatic potential
@@ -275,6 +276,9 @@ plugins:
         temperature:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
+        flux:
+          type: sptor1tor2_double
+          dimensions: ['species','tor1','tor2']
         Upar:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
@@ -289,6 +293,7 @@ plugins:
         time_diags: ~
         density: ~
         temperature: ~
+        flux: ~
         Upar: ~
         electrostatic_potential: ~
 
