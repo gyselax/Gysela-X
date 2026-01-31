@@ -25,7 +25,6 @@ from yaml.loader import SafeLoader
 
 import initialisation.func_culham_equilibrium as culham
 
-
 # Import GVEC for geometry computation
 try:
     import gvec
