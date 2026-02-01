@@ -6,7 +6,7 @@
 
 #include <ddc/ddc.hpp>
 
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "mpitools.hpp"
 #include "quadrature.hpp"
 

@@ -4,7 +4,7 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "fluid_moments.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "iqnsolver.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"

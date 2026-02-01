@@ -10,10 +10,11 @@
 #include "BstareqB.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "fluid_moments.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "maxwellianequilibrium.hpp"
 #include "mesh_builder.hpp"
 #include "quadrature.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 #include "trapezoid_quadrature.hpp"
 
 namespace {
