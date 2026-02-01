@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "iqnsolver.hpp"
 
 /**

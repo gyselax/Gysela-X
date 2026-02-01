@@ -8,7 +8,7 @@
 
 #include "BstarTokamAxi.hpp"
 #include "ddc_helper.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "quadrature.hpp"
 
 /**

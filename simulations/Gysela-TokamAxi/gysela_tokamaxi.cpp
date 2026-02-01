@@ -23,7 +23,7 @@
 #include "euler.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
 #include "lie_poisson_bracket.hpp"

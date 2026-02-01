@@ -3,7 +3,7 @@
 #pragma once
 #include "charge_density_calculator.hpp"
 #include "ddc_aliases.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "iqnsolver.hpp"
 #include "polarpoissonlikesolver.hpp"
