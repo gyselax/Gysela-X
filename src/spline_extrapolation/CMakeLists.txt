@@ -10,6 +10,7 @@ target_link_libraries(spline_extrapolation
     INTERFACE
         DDC::core
         gslx::utils
+        gyselax::geometry_tokamaxi
 )
 
 add_library(gyselax::spline_extrapolation ALIAS spline_extrapolation)

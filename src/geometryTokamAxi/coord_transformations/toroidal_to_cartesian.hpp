@@ -87,6 +87,8 @@ private:
 public:
     /// The type of the argument of the function described by this 3D mapping.
     using CoordArg = Coord<Rho, Theta, Phi>;
+    /// The type of the argument of the Jacobian function described by this 3D mapping.
+    using CoordJacobian = Coord<Rho, Theta, Phi>;
     /// The type of the result of the function described by this 3D mapping.
     using CoordResult = Coord<X, Y, Z>;
     /// The type of the 2D first coordinates of CoordArg.

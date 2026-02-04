@@ -5,6 +5,7 @@
 
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "view.hpp"
 
 /**
@@ -138,7 +139,6 @@ public:
 
         KOKKOS_ASSERT(iro0 == m_idx_range_bspl_r.front());
 
-        Idx<BSplinesR> ir0 = get_idx_range<BSplinesR>(spline_coef).front();
         IdxStep<BSplinesTheta> itheta_offset
                 = itheta_min - get_idx_range<BSplinesTheta>(spline_coef).front();
 

@@ -9,11 +9,12 @@
 #include <pdi.h>
 
 #include "ddc_alias_inline_functions.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "input.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 
 int main(int argc, char** argv)
 {

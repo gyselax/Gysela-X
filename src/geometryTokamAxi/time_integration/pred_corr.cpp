@@ -17,9 +17,9 @@ PredCorr::PredCorr(
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         FluidMoments<BstarTokamAxi> fluid_moments_op,
         double deltat,
-        int nbstep_collisions,
-        int nb_restart,
-        int max_iter_pred_corr)
+        int32_t nbstep_collisions,
+        int32_t nb_restart,
+        int32_t max_iter_pred_corr)
     : m_max_iter_pred_corr(max_iter_pred_corr)
     , m_nbstep_collisions(nbstep_collisions)
     , m_nb_restart(nb_restart)
@@ -36,15 +36,15 @@ PredCorr::PredCorr(
 void PredCorr::operator()(
         DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit,
         DFieldTor2D electrostatic_potential,
-        long int& iter_globsimu,
-        long int& iter_fdistribu,
-        long int& iter_diags,
+        int64_t& iter_globsimu,
+        int64_t& iter_fdistribu,
+        int64_t& iter_diags,
         double& time_globsimu,
         double& time_algo,
         double& time_write,
-        int const nbiter,
-        int const nbstep_fdistribu,
-        int const nbstep_diag)
+        int32_t const nbiter,
+        int32_t const nbstep_fdistribu,
+        int32_t const nbstep_diag)
 {
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
@@ -75,14 +75,14 @@ void PredCorr::operator()(
     auto electrostatic_potential_host_alloc = ddc::create_mirror_view(electrostatic_potential);
     DFieldTor2D_host electrostatic_potential_host(electrostatic_potential_host_alloc);
 
-    IdxRangeTor2D idxrange_tor2D(idx_range_sptor2Dv2D_tor2Dsplit);
+    IdxRangeTor2D idxrange_tor2D(idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
             idxrange_tor2D);
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
             = get_field(gradPhi_cov_alloc);
 
 
-    IdxRangeSpTor2D idxrange_glob_sptor2d(idx_range_sptor2Dv2D_tor2Dsplit);
+    IdxRangeSpTor2D idxrange_glob_sptor2d(idxrange_spv2Dtor2D_v2Dsplit);
     // TODO: Move diagnostics to their own class
     DFieldMemSpTor2D density_sptor2D_alloc(idxrange_glob_sptor2d);
     DFieldMemSpTor2D temperature_sptor2D_alloc(idxrange_glob_sptor2d);
@@ -118,7 +118,6 @@ void PredCorr::operator()(
             electrostatic_potential,
             gradPhi_cov,
             get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-
 
     for (int iter_run = 0; iter_run < nbiter + 1; ++iter_run) {
         steady_clock::time_point const start_algo = steady_clock::now();

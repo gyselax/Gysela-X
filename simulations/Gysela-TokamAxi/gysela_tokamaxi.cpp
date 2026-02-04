@@ -23,7 +23,7 @@
 #include "euler.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
 #include "lie_poisson_bracket.hpp"
@@ -336,10 +336,10 @@ int main(int argc, char** argv)
     //----------------------------------------------
     steady_clock::time_point const start_init_fdistribu = steady_clock::now();
 
-    long int iter_globsimu;
+    int64_t iter_globsimu;
     double time_globsimu;
-    int nb_restart;
-    long int iter_fdistribu;
+    int32_t nb_restart;
+    int64_t iter_fdistribu;
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
     std::ostringstream fd_name;
@@ -370,30 +370,19 @@ int main(int argc, char** argv)
             = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
 
     //----------------------------------------------
-    // - Read poloidal cross-section of the 3 moments: density, temperature and Upar
+    // - Read poloidal cross-section of the density
+    // (required for Poisson solver)
     //----------------------------------------------
-    long int iter_diags;
+    int64_t iter_diags;
     DFieldMemSpTor2D_host density_sptor2D_host(idxrange_glob_sptor2d);
-    DFieldMemSpTor2D_host temperature_sptor2D_host(idxrange_glob_sptor2d);
-    DFieldMemSpTor2D_host Upar_sptor2D_host(idxrange_glob_sptor2d);
-    ddc::PdiEvent("read_fluid_moments")
+    ddc::PdiEvent("read_density")
             .with("iter_diags", iter_diags)
-            .with("density", density_sptor2D_host)
-            .with("temperature", temperature_sptor2D_host)
-            .with("Upar", Upar_sptor2D_host);
+            .with("density", density_sptor2D_host);
 
     auto density_sptor2D_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(density_sptor2D_host));
     DFieldSpTor2D density_sptor2D(get_field(density_sptor2D_alloc));
-    auto temperature_sptor2D_alloc = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(temperature_sptor2D_host));
-    DFieldSpTor2D temperature_sptor2D(get_field(temperature_sptor2D_alloc));
-    auto Upar_sptor2D_alloc = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(Upar_sptor2D_host));
-    DFieldSpTor2D Upar_sptor2D(get_field(Upar_sptor2D_alloc));
 
     steady_clock::time_point const end_init_fdistribu = steady_clock::now();
     double const time_init_fdistribu
@@ -620,6 +609,7 @@ int main(int argc, char** argv)
             nb_restart);
 
     double time_algo, time_write;
+
     predictor_corrector(
             fdistribu_tn_sptor2Dv2D_tor2Dsplit,
             electrostatic_potential,
@@ -646,13 +636,13 @@ int main(int argc, char** argv)
         std::cout << " - Writing time : " << time_write << "s\n";
     }
 
-    PDI_finalize();
-
-    MPI_Finalize();
-
     PC_tree_destroy(&conf_pdi);
 
     PC_tree_destroy(&conf_gyselax);
+
+    PDI_finalize();
+
+    MPI_Finalize();
 
     return EXIT_SUCCESS;
 }

@@ -7,10 +7,11 @@
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
 #include "rk4.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 #include "spline_polar_foot_finder.hpp"
 
 namespace vlasov_vpar2dvpar {

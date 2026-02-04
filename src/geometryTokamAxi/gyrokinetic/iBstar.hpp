@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 
 /**
  * @brief An abstract class for initialising bstar (species, r, theta, vpar).

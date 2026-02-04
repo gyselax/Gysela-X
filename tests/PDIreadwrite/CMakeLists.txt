@@ -21,6 +21,7 @@ add_test(NAME TestPdiReadWriteNetcdf
         "$<TARGET_FILE:test_pdi_readwriteRZ>"
 	"${CMAKE_CURRENT_SOURCE_DIR}/pdi_readwriteRZ_netcdf.yml"
         "$<TARGET_FILE:Python3::Interpreter>")
+set_property(TEST TestPdiReadWriteNetcdf PROPERTY TIMEOUT 200)
 
 add_test(NAME TestPdiReadWriteHdf5
     COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/test_pdi_readwriteRZ.sh"
@@ -28,3 +29,4 @@ add_test(NAME TestPdiReadWriteHdf5
         "$<TARGET_FILE:test_pdi_readwriteRZ>"
 	"${CMAKE_CURRENT_SOURCE_DIR}/pdi_readwriteRZ_hdf5.yml"
         "$<TARGET_FILE:Python3::Interpreter>")
+set_property(TEST TestPdiReadWriteHdf5 PROPERTY TIMEOUT 200)
