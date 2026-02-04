@@ -26,12 +26,12 @@ metadata:
   diags_filename: {type: array, subtype: char, size: "$diags_filename_size"}
   fdistribu_filename_size: size_t
   fdistribu_filename: {type: array, subtype: char, size: "$fdistribu_filename_size"}
-  iter_glob: int
+  iter_glob: int64
   time_fdistribu: double
   time_diags: double
-  nb_restart: int
-  iter_diags: int
-  iter_fdistribu: int
+  nb_restart: int32
+  iter_diags: int64
+  iter_fdistribu: int64
 
   #-- Parallel data
   local_fdistribu_starts: { type: array, subtype: size_t, size: 5 }
@@ -209,12 +209,22 @@ plugins:
         temperature: ~
         Upar: ~
 
+    # -- Read density
+    - file: '${diags_filename}'
+      on_event: [read_density]
+      variables:
+        density:
+          type: sptor1tor2_double
+          dimensions: ['species','tor1','tor2']
+      read:
+        density: ~
+
     # -- Read potential
     - file: '${diags_filename}'
       on_event: [read_potential]
       variables:
         iter_diags:
-          type: int
+          type: int64
         electrostatic_potential:
           type: tor1tor2_double
           dimensions: ['tor1','tor2']
@@ -227,13 +237,13 @@ plugins:
       on_event: [read_fdistribu]
       variables:
         iter_glob:
-          type: int
+          type: int64
         time_fdistribu:
           type: double
         nb_restart:
           type: int
         iter_fdistribu:
-          type: int
+          type: int64
         fdistribu:
           type: array
           subtype: double
@@ -266,7 +276,7 @@ plugins:
           type: tor2_double
           dimensions: ['tor2']
         iter_diags:
-          type: int
+          type: int64
         time_diags:
           type: double
         density:
@@ -320,13 +330,13 @@ plugins:
           dimensions: ['mu']
           size: [ '$mu_extents[0]' ]
         iter_glob:
-          type: int
+          type: int64
         time_fdistribu:
           type: double
         nb_restart:
-          type: int
+          type: int32
         iter_fdistribu:
-          type: int
+          type: int64
         fdistribu:
           type: array
           subtype: double

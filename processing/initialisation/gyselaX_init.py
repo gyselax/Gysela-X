@@ -12,6 +12,7 @@ Created on 2025-01-03
 from argparse import ArgumentParser
 from pathlib import Path
 
+import numpy as np
 import xarray as xr
 import sys
 
@@ -105,15 +106,15 @@ if __name__ == "__main__":
     )
     ds_diags = ds_fluidmoments
     ds_diags["electrostatic_potential"] = da_potential
-    ds_diags["iter_diags"] = 0
+    ds_diags["iter_diags"] = np.int64(0)
     ds_diags["time_diags"] = 0.0
 
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct)
-    ds_fdistribu["iter_glob"] = 0
+    ds_fdistribu["iter_glob"] = np.int64(0)
     ds_fdistribu["time_fdistribu"] = 0.0
-    ds_fdistribu["nb_restart"] = 0
-    ds_fdistribu["iter_fdistribu"] = 0
+    ds_fdistribu["nb_restart"] = np.int32(0)
+    ds_fdistribu["iter_fdistribu"] = np.int64(0)
 
     # Plot if plot_bool is True
     if plot_bool:
