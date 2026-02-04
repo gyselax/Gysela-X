@@ -7,6 +7,7 @@
 #include <ddc/ddc.hpp>
 
 #include "geometry_tokamaxi.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 #include "mpitools.hpp"
 #include "quadrature.hpp"
 #include "advection_field_rhotheta.hpp"
