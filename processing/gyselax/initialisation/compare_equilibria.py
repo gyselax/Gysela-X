@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-import init_culham_magnetconfig as init_magnetconfig
-import init_distribution_function as init_fdistribu
-import init_electric_potential as init_potential
+from gyselax.initialisation import init_magnetconfig
+from gyselax.initialisation import init_distribution_function as init_fdistribu
+from gyselax.initialisation import init_electric_potential as init_potential
 
 
 def load_equilibrium(geometry_choice, output_prefix):
