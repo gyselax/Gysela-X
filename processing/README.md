@@ -1,0 +1,41 @@
+# Gysela-X Python Package
+
+This package provides Python tools for Gysela-X++ processing, including initialisation, diagnostics, and utility functions.
+
+## Installation
+
+Install the package in editable mode from the `processing/` directory:
+
+```bash
+pip install -e processing/
+```
+
+This will install the `gyselax-tools` command-line tool and all required dependencies.
+
+## Usage
+
+After installation, you can use the `gyselax-tools` command from anywhere.
+To see the available options simply run
+
+```bash
+gyselax-tools --help
+```
+or
+
+```bash
+gyselax-tools
+```
+
+Further information about the subcommands can also be obtained by running:
+
+
+```bash
+gyselax-tools <SUBCOMMAND> --help
+```
+## Further Documentation
+
+For more detailed documentation, see:
+
+- [Initialisation README](gyselax/initialisation/README.md) - Detailed initialisation guide
+- [Diagnostics README](gyselax/diagnostics/README.md) - Diagnostic tools documentation
+

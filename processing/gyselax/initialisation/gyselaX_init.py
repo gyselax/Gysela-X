@@ -14,29 +14,26 @@ from pathlib import Path
 
 import numpy as np
 import xarray as xr
-import sys
 
-# adding the parent directory to
-# the sys.path.
-sys.path.append(Path(__file__).parent.parent)
+from gyselax.utils.function_utils import save_xarray_dataset
+from gyselax.initialisation import init_magnetconfig
+from gyselax.initialisation import init_distribution_function as init_fdistribu
+from gyselax.initialisation import init_electric_potential as init_potential
+from gyselax.initialisation import plotting_initial_state as plotting
 
-from utils.function_utils import save_xarray_dataset
-import initialisation.init_magnetconfig as init_magnetconfig
-import initialisation.init_distribution_function as init_fdistribu
-import initialisation.init_electric_potential as init_potential
-import initialisation.plotting_initial_state as plotting
 
-if __name__ == "__main__":
-    parser = ArgumentParser(description="Initialisation of GyselaX")
+def setup_init_parser(parser):
+    """Setup the parser for the initialisation command."""
     parser.add_argument(
         "-i",
         "--input_file",
         action="store",
         nargs="?",
-        default=Path("input_examples/init_TokamAxi_culham.yaml"),
+        default=Path(__file__).parent / "input_examples" / "init_TokamAxi_RH_small.yaml",
         type=Path,
-        help="input YAML file (default: init_TokamAxi_culham.yaml)",
+        help="input YAML file (default: init_TokamAxi_RH_small.yaml)",
     )
+
     parser.add_argument(
         "-g",
         "--geometry",
@@ -61,10 +58,20 @@ if __name__ == "__main__":
         help="Folder to save the initialisation files ",
     )
     parser.add_argument("-p", "--plots", action="store_true", help="Activate plots")
-    args = parser.parse_args()
+
+
+def main(args=None):
+    """Main function for initialisation."""
+
+    if args is None:
+        parser = ArgumentParser(description="Initialisation of GyselaX")
+        setup_init_parser(parser)
+        args = parser.parse_args()
+
+    input_YAMLfile = args.input_file
+    output_folder = args.output_folder
 
     # Reading of the arguments
-    input_YAMLfile = args.input_file
     print(f"Read {input_YAMLfile.name}")
 
     geometry_choice = args.geometry
@@ -81,10 +88,8 @@ if __name__ == "__main__":
         raise ValueError("Invalid geometry choice. Please choose culham or gvec.")
 
     # Define the suffix of the files that will be saved
-    format_files = args.format_files
     output_suffix = ".nc" if args.format_files == "NetCDF" else ".h5"
 
-    output_folder = args.output_folder
     output_folder.mkdir(parents=True, exist_ok=True)  # Create folder if it doesn't exist
 
     plot_bool = args.plots
@@ -131,3 +136,7 @@ if __name__ == "__main__":
     save_xarray_dataset(ds_diags, output_diags_file)
     output_fdistribu_file = output_folder / f"GyselaX_fdistribu_d00000{output_suffix}"
     save_xarray_dataset(ds_fdistribu, output_fdistribu_file)
+
+
+if __name__ == "__main__":
+    main()

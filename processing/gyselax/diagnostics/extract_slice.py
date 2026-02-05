@@ -5,14 +5,15 @@ Usage :
         python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
 """
 
-from Field import Field  # pylint: disable=import-error
 import matplotlib.pyplot as plt
+from gyselax.diagnostics.Field import Field
 import numpy as np
 import argparse
 import sys
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Extract slice from the simulation results")
+
+def setup_extract_slice_parser(parser):
+    """Setup the parser for the extract slice command."""
     parser.add_argument(
         "-i",
         "--input_dir",
@@ -58,7 +59,12 @@ if __name__ == "__main__":
         help="Interpolation method tu use (none, bicubic, gaussian, spline16, spline36, quadratic)",
     )
 
-    args = parser.parse_args()
+
+def main(args=None):
+    if args is None:
+        parser = argparse.ArgumentParser(description="Extract slices from 5D distribution function")
+        setup_extract_slice_parser(parser)
+        args = parser.parse_args()
 
     if args.keys:
         diag = Field(args.input_dir)
@@ -118,3 +124,8 @@ if __name__ == "__main__":
         cartesian_coords=args.no_cart,
         interpolation=args.interp,
     )
+
+
+if __name__ == "__main__":
+
+    main()

@@ -1,0 +1,99 @@
+"""
+Command-line interface for Gysela-X python tools.
+
+============================================================================
+ADD NEW COMMANDS HERE
+============================================================================
+To add a new subcommand (e.g., initialisation, diagnostics, etc.):
+1. Create a new parser: new_parser = subparsers.add_parser("command_name", ...)
+2. Add arguments: new_parser.add_argument(...)
+
+Example commands that could be added:
+  - initialisation: Initialisation tools (see "init" command above as example)
+  - diagnostics: Diagnostic tools and analysis
+  - analysis: Post-processing analysis
+  - plot: Visualisation tools
+  - convert: File format conversion
+============================================================================
+"""
+
+from argparse import ArgumentParser
+from gyselax.initialisation.gyselaX_init import setup_init_parser
+from gyselax.initialisation.gyselaX_init import main as init_main
+from gyselax.diagnostics.compare_slice import setup_compare_slice_parser
+from gyselax.diagnostics.compare_slice import main as compare_main
+from gyselax.diagnostics.extract_slice import setup_extract_slice_parser
+from gyselax.diagnostics.extract_slice import main as extract_main
+from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
+from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
+from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
+from gyselax.diagnostics.copy_to_hdf5 import main as copy_to_hdf5_main
+
+
+def main():
+    """Main entry point for gyselax command."""
+    parser = ArgumentParser(description="Gysela-X python tools")
+    subparsers = parser.add_subparsers(dest="command", title="Available commands", required=False)
+
+    # ============================================================================
+    # INITIALISATION COMMANDS
+    # ============================================================================
+    # Add init subcommand
+    init_description = "Initialisation of GyselaX"
+    init_parser = subparsers.add_parser("init", description=init_description, help=init_description)
+    setup_init_parser(init_parser)
+    init_parser.set_defaults(func=init_main)
+
+    # ============================================================================
+    # DIAGNOSTICS COMMANDS
+    # ============================================================================
+    diagnostics_description = "Diagnostics of GyselaX"
+    diagnostics_parser = subparsers.add_parser(
+        "diagnostics", description=diagnostics_description, help=diagnostics_description
+    )
+    diag_subparser = diagnostics_parser.add_subparsers(dest="diag_command", required=True)
+
+    compare_description = "Compare slices"
+    compare_parser = diag_subparser.add_parser(
+        "compare_slice", description=compare_description, help=compare_description
+    )
+    setup_compare_slice_parser(compare_parser)
+    compare_parser.set_defaults(func=compare_main)
+
+    extract_description = "Extract slices"
+    extract_parser = diag_subparser.add_parser(
+        "extract_slice", description=extract_description, help=extract_description
+    )
+    setup_extract_slice_parser(extract_parser)
+    extract_parser.set_defaults(func=extract_main)
+
+    # ============================================================================
+    # UTILS COMMANDS
+    # ============================================================================
+    copy_to_netcdf_description = "Copies data to NetCDF4 format"
+    copy_to_netcdf_parser = subparsers.add_parser(
+        "copy_to_netcdf", description=copy_to_netcdf_description, help=copy_to_netcdf_description
+    )
+    setup_copy_to_netcdf_parser(copy_to_netcdf_parser)
+    copy_to_netcdf_parser.set_defaults(func=copy_to_netcdf_main)
+
+    copy_to_hdf5_description = "Copies data to HDF5 format"
+    copy_to_hdf5_parser = subparsers.add_parser(
+        "copy_to_hdf5", description=copy_to_hdf5_description, help=copy_to_hdf5_description
+    )
+    setup_copy_to_hdf5_parser(copy_to_hdf5_parser)
+    copy_to_hdf5_parser.set_defaults(func=copy_to_hdf5_main)
+
+    # ============================================================================
+    # PARSE COMMANDS AND EXECUTE THE CORRECT FUNCTION
+    # ============================================================================
+    args = parser.parse_args()
+
+    if hasattr(args, "func"):
+        args.func(args)
+    else:
+        parser.print_help()
+
+
+if __name__ == "__main__":
+    main()

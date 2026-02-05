@@ -5,10 +5,10 @@ Field Diagnostic tests.
 import argparse
 import time
 import tracemalloc
-from Field import Field  # pylint: disable=import-error
+from gyselax.diagnostics.Field import Field
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Field Diagnostic test.")
+
+def setup_test_parser(parser):
     parser.add_argument(
         "--i",
         action="store",
@@ -29,7 +29,12 @@ if __name__ == "__main__":
         help="Interpolation Method to use (none, bicubic, spline16, spline36, gaussian, quadratic,...).",
     )
 
-    args = parser.parse_args()
+
+def main(args=None):
+    if args is None:
+        parser = argparse.ArgumentParser(description="Field Diagnostic test.")
+        setup_test_parser(parser)
+        args = parser.parse_args()
 
     tracemalloc.start()
     t0 = time.perf_counter()
@@ -86,3 +91,8 @@ if __name__ == "__main__":
         )
         diag.plot_slice("electrostatic_potential", str_select="", cartesian_coords=False, interpolation=args.interp)
         diag.plot_poloidalCS(interpolation=args.interp)
+
+
+if __name__ == "__main__":
+
+    main()

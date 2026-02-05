@@ -17,13 +17,13 @@ import time
 from pathlib import Path
 
 import numpy as np
-import utils.function_utils as fut
-import utils.math_utils as mut
+import gyselax.utils.function_utils as fut
+import gyselax.utils.math_utils as mut
 import xarray as xr
 import yaml
 from yaml.loader import SafeLoader
 
-import initialisation.func_culham_equilibrium as culham
+from gyselax.initialisation import func_culham_equilibrium as culham
 
 # Import GVEC for geometry computation
 try:
