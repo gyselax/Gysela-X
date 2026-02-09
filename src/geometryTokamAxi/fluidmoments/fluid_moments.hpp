@@ -62,9 +62,16 @@ public:
 
 
     /**
-     * A tag type to indicate that the particle flux should be calculated.
+     * A tag type to indicate that the particle radial flux should be calculated.
      */
-    struct MomentFlux
+    struct MomentFlux_rho
+    {
+    };
+
+    /**
+     * A tag type to indicate that the particle poloidal flux should be calculated.
+     */
+    struct MomentFlux_theta
     {
     };
 
@@ -84,10 +91,15 @@ public:
      */
     static constexpr MomentTemperature s_temperature = MomentTemperature();
     /**
-     * A static instance of MomentFlux that can be used to indicated to the operator()
-     * that the particle flux should be calculated.
+     * A static instance of MomentFlux_rho that can be used to indicated to the operator()
+     * that the particle radial flux should be calculated.
      */
-    static constexpr MomentFlux s_flux = MomentFlux();
+    static constexpr MomentFlux_rho s_flux_rho = MomentFlux_rho();
+    /**
+     * A static instance of MomentFlux_theta that can be used to indicated to the operator()
+     * that the particle poloidal flux should be calculated.
+     */
+    static constexpr MomentFlux_theta s_flux_theta = MomentFlux_theta();
 
     /**
      * The constructor for the operator.
@@ -225,18 +237,18 @@ public:
     /**
      * Calculate the radial flux of the distribution function.
      *
-     * @param[out] flux The flux for each species.
+     * @param[out] flux_rho The radial flux for each species.
      * @param[in] fdistribu_spv2Dtor2D_v2Dsplit The distribution function of all species.
      * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential.
-     * @param[in] moment_flux A tag to ensure that the correct operator is called.
+     * @param[in] moment_flux_rho A tag to ensure that the correct operator is called.
      */
     void operator()(
-            DFieldSpTor2D const flux,
+            DFieldSpTor2D const flux_rho,
             DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
             DVectorConstFieldTor2D_cov const gradPhi_cov,
-            MomentFlux)
+            MomentFlux_rho)
     {
-        // Computation of the flux given by
+        // Computation of the radial flux given by
         //    Gamma_r = \int fM * Adv(rho,theta)_gradr Jv dvpar dmu
         Bstar Bstars_op_proxy = m_Bstars_op;
 
@@ -247,11 +259,45 @@ public:
 
         m_integrate_v2d(
                 Kokkos::DefaultExecutionSpace(),
-                flux,
+                flux_rho,
                 KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
                     IdxBstar const idx_bstar(idx_fdistribu);
                     double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
                     return jacobian_velocity * ddcHelper::get<Rho>(advecfield_tor2d(idx_fdistribu)) * fdistribu_spv2Dtor2D_v2Dsplit(idx_fdistribu);
+                });
+    }
+
+
+    /**
+     * Calculate the poloidal flux of the distribution function.
+     *
+     * @param[out] flux_theta The poloidal flux for each species.
+     * @param[in] fdistribu_spv2Dtor2D_v2Dsplit The distribution function of all species.
+     * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential.
+     * @param[in] moment_flux_theta A tag to ensure that the correct operator is called.
+     */
+    void operator()(
+            DFieldSpTor2D const flux_theta,
+            DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
+            DVectorConstFieldTor2D_cov const gradPhi_cov,
+            MomentFlux_theta)
+    {
+        // Computation of the poloidal flux given by
+        //    Gamma_theta = \int fM * Adv(rho,theta)_gradtheta Jv dvpar dmu
+        Bstar Bstars_op_proxy = m_Bstars_op;
+
+        IdxRangeFdistribu idxrange_spv2Dtor2D_v2Dsplit(get_idx_range(fdistribu_spv2Dtor2D_v2Dsplit));
+        DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+        DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
+        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+
+        m_integrate_v2d(
+                Kokkos::DefaultExecutionSpace(),
+                flux_theta,
+                KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
+                    IdxBstar const idx_bstar(idx_fdistribu);
+                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
+                    return jacobian_velocity * ddcHelper::get<Theta>(advecfield_tor2d(idx_fdistribu)) * fdistribu_spv2Dtor2D_v2Dsplit(idx_fdistribu);
                 });
     }
 
@@ -264,7 +310,8 @@ public:
             DFieldSpTor2D const density,
             DFieldSpTor2D const mean_velocity,
             DFieldSpTor2D const temperature,
-            DFieldSpTor2D const flux,
+            DFieldSpTor2D const flux_rho,
+            DFieldSpTor2D const flux_theta,
             DConstFieldSpV2DTor2D const fdistribu_spv2Dtor2D_v2Dsplit,
             DVectorConstFieldTor2D_cov const gradPhi_cov)
     {
@@ -272,11 +319,13 @@ public:
         DFieldMemSpTor2D density_local_alloc(idxrange_sptor2d);
         DFieldMemSpTor2D mean_velocity_local_alloc(idxrange_sptor2d);
         DFieldMemSpTor2D temperature_local_alloc(idxrange_sptor2d);
-        DFieldMemSpTor2D flux_local_alloc(idxrange_sptor2d);
+        DFieldMemSpTor2D flux_rho_local_alloc(idxrange_sptor2d);
+        DFieldMemSpTor2D flux_theta_local_alloc(idxrange_sptor2d);
         DFieldSpTor2D density_local = get_field(density_local_alloc);
         DFieldSpTor2D mean_velocity_local = get_field(mean_velocity_local_alloc);
         DFieldSpTor2D temperature_local = get_field(temperature_local_alloc);
-        DFieldSpTor2D flux_local = get_field(flux_local_alloc);
+        DFieldSpTor2D flux_rho_local = get_field(flux_rho_local_alloc);
+        DFieldSpTor2D flux_theta_local = get_field(flux_theta_local_alloc);
         (*this)(density_local, fdistribu_spv2Dtor2D_v2Dsplit, s_density);
         (*this)(mean_velocity_local,
                 fdistribu_spv2Dtor2D_v2Dsplit,
@@ -287,10 +336,14 @@ public:
                 get_const_field(density_local),
                 get_const_field(mean_velocity_local),
                 s_temperature);
-        (*this)(flux_local,
+        (*this)(flux_rho_local,
                 fdistribu_spv2Dtor2D_v2Dsplit,
                 gradPhi_cov,
-                s_flux);
+                s_flux_rho);
+        (*this)(flux_theta_local,
+                fdistribu_spv2Dtor2D_v2Dsplit,
+                gradPhi_cov,
+                s_flux_theta);
 
         Kokkos::DefaultExecutionSpace().fence("Fence local fluid moments computation");
 
@@ -316,9 +369,16 @@ public:
                 MPI_SUM,
                 mpi_comm);
         MPI_Allreduce(
-                flux_local.data_handle(),
-                flux.data_handle(),
-                flux.size(),
+                flux_rho_local.data_handle(),
+                flux_rho.data_handle(),
+                flux_rho.size(),
+                MPI_type_descriptor_t<double>,
+                MPI_SUM,
+                mpi_comm);
+        MPI_Allreduce(
+                flux_theta_local.data_handle(),
+                flux_theta.data_handle(),
+                flux_theta.size(),
                 MPI_type_descriptor_t<double>,
                 MPI_SUM,
                 mpi_comm);
