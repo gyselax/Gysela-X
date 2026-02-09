@@ -43,10 +43,13 @@ firefox build-docs/docs/html/index.html
 ## Running
 
 ```
+python -m venv py_gyselax_env
+source py_gyselax_env/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e processing/
 mkdir simdir
-pip install -e processing/
 cd simdir
-gyselax-tools init -i ../processing/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o . -p
+gys-init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o . -p
 ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml
 ```
 
