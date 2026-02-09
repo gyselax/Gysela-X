@@ -32,6 +32,20 @@ Further information about the subcommands can also be obtained by running:
 ```bash
 gyselax-tools <SUBCOMMAND> --help
 ```
+
+This will also install the `gys-init`, `gys-diags` and `gys-utils` command-line tools: 
+
+```bash
+# Initialisation shortcut
+gys-init <command-options> --help
+
+# Diagnostics shortcut
+gys-diags {extract_slice, compare_slice} <command-options> --help
+
+# Utilities shortcut
+gys-utils {copy_to_netcdf, copy_to_hdf5} <command-options> --help
+```
+
 ## Further Documentation
 
 For more detailed documentation, see:

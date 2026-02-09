@@ -124,6 +124,12 @@ def main(args=None):
         n_species = field["species"].shape[0]
         vpar_idx = int(field["vpar"].shape[0] / 2)
 
+        if "time_diags" or "time_fdistribu" not in field[args.dataset].dims:
+            print(
+                f"In order to compare {args.dataset}, please select at least one dimension from {field[args.dataset].dims}"
+            )
+            sys.exit(0)
+
         dim_keys = [
             ("time_diags", "tor1", "tor2"),
             ("time_diags", "species", "tor1", "tor2"),

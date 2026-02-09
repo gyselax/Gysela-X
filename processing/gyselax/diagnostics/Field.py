@@ -70,7 +70,12 @@ class Field(xr.Dataset):
         self.quantities: List[str] = []
 
         mf_dataset = xr.open_mfdataset(
-            self.data_paths, engine="netcdf4", preprocess=preprocess, combine="by_coords", mask_and_scale=False
+            self.data_paths,
+            engine="netcdf4",
+            preprocess=preprocess,
+            combine="by_coords",
+            mask_and_scale=False,
+            chunks={"time_fdistribu": 1, "time_diags": 1},
         )
         #         mf_dataset = xr.open_mfdataset(
         #             self.data_paths, engine="h5netcdf", preprocess=preprocess, combine="by_coords", mask_and_scale=False, backend_kwargs={"phony_dims": "sort"}, parallel=True
@@ -111,9 +116,15 @@ class Field(xr.Dataset):
         da = _apply_selection(self[quantity], sel)
         del sel[time_dim]
         dims = da.dims
-        title_str = "\n" + ", ".join(f"{k}={da[k].item():.2f}" for k, _ in sel.items()) if len(sel) != 0 else ""
-        figname_suffix = "_" + "_".join(f"{k}eq{da[k].item():.2f}" for k, _ in sel.items()) if len(sel) != 0 else ""
-        figname = f"{quantity}_slice{figname_suffix}.png"
+
+        INT_KEYS = {"species", "metric1", "metric2"}
+
+        def format_value(k):
+            return f"{int(da[k].item())}" if k in INT_KEYS else f"{da[k].item():.2f}"
+
+        title_str = "\n" + ", ".join(f"{k}={format_value(k)}" for k, _ in sel.items()) if len(sel) != 0 else ""
+        figname_suffix = "_" + "_".join(f"{k}{format_value(k)}" for k, _ in sel.items()) if len(sel) != 0 else ""
+        figname = f"{quantity}{figname_suffix}_t{sim_time:.2f}.png"
         figname = figname.replace("species", "sp").replace("fdistribu", "f")
 
         pcolormesh_dict = {}
@@ -140,16 +151,22 @@ class Field(xr.Dataset):
         time_name = self[quantity].dims[0]
         time_values = self[time_name].values
         da = _apply_selection(self[quantity], select_dict)
+
+        INT_KEYS = {"species", "metric1", "metric2"}
+
+        def format_value(k):
+            return f"{int(da[k].item())}" if k in INT_KEYS else f"{da[k].item():.2f}"
+
         title_str = (
-            "\n" + ", ".join(f"{k}={da[k].item():.2f}" for k, _ in select_dict.items()) if len(select_dict) != 0 else ""
+            "\n" + ", ".join(f"{k}={format_value(k)}" for k, _ in select_dict.items()) if len(select_dict) != 0 else ""
         )
         figname_suffix = (
-            "_" + "_".join(f"{k}eq{da[k].item():.2f}" for k, _ in select_dict.items()) if len(select_dict) != 0 else ""
+            "_" + "_".join(f"{k}{format_value(k)}" for k, _ in select_dict.items()) if len(select_dict) != 0 else ""
         )
-        figname = f"{quantity}_slice{figname_suffix}.png"
+        figname = f"{quantity}{figname_suffix}.png"
         figname = figname.replace("species", "sp").replace("fdistribu", "f")
         ndim = da.ndim
-        non_time_dims = da.dims[1:]
+        non_time_dims = [d for d in da.dims if d != "time_fdistribu" and d != "time_diags"]
 
         pcolormesh_dict = {}
         if cartesian_coords:
@@ -314,6 +331,10 @@ class Field(xr.Dataset):
             fig = ax.figure
 
         x = da.coords[dims[0]].values
+        try:
+            y = da.coords[dims[1]].values
+        except Exception:
+            y = time_values
         vmin, vmax = dask.compute(da.min(), da.max())
         min_value = vmin.item()
         max_value = vmax.item()
@@ -323,7 +344,7 @@ class Field(xr.Dataset):
             cmap: str = "seismic"
         pcm = ax.imshow(
             da,
-            extent=[x.min(), x.max(), time_values.min(), time_values.max()],
+            extent=[x.min(), x.max(), y.min(), y.max()],
             origin="lower",
             aspect="auto",
             cmap=cmap,
@@ -333,7 +354,11 @@ class Field(xr.Dataset):
         )
         fig.colorbar(pcm, ax=ax, label=quantity)
         ax.set_xlabel(da.coords[dims[0]].name)
-        ax.set_ylabel("Time (s)")
+        try:
+            # If quantity has no time dependency, it is treated as a dynamic plot ..
+            ax.set_ylabel(da.coords[dims[1]].name)
+        except Exception:
+            ax.set_ylabel("Time (s)")
         ax.set_title(f"Evolution of {quantity}{sel_str}", pad=12)
         if own_ax:
             fig.savefig(figname)
@@ -479,9 +504,6 @@ class Field(xr.Dataset):
         str_select = str_select.replace(" ", "")
         dict_select = parse_str_select(str_select) if str_select else {}
         timestep_locked = "time" in dict_select
-
-        if not any(dim in ["time_diags", "time_fdistribu"] for dim in self[quantity].dims):
-            raise KeyError(f"{quantity} is not recognised as time-dependent.")
 
         if timestep_locked:
             meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords)
