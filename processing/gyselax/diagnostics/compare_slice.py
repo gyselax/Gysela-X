@@ -7,7 +7,7 @@ Usage :
 
 import argparse
 import sys
-from Field import Field
+from gyselax.diagnostics.Field import Field
 import matplotlib.pyplot as plt
 
 
@@ -34,8 +34,8 @@ def time_dependent_info(field):
     return out
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Compare slices from 5D distribution function")
+def setup_compare_slice_parser(parser):
+    """Setup the parser for the compare slice command."""
     parser.add_argument(
         "-i",
         "--input_dir_1",
@@ -77,7 +77,13 @@ if __name__ == "__main__":
         "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
     )
 
-    args = parser.parse_args()
+
+def main(args=None):
+    """Main function for compare slice."""
+    if args is None:
+        parser = argparse.ArgumentParser(description="Compare slices from 5D distribution function")
+        setup_compare_slice_parser(parser)
+        args = parser.parse_args()
 
     if args.keys:
         field1 = Field(args.input_dir_1)
@@ -117,6 +123,12 @@ if __name__ == "__main__":
         field = Field(args.input_dir_1)
         n_species = field["species"].shape[0]
         vpar_idx = int(field["vpar"].shape[0] / 2)
+
+        if "time_diags" or "time_fdistribu" not in field[args.dataset].dims:
+            print(
+                f"In order to compare {args.dataset}, please select at least one dimension from {field[args.dataset].dims}"
+            )
+            sys.exit(0)
 
         dim_keys = [
             ("time_diags", "tor1", "tor2"),
@@ -212,3 +224,8 @@ if __name__ == "__main__":
                 figname=args.output,
                 cartesian_coords=args.no_cart,
             )
+
+
+if __name__ == "__main__":
+
+    main()

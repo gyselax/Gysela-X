@@ -6,16 +6,22 @@ Usage :
 """
 
 import argparse
-from utils.function_utils import copy_to_hdf5
+from gyselax.utils.function_utils import copy_to_hdf5
 
-if __name__ == "__main__":
-    """
-    Copies the elements from the IO NetCDF4 file (GyselaX_io.nc) to HDF5 files (GyselaX_io.h5, fdistribu_timestepxxxxx.h5)
-    """
-    parser = argparse.ArgumentParser(description="Copies the NetCDF4 files contents to HDF5 restart files.")
+
+def setup_copy_to_hdf5_parser(parser):
     parser.add_argument("sim_dir", type=str, help="Directory containing the simulation's data / the NetCDF4 files.")
     parser.add_argument("output_dir", type=str, help="Output directory for the HDF5 files")
-    args = parser.parse_args()
+
+
+def main(args=None):
+    if args is None:
+        parser = argparse.ArgumentParser(description="Convert NetCDF4 files to HDF5.")
+        setup_copy_to_hdf5_parser(parser)
+        args = parser.parse_args()
 
     copy_to_hdf5(args.sim_dir, output_dir=args.output_dir)
-    print("--> Generated restart files.")
+
+
+if __name__ == "__main__":
+    main()

@@ -115,10 +115,14 @@ cmake_gpu_debug_tests:
     cmake --build . -j 4
     ctest -j 2 --timeout 20 --output-junit tests.xml --output-on-failure
     cd ..
+    # Create virtual environment to ensure pip is available
+    python -m venv venv
+    source venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -e processing/
     mkdir work
-    export PYTHONPATH=$PYTHONPATH:$(pwd)/processing
     cd work
-    python ../processing/initialisation/gyselaX_init.py -i ../processing/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o .
+    gyselax-tools init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o .
     ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml
   artifacts:
     when: always
@@ -136,9 +140,8 @@ python_formatting:
   variables:
     GIT_SUBMODULE_STRATEGY: recursive
   before_script: |
-    export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
     python -m pip install --upgrade pip
-    python -m pip install -r processing/requirements.txt
+    python -m pip install -e processing/
   script: |
     echo "Checking Python code formatting..."
     echo "Running format_python_files.py in dry-run mode..."
@@ -158,9 +161,8 @@ python_best_practices:
   variables:
     GIT_SUBMODULE_STRATEGY: recursive
   before_script: |
-    export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
     python -m pip install --upgrade pip
-    python -m pip install -r processing/requirements.txt
+    python -m pip install -e processing/
     python -m pip install pylint-gitlab
     python -m pip install requests
     apt-get update && apt-get install -y jq curl git
@@ -196,6 +198,8 @@ python_best_practices:
     then
       python bin/ci_tools/clean_review_dog_comments.py
       curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s
+      git fetch origin devel:devel
+      git diff devel -- .
       cat pylint.out | ./bin/reviewdog  -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
     fi
   artifacts:

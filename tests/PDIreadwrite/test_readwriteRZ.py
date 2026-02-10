@@ -3,7 +3,7 @@ import xarray as xr
 
 from argparse import ArgumentParser
 
-import utils.math_utils as mut
+import gyselax.utils.math_utils as mut
 
 
 def compute_example_circular2D_RZ(verbose=True):
