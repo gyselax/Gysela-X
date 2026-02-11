@@ -168,39 +168,16 @@ python_best_practices:
     apt-get update && apt-get install -y jq curl git
   script: |
     echo "Running pylint for code quality"
-    PythonFiles=$(find -name '*.py' -not -path './gyselalibxx/*')
+    PythonFiles=$(git ls-files '*.py')
     reviewdog_input=$(pwd)/pylint.out
-    pylint_rc=$(pwd)/.pylintrc
-    touch ${reviewdog_input}
-    for f in ${PythonFiles}
-    do
-      f=${f:2}
-      echo "Checking ${f}"
-      out_file_suffix=${f//\//_}
-      dir=$(dirname ${f})
-      base_f=$(basename ${f})
-      cd ${dir}
-      python -m pylint ${base_f} --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate:codeclimate_${out_file_suffix}.json --exit-zero --rcfile=${pylint_rc}
-      escaped_f=${f//\//\\/}
-      sed -i "s/${base_f}/${escaped_f}/g" codeclimate_${out_file_suffix}.json
-      if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
-      then
-        python -m pylint ${f} --exit-zero --output pylint.out.tmp --rcfile=${pylint_rc}
-        sed -i "s/${base_f}/${escaped_f}/g" pylint.out.tmp
-        cat pylint.out.tmp >> ${reviewdog_input}
-        rm pylint.out.tmp
-      fi
-      cd -
-    done
-    codeclimate_files=$(find -name 'codeclimate_*.json')
-    jq -s '[.[][]]' ${codeclimate_files} > codeclimate.json
+    python -m pylint ${PythonFiles} --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate:codeclimate.json --exit-zero --rcfile=$(pwd)/.pylintrc
     if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
     then
+      python -m pylint ${PythonFiles} --exit-zero --output ${reviewdog_input} --rcfile=${pylint_rc}
       python bin/ci_tools/clean_review_dog_comments.py
       curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s
-      git fetch origin devel:devel
-      git diff devel -- .
-      cat pylint.out | ./bin/reviewdog  -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
+      cat ${reviewdog_input}
+      cat ${reviewdog_input} | ./bin/reviewdog -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
     fi
   artifacts:
     expire_in: 4 days
