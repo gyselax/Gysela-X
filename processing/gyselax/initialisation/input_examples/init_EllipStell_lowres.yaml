@@ -1,0 +1,36 @@
+Mesh:
+  ncell_bkpoints_tor1: 32      # number of cells in the radial direction
+  ncell_bkpoints_tor2: 64      # number of cells in the poloidal direction
+  ncell_bkpoints_tor3: 7       # number of cells in the toroidal direction
+  ncell_bkpoints_vpar: 64     # number of cells in the parallel velocity direction
+  ncell_bkpoints_mu: 47        # number of cells in the adiabatic invariant direction
+
+  min_tor1: 0.0
+  max_tor1: 1.0
+  min_tor2: 0.0
+  max_tor2: 6.283185307179586476925286766559005768394
+  min_tor3: 0.0
+  max_tor3: 6.283185307179586476925286766559005768394
+  min_vpar: -5.0
+  max_vpar: 5.0
+  min_mu: 0.0
+  max_mu: 12.0
+
+Geometry:
+  gvec_file: "geometry_EllipStell_lowres.ini"
+  
+SpeciesInfo:
+  - name: 'electron'
+    charge: -1.
+    mass: 0.0005
+    N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
+    T_min : 0.5      # minimum temperature, assuming a parabolic decreasing profile
+  - name: 'ion'
+    charge: 1.
+    mass: 1.
+    N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
+    T_min : 0.6      # minimum temperature, assuming a parabolic decreasing profile 
+
+Electric_perturbation:
+  amplitude: 1.0
+  radial_mode_number: 0

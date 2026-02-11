@@ -74,19 +74,6 @@ def main(args=None):
     # Reading of the arguments
     print(f"Read {input_YAMLfile.name}")
 
-    geometry_choice = args.geometry
-    # --> Set geometry choice in the module
-    if geometry_choice == "gvec":
-        # - Force GVEC usage if requested
-        init_magnetconfig.GVEC_AVAILABLE = True
-        print("Forcing GVEC geometry usage")
-    elif geometry_choice == "culham":
-        # - Force Culham usage
-        init_magnetconfig.GVEC_AVAILABLE = False
-        print("Using Culham geometry")
-    else:
-        raise ValueError("Invalid geometry choice. Please choose culham or gvec.")
-
     # Define the suffix of the files that will be saved
     output_suffix = ".nc" if args.format_files == "NetCDF" else ".h5"
 
@@ -102,7 +89,7 @@ def main(args=None):
         ds_radialprofiles,
         ds_geometry,
         ds_magnetfield,
-    ] = init_magnetconfig.init_all(input_YAMLfile)
+    ] = init_magnetconfig.init_all(input_YAMLfile, args.geometry)
     ds_magnetconfig = xr.merge([ds_mesh, ds_species_info, ds_radialprofiles, ds_geometry, ds_magnetfield])
 
     # Compute the initial electric potential perturbation
