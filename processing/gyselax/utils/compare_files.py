@@ -10,6 +10,17 @@ import h5py
 import numpy as np
 
 
+def setup_compare_hdf5_parser(parser):
+    """
+    Setup the parser for the compare_hdf5_files function.
+    """
+    parser.add_argument("file1", help="Path to the first HDF5 file.")
+    parser.add_argument("file2", help="Path to the second HDF5 file.")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Print detailed output.")
+    parser.add_argument("--absolute", type=float, help="Absolute tolerance for comparison.")
+    parser.add_argument("--relative", type=float, help="Relative tolerance for comparison.")
+
+
 def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None, relative_tolerance=None):
     """
     Compare two HDF5 files.
@@ -70,17 +81,15 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
         return 0 if all_identical else 1
 
 
-if __name__ == "__main__":
+def main(args=None):
+    """
+    Compare two HDF5 files."
+    """
 
-    parser = ArgumentParser(description="Compare two HDF5 files.")
-    parser.add_argument("file1", help="Path to the first HDF5 file.")
-    parser.add_argument("file2", help="Path to the second HDF5 file.")
-    parser.add_argument("-v", "--verbose", action="store_true", help="Print detailed output.")
-    parser.add_argument("--absolute", type=float, help="Absolute tolerance for comparison.")
-    parser.add_argument("--relative", type=float, help="Relative tolerance for comparison.")
-
-    args = parser.parse_args()
-
+    if args is None:
+        parser = ArgumentParser(description="Compare two HDF5 files.")
+        setup_compare_hdf5_parser(parser)
+        args = parser.parse_args()
     file1_path = args.file1
     file2_path = args.file2
     verbose = args.verbose
@@ -89,3 +98,7 @@ if __name__ == "__main__":
 
     error_code = compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance, relative_tolerance)
     sys.exit(error_code)
+
+
+if __name__ == "__main__":
+    main()

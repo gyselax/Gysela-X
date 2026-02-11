@@ -23,6 +23,11 @@ from gyselax.diagnostics.copy_to_hdf5 import (
     setup_copy_to_hdf5_parser,
     main as copy_to_hdf5_main,
 )
+from gyselax.utils.compare_files import (
+    setup_compare_hdf5_parser,
+    main as compare_hdf5_main,
+)
+
 
 from gyselax.common import run
 
@@ -38,6 +43,10 @@ def main():
     hdf5_parser = subparsers.add_parser("copy_to_hdf5", help="Copy data to HDF5")
     setup_copy_to_hdf5_parser(hdf5_parser)
     hdf5_parser.set_defaults(func=copy_to_hdf5_main)
+
+    compare_hdf5_parser = subparsers.add_parser("compare_hdf5", help="Compare HDF5 files")
+    setup_compare_hdf5_parser(compare_hdf5_parser)
+    compare_hdf5_parser.set_defaults(func=compare_hdf5_main)
 
     run(parser)
 
