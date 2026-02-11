@@ -96,7 +96,7 @@ def deduce_file_suffix(IOfile_format: str):
     return IOfile_suffix
 
 
-def prepare_inputfiles_fromYAML(gyseladir: Path, init_YAMLfile, resudir: Path, IOfile_format="NetCDF"):
+def prepare_inputfiles_fromYAML(init_YAMLfile, resudir: Path, IOfile_format="NetCDF"):
     """
     Prepare the input files that correspond to the initialisation of Gysela, i.e
      run automatically the python script GyselaX_init.py based on the parameters given in the initYAMLfile.
@@ -112,20 +112,8 @@ def prepare_inputfiles_fromYAML(gyseladir: Path, init_YAMLfile, resudir: Path, I
     IOfile_suffix = deduce_file_suffix(IOfile_format)
     gysinitconfig_file = resudir / f"GyselaX_initconfig{IOfile_suffix}"
     if not gysinitconfig_file.exists():
-        subprocess.run(
-            [
-                "python",
-                f"{gyseladir}/processing/initialisation/gyselaX_init.py",
-                "-i",
-                init_YAMLfile,
-                "-f",
-                IOfile_format,
-                "-o",
-                resudir,
-                "-p",
-            ],
-            check=True,
-        )
+        run_cmd = f"gys-init -i {init_YAMLfile} -f {IOfile_format} -o {resudir} -p"
+        subprocess.run(run_cmd.split(), check=True)
         shutil.copy(init_YAMLfile, resudir)
     else:
         print(f" -->> {gysinitconfig_file} already exists")
@@ -199,7 +187,7 @@ def prepare_restart_files(execfile, run_yaml, resudir, init_args):
     if init_args.is_file():
         init_YAMLfile = init_args
         initdir = resudir
-        prepare_inputfiles_fromYAML(gyseladir, init_YAMLfile, initdir, IOfile_format)
+        prepare_inputfiles_fromYAML(init_YAMLfile, initdir, IOfile_format)
     elif init_args.is_dir():
         initdir = init_args.resolve()
         print(f"Initialisation from directory: {initdir}")

@@ -11,14 +11,26 @@ class ArchConfig:
     """Configuration for different architectures."""
 
     CONFIGS = {
+        "persee_v100": {
+            "submission_mode": "interactive",
+            "environment": "gyselalibxx/toolchains/persee/v100/environment.sh",
+            "constraint": "PV100",
+            "run_cmd": "mpirun -n",
+        },
+        "persee_xeon": {
+            "submission_mode": "interactive",
+            "environment": "gyselalibxx/toolchains/persee/xeon/environment.sh",
+            "constrainst": "PXEON",
+            "run_cmd": "mpirun -n",
+        },
         "adastra_genoa": {
+            "submission_mode": "batch",
             "constraint": "GENOA",
             "max_rank_per_node": 8,
             "nthreads": 48,
             "thread_per_node": 384,
-            "build_dir": "build-genoa",
             "environment": "gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh",
-            "srun_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={tasks} --threads-per-core=2",
+            "run_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={tasks} --threads-per-core=2",
             "extra_env": {
                 "OMP_DISPLAY_AFFINITY": "TRUE",
                 "OMP_PROC_BIND": "CLOSE",
@@ -27,13 +39,13 @@ class ArchConfig:
             },
         },
         "adastra_mi250": {
+            "submission_mode": "batch",
             "constraint": "MI250",
             "max_rank_per_node": 8,
             "nthreads": 1,
             "thread_per_node": 128,
-            "build_dir": "build-mi250",
             "environment": "gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh",
-            "srun_cmd": "srun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
+            "run_cmd": "srun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
             "extra_sbatch": ["#SBATCH --mem=0"],
             "extra_env": {
                 "MPICH_GPU_SUPPORT_ENABLED": "1",
@@ -89,17 +101,17 @@ def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_y
         script_lines.append(f"export {key}={value}")
 
     # Add the run command
-    cmd_mpirun = arch_config["srun_cmd"].format(
+    run_cmd = arch_config["run_cmd"].format(
         max_rank_per_node=arch_config["max_rank_per_node"], nodes=node_count, tasks=args.nmpi
     )
-    cmd_mpirun += f" -- {execfile} {run_yaml_file} {os.path.basename(pdi_yaml_file)} 1>> {resudir}/Gysela.out 2>> {resudir}/Gysela.err"
+    run_cmd += f" -- {execfile} {run_yaml_file} {os.path.basename(pdi_yaml_file)} 1>> {resudir}/Gysela.out 2>> {resudir}/Gysela.err"
     script_lines.extend(
         [
             "set +v",
             "",
             f"cp {args.run_yaml} {resudir}",
             f"cd {resudir}",
-            cmd_mpirun,
+            run_cmd,
         ]
     )
     batch_script_lines = "\n".join(script_lines)
