@@ -24,6 +24,8 @@ from gyselax.diagnostics.compare_slice import setup_compare_slice_parser
 from gyselax.diagnostics.compare_slice import main as compare_main
 from gyselax.diagnostics.extract_slice import setup_extract_slice_parser
 from gyselax.diagnostics.extract_slice import main as extract_main
+from gyselax.diagnostics.conservation import setup_conservation_parser
+from gyselax.diagnostics.conservation import main as conservation_main
 from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
 from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
 from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
@@ -66,6 +68,13 @@ def main():
     )
     setup_extract_slice_parser(extract_parser)
     extract_parser.set_defaults(func=extract_main)
+
+    conservation_description = "Conservation laws diagnostics"
+    conservation_parser = diag_subparser.add_parser(
+        "conservation", description=conservation_description, help=conservation_description
+    )
+    setup_conservation_parser(conservation_parser)
+    conservation_parser.set_defaults(func=conservation_main)
 
     # ============================================================================
     # UTILS COMMANDS

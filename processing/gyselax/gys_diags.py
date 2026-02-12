@@ -25,6 +25,10 @@ from gyselax.diagnostics.compare_slice import (
     setup_compare_slice_parser,
     main as compare_main,
 )
+from gyselax.diagnostics.conservation import (
+    setup_conservation_parser,
+    main as conservation_main,
+)
 
 from gyselax.common import run
 
@@ -40,6 +44,10 @@ def main():
     compare_parser = subparsers.add_parser("compare_slice", help="Compare slices")
     setup_compare_slice_parser(compare_parser)
     compare_parser.set_defaults(func=compare_main)
+
+    conservation_parser = subparsers.add_parser("conservation", help="Conservation laws diagnostics")
+    setup_conservation_parser(conservation_parser)
+    conservation_parser.set_defaults(func=conservation_main)
 
     run(parser)
 
