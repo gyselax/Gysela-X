@@ -59,7 +59,7 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
         PolarBSplinesTor1Tor2,
         SplineTor2DBuilder,
         SplineTor2DEvaluator,
-        Curvilinear2DToRZ>;
+        ToroidalAxiToCartesianMapping>;
 
 void display_help(std::string const& exe)
 {
@@ -547,10 +547,8 @@ int main(int argc, char** argv)
             get_field(coeff_beta_alloc),
             get_const_field(B_norm),
             get_const_field(density_sptor2D));
-    //EB//Constructor is currently causing memory issues
     PoissonSolver poisson_solver(
-            mapping_data
-                    .mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
+            mapping_data.mapping_tor3d_to_cartesian,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
     poisson_solver.update_coefficients(
