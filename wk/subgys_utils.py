@@ -92,6 +92,8 @@ def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_y
             "ulimit -c 0",
             "",
             f"source {gyseladir}/{arch_config['environment']}",
+            "export KOKKOS_TOOLS_TIMER_JSON=1",
+            "export KOKKOS_TOOLS_LIBS=libkp_memory_events.so",
             "export KOKKOS_TOOLS_LIBS=libkp_kernel_timer.so",
         ]
     )
