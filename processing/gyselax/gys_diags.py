@@ -29,6 +29,10 @@ from gyselax.diagnostics.conservation import (
     setup_conservation_parser,
     main as conservation_main,
 )
+from gyselax.diagnostics.conservation_2d import (
+    setup_conservation_2d_parser,
+    main as conservation_2d_main,
+)
 
 from gyselax.common import run
 
@@ -48,6 +52,10 @@ def main():
     conservation_parser = subparsers.add_parser("conservation", help="Conservation laws diagnostics")
     setup_conservation_parser(conservation_parser)
     conservation_parser.set_defaults(func=conservation_main)
+
+    conservation_2d_parser = subparsers.add_parser("conservation_2d", help="Conservation laws diagnostics in 2D poloidal plane (R,Z)")
+    setup_conservation_2d_parser(conservation_2d_parser)
+    conservation_2d_parser.set_defaults(func=conservation_2d_main)
 
     run(parser)
 

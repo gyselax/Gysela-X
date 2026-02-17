@@ -26,6 +26,8 @@ from gyselax.diagnostics.extract_slice import setup_extract_slice_parser
 from gyselax.diagnostics.extract_slice import main as extract_main
 from gyselax.diagnostics.conservation import setup_conservation_parser
 from gyselax.diagnostics.conservation import main as conservation_main
+from gyselax.diagnostics.conservation_2d import setup_conservation_2d_parser
+from gyselax.diagnostics.conservation_2d import main as conservation_2d_main
 from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
 from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
 from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
@@ -75,6 +77,13 @@ def main():
     )
     setup_conservation_parser(conservation_parser)
     conservation_parser.set_defaults(func=conservation_main)
+
+    conservation_2d_description = "Conservation laws diagnostics in 2D poloidal plane (R,Z)"
+    conservation_2d_parser = diag_subparser.add_parser(
+        "conservation_2d", description=conservation_2d_description, help=conservation_2d_description
+    )
+    setup_conservation_2d_parser(conservation_2d_parser)
+    conservation_2d_parser.set_defaults(func=conservation_2d_main)
 
     # ============================================================================
     # UTILS COMMANDS

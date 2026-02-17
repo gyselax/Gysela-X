@@ -1,62 +1,91 @@
-from Field import Field
-import argparse
-import matplotlib.pyplot as plt
-from matplotlib import colors
-import numpy as np
+"""
+Diagnostics of particle conservation in the 2D poloidal plane (R,Z)
 
-if __name__ == "__main__":
-    # Read the arguments of the python program
-    parser = argparse.ArgumentParser(description="Conservation Diagnostics")
+Usage :
+        python conservation_2d.py -i <input_dir> -ri <rmin> -rf <rmax> -ti <tstart> -tf <tend>
+"""
+
+import matplotlib.pyplot as plt
+# from matplotlib import colors
+from gyselax.diagnostics.Field import Field
+import numpy as np
+import argparse
+
+def setup_conservation_2d_parser(parser):
+    """Setup the parser for the conservation command."""
     parser.add_argument(
-        "--path",
-        required=True,
+        "-i",
+        "--input_dir",
+        action="store",
+        nargs="?",
+        default="./",
         type=str,
-        help="Path to the directory containing the simulation's results.",
+        required=False,
+        help="Path to the folder containing the NetCDF4 files (default : ./)",
     )
     parser.add_argument(
-        "-rmin",
+        "-ri",
+        "--rmin",
+        action="store",
+        nargs="?",
         required=False,
         type=float,
-        help="Minimum radial position for analysis.",
+        help="Minimum radial position for analysis (default : 0.05)",
         default=0.05,
     )
     parser.add_argument(
-        "-rmax",
+        "-rf",
+        "--rmax",
+        action="store",
+        nargs="?",
         required=False,
         type=float,
-        help="Maximum radial position for analysis.",
+        help="Maximum radial position for analysis (default : 0.95)",
         default=0.95,
     )
     parser.add_argument(
-        "-tstart",
+        "-ti",
+        "--tstart",
+        action="store",
+        nargs="?",
         required=False,
         type=float,
-        help="Starting time for analysis.",
+        help="Starting time for analysis (default : 0)",
         default=0.,
     )
     parser.add_argument(
-        "-tend",
+        "-tf",
+        "--tend",
+        action="store",
+        nargs="?",
         required=False,
         type=float,
-        help="End time for analysis.",
+        help="End time for analysis  (default : last diagnostic time)",
         default=-1.,
     )
-    args = parser.parse_args()
+
+
+def main(args=None):
+    if args is None:
+        parser = argparse.ArgumentParser(description="Diagnostics for particle evolution, flux and conservation in the 2D poloidal plane (R,Z)")
+        setup_conservation_2d_parser(parser)
+        args = parser.parse_args()
 
     # Read the data file
-    field_diag = Field(args.path)
+    field_diag = Field(args.input_dir)
     R_coord = field_diag['R_coord'].sel(tor1=slice(args.rmin, args.rmax))
     Z_coord = field_diag['Z_coord'].sel(tor1=slice(args.rmin, args.rmax))
     CovMetric = field_diag['CovariantMetricTensor'].sel(tor1=slice(args.rmin, args.rmax))
     time = field_diag['time_diags']
     species = field_diag['species']
 
-    Jacobian = 1/np.sqrt(np.linalg.det(CovMetric.transpose('tor1', 'tor2', 'metric1', 'metric2')))  # Compute the Jacobian from the covariant metric tensor
+    Jacobian = np.sqrt(np.linalg.det(CovMetric.transpose('tor1', 'tor2', 'metric1', 'metric2')))  # Compute the Jacobian from the covariant metric tensor
 
+    # Adjust time range if necessary
     if args.tstart <= time[0]:
-        args.tstart = time[1]
+        args.tstart = time[1] # discard the initial output with no flux
     if args.tend == -1.:
-        args.tend = time[-2]
+        args.tend = time[-2] # discard the last output with flux from advection beyond the saved simulation
 
     density_rthetat = field_diag['density'].sel(tor1=slice(args.rmin, args.rmax))
     flux_rho_rthetat = field_diag['flux_rho'].sel(tor1=slice(args.rmin, args.rmax))
@@ -64,14 +93,11 @@ if __name__ == "__main__":
 
     # Compute terms in conservation equation
     dndt_rthetat = density_rthetat.chunk({'time_diags': -1}).differentiate('time_diags')
-    dndt_rthetat = dndt_rthetat.roll(time_diags=-1)  # correct for gradient shifting
+    dndt_rthetat = dndt_rthetat.roll(time_diags=-1)  # correct for the diagnostic's flux being computed after Vlasov
 
     dflux_rhodr_rthetat = 1/Jacobian * (Jacobian * flux_rho_rthetat).differentiate('tor1')
     dflux_thetadtheta_rthetat = 1/Jacobian * (Jacobian * flux_theta_rthetat).differentiate('tor2')
     divflux_rthetat = dflux_rhodr_rthetat + dflux_thetadtheta_rthetat
-    # dflux_rhodr_rthetat = flux_rho_rthetat.differentiate('tor1')
-    # dflux_thetadtheta_rthetat = flux_theta_rthetat.differentiate('tor2')
-    # divflux_rthetat = dflux_rhodr_rthetat + dflux_thetadtheta_rthetat
 
     # Time-averaged terms
     dndt_rtheta = np.mean(dndt_rthetat.sel(time_diags=slice(args.tstart, args.tend)), axis=0)
@@ -117,26 +143,33 @@ if __name__ == "__main__":
         fig.savefig(fig_name)
         print("Figure saved: " + fig_name)
 
-    # MG # TEST! Plotting the flux vector field at a given time
-    fig, ax = plt.subplots(1, 1)
-    tor1_step = 5
-    tor2_step = 5
-    sp_sel = 1
-    flux_rho_sel = flux_rho_rthetat.sel(time_diags=args.tend, species=sp_sel, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
-    flux_theta_sel = flux_theta_rthetat.sel(time_diags=args.tend, species=sp_sel, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
-    R0 = np.mean(R_coord)
-    L = np.sqrt((R_coord - R0)**2 + Z_coord**2)
-    flux_R = flux_rho_sel * (R_coord - R0) / L - flux_theta_sel * Z_coord / L
-    flux_Z = flux_rho_sel * Z_coord / L + flux_theta_sel * (R_coord - R0) / L
-    ax.pcolormesh(R_coord, Z_coord, -divflux_rthetat.sel(time_diags=args.tend, species=sp_sel),
-                                   cmap='RdYlBu')
-    ax.quiver(R_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step)),
-              Z_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step)),
-              flux_R,
-              flux_Z,
-              width=0.002)
-    ax.set_xlabel("$R$")
-    ax.set_ylabel("$Z$")
-    ax.set_title("Species%d flux vector field at time %.2f" %(sp_sel, args.tend))
-    ax.set_aspect('equal', adjustable='box')
-    fig.savefig("test.png", dpi=150, bbox_inches='tight')
+        # MG # TEST! Plotting the flux vector field at tend
+        fig, ax = plt.subplots(1, 1)
+        tor1_step = 5
+        tor2_step = 5
+        flux_rho_sel = flux_rho_rthetat.sel(time_diags=args.tend, species=i, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
+        flux_theta_sel = flux_theta_rthetat.sel(time_diags=args.tend, species=i, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
+        R0 = np.mean(R_coord)
+        L = np.sqrt((R_coord - R0)**2 + Z_coord**2)
+        flux_R = flux_rho_sel * (R_coord - R0) / L - flux_theta_sel * Z_coord / L
+        flux_Z = flux_rho_sel * Z_coord / L + flux_theta_sel * (R_coord - R0) / L
+        ax.pcolormesh(R_coord, Z_coord, -divflux_rthetat.sel(time_diags=args.tend, species=i),
+                                    cmap='RdYlBu')
+        ax.quiver(R_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step)),
+                Z_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step)),
+                flux_R,
+                flux_Z,
+                width=0.002)
+        ax.set_xlabel("$R$")
+        ax.set_ylabel("$Z$")
+        ax.set_title("Species%d flux vector field at time %.2f" %(i, args.tend))
+        ax.set_aspect('equal', adjustable='box')
+
+        fig_name = "fig_flux_vector_species" + str(i) + ".png"
+        fig.savefig(fig_name)
+        print("Figure saved: " + fig_name)
+
+
+if __name__ == "__main__":
+
+    main()
