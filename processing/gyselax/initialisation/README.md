@@ -4,7 +4,6 @@ This folder contains Python scripts to generate the input file (HDF5 or NetCDF) 
 
 ## Files Overview
 
-- `func_culham_equilibrium.py`: All functions to define a Culham equilibrium
 - `init_culham_magnetconfig.py`: All functions to initialise the magnetic configuration (grid, breakpoints, geometry and magnetic field, ...) and generate the Xarray Dataset associated
 - `init_distribution_function.py`: All functions to initialise the distribution function as a Maxwellian and generate the Xarray Dataset associated
 - `gyselaX_init.py`: The main program that calls both the initialisation of the magnetic configuration and of the distribution function
@@ -88,39 +87,9 @@ python gyselaX_init.py -i input_examples/input_paramsTokamAxi_culham.yaml -g cul
 python gyselaX_init.py -i input_examples/input_paramsTokamAxi_culham.yaml -g gvec
 ```
 
-#### Programmatic Usage
-
-```python
-import init_culham_magnetconfig as init_magnetconfig
-
-# Force GVEC usage
-init_magnetconfig.GVEC_AVAILABLE = True
-
-# Or force Culham usage
-init_magnetconfig.GVEC_AVAILABLE = False
-
-# Initialise magnetic configuration
-[ds_mesh, ds_species_info, ds_profiles, ds_geometry, ds_magnetfield] = \
-    init_magnetconfig.init_culham_magnetconfig(input_yaml_file)
-```
-
-#### GVEC Features
-
-- **Automatic fallback**: If GVEC is not available, the system automatically falls back to the Culham geometry
-- **Command-line control**: Choose between Culham and GVEC geometry via command-line argument
-- **Compatible output**: GVEC geometry produces the same xarray Dataset structure as Culham geometry
-
-#### Debug Mode
-
-Enable debug output by setting environment variables:
-
-```bash
-export GVEC_DEBUG=1
-export GVEC_VERBOSE=1
-```
-
 ## References
 
+- [gysmc package](https://github.com/gyselax/gysela_magnet_conf/tree/main)
 - [GVEC Documentation](https://gvec.readthedocs.io/latest/)
 - [Culham Equilibrium](https://gitlab.maisondelasimulation.fr/gysela-developpers/gysela/-/blob/kobrejan_external_collisions/doc/GYSELA_Culham/GYSELA_Culham.pdf)
 - [Gyselalib++ Documentation](https://gyselax.github.io/gyselalibxx/)

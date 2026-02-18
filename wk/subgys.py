@@ -3,9 +3,9 @@
 import argparse
 import os
 import shutil
+import subprocess
 import yaml
 from pathlib import Path
-from rungys import run_interactive
 
 import rungys_utils as run_ut
 import subgys_utils as sub_ut
@@ -31,12 +31,6 @@ def submit_job(args):
 
     # Create result_folder
     run_ut.create_resu_folder(gyseladir, resudir)
-
-    # Add paths of Gysela Python scripts in PYTHONPATH
-    gyspythondir = gyseladir / "processing"
-    os.environ["PYTHONPATH"] = (
-        f"{gyspythondir}:{gyspythondir}/utils:{gyspythondir}/diagnostics:{os.environ.get('PYTHONPATH', '')}"
-    )
 
     # Prepare the restart files (to start or restart a simulation)
     [IOfile_suffix, gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
@@ -75,13 +69,19 @@ def submit_job(args):
         with open("run_gysela_tmp.yaml", "w") as f:
             yaml.dump(run_data, f)
 
-        # Submit the batch script
-        batch_script_file = sub_ut.generate_batch_script(
-            arch_config, args, gyseladir, resudir, execfile, "run_gysela_tmp.yaml", pdi_yaml
-        )
-        shutil.copy(batch_script_file, wkdir)
-        os.chdir(wkdir)
-        sub_ut.submit_batch_script(args, Path(batch_script_file))
+        if arch_config["submission_mode"] == "batch":
+            # Submit the batch script
+            batch_script_file = sub_ut.generate_batch_script(
+                arch_config, args, gyseladir, resudir, execfile, "run_gysela_tmp.yaml", pdi_yaml
+            )
+            shutil.copy(batch_script_file, wkdir)
+            os.chdir(wkdir)
+            sub_ut.submit_batch_script(args, Path(batch_script_file))
+        else:
+            # Interactive mode (no architecture specified)
+            print("Running in interactive mode...")
+            run_cmd = f"{arch_config['run_cmd']} {args.nmpi} {execfile} run_gysela_tmp.yaml {pdi_yaml.name}"
+            subprocess.run(run_cmd.split(), check=True)
 
 
 def main():
@@ -122,23 +122,16 @@ Examples:
     parser.add_argument(
         "--arch",
         type=str,
+        default="persee_v100",
         choices=list(sub_ut.ArchConfig.CONFIGS.keys()),
-        help="Architecture for batch submission (if not set, runs interactively)",
+        help="Architecture of submission",
     )
-    parser.add_argument("--nmpi", type=int, help="Number of MPI processes")
+    parser.add_argument("--nmpi", type=int, default=1, help="Number of MPI processes")
     parser.add_argument("--time", type=str, default="01:00:00", help="Wall time (HH:MM:SS)")
     parser.add_argument("--jobname", type=str, default="Gysela", help="Job name")
     args = parser.parse_args()
 
-    # Determine mode: batch submission or interactive
-    if args.arch:
-        if not args.nmpi:
-            parser.error("--nmpi is required when --arch is specified")
-        submit_job(args)
-    else:
-        # Interactive mode (no architecture specified)
-        print("Running in interactive mode...")
-        run_interactive(args)
+    submit_job(args)
 
 
 if __name__ == "__main__":
