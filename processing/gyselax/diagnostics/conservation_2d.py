@@ -6,7 +6,7 @@ Usage :
 """
 
 import matplotlib.pyplot as plt
-# from matplotlib import colors
+from matplotlib import colors
 from gyselax.diagnostics.Field import Field
 import numpy as np
 import argparse
@@ -64,7 +64,6 @@ def setup_conservation_2d_parser(parser):
         default=-1.,
     )
 
-
 def main(args=None):
     if args is None:
         parser = argparse.ArgumentParser(description="Diagnostics for particle evolution, flux and conservation in the 2D poloidal plane (R,Z)")
@@ -75,11 +74,14 @@ def main(args=None):
     field_diag = Field(args.input_dir)
     R_coord = field_diag['R_coord'].sel(tor1=slice(args.rmin, args.rmax))
     Z_coord = field_diag['Z_coord'].sel(tor1=slice(args.rmin, args.rmax))
-    CovMetric = field_diag['CovariantMetricTensor'].sel(tor1=slice(args.rmin, args.rmax))
     time = field_diag['time_diags']
     species = field_diag['species']
 
-    Jacobian = np.sqrt(np.linalg.det(CovMetric.transpose('tor1', 'tor2', 'metric1', 'metric2')))  # Compute the Jacobian from the covariant metric tensor
+    tor2_pad_width = 2
+    metric_det = field_diag['CovariantMetricTensor_11'] * field_diag['CovariantMetricTensor_22'] * field_diag['CovariantMetricTensor_33'] - field_diag['CovariantMetricTensor_12'] * field_diag['CovariantMetricTensor_21'] * field_diag['CovariantMetricTensor_33']
+    Jacobian = np.sqrt(metric_det).sel(tor1=slice(args.rmin, args.rmax))
+    # CovMetric = field_diag['CovariantMetricTensor'].sel(tor1=slice(args.rmin, args.rmax))
+    # Jacobian = np.sqrt(np.linalg.det(CovMetric.transpose('tor1', 'tor2', 'metric1', 'metric2')))  # Compute the Jacobian from the covariant metric tensor
 
     # Adjust time range if necessary
     if args.tstart <= time[0]:
@@ -95,13 +97,23 @@ def main(args=None):
     dndt_rthetat = density_rthetat.chunk({'time_diags': -1}).differentiate('time_diags')
     dndt_rthetat = dndt_rthetat.roll(time_diags=-1)  # correct for the diagnostic's flux being computed after Vlasov
 
+    # non-periodic padded coordinate for derivative computation
+    tor2pad = np.concatenate([field_diag['tor2'].data[-tor2_pad_width:]-2*np.pi,
+                               field_diag['tor2'].data,
+                               field_diag['tor2'].data[:tor2_pad_width]+2*np.pi])
+
     dflux_rhodr_rthetat = 1/Jacobian * (Jacobian * flux_rho_rthetat).differentiate('tor1')
-    dflux_thetadtheta_rthetat = 1/Jacobian * (Jacobian * flux_theta_rthetat).differentiate('tor2')
+
+    dflux_thetadtheta_rthetat = Jacobian * flux_theta_rthetat
+    dflux_thetadtheta_rthetat = (dflux_thetadtheta_rthetat.pad(tor2=(tor2_pad_width,tor2_pad_width), mode='wrap')).assign_coords(tor2=tor2pad)
+    dflux_thetadtheta_rthetat = (dflux_thetadtheta_rthetat.differentiate('tor2')).isel(tor2=slice(tor2_pad_width, -tor2_pad_width))  # remove the ghost points after differentiation
+    dflux_thetadtheta_rthetat = 1/Jacobian * dflux_thetadtheta_rthetat
+
     divflux_rthetat = dflux_rhodr_rthetat + dflux_thetadtheta_rthetat
 
     # Time-averaged terms
-    dndt_rtheta = np.mean(dndt_rthetat.sel(time_diags=slice(args.tstart, args.tend)), axis=0)
-    divflux_rtheta = np.mean(divflux_rthetat.sel(time_diags=slice(args.tstart, args.tend)), axis=0)
+    dndt_rtheta = dndt_rthetat.sel(time_diags=slice(args.tstart, args.tend)).mean(dim='time_diags')
+    divflux_rtheta = divflux_rthetat.sel(time_diags=slice(args.tstart, args.tend)).mean(dim='time_diags')
     bilan_rtheta = dndt_rtheta + divflux_rtheta
 
     # Plotting of the time-averaged terms in the conservation equation
@@ -114,7 +126,7 @@ def main(args=None):
 
         fig, ax = plt.subplots(1, 3, figsize=(12, 4))
         im.append(ax[0].pcolormesh(R_coord, Z_coord, dndt_rtheta_species,
-                                   cmap='RdYlBu'))
+                                   cmap='RdYlBu', norm=colors.CenteredNorm()))
         ax[0].set_xlabel("$R$")
         ax[0].set_ylabel("$Z$")
         ax[0].set_title(r"$\left<\frac{\partial n}{\partial t}\right>_t$")
@@ -122,14 +134,14 @@ def main(args=None):
         fig.colorbar(im[0], ax=ax[0])
 
         im.append(ax[1].pcolormesh(R_coord, Z_coord, -divflux_rtheta_species,
-                                   cmap='RdYlBu'))
+                                   cmap='RdYlBu', norm=colors.CenteredNorm()))
         ax[1].set_xlabel("$R$")
         ax[1].set_title(r"$-\left<\nabla \cdot \Gamma\right>_t$")
         ax[1].set_aspect('equal', adjustable='box')
         fig.colorbar(im[1], ax=ax[1])
 
         im.append(ax[2].pcolormesh(R_coord, Z_coord, bilan_rtheta_species,
-                                   cmap='RdYlBu'))
+                                   cmap='RdYlBu', norm=colors.CenteredNorm()))
         ax[2].set_xlabel("$R$")
         ax[2].set_title(r"$\left<\frac{\partial n}{\partial t} + \nabla \cdot \Gamma\right>_t$")
         ax[2].set_aspect('equal', adjustable='box')
@@ -149,12 +161,14 @@ def main(args=None):
         tor2_step = 5
         flux_rho_sel = flux_rho_rthetat.sel(time_diags=args.tend, species=i, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
         flux_theta_sel = flux_theta_rthetat.sel(time_diags=args.tend, species=i, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
+
         R0 = np.mean(R_coord)
         L = np.sqrt((R_coord - R0)**2 + Z_coord**2)
         flux_R = flux_rho_sel * (R_coord - R0) / L - flux_theta_sel * Z_coord / L
         flux_Z = flux_rho_sel * Z_coord / L + flux_theta_sel * (R_coord - R0) / L
+
         ax.pcolormesh(R_coord, Z_coord, -divflux_rthetat.sel(time_diags=args.tend, species=i),
-                                    cmap='RdYlBu')
+                                    cmap='RdYlBu', norm=colors.CenteredNorm())
         ax.quiver(R_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step)),
                 Z_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step)),
                 flux_R,
