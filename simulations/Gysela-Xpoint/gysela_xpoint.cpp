@@ -4,6 +4,7 @@
 #include <sstream>
 
 #include <ddc/ddc.hpp>
+#include <ddc/pdi.hpp>
 
 #include <paraconf.h>
 #include <pdi.h>
@@ -41,15 +42,18 @@ int main(int argc, char** argv)
     std::string initconfig_filename(PCpp_string(conf_gyselax, ".Input.initconfig_filename"));
     std::string diags_filename(PCpp_string(conf_gyselax, ".Input.diags_filename"));
     std::string fdistribu_filename(PCpp_string(conf_gyselax, ".Input.fdistribu_filename"));
+    std::string xpoint_filename(PCpp_string(conf_gyselax, ".Input.xpoint_filename"));
     int const max_restart = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_restart"));
     if (rank == 0) {
         cout << "Input configuration file name: " << initconfig_filename << endl;
         cout << "Input diagnostics file name: " << diags_filename << endl;
         cout << "Input fdistribu file name: " << fdistribu_filename << endl;
+        cout << "Input xpoint file name: " << xpoint_filename << endl;
     }
     int64_t initconfig_filename_size = initconfig_filename.size();
     int64_t diags_filename_size = diags_filename.size();
     int64_t fdistribu_filename_size = fdistribu_filename.size();
+    int64_t xpoint_filename_size = xpoint_filename.size();
     PDI_multi_expose(
             "ReadFileNames",
             "initconfig_filename_size",
@@ -69,6 +73,12 @@ int main(int argc, char** argv)
             PDI_OUT,
             "fdistribu_filename",
             fdistribu_filename.c_str(),
+            PDI_OUT,
+            "xpoint_filename_size",
+            &xpoint_filename_size,
+            PDI_OUT,
+            "xpoint_filename",
+            xpoint_filename.c_str(),
             PDI_OUT,
             NULL);
 
@@ -159,6 +169,55 @@ int main(int argc, char** argv)
     //VG//        Kokkos::DefaultExecutionSpace(),
     //VG//        get_field(B_contra_alloc_host));
     //VG//DVectorFieldTor2D<Rho, Theta, Phi> B_contra(get_field(B_contra_alloc));
+
+    struct DimPsi; 
+    struct DimTheta;
+    using IdxPsi = ddc::DiscreteElement<DimPsi>;
+    using IdxTheta = ddc::DiscreteElement<DimTheta>;
+    using RangePatch = ddc::DiscreteDomain<DimTheta, DimPsi>;
+    using PatchChunk = ddc::Chunk<double, RangePatch, ddc::HostAllocator<double>>;
+
+    int n_patches = 0;
+    ddc::PdiEvent("read_number_of_patches")
+        .with("patch_count", n_patches);
+
+    std::vector<PatchChunk> all_R;
+    std::vector<PatchChunk> all_Z;
+
+    all_R.reserve(n_patches);
+    all_Z.reserve(n_patches);
+
+    std::cout << "Found " << n_patches << " patches." << std::endl;
+
+    for (int patch_id = 1; patch_id <= n_patches; patch_id++) {
+        size_t p_size_psi = 0;
+        size_t p_size_theta = 0;
+
+        ddc::PdiEvent("read_patch_size")
+            .with("patch_index", patch_id)
+            .with("current_patch_size_psi", p_size_psi)
+            .with("current_patch_size_theta", p_size_theta);
+
+        ddc::DiscreteDomain<DimTheta> domain_theta(IdxTheta(0), ddc::DiscreteVector<DimTheta>(p_size_theta));
+        ddc::DiscreteDomain<DimPsi>   domain_psi(IdxPsi(0), ddc::DiscreteVector<DimPsi>(p_size_psi));
+        
+        RangePatch local_range(domain_theta, domain_psi);
+
+        all_R.emplace_back(local_range);
+        all_Z.emplace_back(local_range);
+
+        ddc::PdiEvent("read_patch")
+            .with("patch_index", patch_id)
+            .with("current_patch_size_psi", p_size_psi)
+            .with("current_patch_size_theta", p_size_theta)
+            .with("R_coord_buffer", all_R.back())
+            .with("Z_coord_buffer", all_Z.back());
+
+        if (rank == 0) {
+            std::cout << "Patch " << patch_id << " loaded. RCorners(5,5): " 
+                      << all_R.back()(IdxTheta(5), IdxPsi(5)) << std::endl;
+        }
+    }
 
     //VG////-------------------------------------------------------------------
     //VG//// Definition of the 3D mapping and the metric tensor evaluator
