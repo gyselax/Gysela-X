@@ -52,14 +52,34 @@ using std::cout;
 using std::endl;
 using std::chrono::steady_clock;
 using namespace vlasov_vpar2dvpar;
+namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 
+void display_help(std::string const& exe)
+{
+    std::cerr << "usage: " << exe << " <config_file.yaml> <pdi_config.yaml>" << endl;
+    std::exit(EXIT_FAILURE);
+}
+
+char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
+{
+    fs::path yml_path = input_yaml_path;
+    if (yml_path.extension() != ".yaml" && yml_path.extension() != ".yml") {
+        std::cerr << "Expected a .yaml file. Received : " << yml_path << endl;
+        display_help(exe);
+    }
+    return input_yaml_path;
+}
+
 int main(int argc, char** argv)
 {
-    PC_tree_t conf_gyselax = PC_parse_path(argv[1]);
-    PC_tree_t conf_pdi = PC_parse_path(argv[2]);
+    if (argc != 3) {
+        display_help(argv[0]);
+    }
+    PC_tree_t conf_gyselax = PC_parse_path(validate_yaml_path(argv[0], argv[1]));
+    PC_tree_t conf_pdi = PC_parse_path(validate_yaml_path(argv[0], argv[2]));
     PC_errhandler(PC_NULL_HANDLER);
 
     Kokkos::ScopeGuard kokkos_scope(argc, argv);

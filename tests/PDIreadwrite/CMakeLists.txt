@@ -6,7 +6,6 @@ add_executable(test_pdi_readwriteRZ
 
 target_link_libraries(test_pdi_readwriteRZ
     PUBLIC
-        GTest::gmock
         gslx::utils
         gyselax::geometry_tokamaxi
 )
