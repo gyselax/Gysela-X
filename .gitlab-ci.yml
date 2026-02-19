@@ -7,6 +7,11 @@ indentation:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - '.clang-format'
+      - '.gitlab-ci.yml'
   stage: static_analysis
   needs: []
   interruptible: true
@@ -37,6 +42,13 @@ spelling:
 cppcheck_static_analysis:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - 'gyselalibxx'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - '.gitlab-ci.yml'
   stage: static_analysis
   image: ghcr.io/gyselax/gyselalibxx_env
   interruptible: true
@@ -62,6 +74,13 @@ cmake_debug_tests:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'gyselalibxx'
+      - '.gitlab-ci.yml'
   stage: test
   interruptible: true
   needs: []
@@ -97,6 +116,13 @@ cmake_gpu_debug_tests:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'gyselalibxx'
+      - '.gitlab-ci.yml'
   stage: test
   interruptible: true
   needs: []
@@ -137,6 +163,10 @@ python_formatting:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - 'processing/**'
+      - '**/*.py'
+      - '.gitlab-ci.yml'
   stage: static_analysis
   needs: []
   image: python:3.11
@@ -157,6 +187,11 @@ python_best_practices:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - 'processing/**'
+      - '**/*.py'
+      - '.gitlab-ci.yml'
+      - '.pylintrc'
   stage: static_analysis
   needs: []
   image: python:3.11-slim
