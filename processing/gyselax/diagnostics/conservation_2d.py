@@ -162,10 +162,8 @@ def main(args=None):
         flux_rho_sel = flux_rho_rthetat.sel(time_diags=args.tend, species=i, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
         flux_theta_sel = flux_theta_rthetat.sel(time_diags=args.tend, species=i, tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2*np.pi, tor2_step))
 
-        R0 = np.mean(R_coord)
-        L = np.sqrt((R_coord - R0)**2 + Z_coord**2)
-        flux_R = flux_rho_sel * (R_coord - R0) / L - flux_theta_sel * Z_coord / L
-        flux_Z = flux_rho_sel * Z_coord / L + flux_theta_sel * (R_coord - R0) / L
+        flux_R = flux_rho_sel * np.cos(field_diag['tor2']) - flux_theta_sel * field_diag['tor1']*np.sin(field_diag['tor2'])
+        flux_Z = flux_rho_sel * np.sin(field_diag['tor2']) + flux_theta_sel * field_diag['tor1']*np.cos(field_diag['tor2'])
 
         ax.pcolormesh(R_coord, Z_coord, -divflux_rthetat.sel(time_diags=args.tend, species=i),
                                     cmap='RdYlBu', norm=colors.CenteredNorm())
