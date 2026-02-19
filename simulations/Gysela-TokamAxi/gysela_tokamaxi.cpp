@@ -34,7 +34,6 @@
 #include "paraconfpp.hpp"
 #include "polarpoissonlikesolver.hpp"
 #include "pred_corr.hpp"
-#include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
@@ -470,7 +469,6 @@ int main(int argc, char** argv)
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             idxrange_spv2Dtor2D_v2Dsplit);
-    RK4Builder const time_stepper;
 
     Coord<R, Z> mapping2d_centre = mapping_2d.o_point();
     Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
@@ -479,7 +477,7 @@ int main(int argc, char** argv)
     LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
     SplineTor2DFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
-            time_stepper, //VG: [QUESTION] Normal to have a time stepper different than the time stepper in vpar direction
+            characteristic_timestepper,
             mapping_2d,
             logical_to_pseudocartesian_mapping,
             spline_builder_tor2d,
