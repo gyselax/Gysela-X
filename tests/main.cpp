@@ -10,8 +10,5 @@ int main(int argc, char** argv)
     ::testing::InitGoogleMock(&argc, argv);
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
-    int const result = RUN_ALL_TESTS();
-    MPI_Finalize();
-    return result;
+    return RUN_ALL_TESTS();
 }
