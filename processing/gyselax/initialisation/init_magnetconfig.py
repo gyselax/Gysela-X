@@ -66,6 +66,8 @@ def init_mesh(dic_mesh):
             param_dims[name]["boundary"],
             spline_degree=param_dims[name]["spline_degree"],
         )
+        if name == "tor1" and coord_info["min"] != 0.0:
+            coord_info["breakpoints"][0] = 0.0
         grid = coord_info["grid"]
         dx = grid[1:] - grid[:-1]
         print("--------------------------------")
