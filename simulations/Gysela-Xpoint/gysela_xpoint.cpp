@@ -9,11 +9,13 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-//VG//#include "RZ_metric_tensor_evaluator.hpp"
-//VG//#include "ddc_alias_inline_functions.hpp"
-//VG//#include "discrete_to_cartesian.hpp"
-//VG//#include "geometry_tokamaxi.hpp"
+#include "RZ_metric_tensor_evaluator.hpp"
+#include "ddc_alias_inline_functions.hpp"
+#include "discrete_to_cartesian.hpp"
+#include "geometry_tokamaxi.hpp"
+#include "input.hpp"
 #include "mpitransposealltoall.hpp"
+#include "output.hpp"
 #include "paraconfpp.hpp"
 
 using std::cerr;
@@ -106,6 +108,55 @@ int main(int argc, char** argv)
     //VG//// -- Deduction of the useful global IdxRange
     //VG//IdxRangeTor2D const idxrange_glob_tor2d(idxrange_glob_tor1, idxrange_glob_tor2);
 
+    int n_patches = 0;
+    ddc::PdiEvent("read_number_of_patches").with("patch_count", n_patches);
+
+    int max_global_psi = 0;
+    int max_global_theta = 0;
+    size_t p_size_psi = 0;
+    size_t p_size_theta = 0;
+
+    for (int p_id = 1; p_id <= n_patches; p_id++) {
+        // Fetch sizes
+        ddc::PdiEvent("read_patch_size")
+            .with("patch_index", p_id)
+            .with("current_patch_size_psi", p_size_psi)
+            .with("current_patch_size_theta", p_size_theta);
+
+        // Define temporary domains
+        IdxRangeTor1 tmp_range_psi{IdxTor1(0), IdxStep<GridTor1>(p_size_psi)};
+        IdxRangeTor2 tmp_range_theta{IdxTor2(0), IdxStep<GridTor2>(p_size_theta)};
+
+        // Buffers
+        ddc::Chunk<int, IdxRangeTor1, ddc::HostAllocator<int>> local_idx_psi(tmp_range_psi);
+        ddc::Chunk<int, IdxRangeTor2, ddc::HostAllocator<int>> local_idx_theta(tmp_range_theta);
+
+        ddc::PdiEvent("read_patch_indices")
+            .with("patch_index", p_id)
+            .with("current_patch_size_psi", p_size_psi)
+            .with("current_patch_size_theta", p_size_theta)
+            .with("idx_psi_buffer", local_idx_psi)
+            .with("idx_theta_buffer", local_idx_theta);
+
+        int first_idx_psi = local_idx_psi(tmp_range_psi.front());
+        int first_idx_theta = local_idx_theta(tmp_range_theta.front());
+
+        size_t offset_psi   = (first_idx_psi > 0) ? (first_idx_psi - 1) : 0;
+        size_t offset_theta = (first_idx_theta > 0) ? (first_idx_theta - 1) : 0;
+
+        max_global_psi   = std::max<int>(max_global_psi, offset_psi + p_size_psi);
+        max_global_theta = std::max<int>(max_global_theta, offset_theta + p_size_theta);
+    }
+
+    if (rank == 0) {
+        std::cout << "Dynamic Mesh Discovery: Global Psi=" << max_global_psi 
+                  << ", Global Theta=" << max_global_theta << std::endl;
+    }
+
+    IdxRangeTor1 const idxrange_glob_tor1{IdxTor1(0), IdxStep<GridTor1>(max_global_psi)};
+    IdxRangeTor2 const idxrange_glob_tor2{IdxTor2(0), IdxStep<GridTor2>(max_global_theta)};
+    IdxRangeTor2D const idxrange_glob_tor2d{idxrange_glob_tor1, idxrange_glob_tor2};
+
     //VG////----------------------------------------------
     //VG//// Initialisation of the splines operators
     //VG////----------------------------------------------
@@ -170,24 +221,11 @@ int main(int argc, char** argv)
     //VG//        get_field(B_contra_alloc_host));
     //VG//DVectorFieldTor2D<Rho, Theta, Phi> B_contra(get_field(B_contra_alloc));
 
-    struct DimPsi; 
-    struct DimTheta;
-    using IdxPsi = ddc::DiscreteElement<DimPsi>;
-    using IdxTheta = ddc::DiscreteElement<DimTheta>;
-    using RangePatch = ddc::DiscreteDomain<DimTheta, DimPsi>;
-    using PatchChunk = ddc::Chunk<double, RangePatch, ddc::HostAllocator<double>>;
+    // Allocate the global host fields
+    DFieldMemTor2D_host R_coord_alloc_host(idxrange_glob_tor2d);
+    DFieldMemTor2D_host Z_coord_alloc_host(idxrange_glob_tor2d);
 
-    int n_patches = 0;
-    ddc::PdiEvent("read_number_of_patches")
-        .with("patch_count", n_patches);
-
-    std::vector<PatchChunk> all_R;
-    std::vector<PatchChunk> all_Z;
-
-    all_R.reserve(n_patches);
-    all_Z.reserve(n_patches);
-
-    std::cout << "Found " << n_patches << " patches." << std::endl;
+    if (rank == 0) std::cout << "Found " << n_patches << " patches." << std::endl;
 
     for (int patch_id = 1; patch_id <= n_patches; patch_id++) {
         size_t p_size_psi = 0;
@@ -198,26 +236,56 @@ int main(int argc, char** argv)
             .with("current_patch_size_psi", p_size_psi)
             .with("current_patch_size_theta", p_size_theta);
 
-        ddc::DiscreteDomain<DimTheta> domain_theta(IdxTheta(0), ddc::DiscreteVector<DimTheta>(p_size_theta));
-        ddc::DiscreteDomain<DimPsi>   domain_psi(IdxPsi(0), ddc::DiscreteVector<DimPsi>(p_size_psi));
-        
-        RangePatch local_range(domain_theta, domain_psi);
+        // Define local ranges
+        IdxRangeTor1 domain_psi{IdxTor1(0), IdxStep<GridTor1>(p_size_psi)};
+        IdxRangeTor2 domain_theta{IdxTor2(0), IdxStep<GridTor2>(p_size_theta)};
+        IdxRangeTor2D local_domain{domain_psi, domain_theta};
 
-        all_R.emplace_back(local_range);
-        all_Z.emplace_back(local_range);
+        // Buffers for coordinates
+        DFieldMemTor2D_host local_R_buffer(local_domain);
+        DFieldMemTor2D_host local_Z_buffer(local_domain);
+
+        // Buffers for global indices
+        ddc::Chunk<int, IdxRangeTor1, ddc::HostAllocator<int>> local_idx_psi(domain_psi);
+        ddc::Chunk<int, IdxRangeTor2, ddc::HostAllocator<int>> local_idx_theta(domain_theta);
 
         ddc::PdiEvent("read_patch")
             .with("patch_index", patch_id)
             .with("current_patch_size_psi", p_size_psi)
             .with("current_patch_size_theta", p_size_theta)
-            .with("R_coord_buffer", all_R.back())
-            .with("Z_coord_buffer", all_Z.back());
+            .with("R_coord_buffer", local_R_buffer)
+            .with("Z_coord_buffer", local_Z_buffer)
+            .with("idx_psi_buffer", local_idx_psi)
+            .with("idx_theta_buffer", local_idx_theta);
 
-        if (rank == 0) {
-            std::cout << "Patch " << patch_id << " loaded. RCorners(5,5): " 
-                      << all_R.back()(IdxTheta(5), IdxPsi(5)) << std::endl;
-        }
+        ddc::PdiEvent("write_patch")
+            .with("patch_index", patch_id)
+            .with("current_patch_size_psi", p_size_psi)
+            .with("current_patch_size_theta", p_size_theta)
+            .with("R_coord_buffer", local_R_buffer)
+            .with("Z_coord_buffer", local_Z_buffer);
+
+        // Calculate global offsets
+        int first_idx_psi = local_idx_psi(local_idx_psi.domain().front());
+        int first_idx_theta = local_idx_theta(local_idx_theta.domain().front());
+
+        size_t offset_psi   = (first_idx_psi > 0) ? (first_idx_psi - 1) : 0;
+        size_t offset_theta = (first_idx_theta > 0) ? (first_idx_theta - 1) : 0;
+
+        // Define where this patch goes in the global canvas
+        IdxRangeTor1 global_psi_slice{IdxTor1(offset_psi), IdxStep<GridTor1>(p_size_psi)};
+        IdxRangeTor2 global_theta_slice{IdxTor2(offset_theta), IdxStep<GridTor2>(p_size_theta)};
+        IdxRangeTor2D global_patch_slice{global_psi_slice, global_theta_slice};
+
+        // Copy into the global array
+        ddc::parallel_deepcopy(R_coord_alloc_host[global_patch_slice], local_R_buffer);
+        ddc::parallel_deepcopy(Z_coord_alloc_host[global_patch_slice], local_Z_buffer);
     }
+
+    auto R_coord_alloc = ddc::create_mirror_view_and_copy(
+        Kokkos::DefaultExecutionSpace(), get_field(R_coord_alloc_host));
+    auto Z_coord_alloc = ddc::create_mirror_view_and_copy(
+        Kokkos::DefaultExecutionSpace(), get_field(Z_coord_alloc_host));
 
     //VG////-------------------------------------------------------------------
     //VG//// Definition of the 3D mapping and the metric tensor evaluator

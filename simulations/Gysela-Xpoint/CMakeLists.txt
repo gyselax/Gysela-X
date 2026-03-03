@@ -5,6 +5,7 @@ target_link_libraries(Gysela-Xpoint PUBLIC
   DDC::core
   DDC::pdi
   gyselax::geometry_tokamaxi
+  gyselax::coord_transformations_tokamaxi
   PDI::pdi
   paraconf::paraconf
   )

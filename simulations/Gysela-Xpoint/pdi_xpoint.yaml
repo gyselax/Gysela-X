@@ -130,11 +130,19 @@ data:
   R_coord_buffer:
     type: array
     subtype: double
-    size: [ '$current_patch_size_theta', '$current_patch_size_psi' ]
+    size: [ '$current_patch_size_psi', '$current_patch_size_theta' ]
   Z_coord_buffer:
     type: array
     subtype: double
-    size: [ '$current_patch_size_theta', '$current_patch_size_psi' ]
+    size: [ '$current_patch_size_psi', '$current_patch_size_theta' ]
+  idx_psi_buffer:
+    type: array
+    subtype: int
+    size: [ '$current_patch_size_psi' ]
+  idx_theta_buffer:
+    type: array
+    subtype: int
+    size: [ '$current_patch_size_theta' ]
 
 plugins:
   mpi:
@@ -149,10 +157,17 @@ plugins:
         current_patch_size_psi: { dataset: 'zone${patch_index}/Npsi' }
         current_patch_size_theta: { dataset: 'zone${patch_index}/Ntheta' }
     - file: '${xpoint_filename}'
+      on_event: 'read_patch_indices'
+      read:
+        idx_psi_buffer: { dataset: 'zone${patch_index}/idx_psi_theta_minus' }
+        idx_theta_buffer: { dataset: 'zone${patch_index}/idx_theta_psi_minus' }
+    - file: '${xpoint_filename}'
       on_event: 'read_patch'
       read:
         R_coord_buffer: { dataset: 'zone${patch_index}/Rcorners' }
         Z_coord_buffer: { dataset: 'zone${patch_index}/Zcorners' }
+        idx_psi_buffer: { dataset: 'zone${patch_index}/idx_psi_theta_minus' }
+        idx_theta_buffer: { dataset: 'zone${patch_index}/idx_theta_psi_minus' }
   decl_netcdf:
     #-- Read species info
     - file: '${initconfig_filename}'
