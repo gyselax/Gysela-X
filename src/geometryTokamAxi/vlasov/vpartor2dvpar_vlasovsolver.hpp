@@ -27,6 +27,8 @@ using AdvectionVpar = BslAdvection1D<
         IdxRangeSpTor2DV2D,
         SplineVparBuilder,
         SplineVparEvaluator,
+        SplineVparBuilder,
+        SplineVparEvaluator,
         EulerBuilder>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
