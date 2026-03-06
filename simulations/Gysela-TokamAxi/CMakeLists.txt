@@ -26,7 +26,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gyselax::time_integration_tokam_axi
   gyselax::vlasov_tokamaxi
 
-  PDI::pdi
+  PDI::PDI_C
   paraconf::paraconf
   )
 

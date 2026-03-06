@@ -37,7 +37,6 @@
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
-#include "spline_interpolator.hpp"
 #include "spline_interpolator_2d.hpp"
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
@@ -471,19 +470,12 @@ int main(int argc, char** argv)
     // Create a timestepper to calculate the foot of the characteristics in the advection
     EulerBuilder characteristic_timestepper;
 
-    // Create a builder and evaluator for splines in the vpar direction
-    // TODO : Only one SplineVparBuilder should be kept
-    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-    SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
-
     using IdxRangeSpTor2DMuAdvecVpar
             = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
     DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmin_domain(
-                    idxrange_sptor2Dv2D_tor2Dsplit));
+            spline_builder_vpar.batched_derivs_xmin_domain(idxrange_sptor2Dv2D_tor2Dsplit));
     DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmax_domain(
-                    idxrange_sptor2Dv2D_tor2Dsplit));
+            spline_builder_vpar.batched_derivs_xmax_domain(idxrange_sptor2Dv2D_tor2Dsplit));
     DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min(
             advecfield_vpar_deriv_vpar_min_alloc);
     DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max(
@@ -494,16 +486,11 @@ int main(int argc, char** argv)
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
-    // [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
-    //        Must be replaced by spline_builder_vpar, spline_eval_vpar
-    PreallocatableSplineInterpolator const spline_interpolator_vpar(
+    AdvectionVpar advection_vpar(
             spline_builder_vpar,
             spline_eval_vpar,
-            idxrange_sptor2Dv2D_tor2Dsplit);
-    AdvectionVpar advection_vpar(
-            spline_interpolator_vpar,
-            spline_builder_adv_field_vpar,
-            spline_eval_adv_field_vpar,
+            spline_builder_vpar,
+            spline_eval_vpar,
             characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
