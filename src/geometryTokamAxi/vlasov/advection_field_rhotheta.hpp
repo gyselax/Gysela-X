@@ -114,8 +114,9 @@ public:
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
         DVector<Rho, Theta> advectionfield_rhotheta_point
-                = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point + vE_gradtor2d_point
-                  + coeff_vD * vD_gradtor2d_point;
+	  = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point;
+	//                = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point + vE_gradtor2d_point
+        //          + coeff_vD * vD_gradtor2d_point;
         return advectionfield_rhotheta_point;
     }
 

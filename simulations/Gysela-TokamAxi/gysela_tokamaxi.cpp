@@ -316,6 +316,13 @@ int main(int argc, char** argv)
     DFieldTor2D B_norm = get_field(B_norm_alloc);
     norm(Kokkos::DefaultExecutionSpace(), B_norm, get_metric, get_const_field(B_contra));
 
+    //PD//IdxRangeTor1 idxrange_tor1_tmp(idxrange_glob_tor2d);
+    //PD//IdxRangeTor2 idxrange_tor2_tmp(idxrange_glob_tor2d);    
+    //PD//DFieldMemTor2 field_tmp_tor2_alloc(idxrange_tor2_tmp);
+    //PD//DFieldTor2 field_tmp_tor2(get_field(field_tmp_tor2_alloc));
+    //PD//ddc::parallel_deepcopy(field_tmp_tor2,B_norm[idxrange_tor1_tmp.back()]);
+    //PD//std::cout << std::scientific << "B_norm in rmax = " << get_const_field(field_tmp_tor2) << std::endl;
+
     //-------------------------------------------------------------------
     // Computation of Grad B
     //-------------------------------------------------------------------
@@ -325,6 +332,22 @@ int main(int argc, char** argv)
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
             = get_field(gradB_cov_alloc);
     gradient_cov(gradB_cov, get_const_field(B_norm));
+
+    //Printing of grdB in r_max//
+    DFieldTor2D gradB_Rho = ddcHelper::get<Rho_cov>(gradB_cov);
+    DFieldTor2D gradB_theta = ddcHelper::get<Theta_cov>(gradB_cov);    
+    
+    IdxRangeTor1 idxrange_tor1_tmp(idxrange_glob_tor2d);
+    IdxRangeTor2 idxrange_tor2_tmp(idxrange_glob_tor2d);    
+    DFieldMemTor2 gradB_Rho_tmp_tor2_alloc(idxrange_tor2_tmp);
+    DFieldTor2 gradB_Rho_tmp_tor2(get_field(gradB_Rho_tmp_tor2_alloc));
+    ddc::parallel_deepcopy(gradB_Rho_tmp_tor2,gradB_Rho[idxrange_tor1_tmp.back()]);
+    std::cout << std::scientific << "gradB_r in rmax = " << get_const_field(gradB_Rho_tmp_tor2) << std::endl;
+    DFieldMemTor2 gradB_theta_tmp_tor2_alloc(idxrange_tor2_tmp);
+    DFieldTor2 gradB_theta_tmp_tor2(get_field(gradB_theta_tmp_tor2_alloc));
+    ddc::parallel_deepcopy(gradB_theta_tmp_tor2,gradB_theta[idxrange_tor1_tmp.back()]);
+    std::cout << std::scientific << "gradB_theta in rmax = " << get_const_field(gradB_theta_tmp_tor2) << std::endl;
+    
 
     //-------------------------------------------------------------
     // Computation of Bstar contravariant components

@@ -109,9 +109,9 @@ public:
         double hat_As = mass(IdxSp(isptor2dv2d));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
-        double advecfield_point = -mus * inv_sqrt_hatAs * bstars_dot_gradB
-                                  - hat_Zs * inv_sqrt_hatAs * bstars_dot_gradPhi
-                                  + vpars * vE_dot_gradB / Bnorm_point;
+	double advecfield_point = -mus * inv_sqrt_hatAs * bstars_dot_gradB;	  
+          //                        - hat_Zs * inv_sqrt_hatAs * bstars_dot_gradPhi
+          //                        + vpars * vE_dot_gradB / Bnorm_point;
         return advecfield_point;
     }
 

@@ -43,16 +43,14 @@ void VparTor2DVparVlasovSolver::operator()(
     //------------------------------------------------------
     // --> Computation of the advection field for vpar advection
     m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
-    //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
-    //VG//IdxRangeTor2 idxrange_tor2_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//IdxRangeTor1 idxrange_tor1_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//DFieldMemTor1 field_tmp_tor1_alloc(idxrange_tor1_tmp);
-    //VG//DFieldTor1 field_tmp_tor1(get_field(field_tmp_tor1_alloc));
-    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][idxrange_tor2_tmp.front()][IdxVpar(0)][IdxMu(1)]);
-    //VG//std::cout << std::scientific << "Advecfield_vpar theta end = " << get_const_field(field_tmp_tor1) << std::endl;
-    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][IdxTor2(0)][IdxVpar(0)][IdxMu(1)]);
-    //VG//std::cout << std::scientific << "Advecfield_vpar theta 0 = " << get_const_field(field_tmp_tor1) << std::endl;
-
+    //PD//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
+    //PD//IdxRangeTor1 idxrange_tor1_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
+    //PD//IdxRangeTor2 idxrange_tor2_tmp(idxrange_sptor2Dv2D_tor2Dsplit);    
+    //PD//DFieldMemTor2 field_tmp_tor2_alloc(idxrange_tor2_tmp);
+    //PD//DFieldTor2 field_tmp_tor2(get_field(field_tmp_tor2_alloc));
+    //PD//ddc::parallel_deepcopy(field_tmp_tor2,advecfield_vpar[IdxSp(0)][idxrange_tor1_tmp.back()][IdxVpar(0)][IdxMu(1)]);
+    //PD//std::cout << std::scientific << "Advecfield_vpar (ir=-1; theta)  = " << get_const_field(field_tmp_tor2) << std::endl;
+    
     // --> Advection in vpar direction on dt/0.5
     m_advection_vpar(
             fdistribu_sptor2Dv2D_tor2Dsplit,
