@@ -380,12 +380,24 @@ int main(int argc, char** argv)
     //------------------------------------------------------
     // Initialisation of the distribution function layouts
     //------------------------------------------------------
+
     // fdistribu at time tn on the Tor2DDistributed layout
     auto fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
     DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit
             = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
+
+    // fdistribu at time tn+1 on the Tor2DDistributed layout
+    DFieldMemSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc(
+            get_idx_range(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
+    DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc);
+
+    // temporary fdistribu on the V2DDistributed layout
+    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
+            = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the density
@@ -575,14 +587,10 @@ int main(int argc, char** argv)
     DFieldMemV2D const quadrature_coeffs(
             neumann_spline_quadrature_coefficients<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d, builder_vpar, builder_mu));
-    DFieldMemV2D local_quadrature_coeffs(idxrange_loc_v2d);
-    ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
-    ChargeDensityCalculator const compute_rhs(
-            MPI_COMM_WORLD,
-            get_const_field(local_quadrature_coeffs),
-            Bstars_QNrhs_builder);
+    ChargeDensityCalculator const
+            compute_rhs(MPI_COMM_WORLD, get_const_field(quadrature_coeffs), Bstars_QNrhs_builder);
     steady_clock::time_point const end_init_poisson_rhs = steady_clock::now();
     double const time_init_poisson_rhs
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
@@ -596,8 +604,8 @@ int main(int argc, char** argv)
             gradient_cov);
 
     //--> Initialisation of the fluid moments
-    Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
-            get_const_field(local_quadrature_coeffs));
+    Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
+            get_const_field(quadrature_coeffs));
     FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
 
     //---------------------------------------------------------------------
@@ -617,6 +625,8 @@ int main(int argc, char** argv)
 
     predictor_corrector(
             fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+            fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             electrostatic_potential,
             iter_globsimu,
             iter_fdistribu,

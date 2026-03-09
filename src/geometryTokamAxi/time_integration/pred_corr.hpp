@@ -40,6 +40,8 @@ public:
 
     void operator()(
             DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+            DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+            DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             DFieldTor2D electrostatic_potential,
             int64_t& iter_globsimu,
             int64_t& iter_fdistribu,

@@ -77,16 +77,14 @@ FKEQNSolver::FKEQNSolver(
 void FKEQNSolver::operator()(
         DFieldTor2D electrostatic_potential,
         DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> grad_elecpot_cov,
-        DConstFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit) const
+        DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit) const
 {
     Kokkos::Profiling::pushRegion("FKEQNSolverTokamAxi");
-    assert((get_idx_range(electrostatic_potential)
-            == get_idx_range<GridTor1, GridTor2>(fdistribu_spv2Dtor2D_v2Dsplit)));
     IdxRangeTor2D const idxrange_tor2d = get_idx_range(electrostatic_potential);
 
     // Compute RHS of the Quasi-Neutrality equation
     DFieldMemTor2D rhs_alloc(idxrange_tor2d);
-    m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_spv2Dtor2D_v2Dsplit));
+    m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
     // Solve the QN equation
     SplineTor2DMem rhs_spline_alloc(get_spline_idx_range(m_spline_builder_tor2d));
