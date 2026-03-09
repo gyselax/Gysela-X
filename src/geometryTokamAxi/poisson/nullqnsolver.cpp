@@ -5,6 +5,6 @@
 void NullQNSolver::operator()(
         DFieldTor2D const,
         DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const,
-        DConstFieldSpV2DTor2D const) const
+        DConstFieldSpTor2DV2D const&) const
 {
 }

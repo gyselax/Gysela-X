@@ -21,13 +21,13 @@ public:
      *
      * @param[out] electrostatic_potential The electrostatic potential, the result of the QN solver.
      * @param[out] grad_elecpot_cov The gradient of the electrostatic potential.
-     * @param[in]  fdistribu_spv2Dtor2D_v2Dsplit The kinetic distribution functions.
+     * @param[in]  fdistribu_sptor2Dv2D_tor2Dsplit The kinetic distribution functions, distributed in space.
      */
     virtual void operator()(
             DFieldTor2D electrostatic_potential,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
                     grad_elecpot_cov,
-            DConstFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit) const = 0;
+            DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit) const = 0;
 };
 
 class EvaluatorCallTor2D

@@ -15,6 +15,7 @@
 #include "mesh_builder.hpp"
 #include "quadrature.hpp"
 #include "spline_definitions_tokamaxi.hpp"
+#include "transpose.hpp"
 #include "trapezoid_quadrature.hpp"
 
 namespace {
@@ -24,7 +25,7 @@ using ExampleSplineInterpPointsTor1
 using ExampleSplineInterpPointsTor2
         = ddc::GrevilleInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
 
-static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
+static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
 {
     int nb_kinspecies(2);
     IdxRangeSp idxrange_kinsp = IdxRangeSp(IdxSp(0), IdxStepSp(nb_kinspecies));
@@ -63,10 +64,10 @@ static IdxRangeSpV2DTor2D GetIdxRangeTokamAxi()
     IdxRangeTor2 gridtor2(ExampleSplineInterpPointsTor2::get_domain<GridTor2>());
     IdxRangeVpar gridvpar(SplineInterpPointsVpar::get_domain<GridVpar>());
     IdxRangeMu gridmu(SplineInterpPointsMu::get_domain<GridMu>());
-    IdxRangeSpV2DTor2D const
-            idxrange_spv2dtor2d(idxrange_kinsp, gridvpar, gridmu, gridtor1, gridtor2);
+    IdxRangeSpTor2DV2D const
+            idxrange_sptor2dv2d(idxrange_kinsp, gridvpar, gridmu, gridtor1, gridtor2);
 
-    return idxrange_spv2dtor2d;
+    return idxrange_sptor2dv2d;
 }
 
 
@@ -92,7 +93,7 @@ static void ComputeFluidMoments(
         DFieldSpTor2D mean_velocity_res,
         DFieldSpTor2D temperature_res,
         DFieldTor2D const magnetic_field,
-        DFieldSpV2DTor2D const allfdistribu)
+        DFieldSpTor2DV2D const allfdistribu)
 {
     IdxRangeSpTor2D idxrange_sptor2d(get_idx_range(allfdistribu));
     IdxRangeV2D idxrange_v2d(get_idx_range(allfdistribu));
@@ -100,7 +101,7 @@ static void ComputeFluidMoments(
     // Initialisation of the quadrature coefficients for integration in vpar, mu
     DFieldMemV2D quadrature_coeffs_v2d_alloc(
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_v2d));
-    Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
+    Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_v2d_alloc));
 
     // Initialisation of Bstar = B
@@ -174,10 +175,11 @@ static void TestMaxwellianTokamAxi()
     /**
      * Tests if the DFieldMemVx maxwellian function defines a maxwellian with the correct moments
      */
-    IdxRangeSpV2DTor2D idxrange_spv2dtor2d = GetIdxRangeTokamAxi();
-    IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_spv2dtor2d));
-    IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTor2, GridTor1>(idxrange_spv2dtor2d));
-    IdxRangeTor2D idxrange_tor2d(ddc::select<GridTor2, GridTor1>(idxrange_spv2dtor2d));
+    IdxRangeSpTor2DV2D idxrange_sptor2dv2d = GetIdxRangeTokamAxi();
+    IdxRangeSp idxrange_kinsp(ddc::select<Species>(idxrange_sptor2dv2d));
+    IdxRangeSpTor2D idxrange_sptor2d(ddc::select<Species, GridTor2, GridTor1>(idxrange_sptor2dv2d));
+    IdxRangeTor2D idxrange_tor2d(ddc::select<GridTor2, GridTor1>(idxrange_sptor2dv2d));
+    IdxRangeV2D idxrange_v2d(ddc::select<GridVpar, GridMu>(idxrange_sptor2dv2d));
 
     // Initialisation of the density, mean velocity and temperature
     DFieldMemSpTor2D_host density_host_alloc("density_host", idxrange_sptor2d);
@@ -198,14 +200,22 @@ static void TestMaxwellianTokamAxi()
     DFieldTor2D magnetic_field = get_field(magnetic_field_alloc);
 
     // Initialisation of the distribution function as a Maxwellian
-    DFieldMemSpV2DTor2D allfequilibrium_alloc(idxrange_spv2dtor2d);
-    DFieldSpV2DTor2D allfequilibrium = get_field(allfequilibrium_alloc);
+    IdxRangeSpV2DTor2D idxrange_spv2dtor2d(idxrange_sptor2d, idxrange_v2d);
+    DFieldMemSpV2DTor2D allfequilibrium_spv2dtor2d_alloc(idxrange_spv2dtor2d);
+    DFieldSpV2DTor2D allfequilibrium_spv2dtor2d = get_field(allfequilibrium_spv2dtor2d_alloc);
     MaxwellianEquilibrium const init_fequilibrium(
             density_host,
             temperature_host,
             mean_velocity_host,
             magnetic_field_host);
-    init_fequilibrium(allfequilibrium);
+    init_fequilibrium(allfequilibrium_spv2dtor2d);
+
+    DFieldMemSpTor2DV2D allfequilibrium_alloc(idxrange_sptor2dv2d);
+    DFieldSpTor2DV2D allfequilibrium = get_field(allfequilibrium_alloc);
+    transpose_layout(
+            Kokkos::DefaultExecutionSpace(),
+            allfequilibrium,
+            get_const_field(allfequilibrium_spv2dtor2d));
 
     // Computation of the fluid moments of the Maxwellian
     DFieldMemSpTor2D density_res_alloc(idxrange_sptor2d);
