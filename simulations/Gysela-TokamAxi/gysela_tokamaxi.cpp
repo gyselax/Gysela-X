@@ -607,9 +607,6 @@ int main(int argc, char** argv)
     Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
             get_const_field(local_quadrature_coeffs));
     FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder, advection_field_tor2d);
-    Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
-            get_const_field(quadrature_coeffs));
-    FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
 
     //---------------------------------------------------------------------
     //-- Global algorithm in time
