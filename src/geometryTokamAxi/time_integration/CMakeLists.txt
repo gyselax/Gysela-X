@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
 
-add_library("time_integration_tokam_axi" STATIC
+add_library("time_integration_tokamaxi" STATIC
     pred_corr.cpp
 )
 
-target_include_directories("time_integration_tokam_axi"
+target_include_directories("time_integration_tokamaxi"
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-target_link_libraries("time_integration_tokam_axi"
+target_link_libraries("time_integration_tokamaxi"
     PUBLIC
         DDC::core
         DDC::pdi
@@ -22,5 +22,5 @@ target_link_libraries("time_integration_tokam_axi"
         gyselax::vlasov_tokamaxi
 )
 
-add_library("gyselax::time_integration_tokam_axi" ALIAS "time_integration_tokam_axi")
+add_library("gyselax::time_integration_tokamaxi" ALIAS "time_integration_tokamaxi")
 

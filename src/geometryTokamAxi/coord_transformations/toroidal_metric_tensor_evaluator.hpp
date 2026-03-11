@@ -3,6 +3,7 @@
 #include <type_traits>
 
 #include "coord_transformation_tools.hpp"
+#include "coordinates_cylindrical.hpp"
 #include "cylindrical_to_cartesian.hpp"
 #include "ddc_aliases.hpp"
 #include "indexed_tensor.hpp"

@@ -25,21 +25,20 @@ class AdvectionFieldRhoTheta
     static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldRhoTheta>);
 
 private:
-    static constexpr bool is_axisymmetric
-            = !ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeAdvecFieldRhoTheta>>;
-    static constexpr bool is_B_3D = ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeB>>;
+    //VG//// Defined if axisymmetric or not (this could be used if we decide to generalise
+    //VG//static constexpr bool is_axisymmetric
+    //VG//        = !ddc::in_tags_v<GridTor3, ddc::to_type_seq_t<IdxRangeAdvecFieldRhoTheta>>;
+    //VG//static constexpr bool is_B_3D = ddc::in_tags_v<GridTor3, ddc::to_type_seq_t<IdxRangeB>>;
+    //VG//using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
+    //VG//using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
+    using CoordSpatial = CoordTor2D;
+    using IdxRangeSpatial = IdxRangeTor2D;
 
-    // Choose types based on whether this is the 5D or the axisymmetric case
-    using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
-    using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
     using IdxRangeBstar = ddc::cartesian_prod_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldRhoTheta = typename IdxRangeAdvecFieldRhoTheta::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
-
-    using Tor3DBasis = VectorIndexSet<Rho, Theta, Phi>;
-    using Tor3DBasis_cov = VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>;
 
     using IdxRangeAdvecFieldRhoThetaWithoutTor1
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldRhoTheta, GridTor1>;
