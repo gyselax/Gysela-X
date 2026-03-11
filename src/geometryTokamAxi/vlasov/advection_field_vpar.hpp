@@ -27,13 +27,15 @@ class AdvectionFieldVpar
     static_assert(is_accessible_v<Kokkos::DefaultExecutionSpace, CurvilinearMapping>);
 
 private:
-    static constexpr bool is_axisymmetric
-            = !ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeAdvecFieldVpar>>;
-    static constexpr bool is_B_3D = ddc::in_tags_v<GridPhi, ddc::to_type_seq_t<IdxRangeB>>;
+    //VG//// Defined if axisymmetric or not (this could be used if we decide to generalise
+    //VG//static constexpr bool is_axisymmetric
+    //VG//        = !ddc::in_tags_v<GridTor3, ddc::to_type_seq_t<IdxRangeAdvecFieldVpar>>;
+    //VG//static constexpr bool is_B_3D = ddc::in_tags_v<GridTor3, ddc::to_type_seq_t<IdxRangeB>>;
+    //VG//using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
+    //VG//using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
+    using CoordSpatial = CoordTor2D;
+    using IdxRangeSpatial = IdxRangeTor2D;
 
-    // Choose types based on whether this is the 5D or the axisymmetric case
-    using CoordSpatial = std::conditional_t<is_axisymmetric, CoordTor2D, CoordTor3D>;
-    using IdxRangeSpatial = std::conditional_t<is_axisymmetric, IdxRangeTor2D, IdxRangeTor3D>;
     using IdxRangeBstar = ddc::cartesian_prod_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
