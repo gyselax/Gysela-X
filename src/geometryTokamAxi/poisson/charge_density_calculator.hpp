@@ -9,6 +9,7 @@
 #include "BstarTokamAxi.hpp"
 #include "ddc_helper.hpp"
 #include "geometry_tokamaxi.hpp"
+#include "mpitransposealltoall.hpp"
 #include "quadrature.hpp"
 
 /**
@@ -41,8 +42,8 @@ public:
 
     /**
      * @brief Computes the charge density rho from the distribution function.
-     * @param[in, out] rho
-     * @param[in] allfdistribu_v2Dsplit 
+     * @param[out] rho The charge density.
+     * @param[in] allfdistribu_tor2Dsplit The distribution function of all species, distributed in space.
      */
-    void operator()(DFieldTor2D rho, DConstFieldSpV2DTor2D allfdistribu_v2Dsplit) const;
+    void operator()(DFieldTor2D rho, DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const;
 };

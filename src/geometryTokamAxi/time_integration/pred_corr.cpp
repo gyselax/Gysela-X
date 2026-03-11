@@ -35,6 +35,8 @@ PredCorr::PredCorr(
 
 void PredCorr::operator()(
         DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+        DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+        DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit,
         DFieldTor2D electrostatic_potential,
         int64_t& iter_globsimu,
         int64_t& iter_fdistribu,
@@ -50,39 +52,20 @@ void PredCorr::operator()(
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
     IdxRangeSpTor2DV2D idx_range_sptor2Dv2D_tor2Dsplit(
-            m_transpose.get_local_idx_range<Tor2DSplit>());
-    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(m_transpose.get_local_idx_range<V2DSplit>());
+            get_idx_range(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
+            get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+    IdxRangeTor2D idxrange_tor2D(idxrange_spv2Dtor2D_v2Dsplit);
+    IdxRangeSpTor2D idxrange_glob_sptor2d(idxrange_spv2Dtor2D_v2Dsplit);
 
     //---------------------------------------------------------------------
     //-- Allocate data
     //---------------------------------------------------------------------
-
-    // fdistribu at time tn+1 on the Tor2DDistributed layout
-    DFieldMemSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc(idx_range_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit
-            = get_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc);
-
-    // temporary fdistribu on the V2DDistributed layout
-    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
-    DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
-            = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
-
-    auto fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc
-            = ddc::create_mirror_view(fdistribu_tn_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
-            fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc);
-
-    auto electrostatic_potential_host_alloc = ddc::create_mirror_view(electrostatic_potential);
-    DFieldTor2D_host electrostatic_potential_host(electrostatic_potential_host_alloc);
-
-    IdxRangeTor2D idxrange_tor2D(idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
             idxrange_tor2D);
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
             = get_field(gradPhi_cov_alloc);
 
-
-    IdxRangeSpTor2D idxrange_glob_sptor2d(idxrange_spv2Dtor2D_v2Dsplit);
     // TODO: Move diagnostics to their own class
     DFieldMemSpTor2D density_sptor2D_alloc(idxrange_glob_sptor2d);
     DFieldMemSpTor2D temperature_sptor2D_alloc(idxrange_glob_sptor2d);
@@ -95,33 +78,15 @@ void PredCorr::operator()(
     DFieldSpTor2D flux_theta_sptor2D(flux_theta_sptor2D_alloc);
     DFieldSpTor2D Upar_sptor2D(Upar_sptor2D_alloc);
 
-    auto density_sptor2D_host_alloc = ddc::create_mirror_view(density_sptor2D);
-    auto temperature_sptor2D_host_alloc = ddc::create_mirror_view(temperature_sptor2D);
-    auto flux_rho_sptor2D_host_alloc = ddc::create_mirror_view(flux_rho_sptor2D);
-    auto flux_theta_sptor2D_host_alloc = ddc::create_mirror_view(flux_theta_sptor2D);
-    auto Upar_sptor2D_host_alloc = ddc::create_mirror_view(Upar_sptor2D);
-    DFieldSpTor2D_host density_sptor2D_host(density_sptor2D_host_alloc);
-    DFieldSpTor2D_host temperature_sptor2D_host(temperature_sptor2D_host_alloc);
-    DFieldSpTor2D_host flux_rho_sptor2D_host(flux_rho_sptor2D_host_alloc);
-    DFieldSpTor2D_host flux_theta_sptor2D_host(flux_theta_sptor2D_host_alloc);
-    DFieldSpTor2D_host Upar_sptor2D_host(Upar_sptor2D_host_alloc);
-
     //---------------------------------------------------------------------
     //-- Step 0 : Compute electrostatic potential and its derivatives
     //---------------------------------------------------------------------
-    //VG// [TODO] See if we keep this first because redundant with the
-    //VG//  fact to read the electrostatic potential
-    //--> Get the values of f(tn) on the V2DDistributed layout
-    m_transpose(
-            Kokkos::DefaultExecutionSpace(),
-            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
 
     //--> Poisson solver
     m_qn_solver(
             electrostatic_potential,
             gradPhi_cov,
-            get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
 
     for (int iter_run = 0; iter_run < nbiter + 1; ++iter_run) {
         steady_clock::time_point const start_algo = steady_clock::now();
@@ -152,6 +117,7 @@ void PredCorr::operator()(
                             m_nbstep_collisions * m_deltat);
                 }
             }
+
             // --> Solve Vlasov
             m_vlasov_solver(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
@@ -160,17 +126,11 @@ void PredCorr::operator()(
                     get_const_field(gradPhi_cov),
                     effectivedt);
 
-            //--> Get the values of allfdistribu on the V2DDistributed layout
-            m_transpose(
-                    Kokkos::DefaultExecutionSpace(),
-                    fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-                    get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit));
-
             //--> Poisson solver
             m_qn_solver(
                     electrostatic_potential,
                     gradPhi_cov,
-                    get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+                    get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit));
         }
 
         //--> Copy f(tn) into f(tn+1)
@@ -184,6 +144,7 @@ void PredCorr::operator()(
         //----------------------------------------------
         // Save in I/O file
         //----------------------------------------------
+
         steady_clock::time_point const start_write = steady_clock::now();
         if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
             iter_diags = iter_diags + 1;
@@ -198,14 +159,31 @@ void PredCorr::operator()(
                         temperature_sptor2D,
                         flux_rho_sptor2D,
                         flux_theta_sptor2D,
-                        get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit),
+                        get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
                         get_const_field(gradPhi_cov));
+
+                // --> Transfer the fluid moments
+                auto density_sptor2D_host_alloc = ddc::create_mirror_view(density_sptor2D);
+                auto temperature_sptor2D_host_alloc = ddc::create_mirror_view(temperature_sptor2D);
+                auto Upar_sptor2D_host_alloc = ddc::create_mirror_view(Upar_sptor2D);
+                auto flux_rho_sptor2D_host_alloc = ddc::create_mirror_view(flux_rho_sptor2D);
+                auto flux_theta_sptor2D_host_alloc = ddc::create_mirror_view(flux_theta_sptor2D);
+                DFieldSpTor2D_host density_sptor2D_host(density_sptor2D_host_alloc);
+                DFieldSpTor2D_host temperature_sptor2D_host(temperature_sptor2D_host_alloc);
+                DFieldSpTor2D_host Upar_sptor2D_host(Upar_sptor2D_host_alloc);
+                DFieldSpTor2D_host flux_rho_sptor2D_host(flux_rho_sptor2D_host_alloc);
+                DFieldSpTor2D_host flux_theta_sptor2D_host(flux_theta_sptor2D_host_alloc);
                 ddc::parallel_deepcopy(density_sptor2D_host, density_sptor2D);
                 ddc::parallel_deepcopy(Upar_sptor2D_host, Upar_sptor2D);
                 ddc::parallel_deepcopy(temperature_sptor2D_host, temperature_sptor2D);
                 ddc::parallel_deepcopy(flux_rho_sptor2D_host, flux_rho_sptor2D);
                 ddc::parallel_deepcopy(flux_theta_sptor2D_host, flux_theta_sptor2D);
                 // --> Transfer electrostatic potential
+
+                // --> Transfer the electrostatic potential
+                auto electrostatic_potential_host_alloc
+                        = ddc::create_mirror_view(electrostatic_potential);
+                DFieldTor2D_host electrostatic_potential_host(electrostatic_potential_host_alloc);
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
                 if (rank == 0) {
                     std::cout << " ---> Save diagnostic " << iter_diags << " at iteration "
@@ -224,9 +202,16 @@ void PredCorr::operator()(
             }
             if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
                 iter_fdistribu = iter_fdistribu + 1;
+
+                // --> Transfer the distribution function
+                auto fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc
+                        = ddc::create_mirror_view(fdistribu_tn_sptor2Dv2D_tor2Dsplit);
+                DFieldSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
+                        fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc);
                 ddc::parallel_deepcopy(
                         fdistribu_sptor2Dv2D_tor2Dsplit_host,
                         fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
+
                 if (rank == 0) {
                     std::cout << " ---> Save distribution function at iteration " << iter_globsimu
                               << " for time " << time_globsimu << std::endl;

@@ -23,8 +23,8 @@ public:
      * @param[in]  fdistribu_spv2Dtor2D_v2Dsplit The kinetic distribution functions.
      */
     void operator()(
-            DFieldTor2D electrostatic_potential,
+            DFieldTor2D const electrostatic_potential,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
                     grad_elecpot_cov,
-            DConstFieldSpV2DTor2D fdistribu_spv2Dtor2D_v2Dsplit) const override;
+            DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit) const override;
 };

@@ -10,7 +10,6 @@
 #include "geometry_tokamaxi.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
-#include "rk4.hpp"
 #include "spline_definitions_tokamaxi.hpp"
 #include "spline_polar_foot_finder.hpp"
 
@@ -28,13 +27,15 @@ using AdvectionVpar = BslAdvection1D<
         IdxRangeSpTor2DV2D,
         SplineVparBuilder,
         SplineVparEvaluator,
+        SplineVparBuilder,
+        SplineVparEvaluator,
         EulerBuilder>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
 using LogicalToPseudoPhysicalMapping = CircularToCartesian<Tor1, Tor2, X_pC, Y_pC>;
 using SplineTor2DFootFinder = SplinePolarFootFinder<
         IdxRangeAdvecTor2D,
-        RK4Builder,
+        EulerBuilder,
         Mapping2D,
         LogicalToPseudoPhysicalMapping,
         SplineTor2DBuilder,

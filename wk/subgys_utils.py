@@ -30,7 +30,7 @@ class ArchConfig:
             "nthreads": 48,
             "thread_per_node": 384,
             "environment": "gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh",
-            "run_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={tasks} --threads-per-core=2",
+            "run_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={nthreads} --threads-per-core=2",
             "extra_env": {
                 "OMP_DISPLAY_AFFINITY": "TRUE",
                 "OMP_PROC_BIND": "CLOSE",
@@ -104,7 +104,10 @@ def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_y
 
     # Add the run command
     run_cmd = arch_config["run_cmd"].format(
-        max_rank_per_node=arch_config["max_rank_per_node"], nodes=node_count, tasks=args.nmpi
+        max_rank_per_node=arch_config["max_rank_per_node"],
+        nodes=node_count,
+        nthreads=arch_config["nthreads"],
+        tasks=args.nmpi,
     )
     run_cmd += f" -- {execfile} {run_yaml_file} {os.path.basename(pdi_yaml_file)} 1>> {resudir}/Gysela.out 2>> {resudir}/Gysela.err"
     script_lines.extend(

@@ -6,9 +6,6 @@
 
 #include <ddc/ddc.hpp>
 
-#include <gmock/gmock.h>
-#include <gtest/gtest.h>
-
 #include <paraconf.h>
 #include <pdi.h>
 
@@ -29,9 +26,9 @@ using std::chrono::steady_clock;
 
 int main(int argc, char** argv)
 {
+    MPI_Init(&argc, &argv);
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
     PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
 
     PDI_init(conf_gyselax);
