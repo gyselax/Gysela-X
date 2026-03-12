@@ -97,15 +97,28 @@ def perturbation_initialisation(ds_magnetconf, ds_poloidalCSprofiles, inputYAMLf
 
     potential_radial = 0.5 * amplitude * init_cos(radial_mode_number, rho)
 
-    toroidal_coords = {coord: ds_magnetconf.coords[coord] for coord in ds_magnetconf.coords if coord.startswith("tor")}
-    shape_potential = (ds_magnetconf.sizes["tor1"], ds_magnetconf.sizes["tor2"])
+    # Check if tor3 exists in the dataset
+    has_tor3 = "tor3" in ds_magnetconf.coords
+    if has_tor3:
+        dims_potential = ["tor1", "tor2", "tor3"]
+    else:
+        dims_potential = ["tor1", "tor2"]
+    toroidal_coords = {coord: ds_magnetconf.coords[coord] for coord in ds_magnetconf.coords if coord in dims_potential}
+    shape_potential = tuple(ds_magnetconf.sizes[d] for d in dims_potential)
 
     da_potential = xr.DataArray(
-        data=np.zeros(shape_potential, dtype=float), dims=["tor1", "tor2"], coords=toroidal_coords
+        data=np.zeros(shape_potential, dtype=float), dims=dims_potential, coords=toroidal_coords
     )
 
     # Initialise the electric potential
-    da_potential.data = potential_radial.broadcast_like(da_potential)
+    # For 3D: broadcast the radial profile along tor2 and tor3 (constant in both directions)
+    # For 2D: broadcast along tor2 (constant in tor2 direction)
+    if has_tor3:
+        # Create a 3D array by broadcasting the 1D radial profile
+        potential_3d = potential_radial.values[:, np.newaxis, np.newaxis]
+        da_potential.data = np.broadcast_to(potential_3d, shape_potential)
+    else:
+        da_potential.data = potential_radial.broadcast_like(da_potential)
 
     final_time = time.time()
     print(f"--> Total time to initialise the electric potential : {final_time - start_time} s")
@@ -126,12 +139,21 @@ def perturbation_initialisation(ds_magnetconf, ds_poloidalCSprofiles, inputYAMLf
     da_rho_fluctuation = -compute_curl(alpha * da_V_tor1, alpha * da_V_tor2, ds_magnetconf)
     # Modify the rho fluctuation on the magnetic axis
     if tor1[0] == 0.0:
-        da_rho_fluctuation.loc[0, :] = 0
+        da_rho_fluctuation.loc[0, ...] = 0
 
-    shape_density_fluct = (ds_magnetconf.sizes["species"], ds_magnetconf.sizes["tor1"], ds_magnetconf.sizes["tor2"])
+    # Build density fluctuation array with appropriate dimensions
+    dims_density_fluct = ["species", *dims_potential]
+    nspecies = ds_poloidalCSprofiles.sizes["species"]
+    shape_density_fluct = (nspecies, *tuple(ds_magnetconf.sizes[d] for d in dims_potential))
+    coords_density_fluct = {"species": ds_poloidalCSprofiles.coords["species"], **toroidal_coords}
+
     da_density_fluct = xr.DataArray(
-        data=np.zeros(shape_density_fluct, dtype=float), dims=["species", "tor1", "tor2"], coords=toroidal_coords
+        data=np.zeros(shape_density_fluct, dtype=float), dims=dims_density_fluct, coords=coords_density_fluct
     )
-    da_density_fluct[1, :, :] = da_rho_fluctuation.data
+
+    # Assign the charge fluctuation to the ion species (index 1)
+    # The da_rho_fluctuation will have the same dimensions as da_potential
+    # (either 2D or 3D depending on has_tor3)
+    da_density_fluct[1, ...] = da_rho_fluctuation.data
 
     return da_potential, da_density_fluct
