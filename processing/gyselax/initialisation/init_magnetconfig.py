@@ -70,13 +70,9 @@ def init_mesh(dic_mesh):
             coord_info["breakpoints"][0] = 0.0
         grid = coord_info["grid"]
         dx = grid[1:] - grid[:-1]
-        print("--------------------------------")
-        print(name)
-        print("min(dx)", min(dx), "max(dx)", max(dx), "max(dx)-min(dx)", max(dx) - min(dx))
-        print("min(grid)", grid.min(), "max(grid)", grid.max())
-        print("grid", grid)
+        print(f"{name:6s}: dx=[{min(dx):.6f}, {max(dx):.6f}], grid=[{grid.min():.6f}, {grid.max():.6f}]")
+
     # Create the xarray Dataset with the extracted coordinates
-    print("--------------------------------")
 
     ds_mesh = xr.Dataset(
         data_vars={f"breakpoints_{name}": coord_info["breakpoints"] for name, coord_info in coords.items()},
@@ -118,40 +114,68 @@ def init_species_info(dic_species_info):
     return ds_species_info
 
 
-def init_fluidmoments(tor1_values, tor2_values, ds_species_info):
+def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=None):
     """
     Initialisation of the fluid moments
-    """
-    nspecies = ds_species_info.sizes["species"]
 
-    # Initialise the density (N) and temperature (T) profiles for each species
-    N_sptor1tor2 = np.array(
+    Parameters:
+    -----------
+    tor1_values : array-like
+        Values for the tor1 coordinate
+    tor2_values : array-like
+        Values for the tor2 coordinate
+    tor3_values : array-like or None
+        Values for the tor3 coordinate. If None, creates 2D arrays (species, tor1, tor2).
+        If provided, creates 3D arrays (species, tor1, tor2, tor3).
+    ds_species_info : xarray.Dataset
+        Dataset containing species information
+    """
+
+    input_data = {"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values}
+
+    if tor3_values is not None:
+        input_data["tor3"] = tor3_values
+    sp_spatial_shape = [len(d) for d in input_data.values()]
+
+    # Profiles only depend on tor1, tile to fill tor2 (and tor3 if 3D)
+    tile_reps = [1] + [len(d) for d in list(input_data.values())[2:]]  # [ntor2] or [ntor2, ntor3]
+    N_sp_spatial = np.array(
         [
-            [[fut.parabolic_prof(1.0, N_min, ri) for _ in tor2_values] for ri in tor1_values]
+            np.tile(
+                np.array([fut.parabolic_prof(1.0, N_min, ri) for ri in tor1_values]).reshape(
+                    -1, *([1] * (len(tile_reps) - 1))
+                ),
+                tile_reps,
+            )
             for N_min in ds_species_info["Ns_min"]
         ]
     )
-
-    T_sptor1tor2 = np.array(
+    T_sp_spatial = np.array(
         [
-            [[fut.parabolic_prof(1.0, T_min, ri) for _ in tor2_values] for ri in tor1_values]
+            np.tile(
+                np.array([fut.parabolic_prof(1.0, T_min, ri) for ri in tor1_values]).reshape(
+                    -1, *([1] * (len(tile_reps) - 1))
+                ),
+                tile_reps,
+            )
             for T_min in ds_species_info["Ts_min"]
         ]
     )
 
     # Initialisation of the mean velocity (Upar)
     # [TODO] See how Upar must be initialised
-    Upar_sptor1tor2 = np.zeros((nspecies, len(tor1_values), len(tor2_values)), dtype=float)
+    Upar_sp_spatial = np.zeros(sp_spatial_shape, dtype=float)
 
     # --> Save fluid moments in a Xarray.Dataset
     ds_fluidmoments = xr.Dataset(
         data_vars={
-            "density": (["species", "tor1", "tor2"], N_sptor1tor2),
-            "temperature": (["species", "tor1", "tor2"], T_sptor1tor2),
-            "Upar": (["species", "tor1", "tor2"], Upar_sptor1tor2),
+            "density": (input_data.keys(), N_sp_spatial),
+            "temperature": (input_data.keys(), T_sp_spatial),
+            "Upar": (input_data.keys(), Upar_sp_spatial),
         },
-        coords={"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values},
+        coords=input_data,
     )
+
     return ds_fluidmoments
 
 
@@ -165,16 +189,17 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
     q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
 
     # Deduce the averaged pressure (p) profile
-    nspecies = len(ds_fluidmoments.coords["species"].values)
+    # Average over all dimensions except species and tor1 (i.e., tor2 and tor3 if present)
     N_sptor1tor2 = ds_fluidmoments.density
     T_sptor1tor2 = ds_fluidmoments.temperature
-    p_tor1 = np.sum(
-        [
-            np.mean(N_sptor1tor2[ispec, :, :], axis=1) * np.mean(T_sptor1tor2[ispec, :, :], axis=1)
-            for ispec in range(nspecies)
-        ],
-        axis=0,
-    )
+
+    # Get dimensions to average over (all except species and tor1)
+    dims_to_average = [dim for dim in N_sptor1tor2.dims if dim not in ["species", "tor1"]]
+
+    # Average over tor2 (and tor3 if present), then sum over species
+    N_mean = N_sptor1tor2.mean(dim=dims_to_average)
+    T_mean = T_sptor1tor2.mean(dim=dims_to_average)
+    p_tor1 = (N_mean * T_mean).sum(dim="species").values
 
     # --> Save the radial profiles in a Xarray.Dataset
     ds_radialprofiles = xr.Dataset(
@@ -243,12 +268,12 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         # Initialisation of the fluid moments and radial profiles
         start_time = time.time()
         ds_fluidmoments = init_fluidmoments(
-            ds_mesh.coords["tor1"].values, ds_mesh.coords["tor2"].values, ds_species_info
+            ds_species_info,
+            ds_mesh.coords["tor1"].values,
+            ds_mesh.coords["tor2"].values,
+            ds_mesh.coords.get("tor3", None),
         )
-        if "gvec_file" not in dic_geom:
-            ds_radialprofiles = init_radialprofiles(dic_geom["q0"], dic_geom["qa"], ds_fluidmoments)
-        else:
-            ds_radialprofiles = None
+
         end_time = time.time()
         print(f"time to generate profiles is : {end_time - start_time} s")
 
@@ -263,6 +288,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                 q_param3=2,
                 rmax=rmax,
             )
+            ds_radialprofiles = init_radialprofiles(dic_geom["q0"], dic_geom["qa"], ds_fluidmoments)
             pressure_profile = PressureProfile.from_ds_radialprofiles(ds_radialprofiles)
             culhammc = CulhamMagnetConfig(
                 major_radius=dic_geom["R0"],
@@ -280,9 +306,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             )
         elif magnet_cnfg_type == "gvec":
 
-            if (
-                "gvec_file" in dic_geom
-            ):  # if gvec_file is provided, use it to initialise the GVEC magnetic configuration
+            if "gvec_file" in dic_geom:
+                # if gvec_file is provided, use it to initialise the GVEC magnetic configuration
                 gvec_file_path = Path(dic_geom["gvec_file"])
                 if not gvec_file_path.exists():
                     # Try looking in the directory of the init_yaml file
@@ -295,6 +320,19 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                         f"\nMarge: Homer, it's easy to criticise.\nHomer: Fun, too.\nGVEC parameter file not found: {dic_geom['gvec_file']}"
                     )
 
+                # Extract safety_factor_tor1 and pressure_tor1 from gvecmc
+                tor1_values = ds_mesh.coords["tor1"].values
+                # Get safety factor (q) profile from gvecmc
+                q_tor1 = gvecmc.get_q(tor1_values)
+                p_tor1 = gvecmc.get_pressure(tor1_values)
+
+                ds_radialprofiles = xr.Dataset(
+                    data_vars={
+                        "safety_factor_tor1": ("tor1", q_tor1),
+                        "pressure_tor1": ("tor1", p_tor1),
+                    },
+                    coords={"tor1": tor1_values},
+                )
             else:  # if gvec_file is not provided, we use the same parameters as for the Culham magnetic configuration
                 # Check if thetastar is enabled (not supported with gvec)
                 if dic_geom["thetastar"]:
@@ -311,6 +349,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                     rmax=rmax,
                     number_radial_points=number_radial_points_gvec,
                 )
+                ds_radialprofiles = init_radialprofiles(dic_geom["q0"], dic_geom["qa"], ds_fluidmoments)
                 pressure_profile = PressureProfile.from_ds_radialprofiles(ds_radialprofiles)
                 gvecmc = GvecMagnetConfig(
                     major_radius=dic_geom["R0"],

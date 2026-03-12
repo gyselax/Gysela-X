@@ -38,18 +38,24 @@ def plot_init_profiles(ds_magnetconf, ds_fluidmoments, save_folder="."):
     axs[0][1].set_ylabel("averaged pressure")
 
     # Densities
-    N_sp_meantor2 = np.mean(ds_fluidmoments.density, axis=2)
+    # Average over tor2 and tor3 (if present) dimensions
+    dims_to_average = [dim for dim in ds_fluidmoments.density.dims if dim not in ["species", "tor1"]]
+    N_sp_meantor2 = ds_fluidmoments.density.mean(dim=dims_to_average)
     N_sp_meantor2.plot(ax=axs[1][0], x="tor1", hue="species", marker="o")
     axs[1][0].set_ylabel(r"$<N_s>_\theta$")
 
     # Parallel velocity
-    Upar_sp_meantor2 = np.mean(ds_fluidmoments.Upar, axis=2)
+    # Average over tor2 and tor3 (if present) dimensions
+    dims_to_average = [dim for dim in ds_fluidmoments.Upar.dims if dim not in ["species", "tor1"]]
+    Upar_sp_meantor2 = ds_fluidmoments.Upar.mean(dim=dims_to_average)
     Upar_sp_meantor2.plot(ax=axs[1][1], x="tor1", hue="species", marker="o")
     axs[1][1].set_xlabel("$r/a$")
     axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")
 
     # Temperature
-    T_sp_meantor2 = np.mean(ds_fluidmoments.temperature, axis=2)
+    # Average over tor2 and tor3 (if present) dimensions
+    dims_to_average = [dim for dim in ds_fluidmoments.temperature.dims if dim not in ["species", "tor1"]]
+    T_sp_meantor2 = ds_fluidmoments.temperature.mean(dim=dims_to_average)
     T_sp_meantor2.plot(ax=axs[1][2], x="tor1", hue="species", marker="o")
     axs[1][2].set_xlabel("$r/a$")
     axs[1][2].set_ylabel(r"$<T_{s}>_\theta$")
@@ -184,7 +190,7 @@ def plot_density_perturbation(ds_magnetconf, da_density_fluct, save_folder="."):
     iphi = 0
     R_coord = ds_magnetconf.R_coord if nb_dims == 2 else ds_magnetconf.R_coord.isel(tor3=iphi)
     Z_coord = ds_magnetconf.Z_coord if nb_dims == 2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
-    delta_n = da_density_fluct.isel(species=1)
+    delta_n = da_density_fluct.isel(species=1) if nb_dims == 2 else da_density_fluct.isel(species=1, tor3=iphi)
     c = ax.pcolormesh(R_coord, Z_coord, delta_n, cmap="viridis")
     ax.set_xlabel("$R/\\rho_{ref}$")
     ax.set_ylabel("$Z/\\rho_{ref}$")

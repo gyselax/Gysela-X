@@ -33,18 +33,20 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct):
 
     start_time = time.time()
     toroidal_coords = {coord: ds_initconfig.coords[coord] for coord in ds_initconfig.coords if coord.startswith("tor")}
-    shape_fdistribu = (
-        ds_initconfig.sizes["species"],
-        ds_initconfig.sizes["tor1"],
-        ds_initconfig.sizes["tor2"],
-        ds_initconfig.sizes["vpar"],
-        ds_initconfig.sizes["mu"],
-    )
+
+    # 2D (tor1, tor2) or 3D (tor1, tor2, tor3) toroidal coordinates
+    is_3d = "tor3" in ds_initconfig.sizes
+    if is_3d:
+        fdistribu_dims = ["species", "tor1", "tor2", "tor3", "vpar", "mu"]
+    else:
+        fdistribu_dims = ["species", "tor1", "tor2", "vpar", "mu"]
+    fdistribu_shape = tuple(ds_initconfig.sizes[d] for d in fdistribu_dims)
+
     ds_fdistribu = xr.Dataset(
         coords=toroidal_coords,
         data_vars={
             "time_fdistribu": ((), 0.0),
-            "fdistribu": (["species", "tor1", "tor2", "vpar", "mu"], np.zeros(shape_fdistribu, dtype=float)),
+            "fdistribu": (fdistribu_dims, np.zeros(fdistribu_shape, dtype=float)),
         },
     )
 
