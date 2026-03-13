@@ -6,6 +6,7 @@
 #include "coordinates_cylindrical.hpp"
 #include "cylindrical_to_cartesian.hpp"
 #include "ddc_aliases.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "indexed_tensor.hpp"
 #include "inverse_jacobian_matrix.hpp"
 #include "metric_tensor_evaluator.hpp"
