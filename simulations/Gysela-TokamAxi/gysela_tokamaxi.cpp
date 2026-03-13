@@ -26,6 +26,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
+#include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
@@ -314,6 +315,11 @@ int main(int argc, char** argv)
     DFieldMemTor2D B_norm_alloc(idxrange_glob_tor2d);
     DFieldTor2D B_norm = get_field(B_norm_alloc);
     norm(Kokkos::DefaultExecutionSpace(), B_norm, get_metric, get_const_field(B_contra));
+
+    //-------------------------------------------------------------------
+    // Debug : Plot poloidal CS
+    //-------------------------------------------------------------------
+    PDI_PlotCS(B_norm, "B_norm");
 
     //-------------------------------------------------------------------
     // Computation of Grad B

@@ -26,6 +26,8 @@ metadata:
   diags_filename: {type: array, subtype: char, size: "$diags_filename_size"}
   fdistribu_filename_size: size_t
   fdistribu_filename: {type: array, subtype: char, size: "$fdistribu_filename_size"}
+  field_name_size: size_t
+  field_name: {type: array, subtype: char, size: "$field_name_size"}
   iter_glob: int64
   time_fdistribu: double
   time_diags: double
@@ -122,8 +124,18 @@ data:
     subtype: double
     size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]' ]
 
+  #-- Data placeholder
+  data_tor2D: tor1tor2_double
+
 plugins:
   mpi:
+  pycall:
+    on_event:
+      Plot_CS:
+        with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
+        exec: |
+          from gyselax.insitu import plot_poloidal_CS
+          plot_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
   decl_netcdf:
     #-- Read species info
     - file: '${initconfig_filename}'

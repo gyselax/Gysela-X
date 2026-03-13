@@ -2,6 +2,8 @@
 #pragma once
 #include <ddc/kernels/splines.hpp>
 
+#include "coordinates_cylindrical.hpp"
+#include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "polar_bsplines.hpp"
 

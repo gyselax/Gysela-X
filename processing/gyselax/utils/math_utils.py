@@ -33,7 +33,7 @@ def get_greville_points(breaks, boundary_conditions, spline_degree=3):
     np.array
         An array containing the interpolation points.
     """
-    print(f"Building Greville points for splines on the domain [{breaks[0]}, {breaks[-1]})")
+
     assert boundary_conditions in ("PERIODIC", "GREVILLE", "HERMITE")
     if boundary_conditions == "GREVILLE":
         knots = [breaks[0]] * spline_degree + list(breaks) + [breaks[-1]] * spline_degree
@@ -58,8 +58,6 @@ def get_greville_points(breaks, boundary_conditions, spline_degree=3):
     elif boundary_conditions == "HERMITE":
         n_bcs = (spline_degree - 1) // 2
         greville_pts = greville_pts[n_bcs:-n_bcs]
-
-    print("Generated grid with {len(greville_pts)} points")
 
     return greville_pts
 

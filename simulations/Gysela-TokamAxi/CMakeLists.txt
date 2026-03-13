@@ -23,8 +23,9 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gyselax::gyrokinetic_tokamaxi
   gyselax::math_tools_tokamaxi
   gyselax::poisson_tokamaxi
-  gyselax::time_integration_tokam_axi
+  gyselax::time_integration_tokamaxi
   gyselax::vlasov_tokamaxi
+  gyselax::io_helpers
 
   PDI::PDI_C
   paraconf::paraconf
