@@ -21,12 +21,12 @@
  * @tparam Mapping The mapping providing the Jacobian operator.
  * @tparam PositionCoordinate The coordinate type where the metric tensor can be evaluated.
  */
-template <class Curvilinear2DToCartesian, class Phi, class X, class Y>
+template <class Curvilinear2DToCartesian>
 class MetricTensorEvaluator<
-        ToroidalToCartesian<Curvilinear2DToCartesian, Phi, X, Y>,
+        ToroidalToCartesian<Curvilinear2DToCartesian>,
         typename Curvilinear2DToCartesian::CoordArg>
 {
-    using Mapping = ToroidalToCartesian<Curvilinear2DToCartesian, Phi, X, Y>;
+    using Mapping = ToroidalToCartesian<Curvilinear2DToCartesian>;
     using PositionCoordinate = Coord<Rho, Theta>;
     static_assert(is_mapping_v<Mapping>);
     static_assert(is_mapping_v<Curvilinear2DToCartesian>);

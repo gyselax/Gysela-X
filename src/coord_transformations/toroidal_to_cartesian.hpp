@@ -50,13 +50,10 @@
  * @tparam X The first component of the cartesian coordinates
  * @tparam Y The second component of the cartesian coordinates 
  */
-template <class Curvilinear2DToCartesian, class Phi, class X, class Y>
+template <class Curvilinear2DToCartesian>
 class ToroidalToCartesian
 {
     static_assert(is_mapping_v<Curvilinear2DToCartesian>);
-    static_assert(Phi::IS_CONTRAVARIANT);
-    static_assert(X::IS_CONTRAVARIANT);
-    static_assert(Y::IS_CONTRAVARIANT);
 
 public:
     /// @brief Indicate the first cartesian coordinate.
@@ -71,13 +68,14 @@ public:
     /// @brief Indicate the second logical coordinate.
     using toroidal_tag_theta = typename Curvilinear2DToCartesian::curvilinear_tag_theta;
     /// @brief Indicate the third logical coordinate.
-    using toroidal_tag_phi = Phi;
+    using toroidal_tag_phi = Tor3;
 
 private:
     using Rho = toroidal_tag_rho;
     using Rho_cov = typename Rho::Dual;
     using Theta = toroidal_tag_theta;
     using Theta_cov = typename Theta::Dual;
+    using Phi = Tor3;
     using Phi_cov = typename Phi::Dual;
     using R = typename Curvilinear2DToCartesian::cartesian_tag_x;
     using Z = typename Curvilinear2DToCartesian::cartesian_tag_y;
@@ -258,8 +256,8 @@ public:
 };
 
 namespace mapping_detail {
-template <class Curvilinear2DToCartesian, class Phi, class X, class Y, class ExecSpace>
-struct MappingAccessibility<ExecSpace, ToroidalToCartesian<Curvilinear2DToCartesian, Phi, X, Y>>
+template <class Curvilinear2DToCartesian, class ExecSpace>
+struct MappingAccessibility<ExecSpace, ToroidalToCartesian<Curvilinear2DToCartesian>>
     : MappingAccessibility<ExecSpace, Curvilinear2DToCartesian>
 {
 };

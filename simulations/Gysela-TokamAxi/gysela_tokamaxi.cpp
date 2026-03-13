@@ -9,7 +9,6 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
-#include "RZ_metric_tensor_evaluator.hpp"
 #include "advection_field_rhotheta.hpp"
 #include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
@@ -297,7 +296,7 @@ int main(int argc, char** argv)
 
     ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
+    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
     ToroidalToCartesianMapping mapping(mapping_2d);
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
