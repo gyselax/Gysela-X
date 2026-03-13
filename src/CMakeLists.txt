@@ -2,6 +2,7 @@
 
 add_subdirectory(coord_transformations)
 add_subdirectory(geometry)
-add_subdirectory(TokamAxi)
-add_subdirectory(spline_extrapolation)
 add_subdirectory(io)
+add_subdirectory(spline_extrapolation)
+add_subdirectory(TokamAxi)
+add_subdirectory(vlasov)

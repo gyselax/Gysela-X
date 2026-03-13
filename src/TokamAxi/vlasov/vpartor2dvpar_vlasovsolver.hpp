@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "advection_field_rhotheta.hpp"
-#include "advection_field_vpar.hpp"
+#include "advection_field_rhotheta_tokam_axi.hpp"
+#include "advection_field_vpar_tokam_axi.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
@@ -16,11 +16,9 @@
 namespace vlasov_vpar2dvpar {
 using Mapping2D = Curvilinear2DToRZ;
 using IdxRangeB = IdxRangeTor2D;
-using IdxRangeAdvecVpar = IdxRangeSpTor2DV2D;
 using IdxRangeSpTor2DMuAdvecVpar
         = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
 
-using AdvecFieldVpar = AdvectionFieldVpar<Mapping2D, IdxRangeB, IdxRangeAdvecVpar>;
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
         IdxRangeSpTor2DV2D,
@@ -40,7 +38,6 @@ using SplineTor2DFootFinder = SplinePolarFootFinder<
         LogicalToPseudoPhysicalMapping,
         SplineTor2DBuilder,
         SplineTor2DEvaluator>;
-using AdvecFieldTor2D = AdvectionFieldRhoTheta<Mapping2D, IdxRangeB, IdxRangeAdvecTor2D>;
 using AdvectionTor2D = BslAdvectionPolar<
         SplineTor2DFootFinder,
         Mapping2D,
