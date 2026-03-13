@@ -13,6 +13,7 @@ target_link_libraries("coord_transformations_tokamaxi"
         gslx::data_types
         gslx::math_tools
         gslx::utils
+        gyselax::coord_transformations_gyselax
 )
 
 add_library("gyselax::coord_transformations_tokamaxi" ALIAS "coord_transformations_tokamaxi")

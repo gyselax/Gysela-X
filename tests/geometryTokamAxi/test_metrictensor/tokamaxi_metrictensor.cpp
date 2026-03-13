@@ -162,7 +162,7 @@ int main(int argc, char** argv)
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
+    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
     ToroidalToCartesianMapping mapping(mapping_2d);
     MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
 

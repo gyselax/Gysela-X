@@ -48,7 +48,7 @@ private:
     using IdxRangeAdvecFieldVparWithoutTor1
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldVpar, GridTor1>;
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping, Phi, X, Y>;
+    using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping>;
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<ToroidalToCartesianMapping, CoordSpatial>;
 

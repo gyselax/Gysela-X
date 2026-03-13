@@ -17,6 +17,7 @@ target_link_libraries("vlasov_tokamaxi"
 	gslx::speciesinfo
 	gslx::timestepper
 	gslx::utils
+	gyselax::coord_transformations_gyselax
 	gyselax::coord_transformations_tokamaxi
 	gyselax::geometry_tokamaxi
 )
