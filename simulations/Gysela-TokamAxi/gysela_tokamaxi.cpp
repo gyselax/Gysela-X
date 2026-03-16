@@ -9,7 +9,6 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
-#include "RZ_metric_tensor_evaluator.hpp"
 #include "advection_field_rhotheta.hpp"
 #include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
@@ -297,7 +296,7 @@ int main(int argc, char** argv)
 
     ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
+    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
     ToroidalToCartesianMapping mapping(mapping_2d);
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
@@ -610,9 +609,10 @@ int main(int argc, char** argv)
             gradient_cov);
 
     //--> Initialisation of the fluid moments
-    Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
-            get_const_field(local_quadrature_coeffs));
-    FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder, advection_field_tor2d);
+    Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
+            get_const_field(quadrature_coeffs));
+    FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D>
+            fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder, advection_field_tor2d, transpose);
 
     //---------------------------------------------------------------------
     //-- Global algorithm in time
