@@ -110,17 +110,19 @@ static void ComputeFluidMoments(
     DFieldMemSpTor2DVpar Bstar_alloc(idxrange_Bstar);
     DFieldSpTor2DVpar Bstar(get_field(Bstar_alloc));
     Bstar_builder(Bstar);
-    FluidMoments<BstarEqB> moments(integrate_v2d, Bstar_builder);
-    moments(density_res, get_const_field(allfdistribu), FluidMoments<BstarEqB>::s_density);
+    FluidMoments<BstarEqB, IdxRangeSpTor2DV2D> moments(integrate_v2d, Bstar_builder);
+    moments(density_res,
+            get_const_field(allfdistribu),
+            FluidMoments<BstarEqB, IdxRangeSpTor2DV2D>::s_density);
     moments(mean_velocity_res,
             get_const_field(allfdistribu),
             get_const_field(density_res),
-            FluidMoments<BstarEqB>::s_velocity);
+            FluidMoments<BstarEqB, IdxRangeSpTor2DV2D>::s_velocity);
     moments(temperature_res,
             get_const_field(allfdistribu),
             get_const_field(density_res),
             get_const_field(mean_velocity_res),
-            FluidMoments<BstarEqB>::s_temperature);
+            FluidMoments<BstarEqB, IdxRangeSpTor2DV2D>::s_temperature);
 
     // Print density, mean velocity and temperature for one (r,theta) value
     IdxRangeSp idxrange_kinsp(get_idx_range(allfdistribu));

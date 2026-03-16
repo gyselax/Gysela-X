@@ -2,7 +2,6 @@
 
 add_subdirectory(collisions)
 add_subdirectory(coord_transformations)
-add_subdirectory(fluidmoments)
 add_subdirectory(geometry)
 add_subdirectory(gyrokinetic)
 add_subdirectory(initialisation)
