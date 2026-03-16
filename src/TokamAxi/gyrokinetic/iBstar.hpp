@@ -9,6 +9,10 @@
  */
 class IBstar
 {
+public:
+    /// The index range on which Bstar is defined (ddc name used for interchangability with Field).
+    using discrete_domain_type = IdxRangeSpTor2DVpar;
+
 protected:
     // Magnetic field B on the 2D poloidal cross-section in toroidal coordinates
     DConstFieldTor2D m_magnetic_field;
