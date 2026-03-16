@@ -1,0 +1,19 @@
+Input:
+  initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
+  diags_filename: GyselaX_d00000.nc                # File containing all the time variables saved except the distribution functions
+  fdistribu_filename: GyselaX_fdistribu_d00000.nc  # File containing the distribution function of all kinetic species
+  xpoint_filename: xpoint_mesh.h5
+  max_restart: 2                                          # Maximum of restarts
+
+Collisions:
+  nbstep_coll : 1
+  interspecies : true
+  nu_ref : 0.
+
+Algorithm:
+  deltat: 0.1
+  nbiter: 4
+
+Output:
+  time_diag: 0.2
+  time_fdistribu: 0.4
