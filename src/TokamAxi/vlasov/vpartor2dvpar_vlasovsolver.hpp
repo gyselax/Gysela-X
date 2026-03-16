@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "advection_field_rhotheta_tokam_axi.hpp"
-#include "advection_field_vpar_tokam_axi.hpp"
+#include "advection_field_rhotheta_tokamaxi.hpp"
+#include "advection_field_vpar_tokamaxi.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
