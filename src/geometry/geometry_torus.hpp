@@ -25,7 +25,7 @@ using IdxRangeTor12 = IdxRange<GridTor1, GridTor2>;
 using IdxRangeTor123 = IdxRange<GridTor1, GridTor2, GridTor3>;
 
 //-----------------------------------------------------
-// Include the auto-generated file containing all
+// Include the generated file containing all
 // DDC aliases derived from previous IdxRange definition
 //  - Idx = index of the point in the point sampling
 //  - IdxStep = number of grid points between points in a sampling
