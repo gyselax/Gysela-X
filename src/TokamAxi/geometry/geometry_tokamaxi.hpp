@@ -51,7 +51,7 @@ using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
 using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 
 //-----------------------------------------------------
-// Include the auto-generated file containing all
+// Include the generated file containing all
 // DDC aliases derived from previous IdxRange definition
 //  - Idx = index of the point in the point sampling
 //  - IdxStep = number of grid points between points in a sampling

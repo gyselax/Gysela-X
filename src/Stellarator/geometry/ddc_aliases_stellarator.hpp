@@ -8,7 +8,7 @@
 #include "vector_field_mem.hpp"
 
 //-----------------------------------------------------
-// This file is auto-generated using
+// This file is generated using
 // python bin/generate_ddc_shortcuts.py geometry_stellarator.hpp ddc_aliases_stellarator.hpp
 //-----------------------------------------------------
 

@@ -5,6 +5,7 @@ Script to generate DDC shortcuts that depend on index ranges.
 
 from argparse import ArgumentParser
 from pathlib import Path
+import subprocess
 
 parser = ArgumentParser("Generate DDC shortcuts that depend on index ranges")
 parser.add_argument(
@@ -44,7 +45,7 @@ with open(ddc_alias_filename, "w", encoding="utf-8") as fp:
 
     fp.write("\n")
     fp.write("//-----------------------------------------------------\n")
-    fp.write("// This file is auto-generated using\n")
+    fp.write("// This file is generated using\n")
     fp.write(f"// python bin/generate_ddc_shortcuts.py {args.input_file.name} {args.output_file.name}\n")
     fp.write("//-----------------------------------------------------\n\n")
 
@@ -228,3 +229,16 @@ with open(ddc_alias_filename, "w", encoding="utf-8") as fp:
     for k, ir in zip(keys, idx_ranges):
         fp.write("template <class... Dims>\n")
         fp.write(f"using DVectorConstField{k}_host = VectorConstField{k}_host<double, Dims...>;\n")
+
+print(f"Generated {ddc_alias_filename}")
+print("Attempting to apply clang-format")
+
+gyselalibxx_bin = Path(__file__).parent
+gyselalibxx_root = gyselalibxx_bin.parent
+
+p = subprocess.run([gyselalibxx_bin / "indent", "-d"], check=False)
+
+if p.returncode != 0:
+    print("Clang formatting failed. Please format the file manually")
+else:
+    print("Clang formatting succeeded!")
