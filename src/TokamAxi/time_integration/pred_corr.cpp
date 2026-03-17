@@ -159,7 +159,7 @@ void PredCorr::operator()(
                         temperature_sptor2D,
                         flux_rho_sptor2D,
                         flux_theta_sptor2D,
-                        get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit)
+                        get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
                         get_const_field(gradPhi_cov));
 
                 // --> Transfer the fluid moments
