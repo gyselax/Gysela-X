@@ -1,0 +1,394 @@
+types:
+  tor1_double: &tor1_double
+    type: array
+    subtype: double
+    size: &tor1_size [ '$tor1_extents[0]' ]
+
+  tor2_double: &tor2_double
+    type: array
+    subtype: double
+    size: &tor2_size [ '$tor2_extents[0]' ]
+
+  tor3_double: &tor3_double
+    type: array
+    subtype: double
+    size: &tor3_size [ '$tor3_extents[0]' ]
+
+  tor2D_double: &tor2D_double
+    type: array
+    subtype: double
+    size: &tor2D_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  tor3D_double: &tor3D_double
+    type: array
+    subtype: double
+    size: &tor3D_size [ '$tor1_extents[0]', '$tor2_extents[0]', '$tor3_extents[0]' ]
+
+  sptor3D_double: &sptor3D_double
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$tor3_extents[0]' ]
+
+metadata:
+  initconfig_filename_size: size_t
+  initconfig_filename: {type: array, subtype: char, size: "$initconfig_filename_size"}
+  diags_filename_size: size_t
+  diags_filename: {type: array, subtype: char, size: "$diags_filename_size"}
+  fdistribu_filename_size: size_t
+  fdistribu_filename: {type: array, subtype: char, size: "$fdistribu_filename_size"}
+  iter_glob: int64
+  time_fdistribu: double
+  time_diags: double
+  nb_restart: int32
+  iter_diags: int64
+  iter_fdistribu: int64
+
+  #-- Parallel data
+  local_fdistribu_starts: { type: array, subtype: size_t, size: 6 }
+  local_fdistribu_extents: { type: array, subtype: size_t, size: 6 }
+
+  #-- Species info
+  species:
+    type: array
+    subtype: int
+    size: [ '$species_extents[0]' ]
+  masses:
+    type: array
+    subtype: double
+    size: [ '$masses_extents[0]' ]
+  charges:
+    type: array
+    subtype: double
+    size: [ '$charges_extents[0]' ]
+  species_extents: { type: array, subtype: size_t, size: 1 }
+  masses_extents: { type: array, subtype: size_t, size: 1 }
+  charges_extents: { type: array, subtype: size_t, size: 1 }
+
+  #-- Mesh: breakpoints and grid
+  breakpoints_tor1_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor2_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor3_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_vpar_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_mu_extents: { type: array, subtype: size_t, size: 1 }
+  tor1_extents: { type: array, subtype: size_t, size: 1 }
+  tor2_extents: { type: array, subtype: size_t, size: 1 }
+  tor3_extents: { type: array, subtype: size_t, size: 1 }
+  vpar_extents: { type: array, subtype: size_t, size: 1 }
+  mu_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor1:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_tor1_extents[0]' ]
+  breakpoints_tor2:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_tor2_extents[0]' ]
+  breakpoints_tor3:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_tor3_extents[0]' ]
+  breakpoints_vpar:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_vpar_extents[0]' ]
+  breakpoints_mu:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_mu_extents[0]' ]
+  tor1: tor1_double
+  tor2: tor2_double
+  tor3: tor3_double
+  vpar:
+    type: array
+    subtype: double
+    size: [ '$vpar_extents[0]' ]
+  mu:
+    type: array
+    subtype: double
+    size: [ '$mu_extents[0]' ]
+
+  #-- Magnetic config: R_coord and Z_coord 
+  R_coord: tor3D_double
+  Z_coord: tor3D_double
+
+  #-- Magnetic config: B_contra 
+  B_tor1_contra: tor3D_double
+  B_tor2_contra: tor3D_double
+  B_tor3_contra: tor3D_double
+
+  #-- Magnetic config: safety_factor_tor1
+  safety_factor_tor1: tor1_double
+
+data:
+  #-- Magnetic config: B_norm
+  B_norm: tor3D_double
+
+  #-- Fluid moments
+  density_sptor3D: sptor3D_double
+  temperature_sptor3D: sptor3D_double
+  Upar_sptor3D: sptor3D_double
+  
+  #-- Electrostatic potential
+  electrostatic_potential_tor3D: tor3D_double
+
+  #-- Distribution function
+  fdistribu_sptor3Dv2D:
+    type: array
+    subtype: double
+    size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+
+plugins:
+  mpi:
+  decl_netcdf:
+    #-- Read species info
+    - file: '${initconfig_filename}'
+      on_event: [read_species_extents]
+      read:
+        species_extents: {size_of: species}
+        masses_extents: {size_of: masses}
+        charges_extents: {size_of: charges}
+    - file: '${initconfig_filename}'
+      on_event: [read_species]
+      read:
+        species: ~
+        masses: ~
+        charges: ~
+
+    #-- Read mesh
+    - file: '${initconfig_filename}'
+      on_event: [read_tor1_extents]
+      read:
+        breakpoints_tor1_extents: {size_of: breakpoints_tor1}
+        tor1_extents: {size_of: tor1}
+    - file: '${initconfig_filename}'
+      on_event: [read_tor1]
+      read:
+        breakpoints_tor1: ~
+        tor1: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_tor2_extents]
+      read:
+        breakpoints_tor2_extents: {size_of: breakpoints_tor2}
+        tor2_extents: {size_of: tor2}
+    - file: '${initconfig_filename}'
+      on_event: [read_tor2]
+      read:
+        breakpoints_tor2: ~
+        tor2: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_tor3_extents]
+      read:
+        breakpoints_tor3_extents: {size_of: breakpoints_tor3}
+        tor3_extents: {size_of: tor3}
+    - file: '${initconfig_filename}'
+      on_event: [read_tor3]
+      read:
+        breakpoints_tor3: ~
+        tor3: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_vpar_extents]
+      read:
+        breakpoints_vpar_extents: {size_of: breakpoints_vpar}
+        vpar_extents: {size_of: vpar}
+    - file: '${initconfig_filename}'
+      on_event: [read_vpar]
+      read:
+        breakpoints_vpar: ~
+        vpar: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_mu_extents]
+      read:
+        breakpoints_mu_extents: {size_of: breakpoints_mu}
+        mu_extents: {size_of: mu}
+    - file: '${initconfig_filename}'
+      on_event: [read_mu]
+      read:
+        breakpoints_mu: ~
+        mu: ~
+
+    #-- Read magnetic config
+    - file: '${initconfig_filename}'
+      on_event: [read_magnetic_config]
+      read:
+        R_coord: ~
+        Z_coord: ~
+        B_tor1_contra: ~
+        B_tor2_contra: ~
+        B_tor3_contra: ~
+        B_norm: ~
+        safety_factor_tor1: ~
+
+    # -- Read fluid moments
+    - file: '${diags_filename}'
+      on_event: [read_fluid_moments]
+      variables:
+        density:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+        temperature:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+        Upar:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+      read:
+        density: ~
+        temperature: ~
+        Upar: ~
+
+    # -- Read density
+    - file: '${diags_filename}'
+      on_event: [read_density]
+      variables:
+        density:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+      read:
+        density: ~
+
+    # -- Read potential
+    - file: '${diags_filename}'
+      on_event: [read_potential]
+      variables:
+        iter_diags:
+          type: int64
+        electrostatic_potential:
+          type: tor3D_double
+          dimensions: ['tor1','tor2','tor3']
+      read:
+        iter_diags: ~
+        electrostatic_potential: ~
+
+    # -- Read distribution functions of all kinetic species
+    - file: '${fdistribu_filename}'
+      on_event: [read_fdistribu]
+      variables:
+        iter_glob:
+          type: int64
+        time_fdistribu:
+          type: double
+        nb_restart:
+          type: int
+        iter_fdistribu:
+          type: int64
+        fdistribu:
+          type: array
+          subtype: double
+          dimensions: ['species', 'tor1', 'tor2', 'tor3', 'vpar', 'mu']
+          size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+      read:
+        iter_glob: ~
+        time_fdistribu: ~
+        nb_restart: ~
+        iter_fdistribu: ~
+        fdistribu:
+          variable_selection:
+            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]', '$local_fdistribu_starts[5]' ]
+            subsize: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+
+    # -- Write evolution of quantities that are not distributed in GyselaX_d*.nc
+    - file: 'GyselaX_d${iter_diags:05}.nc'
+      on_event: [write_notdistrib_changed_quantities]
+      collision_policy: write_into
+      variables:
+        species:
+          type: array
+          subtype: int
+          size: [ '$species_extents[0]' ]
+          dimensions: ['species']
+        tor1:
+          type: tor1_double
+          dimensions: ['tor1']
+        tor2:
+          type: tor2_double
+          dimensions: ['tor2']
+        tor3:
+          type: tor3_double
+          dimensions: ['tor3']
+        iter_diags:
+          type: int64
+        time_diags:
+          type: double
+        density:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+        temperature:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+        Upar:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+        electrostatic_potential:
+          type: tor3D_double
+          dimensions: ['tor1','tor2','tor3']
+      write:
+        species: ~
+        tor1: ~
+        tor2: ~
+        tor3: ~
+        iter_diags: ~
+        time_diags: ~
+        density: ~
+        temperature: ~
+        Upar: ~
+        electrostatic_potential: ~
+
+    # -- Write full distribution function in GyselaX_fdistribu_d*.nc
+    - file: 'GyselaX_fdistribu_d${iter_fdistribu:05}.nc'
+      on_event: [write_changed_quantities]
+      collision_policy: write_into
+      communicator: $MPI_COMM_WORLD
+      variables:
+        species:
+          type: array
+          subtype: int
+          size: [ '$species_extents[0]' ]
+          dimensions: ['species']
+        tor1:
+          type: tor1_double
+          dimensions: ['tor1']
+        tor2:
+          type: tor2_double
+          dimensions: ['tor2']
+        tor3:
+          type: tor3_double
+          dimensions: ['tor3']
+        vpar:
+          type: array
+          subtype: double
+          dimensions: ['vpar']
+          size: [ '$vpar_extents[0]' ]
+        mu:
+          type: array
+          subtype: double
+          dimensions: ['mu']
+          size: [ '$mu_extents[0]' ]
+        iter_glob:
+          type: int64
+        time_fdistribu:
+          type: double
+        nb_restart:
+          type: int32
+        iter_fdistribu:
+          type: int64
+        fdistribu:
+          type: array
+          subtype: double
+          dimensions: ['species', 'tor1', 'tor2', 'tor3', 'vpar', 'mu']
+          size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$tor3_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
+      write:
+        species: ~
+        tor1: ~
+        tor2: ~
+        tor3: ~
+        vpar: ~
+        mu: ~
+        iter_glob: ~
+        time_fdistribu: ~
+        nb_restart: ~
+        iter_fdistribu: ~
+        fdistribu:
+          variable_selection:
+            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]', '$local_fdistribu_starts[5]' ]
+            subsize: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+trace: ~

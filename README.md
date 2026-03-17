@@ -42,6 +42,7 @@ firefox build-docs/docs/html/index.html
 
 ## Running
 
+### Gysela-TokamAxi
 ```
 python -m venv py_gyselax_env
 source py_gyselax_env/bin/activate
@@ -52,6 +53,19 @@ cd simdir
 gys-init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o . -p
 ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml
 ```
+
+### Gysela-Stellarator
+```
+python -m venv py_gyselax_env
+source py_gyselax_env/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e processing/
+mkdir simdir
+cd simdir
+gys-init -i ../processing/gyselax/initialisation/input_examples/init_EllipStell_lowres.yaml -f NetCDF -o . -p
+../build/simulations/Gysela-Stellarator/Gysela-Stellarator ../simulations/Gysela-Stellarator/run_Stellarator_default.yaml ../simulations/Gysela-Stellarator/pdi_stellarator.yaml
+```
+For more details see [simulations/Gysela-Stellarator/README.md](simulations/Gysela-Stellarator/README.md).
 
 ***
 [^GYSELA]: https://gyselax.github.io/
