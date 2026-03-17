@@ -8,6 +8,11 @@
 #include "vector_field_mem.hpp"
 
 //-----------------------------------------------------
+// This file is auto-generated using
+// python bin/generate_ddc_shortcuts.py geometry_tokamaxi.hpp ddc_aliases_tokamaxi.hpp
+//-----------------------------------------------------
+
+//-----------------------------------------------------
 // Define for each dimension combinaisons:
 //  - Idx = index of the point in the point sampling
 //  - IdxStep = number of grid points between points in a sampling
@@ -37,21 +42,21 @@ using IdxV2D = typename IdxRangeV2D::discrete_element_type;
 // Define all IdxStep types for each IdxRange
 //-----------------------------------------------------
 
-using IdxStepSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_element_type;
-using IdxStepSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_element_type;
-using IdxStepV2DTor2D = typename IdxRangeV2DTor2D::discrete_element_type;
-using IdxStepTor2DV2D = typename IdxRangeTor2DV2D::discrete_element_type;
-using IdxStepSpTor2DVpar = typename IdxRangeSpTor2DVpar::discrete_element_type;
-using IdxStepTor2DVpar = typename IdxRangeTor2DVpar::discrete_element_type;
-using IdxStepSpTor2D = typename IdxRangeSpTor2D::discrete_element_type;
-using IdxStepTor2D = typename IdxRangeTor2D::discrete_element_type;
-using IdxStepV2D = typename IdxRangeV2D::discrete_element_type;
+using IdxStepSpV2DTor2D = typename IdxRangeSpV2DTor2D::discrete_vector_type;
+using IdxStepSpTor2DV2D = typename IdxRangeSpTor2DV2D::discrete_vector_type;
+using IdxStepV2DTor2D = typename IdxRangeV2DTor2D::discrete_vector_type;
+using IdxStepTor2DV2D = typename IdxRangeTor2DV2D::discrete_vector_type;
+using IdxStepSpTor2DVpar = typename IdxRangeSpTor2DVpar::discrete_vector_type;
+using IdxStepTor2DVpar = typename IdxRangeTor2DVpar::discrete_vector_type;
+using IdxStepSpTor2D = typename IdxRangeSpTor2D::discrete_vector_type;
+using IdxStepTor2D = typename IdxRangeTor2D::discrete_vector_type;
+using IdxStepV2D = typename IdxRangeV2D::discrete_vector_type;
 
 //-----------------------------------------------------
 // Define all Field types for each IdxRange
 //-----------------------------------------------------
-// ----- Field mem -----
 
+// ----- FieldMem ------
 template <class ElementType>
 using FieldMemSpV2DTor2D = FieldMem<ElementType, IdxRangeSpV2DTor2D>;
 template <class ElementType>
@@ -71,7 +76,7 @@ using FieldMemTor2D = FieldMem<ElementType, IdxRangeTor2D>;
 template <class ElementType>
 using FieldMemV2D = FieldMem<ElementType, IdxRangeV2D>;
 
-// ----- Field -----
+// ----- Field ---------
 template <class ElementType>
 using FieldSpV2DTor2D = Field<ElementType, IdxRangeSpV2DTor2D>;
 template <class ElementType>
@@ -91,7 +96,7 @@ using FieldTor2D = Field<ElementType, IdxRangeTor2D>;
 template <class ElementType>
 using FieldV2D = Field<ElementType, IdxRangeV2D>;
 
-// ----- ConstField -----
+// ----- ConstField ----
 template <class ElementType>
 using ConstFieldSpV2DTor2D = ConstField<ElementType, IdxRangeSpV2DTor2D>;
 template <class ElementType>
@@ -111,68 +116,71 @@ using ConstFieldTor2D = ConstField<ElementType, IdxRangeTor2D>;
 template <class ElementType>
 using ConstFieldV2D = ConstField<ElementType, IdxRangeV2D>;
 
-// ----- Field mem on host -----
+// ----- FieldMem on host ---
 template <class ElementType>
-using FieldMemSpV2DTor2D_host = host_t<FieldMem<ElementType, IdxRangeSpV2DTor2D>>;
+using FieldMemSpV2DTor2D_host = host_t<FieldMemSpV2DTor2D<ElementType>>;
 template <class ElementType>
-using FieldMemSpTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DV2D>>;
+using FieldMemSpTor2DV2D_host = host_t<FieldMemSpTor2DV2D<ElementType>>;
 template <class ElementType>
-using FieldMemV2DTor2D_host = host_t<FieldMem<ElementType, IdxRangeV2DTor2D>>;
+using FieldMemV2DTor2D_host = host_t<FieldMemV2DTor2D<ElementType>>;
 template <class ElementType>
-using FieldMemTor2DV2D_host = host_t<FieldMem<ElementType, IdxRangeTor2DV2D>>;
+using FieldMemTor2DV2D_host = host_t<FieldMemTor2DV2D<ElementType>>;
 template <class ElementType>
-using FieldMemSpTor2DVpar_host = host_t<FieldMem<ElementType, IdxRangeSpTor2DVpar>>;
+using FieldMemSpTor2DVpar_host = host_t<FieldMemSpTor2DVpar<ElementType>>;
 template <class ElementType>
-using FieldMemTor2DVpar_host = host_t<FieldMem<ElementType, IdxRangeTor2DVpar>>;
+using FieldMemTor2DVpar_host = host_t<FieldMemTor2DVpar<ElementType>>;
 template <class ElementType>
-using FieldMemSpTor2D_host = host_t<FieldMem<ElementType, IdxRangeSpTor2D>>;
+using FieldMemSpTor2D_host = host_t<FieldMemSpTor2D<ElementType>>;
 template <class ElementType>
-using FieldMemTor2D_host = host_t<FieldMem<ElementType, IdxRangeTor2D>>;
+using FieldMemTor2D_host = host_t<FieldMemTor2D<ElementType>>;
 template <class ElementType>
-using FieldMemV2D_host = host_t<FieldMem<ElementType, IdxRangeV2D>>;
+using FieldMemV2D_host = host_t<FieldMemV2D<ElementType>>;
 
-// ----- Field on host -----
+// ----- Field on host ------
 template <class ElementType>
-using FieldSpV2DTor2D_host = host_t<Field<ElementType, IdxRangeSpV2DTor2D>>;
+using FieldSpV2DTor2D_host = host_t<FieldSpV2DTor2D<ElementType>>;
 template <class ElementType>
-using FieldSpTor2DV2D_host = host_t<Field<ElementType, IdxRangeSpTor2DV2D>>;
+using FieldSpTor2DV2D_host = host_t<FieldSpTor2DV2D<ElementType>>;
 template <class ElementType>
-using FieldV2DTor2D_host = host_t<Field<ElementType, IdxRangeV2DTor2D>>;
+using FieldV2DTor2D_host = host_t<FieldV2DTor2D<ElementType>>;
 template <class ElementType>
-using FieldTor2DV2D_host = host_t<Field<ElementType, IdxRangeTor2DV2D>>;
+using FieldTor2DV2D_host = host_t<FieldTor2DV2D<ElementType>>;
 template <class ElementType>
-using FieldSpTor2DVpar_host = host_t<Field<ElementType, IdxRangeSpTor2DVpar>>;
+using FieldSpTor2DVpar_host = host_t<FieldSpTor2DVpar<ElementType>>;
 template <class ElementType>
-using FieldTor2DVpar_host = host_t<Field<ElementType, IdxRangeTor2DVpar>>;
+using FieldTor2DVpar_host = host_t<FieldTor2DVpar<ElementType>>;
 template <class ElementType>
-using FieldSpTor2D_host = host_t<Field<ElementType, IdxRangeSpTor2D>>;
+using FieldSpTor2D_host = host_t<FieldSpTor2D<ElementType>>;
 template <class ElementType>
-using FieldTor2D_host = host_t<Field<ElementType, IdxRangeTor2D>>;
+using FieldTor2D_host = host_t<FieldTor2D<ElementType>>;
 template <class ElementType>
-using FieldV2D_host = host_t<Field<ElementType, IdxRangeV2D>>;
+using FieldV2D_host = host_t<FieldV2D<ElementType>>;
 
-// ----- ConstField on host -----
+// ----- ConstField on host --
 template <class ElementType>
-using ConstFieldSpV2DTor2D_host = host_t<ConstField<ElementType, IdxRangeSpV2DTor2D>>;
+using ConstFieldSpV2DTor2D_host = host_t<ConstFieldSpV2DTor2D<ElementType>>;
 template <class ElementType>
-using ConstFieldSpTor2DV2D_host = host_t<ConstField<ElementType, IdxRangeSpTor2DV2D>>;
+using ConstFieldSpTor2DV2D_host = host_t<ConstFieldSpTor2DV2D<ElementType>>;
 template <class ElementType>
-using ConstFieldV2DTor2D_host = host_t<ConstField<ElementType, IdxRangeV2DTor2D>>;
+using ConstFieldV2DTor2D_host = host_t<ConstFieldV2DTor2D<ElementType>>;
 template <class ElementType>
-using ConstFieldTor2DV2D_host = host_t<ConstField<ElementType, IdxRangeTor2DV2D>>;
+using ConstFieldTor2DV2D_host = host_t<ConstFieldTor2DV2D<ElementType>>;
 template <class ElementType>
-using ConstFieldSpTor2DVpar_host = host_t<ConstField<ElementType, IdxRangeSpTor2DVpar>>;
+using ConstFieldSpTor2DVpar_host = host_t<ConstFieldSpTor2DVpar<ElementType>>;
 template <class ElementType>
-using ConstFieldTor2DVpar_host = host_t<ConstField<ElementType, IdxRangeTor2DVpar>>;
+using ConstFieldTor2DVpar_host = host_t<ConstFieldTor2DVpar<ElementType>>;
 template <class ElementType>
-using ConstFieldSpTor2D_host = host_t<ConstField<ElementType, IdxRangeSpTor2D>>;
+using ConstFieldSpTor2D_host = host_t<ConstFieldSpTor2D<ElementType>>;
 template <class ElementType>
-using ConstFieldTor2D_host = host_t<ConstField<ElementType, IdxRangeTor2D>>;
+using ConstFieldTor2D_host = host_t<ConstFieldTor2D<ElementType>>;
 template <class ElementType>
-using ConstFieldV2D_host = host_t<ConstField<ElementType, IdxRangeV2D>>;
+using ConstFieldV2D_host = host_t<ConstFieldV2D<ElementType>>;
 
+//-----------------------------------------------------
+// Define all Field types on doubles for each IdxRange
+//-----------------------------------------------------
 
-// ----- Field mem -----
+// ----- FieldMem ------
 using DFieldMemSpV2DTor2D = FieldMemSpV2DTor2D<double>;
 using DFieldMemSpTor2DV2D = FieldMemSpTor2DV2D<double>;
 using DFieldMemV2DTor2D = FieldMemV2DTor2D<double>;
@@ -183,7 +191,7 @@ using DFieldMemSpTor2D = FieldMemSpTor2D<double>;
 using DFieldMemTor2D = FieldMemTor2D<double>;
 using DFieldMemV2D = FieldMemV2D<double>;
 
-// ----- Field -----
+// ----- Field ---------
 using DFieldSpV2DTor2D = FieldSpV2DTor2D<double>;
 using DFieldSpTor2DV2D = FieldSpTor2DV2D<double>;
 using DFieldV2DTor2D = FieldV2DTor2D<double>;
@@ -194,7 +202,7 @@ using DFieldSpTor2D = FieldSpTor2D<double>;
 using DFieldTor2D = FieldTor2D<double>;
 using DFieldV2D = FieldV2D<double>;
 
-// ----- ConstField -----
+// ----- ConstField ----
 using DConstFieldSpV2DTor2D = ConstFieldSpV2DTor2D<double>;
 using DConstFieldSpTor2DV2D = ConstFieldSpTor2DV2D<double>;
 using DConstFieldV2DTor2D = ConstFieldV2DTor2D<double>;
@@ -205,7 +213,7 @@ using DConstFieldSpTor2D = ConstFieldSpTor2D<double>;
 using DConstFieldTor2D = ConstFieldTor2D<double>;
 using DConstFieldV2D = ConstFieldV2D<double>;
 
-// ----- Field mem on host -----
+// ----- FieldMem on host ---
 using DFieldMemSpV2DTor2D_host = FieldMemSpV2DTor2D_host<double>;
 using DFieldMemSpTor2DV2D_host = FieldMemSpTor2DV2D_host<double>;
 using DFieldMemV2DTor2D_host = FieldMemV2DTor2D_host<double>;
@@ -216,7 +224,7 @@ using DFieldMemSpTor2D_host = FieldMemSpTor2D_host<double>;
 using DFieldMemTor2D_host = FieldMemTor2D_host<double>;
 using DFieldMemV2D_host = FieldMemV2D_host<double>;
 
-// ----- Field on host -----
+// ----- Field on host ------
 using DFieldSpV2DTor2D_host = FieldSpV2DTor2D_host<double>;
 using DFieldSpTor2DV2D_host = FieldSpTor2DV2D_host<double>;
 using DFieldV2DTor2D_host = FieldV2DTor2D_host<double>;
@@ -227,7 +235,7 @@ using DFieldSpTor2D_host = FieldSpTor2D_host<double>;
 using DFieldTor2D_host = FieldTor2D_host<double>;
 using DFieldV2D_host = FieldV2D_host<double>;
 
-// ----- ConstField on host -----
+// ----- ConstField on host --
 using DConstFieldSpV2DTor2D_host = ConstFieldSpV2DTor2D_host<double>;
 using DConstFieldSpTor2DV2D_host = ConstFieldSpTor2DV2D_host<double>;
 using DConstFieldV2DTor2D_host = ConstFieldV2DTor2D_host<double>;
@@ -239,51 +247,263 @@ using DConstFieldTor2D_host = ConstFieldTor2D_host<double>;
 using DConstFieldV2D_host = ConstFieldV2D_host<double>;
 
 //-----------------------------------------------------
-// Define Vector Field
+// Define all VectorField types for each IdxRange
 //-----------------------------------------------------
-using VectorIndexSetTor3D = VectorIndexSet<Tor1, Tor2, Tor3>;
-using VectorIndexSetTor3D_cov = VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>;
 
-template <class... Dims>
-using DVectorFieldMemTor2D_host
-        = host_t<VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+// ----- VectorFieldMem ------
+template <class ElementType, class... Dims>
+using VectorFieldMemSpV2DTor2D
+        = VectorFieldMem<ElementType, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemSpTor2DV2D
+        = VectorFieldMem<ElementType, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemV2DTor2D
+        = VectorFieldMem<ElementType, IdxRangeV2DTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemTor2DV2D
+        = VectorFieldMem<ElementType, IdxRangeTor2DV2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemSpTor2DVpar
+        = VectorFieldMem<ElementType, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemTor2DVpar
+        = VectorFieldMem<ElementType, IdxRangeTor2DVpar, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemSpTor2D = VectorFieldMem<ElementType, IdxRangeSpTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemTor2D = VectorFieldMem<ElementType, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemV2D = VectorFieldMem<ElementType, IdxRangeV2D, VectorIndexSet<Dims...>>;
 
-template <class... Dims>
-using DVectorFieldTor2D_host = host_t<VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>>;
+// ----- VectorField ---------
+template <class ElementType, class... Dims>
+using VectorFieldSpV2DTor2D = VectorField<ElementType, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldSpTor2DV2D = VectorField<ElementType, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldV2DTor2D = VectorField<ElementType, IdxRangeV2DTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldTor2DV2D = VectorField<ElementType, IdxRangeTor2DV2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldSpTor2DVpar
+        = VectorField<ElementType, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldTor2DVpar = VectorField<ElementType, IdxRangeTor2DVpar, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldSpTor2D = VectorField<ElementType, IdxRangeSpTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldTor2D = VectorField<ElementType, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldV2D = VectorField<ElementType, IdxRangeV2D, VectorIndexSet<Dims...>>;
 
-template <class... Dims>
-using DVectorFieldMemTor2D = VectorFieldMem<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+// ----- VectorConstField ----
+template <class ElementType, class... Dims>
+using VectorConstFieldSpV2DTor2D
+        = VectorConstField<ElementType, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldSpTor2DV2D
+        = VectorConstField<ElementType, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldV2DTor2D
+        = VectorConstField<ElementType, IdxRangeV2DTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldTor2DV2D
+        = VectorConstField<ElementType, IdxRangeTor2DV2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldSpTor2DVpar
+        = VectorConstField<ElementType, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldTor2DVpar
+        = VectorConstField<ElementType, IdxRangeTor2DVpar, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldSpTor2D
+        = VectorConstField<ElementType, IdxRangeSpTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldTor2D = VectorConstField<ElementType, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldV2D = VectorConstField<ElementType, IdxRangeV2D, VectorIndexSet<Dims...>>;
 
-template <class... Dims>
-using DVectorFieldTor2D = VectorField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+// ----- VectorFieldMem on host ---
+template <class ElementType, class... Dims>
+using VectorFieldMemSpV2DTor2D_host = host_t<VectorFieldMemSpV2DTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemSpTor2DV2D_host = host_t<VectorFieldMemSpTor2DV2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemV2DTor2D_host = host_t<VectorFieldMemV2DTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemTor2DV2D_host = host_t<VectorFieldMemTor2DV2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemSpTor2DVpar_host = host_t<VectorFieldMemSpTor2DVpar<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemTor2DVpar_host = host_t<VectorFieldMemTor2DVpar<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemSpTor2D_host = host_t<VectorFieldMemSpTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemTor2D_host = host_t<VectorFieldMemTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldMemV2D_host = host_t<VectorFieldMemV2D<ElementType, Dims...>>;
 
-template <class... Dims>
-using DVectorConstFieldTor2D = VectorConstField<double, IdxRangeTor2D, VectorIndexSet<Dims...>>;
+// ----- VectorField on host ------
+template <class ElementType, class... Dims>
+using VectorFieldSpV2DTor2D_host = host_t<VectorFieldSpV2DTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldSpTor2DV2D_host = host_t<VectorFieldSpTor2DV2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldV2DTor2D_host = host_t<VectorFieldV2DTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldTor2DV2D_host = host_t<VectorFieldTor2DV2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldSpTor2DVpar_host = host_t<VectorFieldSpTor2DVpar<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldTor2DVpar_host = host_t<VectorFieldTor2DVpar<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldSpTor2D_host = host_t<VectorFieldSpTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldTor2D_host = host_t<VectorFieldTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorFieldV2D_host = host_t<VectorFieldV2D<ElementType, Dims...>>;
 
-template <class... Dims>
-using DVectorFieldMemSpTor2DVpar
-        = VectorFieldMem<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
+// ----- VectorConstField on host --
+template <class ElementType, class... Dims>
+using VectorConstFieldSpV2DTor2D_host = host_t<VectorConstFieldSpV2DTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldSpTor2DV2D_host = host_t<VectorConstFieldSpTor2DV2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldV2DTor2D_host = host_t<VectorConstFieldV2DTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldTor2DV2D_host = host_t<VectorConstFieldTor2DV2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldSpTor2DVpar_host = host_t<VectorConstFieldSpTor2DVpar<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldTor2DVpar_host = host_t<VectorConstFieldTor2DVpar<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldSpTor2D_host = host_t<VectorConstFieldSpTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldTor2D_host = host_t<VectorConstFieldTor2D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
+using VectorConstFieldV2D_host = host_t<VectorConstFieldV2D<ElementType, Dims...>>;
 
-template <class... Dims>
-using DVectorFieldSpTor2DVpar = VectorField<double, IdxRangeSpTor2DVpar, VectorIndexSet<Dims...>>;
+//-----------------------------------------------------
+// Define all VectorField types on doubles for each IdxRange
+//-----------------------------------------------------
 
+// ----- VectorFieldMem ------
 template <class... Dims>
-using DVectorFieldMemSpTor2DV2D
-        = VectorFieldMem<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+using DVectorFieldMemSpV2DTor2D = VectorFieldMemSpV2DTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemSpTor2DV2D = VectorFieldMemSpTor2DV2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemV2DTor2D = VectorFieldMemV2DTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemTor2DV2D = VectorFieldMemTor2DV2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemSpTor2DVpar = VectorFieldMemSpTor2DVpar<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemTor2DVpar = VectorFieldMemTor2DVpar<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemSpTor2D = VectorFieldMemSpTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemTor2D = VectorFieldMemTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemV2D = VectorFieldMemV2D<double, Dims...>;
 
+// ----- VectorField ---------
 template <class... Dims>
-using DVectorFieldSpTor2DV2D = VectorField<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+using DVectorFieldSpV2DTor2D = VectorFieldSpV2DTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldSpTor2DV2D = VectorFieldSpTor2DV2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldV2DTor2D = VectorFieldV2DTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldTor2DV2D = VectorFieldTor2DV2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldSpTor2DVpar = VectorFieldSpTor2DVpar<double, Dims...>;
+template <class... Dims>
+using DVectorFieldTor2DVpar = VectorFieldTor2DVpar<double, Dims...>;
+template <class... Dims>
+using DVectorFieldSpTor2D = VectorFieldSpTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldTor2D = VectorFieldTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorFieldV2D = VectorFieldV2D<double, Dims...>;
 
+// ----- VectorConstField ----
 template <class... Dims>
-using DVectorFieldMemSpV2DTor2D
-        = VectorFieldMem<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+using DVectorConstFieldSpV2DTor2D = VectorConstFieldSpV2DTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldSpTor2DV2D = VectorConstFieldSpTor2DV2D<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldV2DTor2D = VectorConstFieldV2DTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldTor2DV2D = VectorConstFieldTor2DV2D<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldSpTor2DVpar = VectorConstFieldSpTor2DVpar<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldTor2DVpar = VectorConstFieldTor2DVpar<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldSpTor2D = VectorConstFieldSpTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldTor2D = VectorConstFieldTor2D<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldV2D = VectorConstFieldV2D<double, Dims...>;
 
+// ----- VectorFieldMem on host ---
 template <class... Dims>
-using DVectorFieldSpV2DTor2D = VectorField<double, IdxRangeSpV2DTor2D, VectorIndexSet<Dims...>>;
+using DVectorFieldMemSpV2DTor2D_host = VectorFieldMemSpV2DTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemSpTor2DV2D_host = VectorFieldMemSpTor2DV2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemV2DTor2D_host = VectorFieldMemV2DTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemTor2DV2D_host = VectorFieldMemTor2DV2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemSpTor2DVpar_host = VectorFieldMemSpTor2DVpar_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemTor2DVpar_host = VectorFieldMemTor2DVpar_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemSpTor2D_host = VectorFieldMemSpTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemTor2D_host = VectorFieldMemTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldMemV2D_host = VectorFieldMemV2D_host<double, Dims...>;
 
+// ----- VectorField on host ------
 template <class... Dims>
-using DVectorFieldMemSpTor2DV2D
-        = VectorFieldMem<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+using DVectorFieldSpV2DTor2D_host = VectorFieldSpV2DTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldSpTor2DV2D_host = VectorFieldSpTor2DV2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldV2DTor2D_host = VectorFieldV2DTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldTor2DV2D_host = VectorFieldTor2DV2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldSpTor2DVpar_host = VectorFieldSpTor2DVpar_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldTor2DVpar_host = VectorFieldTor2DVpar_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldSpTor2D_host = VectorFieldSpTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldTor2D_host = VectorFieldTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorFieldV2D_host = VectorFieldV2D_host<double, Dims...>;
 
+// ----- VectorConstField on host --
 template <class... Dims>
-using DVectorFieldSpTor2DV2D = VectorField<double, IdxRangeSpTor2DV2D, VectorIndexSet<Dims...>>;
+using DVectorConstFieldSpV2DTor2D_host = VectorConstFieldSpV2DTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldSpTor2DV2D_host = VectorConstFieldSpTor2DV2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldV2DTor2D_host = VectorConstFieldV2DTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldTor2DV2D_host = VectorConstFieldTor2DV2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldSpTor2DVpar_host = VectorConstFieldSpTor2DVpar_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldTor2DVpar_host = VectorConstFieldTor2DVpar_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldSpTor2D_host = VectorConstFieldSpTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldTor2D_host = VectorConstFieldTor2D_host<double, Dims...>;
+template <class... Dims>
+using DVectorConstFieldV2D_host = VectorConstFieldV2D_host<double, Dims...>;
