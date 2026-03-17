@@ -21,4 +21,3 @@ The `geometryTokamAxi` folder contains all the code describing methods which are
 - [time_integration](./time_integration/README.md) : Time integration to solve the Vlasov-Poisson for axisymmetric simulations.
 
 - [vlasov](./vlasov/README.md) : Advection tools for Vlasov equations for this geometry.
-

@@ -5,7 +5,7 @@
 ## Files
 
 | File | Description |
-|------|-------------|
+| ------ | ------------- |
 | `gysela_stellarator.cpp` | Main simulation source (mesh init, magnetic config, splines, Vlasov solver) |
 | `pdi_stellarator.yaml` | PDI configuration for NetCDF I/O (variable names, dimensions, read/write events) |
 | `run_Stellarator_default.yaml` | Runtime parameters (timestep, iterations, output frequency, file paths) |
@@ -29,7 +29,7 @@
 
    Input examples are located in:
 
-   ```
+   ```none
    processing/gyselax/initialisation/input_examples/
    ```
 
@@ -52,7 +52,7 @@ where `<nproc>` specifies the number of processors used for the execution.
 
 The 3D equilibrium is computed by the [GVEC](https://gvec.readthedocs.io/) library via the `gysmc` Python package:
 
-```
+```none
 geometry_EllipStell_lowres.ini
         │
         ▼
