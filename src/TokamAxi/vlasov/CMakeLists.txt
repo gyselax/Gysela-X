@@ -2,8 +2,8 @@
 
 add_library("vlasov_tokamaxi" STATIC
 	vpartor2dvpar_vlasovsolver.cpp
-    advection_field_rhotheta_tokam_axi.cpp
-    advection_field_vpar_tokam_axi.cpp
+    advection_field_rhotheta_tokamaxi.cpp
+    advection_field_vpar_tokamaxi.cpp
 	)
 
 target_include_directories("vlasov_tokamaxi"
