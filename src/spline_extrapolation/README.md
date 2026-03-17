@@ -36,6 +36,7 @@ We must respect the following:
 ```math
 \sum_i \sum_j c_{ij}' B_i'(r_0) B_j(\theta^\star) = \sum_k \sum_j c_{kl} B_k(r_0) B_j(\theta) = f(r_0, \theta^\star)
 ```
+
 at a grid point $\theta^\star$
 
 As a closed knot sequence is used for the basis splines which cross the origin : $B_i'(r_0) = 0 \forall i\ne 0$ and $B_0'(r_0) = 1$:
@@ -45,13 +46,13 @@ As a closed knot sequence is used for the basis splines which cross the origin :
 ```
 
 Solving for the poloidal component we deduce:
- 
+
 ```math
 c_{0j}' = \sum_k c_{kj} B_k(r_0)
 ```
 
 The subsequent coefficients can be computed recursively from the derivatives. Thanks to the closed knot sequence we have $(\partial_r)^k B_j'(r) = 0 \forall k > j$, therefore for the m-th derivative:
- 
+
 ```math
 \sum_i \sum_j c_{ij}' \partial_r^m B_i'(r_0) B_j(\theta^\star) = \sum_k \sum_j c_{kj} \partial_r^m B_k(r_0) B_j(\theta^\star) \\
 ```

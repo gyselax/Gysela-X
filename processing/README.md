@@ -20,6 +20,7 @@ To see the available options simply run
 ```bash
 gyselax-tools --help
 ```
+
 or
 
 ```bash
@@ -28,12 +29,11 @@ gyselax-tools
 
 Further information about the subcommands can also be obtained by running:
 
-
 ```bash
 gyselax-tools <SUBCOMMAND> --help
 ```
 
-This will also install the `gys-init`, `gys-diags` and `gys-utils` command-line tools: 
+This will also install the `gys-init`, `gys-diags` and `gys-utils` command-line tools:
 
 ```bash
 # Initialisation shortcut
@@ -52,4 +52,3 @@ For more detailed documentation, see:
 
 - [Initialisation README](gyselax/initialisation/README.md) - Detailed initialisation guide
 - [Diagnostics README](gyselax/diagnostics/README.md) - Diagnostic tools documentation
-

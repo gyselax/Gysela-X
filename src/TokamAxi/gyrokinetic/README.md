@@ -1,5 +1,6 @@
 # gyrokinetic methods
 
 The gyrokinetic folder contains :
- - Bstar computation
- - gyroaverage operator 
+
+- Bstar computation
+- gyroaverage operator
