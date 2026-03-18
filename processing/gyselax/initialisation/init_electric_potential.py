@@ -60,8 +60,10 @@ def compute_curl(da_V_tor1, da_V_tor2, ds_magnetconf):
         Covariant_matrix,
         input_core_dims=[["metric1", "metric2"]],
         output_core_dims=[[]],
-        vectorize=True,
+        vectorize=False,
         exclude_dims=set(("metric1", "metric2")),
+        dask="parallelized",
+        output_dtypes=[float],
     )
 
     Jacobian = np.sqrt(np.abs(det_Cov))
