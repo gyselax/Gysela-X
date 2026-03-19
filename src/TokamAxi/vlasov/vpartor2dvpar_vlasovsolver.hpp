@@ -59,8 +59,6 @@ using AdvectionTor2D = BslAdvectionPolar<
 class VparTor2DVparVlasovSolver : public IVlasovSolver
 {
     vlasov_vpar2dvpar::AdvecFieldVpar const& m_advectionfield_vpar;
-    DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> m_advecfield_vpar_deriv_vpar_min;
-    DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> m_advecfield_vpar_deriv_vpar_max;
     vlasov_vpar2dvpar::AdvectionVpar const& m_advection_vpar;
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
     vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
@@ -78,10 +76,6 @@ public:
      */
     VparTor2DVparVlasovSolver(
             vlasov_vpar2dvpar::AdvecFieldVpar const& advectionfield_vpar,
-            DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> const&
-                    advecfield_vpar_deriv_vpar_min,
-            DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> const&
-                    advecfield_vpar_deriv_vpar_max,
             vlasov_vpar2dvpar::AdvectionVpar const& advection_vpar,
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
