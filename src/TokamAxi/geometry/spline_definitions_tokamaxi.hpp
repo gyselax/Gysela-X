@@ -33,7 +33,7 @@ struct BSplinesMu : ddc::NonUniformBSplines<Mu, BSDegreeMu>
 };
 ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;
 ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
-ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HERMITE;
+ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HOMOGENEOUS_HERMITE;
 ddc::BoundCond constexpr SplineMuBoundary = ddc::BoundCond::HERMITE;
 
 using SplineInterpPointsR = ddcHelper::

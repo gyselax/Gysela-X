@@ -547,21 +547,6 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
             ddc::coordinate(IdxRangeVpar(mesh.idxrange_glob_sptor3Dv2D).back()));
     SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
 
-    using IdxRangeSpTor3DMuAdvecVpar
-            = ddc::replace_dim_of_t<IdxRangeSpTor3DV2D, GridVpar, ddc::Deriv<Vpar>>;
-    DFieldMem<IdxRangeSpTor3DMuAdvecVpar> advecfield_vpar_deriv_vpar_min_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmin_domain(
-                    mesh.idxrange_sptor3Dv2D_tor3Dsplit));
-    DFieldMem<IdxRangeSpTor3DMuAdvecVpar> advecfield_vpar_deriv_vpar_max_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmax_domain(
-                    mesh.idxrange_sptor3Dv2D_tor3Dsplit));
-    DField<IdxRangeSpTor3DMuAdvecVpar> advecfield_vpar_deriv_vpar_min(
-            advecfield_vpar_deriv_vpar_min_alloc);
-    DField<IdxRangeSpTor3DMuAdvecVpar> advecfield_vpar_deriv_vpar_max(
-            advecfield_vpar_deriv_vpar_max_alloc);
-    ddc::parallel_fill(advecfield_vpar_deriv_vpar_min, 0.0);
-    ddc::parallel_fill(advecfield_vpar_deriv_vpar_max, 0.0);
-
     // TODO: Adapt for 5D geometry - type mismatches with 4D Vlasov solver
     // Create a vpar advection operator
     // ERROR: PreallocatableSplineInterpolator has 5D types (IdxRangeSpTor3DV2D) but AdvectionVpar expects 4D
@@ -607,8 +592,6 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
     /*
     VparTor2DVparVlasovSolver vlasov_solver(
             advection_field_vpar,
-            get_const_field(advecfield_vpar_deriv_vpar_min),
-            get_const_field(advecfield_vpar_deriv_vpar_max),
             advection_vpar,
             transpose,
             advection_field_tor2d,

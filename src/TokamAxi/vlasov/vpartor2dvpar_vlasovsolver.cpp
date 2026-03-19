@@ -6,15 +6,11 @@ using namespace vlasov_vpar2dvpar;
 
 VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
         AdvecFieldVpar const& advectionfield_vpar,
-        DConstField<IdxRangeSpTor2DMuAdvecVpar> const& advecfield_vpar_deriv_vpar_min,
-        DConstField<IdxRangeSpTor2DMuAdvecVpar> const& advecfield_vpar_deriv_vpar_max,
         AdvectionVpar const& advection_vpar,
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
         AdvectionTor2D const& advection_tor2d)
     : m_advectionfield_vpar(advectionfield_vpar)
-    , m_advecfield_vpar_deriv_vpar_min(advecfield_vpar_deriv_vpar_min)
-    , m_advecfield_vpar_deriv_vpar_max(advecfield_vpar_deriv_vpar_min)
     , m_advection_vpar(advection_vpar)
     , m_transpose(transpose)
     , m_advectionfield_tor2d(advectionfield_tor2d)
@@ -54,12 +50,7 @@ void VparTor2DVparVlasovSolver::operator()(
     //VG//std::cout << std::scientific << "Advecfield_vpar theta 0 = " << get_const_field(field_tmp_tor1) << std::endl;
 
     // --> Advection in vpar direction on dt/0.5
-    m_advection_vpar(
-            fdistribu_sptor2Dv2D_tor2Dsplit,
-            advecfield_vpar,
-            0.5 * dt,
-            get_const_field(m_advecfield_vpar_deriv_vpar_min),
-            get_const_field(m_advecfield_vpar_deriv_vpar_max));
+    m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit, advecfield_vpar, 0.5 * dt);
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the V2DDistributed layout
@@ -89,10 +80,5 @@ void VparTor2DVparVlasovSolver::operator()(
     //---------------------------------------------------------------
     // Advection in vpar direction on dt/0.5
     //---------------------------------------------------------------
-    m_advection_vpar(
-            fdistribu_sptor2Dv2D_tor2Dsplit,
-            advecfield_vpar,
-            0.5 * dt,
-            get_const_field(m_advecfield_vpar_deriv_vpar_min),
-            get_const_field(m_advecfield_vpar_deriv_vpar_max));
+    m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit, advecfield_vpar, 0.5 * dt);
 }

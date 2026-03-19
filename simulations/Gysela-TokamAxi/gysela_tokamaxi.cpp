@@ -464,20 +464,6 @@ int main(int argc, char** argv)
     // Create a timestepper to calculate the foot of the characteristics in the advection
     EulerBuilder characteristic_timestepper;
 
-    using IdxRangeSpTor2DMuAdvecVpar
-            = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min_alloc(
-            spline_builder_vpar.batched_derivs_xmin_domain(idxrange_sptor2Dv2D_tor2Dsplit));
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max_alloc(
-            spline_builder_vpar.batched_derivs_xmax_domain(idxrange_sptor2Dv2D_tor2Dsplit));
-    DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min(
-            advecfield_vpar_deriv_vpar_min_alloc);
-    DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max(
-            advecfield_vpar_deriv_vpar_max_alloc);
-    // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    ddc::parallel_fill(advecfield_vpar_deriv_vpar_min, 0.0);
-    ddc::parallel_fill(advecfield_vpar_deriv_vpar_max, 0.0);
-
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
     AdvectionVpar advection_vpar(
@@ -511,8 +497,6 @@ int main(int argc, char** argv)
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
             advection_field_vpar,
-            get_const_field(advecfield_vpar_deriv_vpar_min),
-            get_const_field(advecfield_vpar_deriv_vpar_max),
             advection_vpar,
             transpose,
             advection_field_tor2d,
