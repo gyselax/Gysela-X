@@ -5,7 +5,6 @@
 using namespace vlasov_vpar2dvpar;
 
 VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
-        Mapping2D const& mapping2d,
         AdvecFieldVpar const& advectionfield_vpar,
         DConstField<IdxRangeSpTor2DMuAdvecVpar> const& advecfield_vpar_deriv_vpar_min,
         DConstField<IdxRangeSpTor2DMuAdvecVpar> const& advecfield_vpar_deriv_vpar_max,
@@ -13,8 +12,7 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
         AdvectionTor2D const& advection_tor2d)
-    : m_mapping2d(mapping2d)
-    , m_advectionfield_vpar(advectionfield_vpar)
+    : m_advectionfield_vpar(advectionfield_vpar)
     , m_advecfield_vpar_deriv_vpar_min(advecfield_vpar_deriv_vpar_min)
     , m_advecfield_vpar_deriv_vpar_max(advecfield_vpar_deriv_vpar_min)
     , m_advection_vpar(advection_vpar)
@@ -46,7 +44,14 @@ void VparTor2DVparVlasovSolver::operator()(
     // --> Computation of the advection field for vpar advection
     m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
     //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
-    //VG//std::cout << std::scientific << "Advecfield_vpar = " << get_const_field(advecfield_vpar);
+    //VG//IdxRangeTor2 idxrange_tor2_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
+    //VG//IdxRangeTor1 idxrange_tor1_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
+    //VG//DFieldMemTor1 field_tmp_tor1_alloc(idxrange_tor1_tmp);
+    //VG//DFieldTor1 field_tmp_tor1(get_field(field_tmp_tor1_alloc));
+    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][idxrange_tor2_tmp.front()][IdxVpar(0)][IdxMu(1)]);
+    //VG//std::cout << std::scientific << "Advecfield_vpar theta end = " << get_const_field(field_tmp_tor1) << std::endl;
+    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][IdxTor2(0)][IdxVpar(0)][IdxMu(1)]);
+    //VG//std::cout << std::scientific << "Advecfield_vpar theta 0 = " << get_const_field(field_tmp_tor1) << std::endl;
 
     // --> Advection in vpar direction on dt/0.5
     m_advection_vpar(
@@ -71,14 +76,7 @@ void VparTor2DVparVlasovSolver::operator()(
     m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
 
     // ---> Advection in (r,theta) direction on dt
-    // [TODO] Check if the fact to impose 0 at the (0,0) point for the advection field is OK
-    Coord<R, Z> mapping2d_centre = m_mapping2d.o_point();
-    DVector<R, Z> advecfield_tor2d_centre(mapping2d_centre);
-    m_advection_tor2d(
-            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-            advecfield_tor2d,
-            advecfield_tor2d_centre,
-            dt);
+    m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the Tor2DDistributed layout

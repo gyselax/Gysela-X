@@ -4,9 +4,12 @@
 
 #include "coord_transformation_tools.hpp"
 #include "ddc_aliases.hpp"
+#include "discrete_to_cartesian.hpp"
 #include "indexed_tensor.hpp"
 #include "inverse_jacobian_matrix.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 #include "tensor.hpp"
+#include "toroidal_metric_tensor_evaluator.hpp"
 #include "vector_index_tools.hpp"
 #include "view.hpp"
 

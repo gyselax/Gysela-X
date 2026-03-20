@@ -7,15 +7,16 @@
 
 set -euo pipefail
 
-if [ $# -lt 3 ]; then
-  echo " Syntax:  subgys INIT_YAML_filename SIMU_YAML_filename nnodes"
-  echo "   ex:    ./subgys_adastra_genoa init.yaml sim.yaml 2"
+if [ $# -lt 4 ]; then
+  echo " Syntax:  subgys INIT_YAML_filename SIMU_YAML_filename PDI_YAML_filename nnodes"
+  echo "   ex:    ./subgys_adastra_genoa init.yaml sim.yaml pdi.yaml 2"
   exit 1
 fi
 
 INITYAML=$1
 SIMUYAML=$2
-NNODES=$3
+PDIYAML=$3
+NNODES=$4
 
 # ---------------------------
 # Tunables
@@ -51,7 +52,8 @@ PROFILE_COMMAND=""
 
 DIR=$(basename "$(dirname "$PWD")")
 HOMEDIR="$(readlink -f "$(dirname "$0")/..")"
-GYSPYTHONDIR=${HOMEDIR}/processing
+GYSPYTHONDIR=${HOMEDIR}/processing/gyselax
+GYSPYTHONPROCDIR=${HOMEDIR}/processing
 WKDIR=${HOMEDIR}/wk
 RESDIR1=${SCRATCHDIR}/${DIR}
 
@@ -78,10 +80,9 @@ ANALYTICS_CMD=${ANALYTICS_CMD:-"python3 ${HOMEDIR}/analytics/avg.py"}
 
 # Executable & PDI
 EXEC_FILE="${HOMEDIR}/build-genoa/simulations/Gysela-TokamAxi/Gysela-TokamAxi"
-export PDI_INSTALL="${HOMEDIR}/pdi-1.8.3/install"
+# export PDI_INSTALL="/lus/work/CT5/gen2224/SHARED/gyselalibxx-spack-install-GENOA/Configuration.spack-user-5.0.0/linux-zen4/pdi-1.10.1-mscd"
+export PDI_INSTALL="${HOMEDIR}/pdi-1.9.3/install"
 
-GYSIOFILE=$(grep 'gysela_io_filename' "${SIMUYAML}" | awk '{print $2}')
-GYSIOFILENETCDF=$(basename "${GYSIOFILE}" .h5).nc
 
 # Safety: threads vs ranks
 if (( NTHREADS > (THREADS_PER_NODE / MAXIMUM_RANK_PER_NODE) )); then
@@ -110,6 +111,9 @@ ulimit -s unlimited
 ulimit -c 0
 
 # ----------------- ENV -----------------
+unset SLURM_EXCLUSIVE
+export SLURM_OVERLAP=1
+export SLURM_EXACT=1
 source  ${HOMEDIR}/gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh
 
 export KOKKOS_TOOLS_LIBS=libkp_kernel_timer.so
@@ -122,9 +126,11 @@ export OMP_NUM_THREADS=${NTHREADS}
 source ${HOMEDIR}/doreisa-env/bin/activate
 
 # PDI runtime
+set +u
 source ${PDI_INSTALL}/share/pdi/env.sh || true
+set -u
 export LD_LIBRARY_PATH=${PDI_INSTALL}/lib64:${LD_LIBRARY_PATH:-}
-export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.8.3
+export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.9.3
 
 # Ensure libpython is visible at runtime
 py_libdir=$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR") or sysconfig.get_config_var("LIBPL") or "")')
@@ -136,11 +142,21 @@ fi
 # Stage inputs into result dir
 cp ${INITYAML} ${RESDIR}
 cp ${SIMUYAML} ${RESDIR}
+cp ${PDIYAML} ${RESDIR}
 cd ${RESDIR}
 
+echo "PYTHON INFO"
+which python3
+python3 -V
+python3 - <<EOF
+import sys,netCDF4,h5py
+print("python3:",sys.version)
+print("netcdf:",netCDF4.__file__)
+print("h5py:",h5py.__file__)
+EOF
+
 # Create initial file
-export PYTHONPATH=${GYSPYTHONDIR}:${GYSPYTHONDIR}/utils:${GYSPYTHONDIR}/diagnostics:${HOMEDIR}/doreisa:$PYTHONPATH
-python ${GYSPYTHONDIR}/initialisation/gyselaX_init.py -i ${INITYAML} -o ${GYSIOFILE}
+gys-init -i ${INITYAML} -o ${RESDIR}
 
 # ------------ NODE LAYOUT ---------------
 echo "Discovering node layout..."
@@ -153,10 +169,12 @@ fi
 HEAD_NODE=${NODES[0]}
 SIM_NODES=("${NODES[@]:1}")
 N_SIM_NODES=${#SIM_NODES[@]}
+SIM_NODELIST=$(IFS=,; echo "${SIM_NODES[*]}")
 
 echo "HEAD_NODE     : ${HEAD_NODE}"
 echo "SIM_NODES     : ${SIM_NODES[*]}"
 echo "N_SIM_NODES   : ${N_SIM_NODES}"
+echo "SIM_NODELIST   : ${SIM_NODELIST}"
 
 SIM_THREADS_PER_NODE=$(( ${THREADS_PER_NODE} - ${RAY_WORKER_THREADS} ))
 SIM_RANKS_PER_NODE=$((${MAXIMUM_RANK_PER_NODE} - 4))
@@ -179,6 +197,7 @@ HEAD_NODE_IP=$(srun --nodes=1 --nodelist="${HEAD_NODE}" --ntasks=1 bash -lc '
 ')
 echo "Head node IP: ${HEAD_NODE_IP}"
 HEAD_ADDRESS=${HEAD_NODE_IP}:${RAY_PORT}
+export HEAD_NODE_IP
 echo "HEAD_ADDRESS : ${HEAD_ADDRESS}"
 
 srun --cpu-bind=verbose,core \
@@ -196,7 +215,7 @@ srun --cpu-bind=verbose,core \
   source ${HOMEDIR}/doreisa-env/bin/activate
 
   export LD_LIBRARY_PATH=${PDI_INSTALL}/lib64:$LD_LIBRARY_PATH
-  export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.8.3
+  export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.9.3
 
   py_libdir=$(python3 -c "import sysconfig; print(sysconfig.get_config_var(\"LIBDIR\") or sysconfig.get_config_var(\"LIBPL\") or \"\")")
   [ -n "$py_libdir" ] && export LD_LIBRARY_PATH="$py_libdir:$LD_LIBRARY_PATH"
@@ -220,7 +239,7 @@ srun --cpu-bind=verbose,core \
   source ${HOMEDIR}/doreisa-env/bin/activate
 
   export LD_LIBRARY_PATH=${PDI_INSTALL}/lib64:$LD_LIBRARY_PATH
-  export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.8.3
+  export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.9.3
 
   py_libdir=$(python3 -c "import sysconfig; print(sysconfig.get_config_var(\"LIBDIR\") or sysconfig.get_config_var(\"LIBPL\") or \"\")")
   [ -n "$py_libdir" ] && export LD_LIBRARY_PATH="$py_libdir:$LD_LIBRARY_PATH"
@@ -235,7 +254,7 @@ sleep 10
 echo "Starting Ray WORKERS on simulation nodes ..."
 srun --cpu-bind=verbose,core \
      --nodes="${N_SIM_NODES}" \
-     -x "${HEAD_NODE}" \
+     --nodelist="${SIM_NODELIST}" \
      --ntasks-per-node=1 \
      --cpus-per-task="${RAY_WORKER_THREADS}" \
      --threads-per-core=2 \
@@ -249,7 +268,7 @@ srun --cpu-bind=verbose,core \
   source ${HOMEDIR}/doreisa-env/bin/activate
 
   export LD_LIBRARY_PATH=${PDI_INSTALL}/lib64:$LD_LIBRARY_PATH
-  export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.8.3
+  source  ${HOMEDIR}/gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh
 
   py_libdir=$(python3 -c "import sysconfig; print(sysconfig.get_config_var(\"LIBDIR\") or sysconfig.get_config_var(\"LIBPL\") or \"\")")
   [ -n "$py_libdir" ] && export LD_LIBRARY_PATH="$py_libdir:$LD_LIBRARY_PATH"
@@ -267,21 +286,44 @@ srun --nodes=1 --nodelist="${HEAD_NODE}" --ntasks=1 bash -lc 'ray status' 2>./er
 
 # ------------- SIMULATION ---------------
 echo "Launching GYSELA on simulation nodes (per-node ranks=${SIM_RANKS_PER_NODE}, OMP threads=${NTHREADS}) ..."
+
+# Get the IP of the first simulation node (where MPI rank 0 will run)
+SIM_MASTER_NODE="${SIM_NODES[0]}"
+SIM_MASTER_IP=$(srun --nodes=1 --nodelist="${SIM_MASTER_NODE}" --ntasks=1 bash -lc '
+  ip -o -4 addr show hsn0  2>/dev/null | awk "{print \$4}" | cut -d/ -f1 \
+  || ip -o -4 addr show bond0 2>/dev/null | awk "{print \$4}" | cut -d/ -f1 \
+  || hostname -I | awk "{print \$1}"
+')
+DEISA_MASTER_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("", 0)); print(s.getsockname()[1]); s.close()')
+
+export DEISA_MASTER_PORT
+export SIM_MASTER_IP
+
+echo "Simulation Master IP (Rank 0): ${SIM_MASTER_IP}"
+echo "DYNAMIC MASTER PORT : ${DEISA_MASTER_PORT}"
+
 srun --cpu-bind=verbose,core \
-     --nodes="${N_SIM_NODES}" -x "${HEAD_NODE}" \
+     --nodes="${N_SIM_NODES}" \
+     --nodelist="${SIM_NODELIST}" \
      --ntasks-per-node="${SIM_RANKS_PER_NODE}" --cpus-per-task="${NTHREADS}" \
      --threads-per-core=2 \
      bash -lc '
   set -euo pipefail
+
+  cd ${RESDIR}
+
   source ${HOMEDIR}/doreisa-env/bin/activate
   export LD_LIBRARY_PATH=${PDI_INSTALL}/lib64:$LD_LIBRARY_PATH
-  export PDI_PLUGIN_PATH=${PDI_INSTALL}/lib64/pdi/plugins_1.8.3
+  source  ${HOMEDIR}/gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh
 
   export OMP_PROC_BIND=CLOSE
   export OMP_PLACES=threads
   export OMP_NUM_THREADS='${NTHREADS}'
 
-  exec ${EXEC_FILE} ${SIMUYAML}
+  export DEISA_MASTER_ADDR="${SIM_MASTER_IP}"
+  export DEISA_MASTER_PORT="${DEISA_MASTER_PORT}"
+
+  exec ${EXEC_FILE} ${RESDIR}/${SIMUYAML} ${RESDIR}/${PDIYAML}
 ' 1>"${RESDIR}/GyselaAxi.out" 2>"${RESDIR}/GyselaAxi.err"
 
 echo "Simulation finished. Waiting for analytics to complete..."
@@ -292,10 +334,6 @@ echo "Analytics finished."
 echo "Stopping Ray head..."
 srun --nodes=1 --nodelist="${HEAD_NODE}" --ntasks=1 bash -lc 'ray stop' || true
 sleep 5
-
-# ------------- POST ---------------------
-echo "Converting outputs to NetCDF..."
-python ${GYSPYTHONDIR}/diagnostics/copy_to_netcdf.py . ${GYSIOFILE} ${GYSIOFILENETCDF} || true
 
 echo "Done."
 SBATCH_SCRIPT
@@ -312,11 +350,10 @@ sed -i \
   -e "s|\${PDI_INSTALL}|${PDI_INSTALL}|g" \
   -e "s|\${INITYAML}|${INITYAML}|g" \
   -e "s|\${SIMUYAML}|${SIMUYAML}|g" \
+  -e "s|\${PDIYAML}|${PDIYAML}|g" \
   -e "s|\${EXEC_FILE}|${EXEC_FILE}|g" \
   -e "s|\${RESDIR}|${RESDIR}|g" \
   -e "s|\${GYSPYTHONDIR}|${GYSPYTHONDIR}|g" \
-  -e "s|\${GYSIOFILE}|${GYSIOFILE}|g" \
-  -e "s|\${GYSIOFILENETCDF}|${GYSIOFILENETCDF}|g" \
   -e "s|\${THREADS_PER_NODE}|${THREADS_PER_NODE}|g" \
   -e "s|\${MAXIMUM_RANK_PER_NODE}|${MAXIMUM_RANK_PER_NODE}|g" \
   -e "s|\${NTHREADS}|${NTHREADS}|g" \

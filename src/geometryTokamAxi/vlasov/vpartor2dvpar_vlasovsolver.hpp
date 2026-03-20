@@ -7,10 +7,10 @@
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
-#include "rk4.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 #include "spline_polar_foot_finder.hpp"
 
 namespace vlasov_vpar2dvpar {
@@ -33,7 +33,7 @@ using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
 using LogicalToPseudoPhysicalMapping = CircularToCartesian<Tor1, Tor2, X_pC, Y_pC>;
 using SplineTor2DFootFinder = SplinePolarFootFinder<
         IdxRangeAdvecTor2D,
-        RK4Builder,
+        EulerBuilder,
         Mapping2D,
         LogicalToPseudoPhysicalMapping,
         SplineTor2DBuilder,
@@ -59,7 +59,6 @@ using AdvectionTor2D = BslAdvectionPolar<
  */
 class VparTor2DVparVlasovSolver : public IVlasovSolver
 {
-    vlasov_vpar2dvpar::Mapping2D const& m_mapping2d;
     vlasov_vpar2dvpar::AdvecFieldVpar const& m_advectionfield_vpar;
     DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> m_advecfield_vpar_deriv_vpar_min;
     DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> m_advecfield_vpar_deriv_vpar_max;
@@ -79,7 +78,6 @@ public:
      * @param[in] advection_tor2d Advection operator in (tor1,tor2) direction.
      */
     VparTor2DVparVlasovSolver(
-            vlasov_vpar2dvpar::Mapping2D const& mapping2d,
             vlasov_vpar2dvpar::AdvecFieldVpar const& advectionfield_vpar,
             DConstField<vlasov_vpar2dvpar::IdxRangeSpTor2DMuAdvecVpar> const&
                     advecfield_vpar_deriv_vpar_min,

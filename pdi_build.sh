@@ -13,7 +13,7 @@
 set -xeu
 
 # define your settings here (no need to touch other stuff)
-export PDIV=1.8.3
+export PDIV=1.9.3
 export BASE_ROOTDIR=$(pwd)
 export PDI_DIR=${BASE_ROOTDIR}/pdi-$PDIV
 export PDI_INSTALL=$PDI_DIR/install
@@ -36,13 +36,12 @@ echo
 # make sure it fits with other stuff
 
 source ./env_adastra.ini
-# -----------------------------------
 
 cd ${BASE_ROOTDIR}
 echo ${ccyan}"building PDI..." ${cnormal}
 # Download PDI
 if [ ! -d "./pdi-$PDIV" ];then
-	# note the release version 1.8.3
+	# note the release version 1.9.3
 	echo "Downloading PDI..."
     wget https://github.com/pdidev/pdi/archive/refs/tags/$PDIV.tar.gz -P "$BASE_ROOTDIR"
 	tar -xf "$BASE_ROOTDIR"/$PDIV.tar.gz -C $BASE_ROOTDIR
@@ -77,8 +76,8 @@ fi
 if [ ! -d "$DOREISA_DIR" ];then
 	echo
     echo ${ccyan}"Downloading doreisa..."${cnormal}
-	# checkout the v0.1.5 tag which contains the latest stable release
-	git clone -b v0.3.4 https://github.com/AdrienVannson/doreisa.git "$DOREISA_DIR"
+	# checkout the v0.0.7 tag which contains the latest stable release
+	git clone -b 0.0.7 https://github.com/deisa-project/deisa-ray.git "$DOREISA_DIR"
     echo ${cblue}"...finished!"${cnormal}
 else
 	echo ${corange}"Doreisa already exists."${cnormal}
@@ -99,19 +98,22 @@ if [ ! -d "$RAY_DEPENDENCIES" ];then
     # activate virtual env
     source doreisa-env/bin/activate
 
+    python3 -m pip install --upgrade pip
+
     # install missing packages
-    pip install "dask==2024.6.0"
+    pip install "dask==2025.7.0"
     pip install h5py
     pip install imageio
     pip install matplotlib
     pip install netcdf4
-    pip install numpy
+    pip install numpy 
     pip install scipy
     pip install sympy
     pip install xarray
     pip install pyyaml
+    pip install dask
 
-    pip install "ray==2.47.1"
+    pip install "ray==2.47.1" --extra-index-url https://pypi.org/simple
     pip install pyarrow
     pip install pandas
 

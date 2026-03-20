@@ -4,7 +4,8 @@
 #include <ddc/ddc.hpp>
 
 #include "ddc_aliases.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 
 /**
  * @brief An abstract class that allows to solve the Quasi-Neutrality equation

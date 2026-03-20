@@ -6,20 +6,19 @@
 
 #include <ddc/ddc.hpp>
 
-#include <gmock/gmock.h>
-#include <gtest/gtest.h>
-
 #include <paraconf.h>
 #include <pdi.h>
 
 #include "ddc_alias_inline_functions.hpp"
 #include "discrete_to_cartesian.hpp"
-#include "geometry.hpp"
+#include "extrapolation_across_the_origin.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "input.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "pdi_magnetconfig.yml.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 #include "toroidal_metric_tensor_evaluator.hpp"
 #include "toroidal_to_cartesian.hpp"
 
@@ -27,14 +26,14 @@ using std::chrono::steady_clock;
 
 int main(int argc, char** argv)
 {
+    MPI_Init(&argc, &argv);
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
     PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
 
     PDI_init(conf_gyselax);
 
-    std::string read_input_filename = "GyselaX_TokamAxi_00000.h5";
+    std::string read_input_filename = "GyselaX_initconfig.h5";
     std::string write_output_filename = "GyselaX_TokamAxi_magnetconfig.h5";
     int64_t read_input_filename_size = read_input_filename.size();
     int64_t write_output_filename_size = write_output_filename.size();
@@ -43,10 +42,10 @@ int main(int argc, char** argv)
 
     PDI_multi_expose(
             "ReadFileNames",
-            "read_input_filename_size",
+            "initconfig_filename_size",
             &read_input_filename_size,
             PDI_OUT,
-            "read_input_filename",
+            "initconfig_filename",
             read_input_filename.c_str(),
             PDI_OUT,
             "write_output_filename_size",
@@ -84,14 +83,12 @@ int main(int argc, char** argv)
     // -- Read B_contra the contravariant components of B
     // -- Read B_norm
     //-----------------------------------------------------
-    double R0;
     DFieldMemTor2D_host R_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host Z_coord_host(idxrange_glob_tor2d);
     DFieldMemTor2D_host B_norm_host(idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_host(idxrange_glob_tor1);
     DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_host(idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
-            .with("R0", R0)
             .with("R_coord", R_coord_host)
             .with("Z_coord", Z_coord_host)
             .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_host))
@@ -138,7 +135,7 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create extrapolation rules
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_min(
+    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min(
             ddc::coordinate(idxrange_glob_tor1.front()));
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
             ddc::coordinate(idxrange_glob_tor1.back()));

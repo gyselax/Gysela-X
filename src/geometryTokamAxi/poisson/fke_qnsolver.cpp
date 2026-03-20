@@ -22,7 +22,7 @@ void FKEQNSolver::compute_alpha_beta(
     //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
     ddc::parallel_fill(coeff_alpha, 0.);
     IdxRangeSp idxrange_ions(idxrange_glob_kinsp); //[TODO] Select only ions
-    ddc::for_each(idxrange_ions, [&](IdxSp const iion) {
+    ddc::host_for_each(idxrange_ions, [&](IdxSp const iion) {
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_glob_tor2d,

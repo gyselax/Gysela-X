@@ -9,17 +9,18 @@
 #include <pdi.h>
 
 #include "ddc_alias_inline_functions.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "input.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 
 int main(int argc, char** argv)
 {
+    MPI_Init(&argc, &argv);
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
     PC_tree_t conf_RZ = PC_parse_path(argv[1]);
 
     PDI_init(conf_RZ);

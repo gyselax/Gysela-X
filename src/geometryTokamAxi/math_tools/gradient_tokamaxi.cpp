@@ -20,7 +20,6 @@ void GradientCovTokamAxi::operator()(
         DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> grad_func_cov,
         DConstFieldTor2D func) const
 {
-    IdxRangeTor2D idxrange_tor2d(get_idx_range(func));
     std::unique_ptr<IPartialDerivative<IdxRangeTor2D, Rho>> const ptr_dfunc_drho
             = m_creator_partial_derivative_rho.create_instance(get_const_field(func));
     IPartialDerivative<IdxRangeTor2D, Rho> const& dfunc_drho = *ptr_dfunc_drho;

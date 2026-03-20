@@ -5,7 +5,7 @@
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
 #include "deriv_details.hpp"
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "indexed_tensor.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "static_tensors.hpp"
@@ -128,20 +128,11 @@ public:
         double coord_tor1_min = ddc::coordinate(idxtor1_firstpoint);
         //--> In the case of first point is equal to O-point, this point must be excluded
         // because it is a singular point (Jacobian=0)
-        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
-        //VG// Anyway you will have to pay ATTENTION to MPI decomposition.
         if (coord_tor1_min < 1.e-15) {
             IdxRangeAdvecFieldVpar const idxrange_advecvpar_no_Opoint(
                     idxrange_tor1.remove_first(IdxStepTor1(1)),
                     idxrange_advecvpar_notor1);
-            IdxRangeAdvecFieldVpar const idxrange_advecvpar_Opoint(
-                    idxrange_tor1.take_first(IdxStepTor1(1)),
-                    idxrange_advecvpar_notor1);
             idxrange_advecvpar = idxrange_advecvpar_no_Opoint;
-            ddc::parallel_fill(
-                    Kokkos::DefaultExecutionSpace(),
-                    advectionfield_vpar[idxrange_advecvpar_Opoint],
-                    0.);
         }
         ddc::parallel_for_each(
                 Kokkos::DefaultExecutionSpace(),
@@ -150,6 +141,17 @@ public:
                     advectionfield_vpar(idx_advecfieldvpar)
                             = (*this)(idx_advecfieldvpar, gradPhi_cov);
                 });
+        //VG// [TODO] Add a specific treatment for Opoint. The advection field is currently fixed to 0.
+        //VG// Anyway you will have to pay ATTENTION to MPI decomposition.
+        if (coord_tor1_min < 1.e-15) {
+            IdxRangeAdvecFieldVpar const idxrange_advecvpar_Opoint(
+                    idxrange_tor1.take_first(IdxStepTor1(1)),
+                    idxrange_advecvpar_notor1);
+            ddc::parallel_fill(
+                    Kokkos::DefaultExecutionSpace(),
+                    advectionfield_vpar[idxrange_advecvpar_Opoint],
+                    0.);
+        }
     }
 };
 

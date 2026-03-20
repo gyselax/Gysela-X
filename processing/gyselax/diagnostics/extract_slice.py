@@ -1,0 +1,142 @@
+"""
+CLI Tool to extract a slice from the simulation data.
+
+Usage :
+        python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
+"""
+
+import matplotlib.pyplot as plt
+from gyselax.diagnostics.Field import Field
+import numpy as np
+import argparse
+import sys
+
+
+def setup_extract_slice_parser(parser):
+    """Setup the parser for the extract slice command."""
+    parser.add_argument(
+        "-i",
+        "--input_dir",
+        action="store",
+        nargs="?",
+        default="./",
+        type=str,
+        required=False,
+        help="Path to the folder containing the NetCDF4 files (default : ./)",
+    )
+    parser.add_argument(
+        "-s",
+        "--select",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        help="Position of the slice to extract (default: '')",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        required=False,
+        help="output PNG/MP4 filename for the plot",
+    )
+    parser.add_argument(
+        "-d", "--dataset", action="store", nargs="?", default=None, type=str, help="Name of the dataset to plot"
+    )
+    parser.add_argument("--keys", action="store_true", help="Shows the keys stored in the hdf5 file")
+    parser.add_argument(
+        "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
+    )
+    parser.add_argument(
+        "--interp",
+        action="store",
+        default="bicubic",
+        type=str,
+        required=False,
+        help="Interpolation method tu use (none, bicubic, gaussian, spline16, spline36, quadratic)",
+    )
+
+
+def main(args=None):
+    if args is None:
+        parser = argparse.ArgumentParser(description="Extract slices from 5D distribution function")
+        setup_extract_slice_parser(parser)
+        args = parser.parse_args()
+
+    if args.keys:
+        diag = Field(args.input_dir)
+        diag._keys()
+        sys.exit(0)
+
+    if args.dataset is None:
+        print("Choose a dataset contained in the NetCDF4 file. To list available quantities, use '--keys'")
+        sys.exit(0)
+
+    if args.select is None:
+        field = Field(args.input_dir)
+        n_species = field["species"].shape[0]
+        n_metric1 = field["metric1"].shape[0]
+        n_metric2 = field["metric2"].shape[0]
+        vpar_idx = int(field["vpar"].shape[0] / 2)
+
+        dim_keys = [
+            ("tor1", "tor2"),
+            ("metric1", "tor1", "tor2"),
+            ("metric1", "metric2", "tor1", "tor2"),
+            ("time_diags", "tor1", "tor2"),
+            ("time_diags", "species", "tor1", "tor2"),
+            ("time_fdistribu", "species", "tor1", "tor2", "vpar", "mu"),
+        ]
+        timestep_0 = 0
+        selects_and_shapes = [
+            ([""], {"nrows": 1, "ncols": 1, "figsize": (8, 8)}),
+            ([f"metric1={m}" for m in range(n_metric1)], {"nrows": 1, "ncols": n_metric1, "figsize": (24, 8)}),
+            (
+                [f"metric1={m1},metric2={m2}" for m1 in range(n_metric1) for m2 in range(n_metric2)],
+                {"nrows": n_metric2, "ncols": n_metric1, "figsize": (24, 20)},
+            ),
+            ([f"time={timestep_0}"], {"nrows": 1, "ncols": 1, "figsize": (8, 8)}),
+            (
+                [f"species={s},time={timestep_0}" for s in range(n_species)],
+                {"nrows": 1, "ncols": n_species, "figsize": (20, 8)},
+            ),
+            (
+                [f"species={s},time={timestep_0},vpar={vpar_idx},mu=0" for s in range(n_species)]
+                + [f"species={s},time={timestep_0},tor1=0,tor2=0" for s in range(n_species)],
+                {"nrows": 2, "ncols": n_species, "figsize": (20, 16)},
+            ),
+        ]
+
+        dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
+
+        q_dims = field[args.dataset].dims
+        str_selects, shape_dict = dims_state_dict[q_dims]
+        fig, axs = plt.subplots(**shape_dict)
+        axs = np.ravel(axs)
+
+        for ax, str_select in zip(axs, str_selects):
+            field.plot_slice(
+                args.dataset, str_select=str_select, ax=ax, cartesian_coords=args.no_cart, interpolation=args.interp
+            )
+
+        output = f"combined_plot_{args.dataset}.png" if args.output is None else args.output
+        fig.savefig(output)
+        print(f"--> Subplots saved : {output}")
+        sys.exit(0)
+
+    field_diag = Field(args.input_dir)
+    field_diag.plot_slice(
+        args.dataset,
+        str_select=args.select,
+        figname=args.output,
+        cartesian_coords=args.no_cart,
+        interpolation=args.interp,
+    )
+
+
+if __name__ == "__main__":
+
+    main()

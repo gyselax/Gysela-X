@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "geometry.hpp"
+#include "geometry_tokamaxi.hpp"
 #include "iequilibrium.hpp"
 #include "species_info.hpp"
 

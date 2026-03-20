@@ -7,12 +7,20 @@ indentation:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - '.clang-format'
+      - '.gitlab-ci.yml'
   stage: static_analysis
+  image: ghcr.io/cpp-linter/clang-tools:14
   needs: []
   interruptible: true
-  image: ghcr.io/gyselax/gyselalibxx_env
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    apt-get update && apt-get install -y git
+    ./bin/submodules_sync
   script: |
     ./bin/indent -td
 
@@ -23,33 +31,44 @@ spelling:
   needs: []
   interruptible: true
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    GIT_SUBMODULE_STRATEGY: normal
   before_script: |
     apt-get update -qy
-    apt-get install -y wget
+    apt-get install -y wget git
+    git config --global --add safe.directory ${CI_PROJECT_DIR}
+    ./bin/submodules_sync
     mkdir typos
     cd typos
     wget -qO- https://github.com/crate-ci/typos/releases/download/v1.30.3/typos-v1.30.3-x86_64-unknown-linux-musl.tar.gz | gunzip | tar xvf -
     cd ..
   script: |
-    cp gyselalibxx/.typos.toml .typos.toml
     ./typos/typos ./CMakeLists.txt ./bin ./doc ./docs ./processing ./README.md ./simulations ./src ./tests/
 
 cppcheck_static_analysis:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - 'gyselalibxx'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - '.gitlab-ci.yml'
   stage: static_analysis
   image: ghcr.io/gyselax/gyselalibxx_env
   interruptible: true
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
-  script: |
-    git config --global --add safe.directory $(pwd)
-    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    git config --global --add safe.directory ${CI_PROJECT_DIR}
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
+    ./bin/submodules_sync
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
+  script: |
+    export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/serial
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
-    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/serial_debug_toolchain.cmake src simulations tests --disable-style 2> >(tee err.txt)
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake src simulations tests --disable-style 2> >(tee err.txt)
     n_src_errors=$(grep "${CI_PROJECT_DIR}/src" err.txt -c || true)
     n_simu_errors=$(grep "${CI_PROJECT_DIR}/simulations" err.txt -c || true)
     n_test_errors=$(grep "${CI_PROJECT_DIR}/tests" err.txt -c || true)
@@ -62,6 +81,13 @@ cmake_debug_tests:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'gyselalibxx'
+      - '.gitlab-ci.yml'
   stage: test
   interruptible: true
   needs: []
@@ -69,19 +95,27 @@ cmake_debug_tests:
   tags:
     - persee
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    git config --global --add safe.directory ${CI_PROJECT_DIR}
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
+    ./bin/submodules_sync
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
   script: |
     set -x
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/.git
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/vendor/kokkos
-    . ${CI_PROJECT_DIR}/gyselalibxx/toolchains/xeon.persee/environment.sh
+    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    rm -r venv || true
+    python -m venv venv --system-site-packages
+    source venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -e processing/
     rm -rf build || true
     mkdir build
     cd build
-    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/common_toolchains/serial_debug_toolchain.cmake ..
+    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake ..
     cmake --build . -j 4
-    ctest -j 2 --timeout 5 --output-junit tests.xml --output-on-failure
+    ctest -j 2 --timeout 20 --output-junit tests.xml --output-on-failure
   artifacts:
     when: always
     expire_in: 1 day
@@ -93,26 +127,47 @@ cmake_gpu_debug_tests:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
+      changes:
+      - '**/*.hpp'
+      - '**/*.cpp'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'gyselalibxx'
+      - '.gitlab-ci.yml'
   stage: test
   interruptible: true
   needs: []
-  timeout: 2 hours
+  timeout: 3 hours
   tags:
     - persee
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    git config --global --add safe.directory ${CI_PROJECT_DIR}
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/
+    ./bin/submodules_sync
+    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
   script: |
     set -x
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/.git
-    git config --global --add safe.directory /builds/gysela-developpers/Gysela-X/gyselalibxx/vendor/kokkos
-    . ${CI_PROJECT_DIR}/gyselalibxx/toolchains/v100.persee/environment.sh
+    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/v100/environment.sh
+    # Create virtual environment to ensure pip is available
+    rm -r venv || true
+    python -m venv venv --system-site-packages
+    source venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -e processing/
     rm -rf build || true
     mkdir build
     cd build
-    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/v100.persee/gpu_debug.cmake ..
+    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/persee/v100/gpu_debug.cmake ..
     cmake --build . -j 4
-    ctest -j 2 --timeout 5 --output-junit tests.xml --output-on-failure
+    ctest -j 2 --timeout 20 --output-junit tests.xml --output-on-failure
+    cd ..
+    mkdir work
+    cd work
+    gyselax-tools init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o .
+    ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml
   artifacts:
     when: always
     expire_in: 1 day
@@ -123,15 +178,17 @@ python_formatting:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - 'processing/**'
+      - '**/*.py'
+      - '.gitlab-ci.yml'
   stage: static_analysis
   needs: []
   image: python:3.11
-  variables:
-    GIT_SUBMODULE_STRATEGY: recursive
   before_script: |
-    export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
+    ./bin/submodules_sync
     python -m pip install --upgrade pip
-    python -m pip install -r processing/requirements.txt
+    python -m pip install -e processing/
   script: |
     echo "Checking Python code formatting..."
     echo "Running format_python_files.py in dry-run mode..."
@@ -144,52 +201,37 @@ python_best_practices:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - 'processing/**'
+      - '**/*.py'
+      - '.gitlab-ci.yml'
+      - '.pylintrc'
   stage: static_analysis
   needs: []
-  image: python:3.11-slim
+  image: python:3.11
   interruptible: true
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    GIT_SUBMODULE_STRATEGY: normal
+    GIT_DEPTH: -1
   before_script: |
-    export PYTHONPATH="${PYTHONPATH}:$(pwd)/processing"
+    ./bin/submodules_sync
     python -m pip install --upgrade pip
-    python -m pip install -r processing/requirements.txt
+    python -m pip install -e processing/
     python -m pip install pylint-gitlab
     python -m pip install requests
-    apt-get update && apt-get install -y jq curl git
   script: |
     echo "Running pylint for code quality"
-    PythonFiles=$(find -name '*.py' -not -path './gyselalibxx/*')
+    PythonFiles=$(git ls-files '*.py')
     reviewdog_input=$(pwd)/pylint.out
     pylint_rc=$(pwd)/.pylintrc
-    touch ${reviewdog_input}
-    for f in ${PythonFiles}
-    do
-      f=${f:2}
-      echo "Checking ${f}"
-      out_file_suffix=${f//\//_}
-      dir=$(dirname ${f})
-      base_f=$(basename ${f})
-      cd ${dir}
-      python -m pylint ${base_f} --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate:codeclimate_${out_file_suffix}.json --exit-zero --rcfile=${pylint_rc}
-      escaped_f=${f//\//\\/}
-      sed -i "s/${base_f}/${escaped_f}/g" codeclimate_${out_file_suffix}.json
-      if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
-      then
-        python -m pylint ${f} --exit-zero --output pylint.out.tmp --rcfile=${pylint_rc}
-        sed -i "s/${base_f}/${escaped_f}/g" pylint.out.tmp
-        cat pylint.out.tmp >> ${reviewdog_input}
-        rm pylint.out.tmp
-      fi
-      cd -
-    done
-    codeclimate_files=$(find -name 'codeclimate_*.json')
-    jq -s '[.[][]]' ${codeclimate_files} > codeclimate.json
+    python -m pylint ${PythonFiles} --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate:codeclimate.json --exit-zero --rcfile=${pylint_rc}
     if [ "$CI_PIPELINE_SOURCE" == "merge_request_event" ]
     then
+      python -m pylint ${PythonFiles} --exit-zero --output ${reviewdog_input} --rcfile=${pylint_rc}
       python bin/ci_tools/clean_review_dog_comments.py
       curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s
-      cat pylint.out | ./bin/reviewdog  -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
+      cat ${reviewdog_input}
+      cat ${reviewdog_input} | ./bin/reviewdog -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
     fi
   artifacts:
     expire_in: 4 days

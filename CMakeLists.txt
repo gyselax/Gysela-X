@@ -51,6 +51,8 @@ set(BUILD_DOCUMENTATION OFF)
 
 if ("${GYSELAX_COMPILE_SOURCE}")
 
+set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
+
 ## Link to Gyselalibxx++ library
 add_subdirectory(gyselalibxx)
 
@@ -68,7 +70,7 @@ endif()
 ## if tests are enabled, build the tests in `tests/`
 if("${GYSELAX_BUILD_TESTING}")
     if(NOT "${GYSELALIBXX_INCLUDE_TESTING_DEPENDENCIES}")
-      find_package(GTest "1.12" QUIET)
+      find_package(GTest "1.12")
       if(NOT "${GTest_FOUND}")
         add_subdirectory("gyselalibxx/vendor/googletest/" "googletest") # SYSTEM)
       endif()
