@@ -23,10 +23,8 @@ using AdvectionVpar = BslAdvection1D<
         GridVpar,
         IdxRangeSpTor2DV2D,
         IdxRangeSpTor2DV2D,
-        SplineVparBuilder,
-        SplineVparEvaluator,
-        SplineVparBuilder,
-        SplineVparEvaluator,
+        SplineVparInterpolator,
+        SplineVparInterpolator,
         EulerBuilder>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
