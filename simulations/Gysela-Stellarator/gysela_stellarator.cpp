@@ -103,8 +103,7 @@ struct SplineOperators
     SplineTor2DBuilder spline_builder_tor2d;
     SplineTor2DEvaluator spline_evaluator_tor2d;
     SplineTor2DEvaluator_host spline_evaluator_tor2d_host;
-    SplineVparBuilder spline_builder_vpar;
-    SplineVparEvaluator spline_eval_vpar;
+    SplineVparInterpolator spline_interpolator_vpar;
 };
 
 struct MagneticConfigData
@@ -266,12 +265,6 @@ SplineOperators initialise_splines(MeshData const& mesh)
             ddc::coordinate(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).back()));
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
 
-    // Extrapolation rules for Vpar splines
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-            ddc::coordinate(IdxRangeVpar(mesh.idxrange_glob_sptor3Dv2D).front()));
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-            ddc::coordinate(IdxRangeVpar(mesh.idxrange_glob_sptor3Dv2D).back()));
-
     // Construct all spline operators
     // - Tor2D builder/evaluator: 2D (Tor1, Tor2) for metric tensor and mapping construction
     // - Vpar builder/evaluator: 1D batched over the 5D split domain (Sp, Tor1, Tor2, Tor3, Mu)
@@ -287,8 +280,7 @@ SplineOperators initialise_splines(MeshData const& mesh)
                     extrapolation_tor1_max,
                     extrapolation_tor2,
                     extrapolation_tor2),
-            SplineVparBuilder(ddc::select<GridVpar>(mesh.idxrange_sptor3Dv2D_tor3Dsplit)),
-            SplineVparEvaluator(extrapol_vpar_min, extrapol_vpar_max)};
+            SplineVparInterpolator(ddc::select<GridVpar>(mesh.idxrange_sptor3Dv2D_tor3Dsplit))};
 }
 
 void expose_mesh_to_pdi(MeshData const& mesh)
@@ -540,25 +532,12 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
 
     EulerBuilder characteristic_timestepper;
 
-    SplineVparBuilder spline_builder_adv_field_vpar(mesh.idxrange_sptor3Dv2D_tor3Dsplit);
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-            ddc::coordinate(IdxRangeVpar(mesh.idxrange_glob_sptor3Dv2D).front()));
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-            ddc::coordinate(IdxRangeVpar(mesh.idxrange_glob_sptor3Dv2D).back()));
-    SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
-
     // TODO: Adapt for 5D geometry - type mismatches with 4D Vlasov solver
     // Create a vpar advection operator
     // ERROR: PreallocatableSplineInterpolator has 5D types (IdxRangeSpTor3DV2D) but AdvectionVpar expects 4D
     /*
-    PreallocatableSplineInterpolator const spline_interpolator_vpar(
-            splines.spline_builder_vpar,
-            splines.spline_eval_vpar,
-            mesh.idxrange_sptor3Dv2D_tor3Dsplit);
     AdvectionVpar advection_vpar(
             spline_interpolator_vpar,
-            spline_builder_adv_field_vpar,
-            spline_eval_adv_field_vpar,
             characteristic_timestepper);
 */
 

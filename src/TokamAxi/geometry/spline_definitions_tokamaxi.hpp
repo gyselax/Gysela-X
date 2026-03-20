@@ -5,7 +5,9 @@
 #include "coordinates_cylindrical.hpp"
 #include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
+#include "i_interpolation.hpp"
 #include "polar_bsplines.hpp"
+#include "spline_interpolation.hpp"
 
 //-----------------------------------------------------
 // --> Splines definition
@@ -35,6 +37,7 @@ ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;
 ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
 ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HOMOGENEOUS_HERMITE;
 ddc::BoundCond constexpr SplineMuBoundary = ddc::BoundCond::HERMITE;
+ExtrapolationRule constexpr SplineVparExtrapolation = ExtrapolationRule::CONSTANT;
 
 using SplineInterpPointsR = ddcHelper::
         NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
@@ -106,21 +109,14 @@ using SplineTor1Tor2EvaluatorNullBound = ddc::SplineEvaluator2D<
         ddc::PeriodicExtrapolationRule<Tor2>>;
 
 // 1D spline builder and evaluator in vpar direction
-using SplineVparBuilder = ddc::SplineBuilder<
+using SplineVparInterpolator = SplineInterpolator<
         Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesVpar,
         GridVpar,
+        SplineVparExtrapolation,
+        SplineVparExtrapolation,
         SplineVparBoundary,
-        SplineVparBoundary,
-        ddc::SplineSolver::LAPACK>;
-using SplineVparEvaluator = ddc::SplineEvaluator<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesVpar,
-        GridVpar,
-        ddc::ConstantExtrapolationRule<Vpar>,
-        ddc::ConstantExtrapolationRule<Vpar>>;
+        SplineVparBoundary>;
 
 // 1D spline builder and evaluator in mu direction
 using SplineMuBuilder = ddc::SplineBuilder<
