@@ -96,7 +96,7 @@ class Field(xr.Dataset):
         """
         self.spatial_dim = 3 if "tor3" in self.keys() else 2
 
-    def _prepare_static_slice(self, quantity, select_dict, cartesian_coords):
+    def _prepare_static_slice(self, quantity, select_dict, cartesian_coords, delta=False):
         """
         Returns a metadata dictionary describing a fully prepared static slice:
             - selected DataArray with associated coords
@@ -114,6 +114,17 @@ class Field(xr.Dataset):
             sim_time = timestep
 
         da = _apply_selection(self[quantity], sel)
+
+        display_quantity = quantity
+
+        if delta:
+            t0 = self[time_dim][0].item()
+            sel_t0 = sel.copy()
+            sel_t0[time_dim] = t0
+            da_t0 = _apply_selection(self[quantity], sel_t0)
+            da = da - da_t0
+            display_quantity = rf"$\Delta$ {quantity}"
+            quantity = f"delta_{quantity}"
         del sel[time_dim]
         dims = da.dims
 
@@ -134,13 +145,14 @@ class Field(xr.Dataset):
         return dict(
             data=da,
             sim_time=sim_time,
+            display_quantity=display_quantity,
             sel_str=title_str,
             figname=figname,
             dims=dims,
             pcolormesh_dict=pcolormesh_dict,
         )
 
-    def _prepare_dynamic_slice(self, quantity, select_dict, cartesian_coords):
+    def _prepare_dynamic_slice(self, quantity, select_dict, cartesian_coords, delta=False):
         """
         Returns metadata for time evolution:
             - full DataArray with selection
@@ -151,6 +163,13 @@ class Field(xr.Dataset):
         time_name = self[quantity].dims[0]
         time_values = self[time_name].values
         da = _apply_selection(self[quantity], select_dict)
+
+        display_quantity = quantity
+
+        if delta:
+            da = da - da.isel({time_name: 0})
+            display_quantity = rf"$\Delta$ {quantity}"
+            quantity = f"delta_{quantity}"
 
         INT_KEYS = {"species", "metric1", "metric2"}
 
@@ -175,6 +194,7 @@ class Field(xr.Dataset):
             data=da,
             time_name=time_name,
             time_values=time_values,
+            display_quantity=display_quantity,
             sel_str=title_str,
             figname=figname,
             dims=non_time_dims,
@@ -230,12 +250,14 @@ class Field(xr.Dataset):
         da = meta["data"]
         sim_time = meta["sim_time"]
         sel_str = meta["sel_str"]
+        display_quantity = meta["display_quantity"]
 
         own_ax = ax is None
         if own_ax:
             ax = plt.axes()
         da.plot(ax=ax)
-        ax.set_title(f"{quantity} at {sim_time:.3f}s{sel_str}", pad=10)
+        ax.set_title(f"{display_quantity} at {sim_time:.3f}s{sel_str}", pad=10)
+        ax.set_ylabel(display_quantity)
 
         if own_ax:
             ax.figure.savefig(figname)
@@ -248,6 +270,7 @@ class Field(xr.Dataset):
         sel_str = meta["sel_str"]
         pcolormesh_dict = meta["pcolormesh_dict"]
         dims = meta["dims"]
+        display_quantity = meta["display_quantity"]
 
         own_ax = ax is None
         if own_ax:
@@ -265,17 +288,20 @@ class Field(xr.Dataset):
 
         if len(pcolormesh_dict) != 0:
             interp_method = "flat" if interpolation == "None" else "gouraud"
-            interp_dict = {"shading": interp_method, "infer_intervals": False}
+            if interp_method == "flat":
+                interp_dict = {"shading": interp_method, "infer_intervals": True}
+            else:
+                interp_dict = {"shading": interp_method, "infer_intervals": False}
             da.plot.pcolormesh(
                 ax=ax,
                 **pcolormesh_dict,
-                cbar_kwargs={"label": quantity, "cmap": cmap},
+                cbar_kwargs={"label": display_quantity, "cmap": cmap},
                 cmap=cmap,
                 vmin=min_value,
                 vmax=max_value,
                 **interp_dict,
             )
-            ax.set_title(f"{quantity} at {sim_time:.3f}s{sel_str}", pad=12)
+            ax.set_title(f"{display_quantity} at {sim_time:.3f}s{sel_str}", pad=12)
 
         else:
             x = da.coords[dims[0]].values
@@ -290,10 +316,10 @@ class Field(xr.Dataset):
                 vmax=max_value,
                 interpolation=interpolation,
             )
-            fig.colorbar(pcm, ax=ax, label=quantity)
+            fig.colorbar(pcm, ax=ax, label=display_quantity)
             ax.set_xlabel(da.coords[dims[0]].name)
             ax.set_ylabel(da.coords[dims[1]].name)
-            ax.set_title(f"{quantity} at {sim_time:.3f}s{sel_str}", pad=12)
+            ax.set_title(f"{display_quantity} at {sim_time:.3f}s{sel_str}", pad=12)
         if own_ax:
             fig.savefig(figname)
             plt.close(ax.figure)
@@ -303,6 +329,7 @@ class Field(xr.Dataset):
         da = meta["data"]
         time_values = meta["time_values"]
         sel_str = meta["sel_str"]
+        display_quantity = meta["display_quantity"]
 
         own_ax = ax is None
         if own_ax:
@@ -310,8 +337,8 @@ class Field(xr.Dataset):
         values = da.values
         ax.plot(values, time_values, marker="o")
         ax.set_ylabel("Time (s)")
-        ax.set_xlabel(f"{quantity}")
-        ax.set_title(f"Evolution of {quantity}{sel_str}", pad=12)
+        ax.set_xlabel(f"{display_quantity}")
+        ax.set_title(f"Evolution of {display_quantity}{sel_str}", pad=12)
 
         if own_ax:
             ax.figure.savefig(figname)
@@ -323,6 +350,7 @@ class Field(xr.Dataset):
         dims = meta["dims"]
         time_values = meta["time_values"]
         sel_str = meta["sel_str"]
+        display_quantity = meta["display_quantity"]
 
         own_ax = ax is None
         if own_ax:
@@ -352,14 +380,14 @@ class Field(xr.Dataset):
             vmax=max_value,
             interpolation=interpolation,
         )
-        fig.colorbar(pcm, ax=ax, label=quantity)
+        fig.colorbar(pcm, ax=ax, label=display_quantity)
         ax.set_xlabel(da.coords[dims[0]].name)
         try:
             # If quantity has no time dependency, it is treated as a dynamic plot ..
             ax.set_ylabel(da.coords[dims[1]].name)
         except Exception:
             ax.set_ylabel("Time (s)")
-        ax.set_title(f"Evolution of {quantity}{sel_str}", pad=12)
+        ax.set_title(f"Evolution of {display_quantity}{sel_str}", pad=12)
         if own_ax:
             fig.savefig(figname)
             plt.close(ax.figure)
@@ -371,6 +399,7 @@ class Field(xr.Dataset):
         time_values = meta["time_values"]
         time_name = meta["time_name"]
         sel_str = meta["sel_str"]
+        display_quantity = meta["display_quantity"]
         pcolormesh_dict = meta["pcolormesh_dict"]
 
         own_ax = ax is None
@@ -389,7 +418,10 @@ class Field(xr.Dataset):
 
         if len(pcolormesh_dict) != 0:
             interp_method = "flat" if interpolation == "None" else "gouraud"
-            interp_dict = {"shading": interp_method, "infer_intervals": False}
+            if interp_method == "flat":
+                interp_dict = {"shading": interp_method, "infer_intervals": True}
+            else:
+                interp_dict = {"shading": interp_method, "infer_intervals": False}
             pcm = da.sel({time_name: time_values[0]}).plot.pcolormesh(
                 ax=ax,
                 **pcolormesh_dict,
@@ -397,15 +429,15 @@ class Field(xr.Dataset):
                 cmap=cmap,
                 vmin=min_value,
                 vmax=max_value,
-                cbar_kwargs={"label": quantity, "cmap": cmap},
+                cbar_kwargs={"label": display_quantity, "cmap": cmap},
                 **interp_dict,
             )
-            title = ax.set_title(f"{quantity} at 0.000s{sel_str}", pad=12)
+            title = ax.set_title(f"{display_quantity} at 0.000s{sel_str}", pad=12)
 
             def update(frame_idx):
                 sec = time_values[frame_idx]
                 pcm.set_array(da[frame_idx].data.ravel())
-                title.set_text(f"{quantity} at {sec:.3f}s{sel_str}")
+                title.set_text(f"{display_quantity} at {sec:.3f}s{sel_str}")
                 return pcm, title
 
         else:
@@ -423,15 +455,15 @@ class Field(xr.Dataset):
                 vmax=max_value,
                 interpolation=interpolation,
             )
-            fig.colorbar(im, ax=ax, label=quantity)
-            title = ax.set_title(f"{quantity} at 0.000s{sel_str}", pad=12)
+            fig.colorbar(im, ax=ax, label=display_quantity)
+            title = ax.set_title(f"{display_quantity} at 0.000s{sel_str}", pad=12)
             ax.set_xlabel(first_slice.coords[dims[0]].name)
             ax.set_ylabel(first_slice.coords[dims[1]].name)
 
             def update(frame_idx):
                 sec = time_values[frame_idx]
                 im.set_array(da[frame_idx].data)
-                title.set_text(f"{quantity} at {sec:.3f}s{sel_str}")
+                title.set_text(f"{display_quantity} at {sec:.3f}s{sel_str}")
                 return im, title
 
         figname = figname.replace("png", "mp4")
@@ -496,6 +528,7 @@ class Field(xr.Dataset):
         cartesian_coords: bool = False,
         cmap: str = "hot",
         interpolation: str = "None",
+        delta: bool = False,
     ):
         """
         Plot a slice of the dataset for a given quantity.
@@ -506,7 +539,7 @@ class Field(xr.Dataset):
         timestep_locked = "time" in dict_select
 
         if timestep_locked:
-            meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords)
+            meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords, delta=delta)
             if figname is None:
                 figname = meta["figname"]
             ndim = meta["data"].ndim
@@ -515,7 +548,7 @@ class Field(xr.Dataset):
             )
 
         else:
-            meta = self._prepare_dynamic_slice(quantity, dict_select, cartesian_coords)
+            meta = self._prepare_dynamic_slice(quantity, dict_select, cartesian_coords, delta=delta)
             if figname is None:
                 figname = meta["figname"]
             ndim = meta["data"].ndim
