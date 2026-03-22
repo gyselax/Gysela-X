@@ -41,9 +41,11 @@ public:
             BstarTokamAxi Bstars_op);
 
     /**
-     * @brief Computes the charge density rho from the distribution function.
-     * @param[out] rho The charge density.
+     * @brief Computes the charge density from the distribution function.
+     * @param[out] charge_density The charge density.
      * @param[in] allfdistribu_tor2Dsplit The distribution function of all species, distributed in space.
      */
-    void operator()(DFieldTor2D rho, DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const;
+    void operator()(
+            DFieldTor2D charge_density,
+            DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const;
 };

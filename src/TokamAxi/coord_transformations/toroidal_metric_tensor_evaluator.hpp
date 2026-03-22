@@ -28,7 +28,7 @@ class MetricTensorEvaluator<
         typename Curvilinear2DToCartesian::CoordArg>
 {
     using Mapping = ToroidalToCartesian<Curvilinear2DToCartesian>;
-    using PositionCoordinate = Coord<Rho, Theta>;
+    using CoordArg2D = Coord<Rho, Theta>;
     static_assert(is_mapping_v<Mapping>);
     static_assert(is_mapping_v<Curvilinear2DToCartesian>);
     static_assert(is_coord_transform_with_o_point_v<Curvilinear2DToCartesian>);
@@ -56,10 +56,11 @@ public:
     using CovariantVectorType = DTensor<vector_index_set_dual_t<Dims>>;
 
     /// The type of a coordinate associated with this mapping.
-    using CoordArg = PositionCoordinate;
+    using CoordArg = CoordArg2D;
 
 private:
-    Curvilinear2DToCartesian m_mapping_2d;
+    Curvilinear2DToCartesian m_mapping_rhotheta_to_RZ;
+    MetricTensorEvaluator<Curvilinear2DToCartesian, CoordArg2D> m_metric_tensor_rhotheta_to_RZ;
 
 public:
     /**
@@ -68,7 +69,8 @@ public:
      * @param[in] mapping The mapping which can be used to calculate the Jacobian.
      */
     explicit KOKKOS_FUNCTION MetricTensorEvaluator(Mapping mapping)
-        : m_mapping_2d(mapping.get_mapping_2d())
+        : m_mapping_rhotheta_to_RZ(mapping.get_mapping_2d())
+        , m_metric_tensor_rhotheta_to_RZ(m_mapping_rhotheta_to_RZ)
     {
     }
 
@@ -86,13 +88,7 @@ public:
      */
     KOKKOS_FUNCTION DTensor<Dims_cov, Dims_cov> operator()(CoordArg const& coord) const
     {
-        // The CartDims are not truly cartesian but the metric tensor is equal to identity on the sub-set of dimensions
-        using CartDims = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordResult>;
-        using CartDims_cov = vector_index_set_dual_t<CartDims>;
-        IdentityTensor<double, CartDims_cov, CartDims_cov> id;
-        DTensor<CartDims, Dims2D_cov> J = m_mapping_2d.jacobian_matrix(coord);
-        DTensor<Dims2D_cov, Dims2D_cov> G_2D
-                = tensor_mul(index<'j', 'i'>(J), index<'j', 'k'>(id), index<'k', 'l'>(J));
+        DTensor<Dims2D_cov, Dims2D_cov> G_2D = m_metric_tensor_rhotheta_to_RZ(coord);
         DTensor<Dims_cov, Dims_cov> G;
         ddcHelper::get<Rho_cov, Rho_cov>(G) = ddcHelper::get<Rho_cov, Rho_cov>(G_2D);
         ddcHelper::get<Rho_cov, Theta_cov>(G) = ddcHelper::get<Rho_cov, Theta_cov>(G_2D);
@@ -102,8 +98,8 @@ public:
         ddcHelper::get<Theta_cov, Phi_cov>(G) = 0.;
         ddcHelper::get<Phi_cov, Rho_cov>(G) = 0.;
         ddcHelper::get<Phi_cov, Theta_cov>(G) = 0.;
-        double const R_value = ddc::get<R>(m_mapping_2d(PositionCoordinate(coord)));
-        ddcHelper::get<Phi_cov, Phi_cov>(G) = R_value * R_value;
+        double const varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(CoordArg2D(coord)));
+        ddcHelper::get<Phi_cov, Phi_cov>(G) = varR * varR;
         return G;
     }
 
@@ -117,14 +113,7 @@ public:
      */
     KOKKOS_FUNCTION DTensor<Dims, Dims> inverse(CoordArg const& coord) const
     {
-        // The CartDims are not truly cartesian but the metric tensor is equal to identity on the sub-set of dimensions
-        using CartDims = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordResult>;
-        using CartDims_cov = vector_index_set_dual_t<CartDims>;
-        IdentityTensor<double, CartDims, CartDims> id;
-        InverseJacobianMatrix<Curvilinear2DToCartesian> get_inverse_jacobian(m_mapping_2d);
-        DTensor<Dims2D, CartDims_cov> inv_J = get_inverse_jacobian(coord);
-        DTensor<Dims2D, Dims2D> G_inv_2D
-                = tensor_mul(index<'i', 'j'>(inv_J), index<'j', 'k'>(id), index<'l', 'k'>(inv_J));
+        DTensor<Dims2D, Dims2D> G_inv_2D = m_metric_tensor_rhotheta_to_RZ.inverse(coord);
         DTensor<Dims, Dims> G_inv;
         ddcHelper::get<Rho, Rho>(G_inv) = ddcHelper::get<Rho, Rho>(G_inv_2D);
         ddcHelper::get<Rho, Theta>(G_inv) = ddcHelper::get<Rho, Theta>(G_inv_2D);
@@ -134,8 +123,8 @@ public:
         ddcHelper::get<Theta, Phi>(G_inv) = 0.;
         ddcHelper::get<Phi, Rho>(G_inv) = 0.;
         ddcHelper::get<Phi, Theta>(G_inv) = 0.;
-        double const R_value = ddc::get<R>(m_mapping_2d(PositionCoordinate(coord)));
-        ddcHelper::get<Phi, Phi>(G_inv) = 1. / (R_value * R_value);
+        double const varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(CoordArg2D(coord)));
+        ddcHelper::get<Phi, Phi>(G_inv) = 1. / (varR * varR);
         return G_inv;
     }
 };
