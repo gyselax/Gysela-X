@@ -16,7 +16,7 @@ target_link_libraries("time_integration_tokamaxi"
         gslx::speciesinfo
         gslx::utils
         gyselax::collisions_tokamaxi
-        gyselax::fluidmoments_tokamaxi
+        gyselax::fluidmoments_gyselax
         gyselax::gyrokinetic_tokamaxi
         gyselax::poisson_tokamaxi
         gyselax::vlasov_tokamaxi

@@ -51,7 +51,8 @@ using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
 using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 
 //-----------------------------------------------------
-// All DDC aliases derived from previous IdxRange definition
+// Include the generated file containing all
+// DDC aliases derived from previous IdxRange definition
 //  - Idx = index of the point in the point sampling
 //  - IdxStep = number of grid points between points in a sampling
 //  - FieldMem
@@ -60,5 +61,7 @@ using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 //  - FieldMem on host
 //  - Field on host
 //  - ConstField on host
+//
+// To generate the file use the script bin/generate_ddc_shortcuts.py
 //-----------------------------------------------------
 #include "ddc_aliases_tokamaxi.hpp"

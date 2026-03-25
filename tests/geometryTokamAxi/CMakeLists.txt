@@ -12,7 +12,7 @@ target_link_libraries(unit_tests_geometryTokamAxi
         GTest::gmock
         gslx::quadrature
         gslx::utils
-        gyselax::fluidmoments_tokamaxi
+        gyselax::fluidmoments_gyselax
         gyselax::geometry_tokamaxi
 	gyselax::gyrokinetic_tokamaxi
         gyselax::initialisation_tokamaxi

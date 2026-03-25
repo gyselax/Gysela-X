@@ -86,12 +86,6 @@ def main():
 
     args = parser.parse_args()
 
-    if sys.prefix != sys.base_prefix:
-        venv_path = str(Path(sys.prefix).resolve())
-        args.exclude.append(venv_path)
-        if args.verbose:
-            print(f"Automatically excluding active venv: {venv_path}")
-
     # Find Python files to format
     if args.files:
         # Use specific files if provided
