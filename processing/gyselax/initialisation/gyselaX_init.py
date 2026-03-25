@@ -9,17 +9,22 @@ Created on 2025-01-03
 @author: P. Donnel & V. Grandgirard
 """
 
+import os
 from argparse import ArgumentParser
 from pathlib import Path
 
 import numpy as np
 import xarray as xr
+import yaml
+from yaml.loader import SafeLoader
 
-from gyselax.utils.function_utils import save_xarray_dataset
+from gyselax.utils.function_utils import save_xarray_dataset, save_xarray_dataset_localcluster
 from gyselax.initialisation import init_magnetconfig
 from gyselax.initialisation import init_distribution_function as init_fdistribu
 from gyselax.initialisation import init_electric_potential as init_potential
 from gyselax.initialisation import plotting_initial_state as plotting
+
+os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 
 
 def setup_init_parser(parser):
@@ -58,15 +63,32 @@ def setup_init_parser(parser):
         help="Folder to save the initialisation files ",
     )
     parser.add_argument("-p", "--plots", action="store_true", help="Activate plots")
+    parser.add_argument(
+        "-m",
+        "--memory",
+        action="store",
+        default="10GB",
+        type=str,
+        help="Memory limit to impose during computation (default: 10GB)",
+    )
+    parser.add_argument(
+        "-t",
+        "--threads",
+        action="store",
+        default=4,
+        type=int,
+        help="Number of threads to impose during computation (default: 4)",
+    )
 
 
 def main(args=None):
     """Main function for initialisation."""
-
     if args is None:
         parser = ArgumentParser(description="Initialisation of GyselaX")
         setup_init_parser(parser)
         args = parser.parse_args()
+    threads = args.threads
+    max_mem = args.memory
 
     input_YAMLfile = args.input_file
     output_folder = args.output_folder
@@ -81,6 +103,16 @@ def main(args=None):
 
     plot_bool = args.plots
 
+    with open(input_YAMLfile, encoding="utf-8") as file:
+        data = yaml.load(file, Loader=SafeLoader)
+    mesh_data = data.get("Mesh", {})
+    has_tor3 = "npts_tor3" in mesh_data
+
+    if not has_tor3:
+        chunks = {"species": 2, "tor1": 64, "tor2": 64, "vpar": 64, "mu": 64}
+    else:
+        chunks = {"species": 1, "tor1": 32, "tor2": 16, "tor3": 16, "vpar": 64, "mu": 64}
+
     # Compute the magnetic configuration
     [
         ds_mesh,
@@ -89,20 +121,28 @@ def main(args=None):
         ds_radialprofiles,
         ds_geometry,
         ds_magnetfield,
-    ] = init_magnetconfig.init_all(input_YAMLfile, args.geometry)
+    ] = init_magnetconfig.init_all(input_YAMLfile, args.geometry, chunks=chunks)
     ds_magnetconfig = xr.merge([ds_mesh, ds_species_info, ds_radialprofiles, ds_geometry, ds_magnetfield])
+
+    ds_magnetconfig = ds_magnetconfig.chunk({k: v for k, v in chunks.items() if k in ds_magnetconfig.dims})
 
     # Compute the initial electric potential perturbation
     da_potential, da_density_fluct = init_potential.perturbation_initialisation(
         ds_magnetconfig, ds_fluidmoments, input_YAMLfile
     )
+
+    da_potential = da_potential.chunk({k: v for k, v in chunks.items() if k in da_potential.dims})
+    da_density_fluct = da_density_fluct.chunk({k: v for k, v in chunks.items() if k in da_density_fluct.dims})
+
+    ds_fluidmoments["density"] = ds_fluidmoments["density"] + da_density_fluct
+
     ds_diags = ds_fluidmoments
     ds_diags["electrostatic_potential"] = da_potential
     ds_diags["iter_diags"] = np.int64(0)
     ds_diags["time_diags"] = 0.0
 
     # Compute the initial distribution function
-    ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct)
+    ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct, chunks=chunks)
     ds_fdistribu["iter_glob"] = np.int64(0)
     ds_fdistribu["time_fdistribu"] = 0.0
     ds_fdistribu["nb_restart"] = np.int32(0)
@@ -118,11 +158,11 @@ def main(args=None):
 
     # --> Saving of the files required for a GyselaX initialisation
     output_initconfig_file = output_folder / f"GyselaX_initconfig{output_suffix}"
-    save_xarray_dataset(ds_magnetconfig, output_initconfig_file)
+    save_xarray_dataset(ds_magnetconfig.compute(), output_initconfig_file)
     output_diags_file = output_folder / f"GyselaX_d00000{output_suffix}"
-    save_xarray_dataset(ds_diags, output_diags_file)
+    save_xarray_dataset(ds_diags.compute(), output_diags_file)
     output_fdistribu_file = output_folder / f"GyselaX_fdistribu_d00000{output_suffix}"
-    save_xarray_dataset(ds_fdistribu, output_fdistribu_file)
+    save_xarray_dataset_localcluster(ds_fdistribu, output_fdistribu_file, threads=threads, max_mem=max_mem)
 
 
 if __name__ == "__main__":

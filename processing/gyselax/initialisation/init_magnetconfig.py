@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import gyselax.utils.function_utils as fut
 import gyselax.utils.math_utils as mut
+import dask.array as da
 import xarray as xr
 import yaml
 from yaml.loader import SafeLoader
@@ -29,42 +30,38 @@ def init_mesh(dic_mesh):
     Initialise the mesh
     """
 
-    param_dims = {}
-    param_dims["tor1"] = {"boundary": "GREVILLE", "spline_degree": 3}
-    param_dims["tor2"] = {"boundary": "PERIODIC", "spline_degree": 3}
-    param_dims["tor3"] = {"boundary": "PERIODIC", "spline_degree": 3}
-    param_dims["vpar"] = {"boundary": "HERMITE", "spline_degree": 3}
-    param_dims["mu"] = {"boundary": "HERMITE", "spline_degree": 3}
-
+    param_dims = {
+        "tor1": {"boundary": "GREVILLE", "spline_degree": 3},
+        "tor2": {"boundary": "PERIODIC", "spline_degree": 3},
+        "tor3": {"boundary": "PERIODIC", "spline_degree": 3},
+        "vpar": {"boundary": "HERMITE", "spline_degree": 3},
+        "mu": {"boundary": "HERMITE", "spline_degree": 3},
+    }
     # Initialise lists for coordinates and their properties
-    coords = {}
-    nb_bkpoints = {}
+    coords, nb_bkpoints = {}, {}
 
     # Loop to extract coordinate names and their properties
-    for key in dic_mesh:
+    for key, val in dic_mesh.items():
         if "ncell" in key:  # Check for number of cells
             name = key.split("ncell_bkpoints_")[1]  # Extract coordinate name
-            nb_bkpoints[name] = dic_mesh[key] + 1  # Store number of breakpoints
+            nb_bkpoints[name] = val + 1  # Store number of breakpoints
         elif "npts" in key:  # Check for number of cells
             name = key.split("npts_")[1]  # Extract coordinate name
-            # Store number of breakpoints
             nb_bkpoints[name] = mut.get_n_break_points(
-                dic_mesh[key], param_dims[name]["boundary"], param_dims[name]["spline_degree"]
+                val, param_dims[name]["boundary"], param_dims[name]["spline_degree"]
             )
-        elif "min_" in key:  # Check for minimum values
+        elif "min_" in key:  # Check for minimym values
             name = key.split("min_")[1]  # Extract coordinate name
-            coords[name] = {"min": dic_mesh[key]}  # Initialise min value
+            coords[name] = {"min": val}  # Initialise min value
         elif "max_" in key:  # Check for maximum values
             name = key.split("max_")[1]  # Extract coordinate name
-            coords[name]["max"] = dic_mesh[key]  # Add max value
+            coords[name]["max"] = val  # Add max value
 
     # Create breakpoints and grid associated to each direction
     for name, coord_info in coords.items():
         coord_info["breakpoints"] = np.linspace(coord_info["min"], coord_info["max"], nb_bkpoints[name])
         coord_info["grid"] = mut.get_greville_points(
-            coord_info["breakpoints"],
-            param_dims[name]["boundary"],
-            spline_degree=param_dims[name]["spline_degree"],
+            coord_info["breakpoints"], param_dims[name]["boundary"], spline_degree=param_dims[name]["spline_degree"]
         )
         grid = coord_info["grid"]
         dx = grid[1:] - grid[:-1]
@@ -95,24 +92,14 @@ def init_species_info(dic_species_info):
         Dataset containing species information with masses, charges,
         minimum densities and temperatures
     """
-
-    As = np.array([spec["mass"] for spec in dic_species_info])
-    Zs = np.array([spec["charge"] for spec in dic_species_info])
-    Ns_min = np.array([spec["N_min"] for spec in dic_species_info])
-    Ts_min = np.array([spec["T_min"] for spec in dic_species_info])
     ispecies = np.arange(len(dic_species_info), dtype=np.int32)
-
-    # VG#ds_species_info = xr.Dataset(coords={'species':species_name})
-    ds_species_info = xr.Dataset(coords={"species": ispecies})
-    ds_species_info = ds_species_info.assign(masses=("species", As))
-    ds_species_info = ds_species_info.assign(charges=("species", Zs))
-    ds_species_info = ds_species_info.assign(Ns_min=("species", Ns_min))
-    ds_species_info = ds_species_info.assign(Ts_min=("species", Ts_min))
-
-    return ds_species_info
+    ds = xr.Dataset(coords={"species": ispecies})
+    for key, attr in [("mass", "masses"), ("charge", "charges"), ("N_min", "Ns_min"), ("T_min", "Ts_min")]:
+        ds[attr] = ("species", np.array([spec[key] for spec in dic_species_info]))
+    return ds
 
 
-def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=None):
+def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=None, chunks=None):
     """
     Initialisation of the fluid moments
 
@@ -129,49 +116,48 @@ def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=Non
         Dataset containing species information
     """
 
-    input_data = {"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values}
+    def _chunk_array(da, chunk_dict):
+        relevant_chunks = {k: v for k, v in chunk_dict.items() if k in da.dims}
+        return da.chunk(relevant_chunks)
+
+    if chunks is None:
+        chunks = {"species": "auto", "tor1": "auto", "tor2": "auto"}
+
+    dr_tor1 = xr.DataArray(tor1_values, coords=[tor1_values], dims=["tor1"])
+
+    # Initialise the density (N) and temperature (T) profiles for each species
+    density_da = fut.parabolic_prof(1.0, ds_species_info["Ns_min"], dr_tor1)
+    temp_da = fut.parabolic_prof(1.0, ds_species_info["Ts_min"], dr_tor1)
+
+    density_da = density_da.chunk({"tor1": chunks.get("tor1", "auto")})
+    temp_da = temp_da.chunk({"tor1": chunks.get("tor1", "auto")})
+
+    nspecies = ds_species_info.sizes["species"]
+
+    coords = {"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values}
+    dims = ["species", "tor1", "tor2"]
+    shape = [nspecies, len(tor1_values), len(tor2_values)]
 
     if tor3_values is not None:
-        input_data["tor3"] = tor3_values
-    sp_spatial_shape = [len(d) for d in input_data.values()]
-
-    # Profiles only depend on tor1, tile to fill tor2 (and tor3 if 3D)
-    tile_reps = [1] + [len(d) for d in list(input_data.values())[2:]]  # [ntor2] or [ntor2, ntor3]
-    N_sp_spatial = np.array(
-        [
-            np.tile(
-                np.array([fut.parabolic_prof(1.0, N_min, ri) for ri in tor1_values]).reshape(
-                    -1, *([1] * (len(tile_reps) - 1))
-                ),
-                tile_reps,
-            )
-            for N_min in ds_species_info["Ns_min"]
-        ]
-    )
-    T_sp_spatial = np.array(
-        [
-            np.tile(
-                np.array([fut.parabolic_prof(1.0, T_min, ri) for ri in tor1_values]).reshape(
-                    -1, *([1] * (len(tile_reps) - 1))
-                ),
-                tile_reps,
-            )
-            for T_min in ds_species_info["Ts_min"]
-        ]
-    )
+        coords["tor3"] = tor3_values
+        dims.append("tor3")
+        shape.append(len(tor3_values))
 
     # Initialisation of the mean velocity (Upar)
     # [TODO] See how Upar must be initialised
-    Upar_sp_spatial = np.zeros(sp_spatial_shape, dtype=float)
+    Upar_da = xr.DataArray(da.zeros(tuple(shape), chunks=chunks), dims=dims, coords=coords)
+
+    density_full = _chunk_array(density_da.broadcast_like(Upar_da), chunks)
+    temp_full = _chunk_array(temp_da.broadcast_like(Upar_da), chunks)
 
     # --> Save fluid moments in a Xarray.Dataset
     ds_fluidmoments = xr.Dataset(
         data_vars={
-            "density": (input_data.keys(), N_sp_spatial),
-            "temperature": (input_data.keys(), T_sp_spatial),
-            "Upar": (input_data.keys(), Upar_sp_spatial),
+            "density": density_full,
+            "temperature": temp_full,
+            "Upar": Upar_da,
         },
-        coords=input_data,
+        coords=coords,
     )
 
     return ds_fluidmoments
@@ -181,38 +167,36 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
     """
     Initialisation of the radial profiles (safety factor and pressure)
     """
-
     # Initialise the safety factor
-    tor1_values = ds_fluidmoments.coords["tor1"].values
+    tor1_values = ds_fluidmoments.coords["tor1"]
     q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
 
     # Deduce the averaged pressure (p) profile
-    # Average over all dimensions except species and tor1 (i.e., tor2 and tor3 if present)
-    N_sptor1tor2 = ds_fluidmoments.density
-    T_sptor1tor2 = ds_fluidmoments.temperature
+    density = ds_fluidmoments.density
+    temp = ds_fluidmoments.temperature
 
     # Get dimensions to average over (all except species and tor1)
-    dims_to_average = [dim for dim in N_sptor1tor2.dims if dim not in ["species", "tor1"]]
+    dims_to_average = [dim for dim in density.dims if dim not in ["species", "tor1"]]
 
     # Average over tor2 (and tor3 if present), then sum over species
-    N_mean = N_sptor1tor2.mean(dim=dims_to_average)
-    T_mean = T_sptor1tor2.mean(dim=dims_to_average)
-    p_tor1 = (N_mean * T_mean).sum(dim="species").values
+    density_mean = density.mean(dim=dims_to_average)
+    temp_mean = temp.mean(dim=dims_to_average)
+    p_tor1 = (density_mean * temp_mean).sum(dim="species").values
 
     # --> Save the radial profiles in a Xarray.Dataset
     ds_radialprofiles = xr.Dataset(
         data_vars={
             "q0": ((), q0),
             "qa": ((), qa),
-            "safety_factor_tor1": ("tor1", q_tor1),
-            "pressure_tor1": ("tor1", p_tor1),
+            "safety_factor_tor1": (["tor1"], q_tor1.data),
+            "pressure_tor1": (["tor1"], p_tor1.data),
         },
         coords={"tor1": tor1_values},
     )
     return ds_radialprofiles
 
 
-def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec=128):
+def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec=128, chunks=None):
     """
     Initialise the complete magnetic configuration from YAML input file.
 
@@ -236,7 +220,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         [ ds_mesh, ds_species_info, ds_fluidmoments,
           ds_radialprofiles, ds_geometry, ds_magnetfield ]
     """
-
+    if chunks is None:
+        chunks = "auto"
     with open(inputYAMLfile, encoding="utf-8") as f:
         d_input = yaml.load(f, Loader=SafeLoader)
         dic_mesh = d_input["Mesh"]
@@ -270,6 +255,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             ds_mesh.coords["tor1"].values,
             ds_mesh.coords["tor2"].values,
             ds_mesh.coords.get("tor3", None),
+            chunks=chunks,
         )
 
         end_time = time.time()
