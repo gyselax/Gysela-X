@@ -5,7 +5,6 @@
 #include "coord_transformation_tools.hpp"
 #include "coordinates_cylindrical.hpp"
 #include "coordinates_torus.hpp"
-//#include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
 #include "deriv_details.hpp"
 #include "geometry_torus.hpp"

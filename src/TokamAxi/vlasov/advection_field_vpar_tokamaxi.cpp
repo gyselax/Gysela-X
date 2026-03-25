@@ -1,5 +1,11 @@
-// Include instantiation
-#include "advection_field_vpar_tokamaxi.hpp"
+// SPDX-License-Identifier: MIT
+#include "advection_field_vpar_impl.hpp"
+#include "geometry_tokamaxi.hpp"
+#include "spline_definitions_tokamaxi.hpp"
+#include "toroidal_metric_tensor_evaluator.hpp" // Includes specialisation of the metric tensor
 
-// Include definition
-#include "advection_field_vpar.cpp"
+template class AdvectionFieldVpar<
+        Curvilinear2DToRZ,
+        IdxRangeTor2D,
+        IdxRangeSpTor2DV2D,
+        IdxRangeTor2D>;

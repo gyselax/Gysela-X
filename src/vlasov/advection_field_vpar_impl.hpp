@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "advection_field_vpar.hpp"
 
 template <
         class CurvilinearMapping,
@@ -22,23 +23,23 @@ operator()(
     IdxSpatial itor2d(isp_spatial_v2d);
     IdxBstar isp_spatial_vpar(isp_spatial_v2d);
     IdentityTensor<double, Tor3DBasis, Tor3DBasis_cov> id;
-    DVector<Rho, Theta, Phi> Bstar_contra_point = m_Bstar_contra(isp_spatial_vpar);
-    //VG//std::cout << ddcHelper::get<Rho>(m_Bstar_contra) << std::endl;
+    DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_contra(isp_spatial_vpar);
+    //VG//std::cout << ddcHelper::get<Tor1>(m_Bstar_contra) << std::endl;
     CoordSpatial coord_point = ddc::coordinate(itor2d);
     //--> Bstar norm (by using the contravariant components of Bstar)
     double Bstar_norm_point = norm(m_get_metric(coord_point), Bstar_contra_point);
     //--> bstars.gradx^i
-    DVector<Rho, Theta, Phi> bstar_contra_point = Bstar_contra_point / Bstar_norm_point;
+    DVector<Tor1, Tor2, Tor3> bstar_contra_point = Bstar_contra_point / Bstar_norm_point;
     //--> bstar.gradB
-    DVector<Rho_cov, Theta_cov, Phi_cov> gradB_cov_point = m_gradB_cov(itor2d);
+    DVector<Tor1_cov, Tor2_cov, Tor3_cov> gradB_cov_point = m_gradB_cov(itor2d);
     double bstars_dot_gradB
             = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradB_cov_point));
     //--> bstar.gradPhi
-    DVector<Rho_cov, Theta_cov, Phi_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
+    DVector<Tor1_cov, Tor2_cov, Tor3_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
     double bstars_dot_gradPhi
             = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
-    //--> vE.gradx^i = 1/Bstars [Phi,x^i]
-    DVector<Rho, Theta, Phi> vE_contra_point
+    //--> vE.gradx^i = 1/Bstars [Tor3,x^i]
+    DVector<Tor1, Tor2, Tor3> vE_contra_point
             = m_calculate_poisson_bracket(gradPhi_cov_point, id, m_B_contra(itor2d), coord_point);
     //--> vE.gradB
     double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
