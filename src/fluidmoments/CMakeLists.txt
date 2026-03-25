@@ -12,9 +12,7 @@ target_link_libraries("fluidmoments_gyselax"
 	DDC::core
         gslx::quadrature
         gslx::speciesinfo
-        gyselax::geometry_tokamaxi
-	gyselax::gyrokinetic_tokamaxi
-	gyselax::vlasov_tokamaxi
+  gyselax::vlasov_gyselax
 )
 
 add_library("gyselax::fluidmoments_gyselax" ALIAS "fluidmoments_gyselax")
