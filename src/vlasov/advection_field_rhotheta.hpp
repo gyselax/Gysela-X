@@ -6,6 +6,7 @@
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
 #include "deriv_details.hpp"
+#include "geometry_torus.hpp"
 #include "indexed_tensor.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "species_info.hpp"

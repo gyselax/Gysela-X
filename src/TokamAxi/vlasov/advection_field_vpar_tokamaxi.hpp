@@ -3,9 +3,8 @@
 
 #include "advection_field_vpar.hpp"
 #include "spline_definitions_tokamaxi.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
 
-template class AdvectionFieldVpar<
+extern template class AdvectionFieldVpar<
         Curvilinear2DToRZ,
         IdxRangeTor2D,
         IdxRangeSpTor2DV2D,
