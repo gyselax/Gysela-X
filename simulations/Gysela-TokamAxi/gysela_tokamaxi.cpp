@@ -9,10 +9,8 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
-#include "advection_field_rhotheta.hpp"
-#include "advection_field_vpar.hpp"
-#include "bsl_advection_1d.hpp"
-#include "bsl_advection_polar.hpp"
+#include "advection_field_rhotheta_tokamaxi.hpp"
+#include "advection_field_vpar_tokamaxi.hpp"
 #include "central_fdm_partial_derivatives.hpp"
 #include "charge_density_calculator.hpp"
 #include "collision_configuration.hpp"
