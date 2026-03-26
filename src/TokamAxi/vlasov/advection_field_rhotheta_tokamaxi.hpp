@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include "advection_field_rhotheta.hpp"
+#include "advection_field_tor2d.hpp"
 #include "spline_definitions_tokamaxi.hpp"
 
 extern template class AdvectionFieldRhoTheta<
