@@ -20,6 +20,7 @@ target_link_libraries("time_integration_tokamaxi"
         gyselax::gyrokinetic_tokamaxi
         gyselax::poisson_tokamaxi
         gyselax::vlasov_tokamaxi
+		gyselax::geometry_tokamaxi
 )
 
 add_library("gyselax::time_integration_tokamaxi" ALIAS "time_integration_tokamaxi")

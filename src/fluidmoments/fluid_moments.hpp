@@ -7,11 +7,10 @@
 #include <ddc/ddc.hpp>
 
 #include "geometry_velocity.hpp"
-#include "spline_definitions_tokamaxi.hpp"
 #include "mpitools.hpp"
 #include "quadrature.hpp"
 #include "species_info.hpp"
-#include "advection_field_rhotheta.hpp"
+#include "advection_field_tor2d.hpp"
 
 /**
  * @brief A class that computes fluid moments of the distribution function.
@@ -19,7 +18,7 @@
  * These fluid moments are the density, mean velocity, temperature, and flux of 
  * the distribution function.
  */
-template <class Bstar, class IdxRangeFdistribu>
+template <class CurvilinearMapping, class Bstar, class IdxRangeFdistribu>
 class FluidMoments
 {
 public:
@@ -36,14 +35,13 @@ private:
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
     using IdxMoment = typename IdxRangeMoment::discrete_element_type;
-    using Mapping2D = Curvilinear2DToRZ;
     using DVectorConstFieldTor2D_cov
             = VectorConstField<double, IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>;
 
 private:
     Quadrature<IdxRangeV2D, IdxRangeFdistribu> m_integrate_v2d;
     Bstar m_Bstars_op;
-    AdvectionFieldRhoTheta<Mapping2D, IdxB, IdxAdvecTor2D, IdxRangeTor2D> m_advectionfield_tor2d;
+    AdvectionFieldRhoTheta<CurvilinearMapping, IdxRangeB, IdxRangeSpV2DTor2D, IdxRangeTor2D> m_advectionfield_tor2d;
 
 public:
     /**
@@ -117,7 +115,7 @@ public:
      */
     FluidMoments(Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d,
                  Bstar Bstars_op,
-                 AdvectionFieldRhoTheta<Mapping2D, IdxB, IdxAdvecTor2D, IdxRangeTor2D> advectionfield_tor2d)
+                 AdvectionFieldRhoTheta<CurvilinearMapping, IdxRangeB, IdxRangeSpV2DTor2D, IdxRangeTor2D> advectionfield_tor2d)
         : m_integrate_v2d(integrate_v2d)
         , m_Bstars_op(Bstars_op)
         , m_advectionfield_tor2d(advectionfield_tor2d)
@@ -404,4 +402,5 @@ public:
                 mpi_comm);
     }
 };
+
 
