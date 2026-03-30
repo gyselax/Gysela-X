@@ -25,6 +25,7 @@ class ArchConfig:
         },
         "adastra_genoa": {
             "submission_mode": "batch",
+            "scheduler": "SLURM",
             "constraint": "GENOA",
             "max_rank_per_node": 8,
             "nthreads": 48,
@@ -40,6 +41,7 @@ class ArchConfig:
         },
         "adastra_mi250": {
             "submission_mode": "batch",
+            "scheduler": "SLURM",
             "constraint": "MI250",
             "max_rank_per_node": 8,
             "nthreads": 1,
@@ -52,6 +54,18 @@ class ArchConfig:
                 "BINDING_VARIANT": "Adastra_MI250_8TasksWith16ThreadsAnd1GPU",
             },
         },
+        "nscc_gpu": {
+            "submission_mode": "batch",
+            "scheduler": "PBS",
+            "constraint": "ASPIRE2A_GPU",
+            "project": "12003525",
+            "max_rank_per_node": 1,
+            "nthreads": 1,
+            "thread_per_node": 64,
+            "environment": "gyselalibxx/toolchains/a100.nscc.spack/environment.sh",
+            "run_cmd": "mpirun -n {tasks}",
+            "queue": "normal",
+        },
     }
 
     @classmethod
@@ -63,23 +77,43 @@ class ArchConfig:
 
 
 def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_yaml_file, pdi_yaml_file):
-    """Generate SLURM batch script for job submission."""
+    """Generate SLURM/PBS batch script for job submission."""
 
     node_count = (args.nmpi + arch_config["max_rank_per_node"] - 1) // arch_config["max_rank_per_node"]
-    active_project = os.environ.get("ACTIVE_PROJECT", "default_project")
+
+    if "project" in arch_config:
+        active_project = arch_config["project"]
+    else:
+        active_project = os.environ.get("ACTIVE_PROJECT", "default_project")
 
     # Generate batch script content
-    script_lines = [
-        "#!/bin/bash",
-        f'#SBATCH --account="{active_project}"',
-        f'#SBATCH --job-name="{args.jobname}"',
-        f'#SBATCH --constraint={arch_config["constraint"]}',
-        f"#SBATCH --nodes={node_count}",
-        "#SBATCH --exclusive",
-        f"#SBATCH --time={args.time}",
-        f"#SBATCH -o {args.jobname}.o.%j.out",
-        f"#SBATCH -e {args.jobname}.e.%j.out",
-    ]
+    if "scheduler" in arch_config:
+        match arch_config["scheduler"]:
+            case "SLURM":
+                script_lines = [
+                    "#!/bin/bash",
+                    f'#SBATCH --account="{active_project}"',
+                    f'#SBATCH --job-name="{args.jobname}"',
+                    f'#SBATCH --constraint={arch_config["constraint"]}',
+                    f"#SBATCH --nodes={node_count}",
+                    "#SBATCH --exclusive",
+                    f"#SBATCH --time={args.time}",
+                    f"#SBATCH -o {args.jobname}.o.%j.out",
+                    f"#SBATCH -e {args.jobname}.e.%j.out",
+                ]
+            case "PBS":
+                script_lines = [
+                    "#!/bin/bash",
+                    f'#PBS -N "{args.jobname}"',
+                    f'#PBS -l select={node_count}:ngpus=1',
+                    f"#PBS -l place=excl",
+                    f"#PBS -l walltime={args.time}",
+                    f"#PBS -j oe",
+                    f"#PBS -P {active_project}",
+                    f"#PBS -q {arch_config["queue"]}",
+                    "",
+                    "cd $PBS_O_WORKDIR",
+                ]
 
     # Add extra SBATCH directives if present
     if "extra_sbatch" in arch_config:
@@ -129,14 +163,23 @@ def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_y
     return batch_script_filename
 
 
-def submit_batch_script(args, batch_script_filepath):
+def submit_batch_script(args, arch_config, batch_script_filepath):
     """Submit a batch job for the specified architecture."""
 
     batch_script_filepath.chmod(0o755)
 
     # Submit job
-    print(f"Submitting job: sbatch {batch_script_filepath.name}")
-    subprocess.run(["sbatch", batch_script_filepath.name], check=True)
-    print("\nJob submitted successfully!")
-    print("Watch your job with: squeue -u $USER")
-    print("Delete your job with: scancel JOB_ID")
+    if "scheduler" in arch_config:
+        match arch_config["scheduler"]:
+            case "SLURM":
+                print(f"Submitting job: sbatch {batch_script_filepath.name}")
+                subprocess.run(["sbatch", batch_script_filepath.name], check=True)
+                print("\nJob submitted successfully!")
+                print("Watch your job with: squeue -u $USER")
+                print("Delete your job with: scancel JOB_ID")
+            case "PBS":
+                print(f"Submitting job: qsub {batch_script_filepath.name}")
+                subprocess.run(["qsub", batch_script_filepath.name], check=True)
+                print("\nJob submitted successfully!")
+                print("Watch your job with: qstat -u $USER")
+                print("Delete your job with: qdel JOB_ID")

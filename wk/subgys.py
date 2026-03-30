@@ -76,7 +76,7 @@ def submit_job(args):
             )
             shutil.copy(batch_script_file, wkdir)
             os.chdir(wkdir)
-            sub_ut.submit_batch_script(args, Path(batch_script_file))
+            sub_ut.submit_batch_script(args, arch_config, Path(batch_script_file))
         else:
             # Interactive mode (no architecture specified)
             print("Running in interactive mode...")
