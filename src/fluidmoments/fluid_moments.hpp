@@ -2,6 +2,10 @@
 
 #pragma once
 
+#include <optional>
+#include <type_traits>
+#include <variant>
+
 #include <mpi.h>
 
 #include <ddc/ddc.hpp>
@@ -18,7 +22,7 @@
  * These fluid moments are the density, mean velocity, temperature, and flux of 
  * the distribution function.
  */
-template <class CurvilinearMapping, class Bstar, class IdxRangeFdistribu>
+template <class Bstar, class IdxRangeFdistribu, class CurvilinearMapping = void>
 class FluidMoments
 {
 public:
@@ -29,6 +33,14 @@ public:
 
 private:
     using IdxRangeB = ddc::remove_dims_of_t<IdxRangeBstar, Species, GridVpar>;
+
+    using AdvectionFieldTor2D = std::conditional_t<
+            std::is_void_v<CurvilinearMapping>,
+            std::monostate,
+            AdvectionFieldRhoTheta<CurvilinearMapping,
+                                     IdxRangeB,
+                                     IdxRangeSpV2DTor2D,
+                                     IdxRangeTor2D>>;
 
     using IdxFdistribu = typename IdxRangeFdistribu::discrete_element_type;
     using IdxAdvecTor2D = typename IdxRangeSpV2DTor2D::discrete_element_type;
@@ -41,7 +53,7 @@ private:
 private:
     Quadrature<IdxRangeV2D, IdxRangeFdistribu> m_integrate_v2d;
     Bstar m_Bstars_op;
-    AdvectionFieldRhoTheta<CurvilinearMapping, IdxRangeB, IdxRangeSpV2DTor2D, IdxRangeTor2D> m_advectionfield_tor2d;
+    std::optional<AdvectionFieldTor2D> m_advectionfield_tor2d;
 
 public:
     /**
@@ -115,7 +127,7 @@ public:
      */
     FluidMoments(Quadrature<IdxRangeV2D, IdxRangeFdistribu> integrate_v2d,
                  Bstar Bstars_op,
-                 AdvectionFieldRhoTheta<CurvilinearMapping, IdxRangeB, IdxRangeSpV2DTor2D, IdxRangeTor2D> advectionfield_tor2d)
+                 std::optional<AdvectionFieldTor2D> advectionfield_tor2d = std::nullopt)
         : m_integrate_v2d(integrate_v2d)
         , m_Bstars_op(Bstars_op)
         , m_advectionfield_tor2d(advectionfield_tor2d)
@@ -259,6 +271,8 @@ public:
      * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential.
      * @param[in] moment_flux_rho A tag to ensure that the correct operator is called.
      */
+    template <typename CM = CurvilinearMapping,
+              typename = std::enable_if_t<!std::is_void_v<CM>>>
     void operator()(
             Field<double, IdxRangeMoment> const flux_rho,
             ConstField<double, IdxRangeFdistribu> const fdistribu,
@@ -275,7 +289,7 @@ public:
         IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(get_idx_range(fdistribu));
         DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
         DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
-        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+        (*m_advectionfield_tor2d)(advecfield_tor2d, gradPhi_cov);
 
         m_integrate_v2d(
                 Kokkos::DefaultExecutionSpace(),
@@ -297,6 +311,8 @@ public:
      * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential.
      * @param[in] moment_flux_theta A tag to ensure that the correct operator is called.
      */
+    template <typename CM = CurvilinearMapping,
+              typename = std::enable_if_t<!std::is_void_v<CM>>>
     void operator()(
             Field<double, IdxRangeMoment> const flux_theta,
             ConstField<double, IdxRangeFdistribu> const fdistribu,
@@ -313,7 +329,7 @@ public:
         IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(get_idx_range(fdistribu));
         DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
         DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
-        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+        (*m_advectionfield_tor2d)(advecfield_tor2d, gradPhi_cov);
 
         m_integrate_v2d(
                 Kokkos::DefaultExecutionSpace(),
@@ -337,6 +353,8 @@ public:
      * @param[in] fdistribu The distribution function of all species, distributed in space.
      * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential to compute the fluxes.
      */
+    template <typename CM = CurvilinearMapping,
+              typename = std::enable_if_t<!std::is_void_v<CM>>>
     void compute_all_moments(
             MPI_Comm mpi_comm,
             Field<double, IdxRangeMoment> const density,
@@ -402,5 +420,6 @@ public:
                 mpi_comm);
     }
 };
+
 
 

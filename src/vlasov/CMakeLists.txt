@@ -11,6 +11,8 @@ target_link_libraries(vlasov_gyselax INTERFACE
     gslx::speciesinfo
 	gslx::utils
 	gyselax::coord_transformations_gyselax
+    gyselax::coord_transformations_tokamaxi
 )
 add_library(gyselax::vlasov_gyselax ALIAS vlasov_gyselax)
+
 

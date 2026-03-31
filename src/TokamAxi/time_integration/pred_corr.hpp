@@ -25,7 +25,7 @@ private:
     IVlasovSolver const& m_vlasov_solver;
     IQNSolver const& m_qn_solver;
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
-    FluidMoments<Curvilinear2DToRZ, BstarTokamAxi, IdxRangeSpTor2DV2D> m_fluid_moments_op;
+    FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D, Curvilinear2DToRZ> m_fluid_moments_op;
 
 public:
     PredCorr(
@@ -33,7 +33,7 @@ public:
             IVlasovSolver const& vlasov_solver,
             IQNSolver const& qn_solver,
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
-            FluidMoments<Curvilinear2DToRZ, BstarTokamAxi, IdxRangeSpTor2DV2D> fluid_moments_op,
+            FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D, Curvilinear2DToRZ> fluid_moments_op,
             double deltat,
             int32_t nbstep_collisions,
             int32_t nb_restart,
@@ -54,3 +54,4 @@ public:
             int32_t const nbstep_fdistribu,
             int32_t const nbstep_diag);
 };
+

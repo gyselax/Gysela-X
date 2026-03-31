@@ -24,8 +24,6 @@ using ExampleSplineInterpPointsTor1
         = ddc::GrevilleInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
 using ExampleSplineInterpPointsTor2
         = ddc::GrevilleInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
-using AdvecFieldTor2D = AdvectionFieldRhoTheta<Curvilinear2DtoRZ, IdxRangeTor2D, IdxRangeSpV2DTor2D, IdxRangeTor2D>;
-using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
 
 static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
 {
@@ -112,16 +110,7 @@ static void ComputeFluidMoments(
     DFieldMemSpTor2DVpar Bstar_alloc(idxrange_Bstar);
     DFieldSpTor2DVpar Bstar(get_field(Bstar_alloc));
     Bstar_builder(Bstar);
-
-    // Initialisation of the (!placeholder!) advection field operator
-    ToroidalToCartesianMapping mapping();
-    AdvecFieldTor2D advection_field_tor2d(
-        mapping,
-        get_const_field(Bstar),
-        get_const_field(Bstar),
-        get_const_field(Bstar));
-
-    FluidMoments<BstarEqB, IdxRangeSpTor2DV2D> moments(integrate_v2d, Bstar_builder, advection_field_tor2d);
+    FluidMoments<BstarEqB, IdxRangeSpTor2DV2D> moments(integrate_v2d, Bstar_builder);
     moments(density_res,
             get_const_field(allfdistribu),
             FluidMoments<BstarEqB, IdxRangeSpTor2DV2D>::s_density);
@@ -281,3 +270,4 @@ TEST(MaxwellianTokamAxi, Moments)
 }
 
 }; // namespace
+
