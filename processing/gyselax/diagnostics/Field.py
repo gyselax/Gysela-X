@@ -580,24 +580,24 @@ class Field(xr.Dataset):
         """
         if self.spatial_dim != 3:
             raise ValueError(f"Expected 3D data, but got {self.spatial_dim}D data")
-        r_coord = self["R_coord"]
-        z_coord = self["Z_coord"]
+        R_coord = self["R_coord"]
+        Z_coord = self["Z_coord"]
         tor1 = self["tor1"]
         tor2 = self["tor2"]
         tor3 = self["tor3"]
 
-        phi_values = np.broadcast_to(tor3.values.reshape((1, 1, -1)), r_coord.shape)
+        phi_values = np.broadcast_to(tor3.values.reshape((1, 1, -1)), R_coord.shape)
         phi = xr.DataArray(
             phi_values,
             dims=("tor1", "tor2", "tor3"),
             coords={"tor1": tor1.values, "tor2": tor2.values, "tor3": tor3.values},
         )
 
-        phi = phi.broadcast_like(r_coord)
-        x = r_coord * np.cos(phi)
-        y = r_coord * np.sin(phi)
+        phi = phi.broadcast_like(R_coord)
+        x = R_coord * np.cos(phi)
+        y = -R_coord * np.sin(phi)
 
-        return x, y, z_coord
+        return x, y, Z_coord
 
     def export_to_vtk(self, quantity: str, filename: Optional[str] = None, timestep: int = 0):
         """
