@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include "advection_field_rhotheta.hpp"
+#include "advection_field_tor2d.hpp"
 #include "spline_definitions_tokamaxi.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
 
-template class AdvectionFieldRhoTheta<
+extern template class AdvectionFieldRhoTheta<
         Curvilinear2DToRZ,
         IdxRangeTor2D,
         IdxRangeSpV2DTor2D,

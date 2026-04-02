@@ -56,7 +56,10 @@ def setup_extract_slice_parser(parser):
         default="bicubic",
         type=str,
         required=False,
-        help="Interpolation method tu use (none, bicubic, gaussian, spline16, spline36, quadratic)",
+        help="Interpolation method to use (None, bicubic, gaussian, spline16, spline36, quadratic) (default: bicubic)",
+    )
+    parser.add_argument(
+        "--delta", action="store_true", help="Plot the variation (current-initial) instead of the absolute values."
     )
 
 
@@ -134,6 +137,7 @@ def main(args=None):
         figname=args.output,
         cartesian_coords=args.no_cart,
         interpolation=args.interp,
+        delta=args.delta,
     )
 
 

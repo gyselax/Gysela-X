@@ -101,7 +101,6 @@ cmake_debug_tests:
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
     ./bin/submodules_sync
-    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
   script: |
     set -x
     source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
@@ -147,7 +146,6 @@ cmake_gpu_debug_tests:
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/
     ./bin/submodules_sync
-    git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
   script: |
     set -x
     source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/v100/environment.sh

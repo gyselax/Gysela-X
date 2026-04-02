@@ -9,10 +9,8 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
-#include "advection_field_rhotheta.hpp"
-#include "advection_field_vpar.hpp"
-#include "bsl_advection_1d.hpp"
-#include "bsl_advection_polar.hpp"
+#include "advection_field_rhotheta_tokamaxi.hpp"
+#include "advection_field_vpar_tokamaxi.hpp"
 #include "central_fdm_partial_derivatives.hpp"
 #include "charge_density_calculator.hpp"
 #include "collision_configuration.hpp"
@@ -225,14 +223,8 @@ int main(int argc, char** argv)
             extrapolation_tor2);
 
     // Create splines operators in vpar direction batched over all other directions
-    // --> Create extrapolation rules
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_min(
-            ddc::coordinate(idxrange_glob_vpar.front()));
-    ddc::ConstantExtrapolationRule<Vpar> extrapol_vpar_max(
-            ddc::coordinate(idxrange_glob_vpar.back()));
     // --> Create builder and evaluator
-    SplineVparBuilder spline_builder_vpar(ddc::select<GridVpar>(idxrange_sptor2Dv2D_tor2Dsplit));
-    SplineVparEvaluator spline_eval_vpar(extrapol_vpar_min, extrapol_vpar_max);
+    SplineVparInterpolator spline_interpolator_vpar(idxrange_glob_vpar);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
@@ -472,12 +464,7 @@ int main(int argc, char** argv)
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
-    AdvectionVpar advection_vpar(
-            spline_builder_vpar,
-            spline_eval_vpar,
-            spline_builder_vpar,
-            spline_eval_vpar,
-            characteristic_timestepper);
+    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
     // --> Create a spline interpolator in (tor1, tor2) direction
@@ -518,8 +505,9 @@ int main(int argc, char** argv)
     steady_clock::time_point const start_init_collisions = steady_clock::now();
     // Create and initialise a collision operator
     DFieldMemVpar const coeff_intdvpar(
-            neumann_spline_quadrature_coefficients<
-                    Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
+            neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
+                    idxrange_glob_vpar,
+                    spline_interpolator_vpar.get_builder()));
     //VG// [QUESTION] Why do we use trapezoid quadrature and not spline here ?
     DFieldMemMu const coeff_intdmu(
             simpson_trapezoid_quadrature_coefficients_1d<
@@ -577,11 +565,12 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver RHS
     steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
-    SplineVparBuilder const builder_vpar(idxrange_glob_vpar);
     SplineMuBuilder const builder_mu(idxrange_glob_mu);
     DFieldMemV2D const quadrature_coeffs(
-            neumann_spline_quadrature_coefficients<
-                    Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d, builder_vpar, builder_mu));
+            neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
+                    idxrange_glob_v2d,
+                    spline_interpolator_vpar.get_builder(),
+                    builder_mu));
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
     ChargeDensityCalculator const

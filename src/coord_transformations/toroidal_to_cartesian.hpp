@@ -10,7 +10,7 @@
  * @brief A class describing the 3D mapping from toroidal coordinates 
  * @f$(\rho, \theta, \varphi) @f$ to cartesian coordinates @f$(x, y, z)@f$.
  * This mapping can be seen as a combined mapping of the two following mapping
- *   - CylindricalToCartesian: @f$ (R, Z, \zeta) \to (x, y, z)@f$
+ *   - PseudocylindricalToCartesian: @f$ (R, Z, \zeta) \to (x, y, z)@f$
  *   - ToroidalToCylindrical: @f$(\rho, \theta, \varphi) \to (R, Z, \zeta)@f$ with @f$\zeta = -varphi@f$
  * where the mapping from @f$(\rho, \theta) \to (R, Z)@f$ is defined as a 2D generic mapping from 
  * curvilinear to (R, Z) coordinates that are considered as cartesian coordinates.  
@@ -18,20 +18,20 @@
  * The mapping is defined as:
  * @f$ x(\rho, \theta, \varphi) = R(\rho, \theta) \cos(\varphi), @f$
  * 
- * @f$ y(\rho, \theta, \varphi) = R(\rho, \theta) \sin(\varphi), @f$
+ * @f$ y(\rho, \theta, \varphi) = - R(\rho, \theta) \sin(\varphi), @f$
  * 
  * @f$ z(\rho, \theta, \varphi) = Z(\rho, \theta) @f$
  * 
  * The Jacobian matrix coefficients are defined as follow
- * @f$ J^x_{\;\rho}({\rho, \theta, \varphi)} = \cos(\varphi) \partial_\rho R(\rho, \theta) @f$ 
+ * @f$ J^x_{\;\rho}({\rho, \theta, \varphi)} = \frac{\partial x}{\partial \rho} = {\cos(\varphi) \partial_\rho R(\rho, \theta) @f$ 
  * 
- * @f$ J^x_{\;\theta}({\rho, \theta, \varphi)} = \cos(\varphi) \partial_\theta R(\rho, \theta) @f$ 
+ * @f$ J^x_{\;\theta}({\rho, \theta, \varphi)} = \frac{\partial x}{\partial \theta} = \cos(\varphi) \partial_\theta R(\rho, \theta) @f$ 
  * 
  * @f$ J^x_{\;\varphi}({\rho, \theta, \varphi)} = - R(\rho, \theta) \sin(\varphi) @f$
  *  
- * @f$ J^y_{\;\rho}({\rho, \theta, \varphi)} = \sin(\varphi) \partial_\rho R(\rho, \theta) @f$
+ * @f$ J^y_{\;\rho}({\rho, \theta, \varphi)} = - \sin(\varphi) \partial_\rho R(\rho, \theta) @f$
  *  
- * @f$ J^y_{\;\theta}({\rho, \theta, \varphi)} = \sin(\varphi) \partial_\theta R(\rho, \theta) @f$ 
+ * @f$ J^y_{\;\theta}({\rho, \theta, \varphi)} = - \sin(\varphi) \partial_\theta R(\rho, \theta) @f$ 
  * 
  * @f$ J^y_{\;\varphi}({\rho, \theta, \varphi)} = - R(\rho, \theta) \cos(\varphi) @f$
  * 
@@ -41,7 +41,7 @@
  * 
  * @f$ J^z_{\;\varphi}({\rho, \theta, \varphi)} = 0 @f$ 
  *
- * and the matrix determinant: @f$ \det(J) = - R(\rho, \theta) \det(J_{RZ}) @f$ where
+ * and the matrix determinant: @f$ \det(J) =  R(\rho, \theta) \det(J_{RZ}) @f$ where
  * @f$ J_{RZ} @f$ is the Jacobian matrix of the 2D mapping from @f$(\rho, \theta) \to (R, Z)@f$.
  *
  * @tparam Curvilinear2DToCartesian An operator describing the coordinate change from
@@ -93,35 +93,41 @@ public:
     using CoordArg2D = Coord<Rho, Theta>;
 
 private:
-    Curvilinear2DToCartesian m_mapping_2d;
+    Curvilinear2DToCartesian m_mapping_rhotheta_to_RZ;
 
 public:
     /**
-     * @brief Instantiate a ToroidalToCartesian mapping from a 2D Curvilinear2DToCartesian
+     * @brief Instantiate a ToroidalToCartesian mapping from a 2D Curvilinear2DToRZ
      * mapping.
      * 
-     * @param[in] mapping_2d The mapping governing the transformation from
+     * @param[in] mapping_rhotheta_to_RZ The mapping governing the transformation from
      *                          @f$(\rho, \theta) \f$ to @f$ (R, Z) @f$.
      */
-    explicit ToroidalToCartesian(Curvilinear2DToCartesian const& mapping_2d)
-        : m_mapping_2d(mapping_2d)
+    explicit ToroidalToCartesian(Curvilinear2DToCartesian const& mapping_rhotheta_to_RZ)
+        : m_mapping_rhotheta_to_RZ(mapping_rhotheta_to_RZ)
     {
     }
 
     /**
      * @brief Convert the @f$ (\rho, \theta, \phi) @f$ coordinate to the equivalent
-     * @f$ (x, y, z) @f$ coordinate.
+     * @f$ (x, y, z) @f$ coordinate, i.e:
      *
+     *  @f$ x(\rho, \theta, \varphi) = R(\rho, \theta) \cos(\varphi), @f$
+     * 
+     *  @f$ y(\rho, \theta, \varphi) = - R(\rho, \theta) \sin(\varphi), @f$
+     * 
+     *  @f$ z(\rho, \theta, \varphi) = Z(\rho, \theta) @f$
      * @param[in] coord The coordinate to be converted.
      *
      * @return The equivalent coordinate.
      */
     KOKKOS_FUNCTION CoordResult operator()(CoordArg const& coord) const
     {
-        Coord<R, Z> coord_RZ = m_mapping_2d(CoordArg2D(coord));
-        Coord<R, Phi> coord_RPhi(ddc::select<R>(coord_RZ), ddc::select<Phi>(coord));
-        CircularToCartesian<R, Phi, X, Y> circular_to_cartesian_mapping;
-        return CoordResult(circular_to_cartesian_mapping(coord_RZ), ddc::select<Z>(coord_RZ));
+        Coord<R, Z> coord_RZ = m_mapping_rhotheta_to_RZ(CoordArg2D(coord));
+        double const varR = ddc::get<R>(coord_RZ);
+        double const varZ = ddc::get<Z>(coord_RZ);
+        double const varPhi = ddc::get<Phi>(coord);
+        return CoordResult(varR * Kokkos::cos(varPhi), -varR * Kokkos::sin(varPhi), varZ);
     }
 
 
@@ -137,8 +143,8 @@ public:
      */
     KOKKOS_FUNCTION double jacobian(CoordArg const& coord) const
     {
-        double R_value = ddc::get<R>(m_mapping_2d(CoordArg2D(coord)));
-        return R_value * m_mapping_2d.jacobian(CoordArg2D(coord));
+        double R_value = ddc::get<R>(m_mapping_rhotheta_to_RZ(CoordArg2D(coord)));
+        return R_value * m_mapping_rhotheta_to_RZ.jacobian(CoordArg2D(coord));
     }
 
 
@@ -154,8 +160,8 @@ public:
      */
     KOKKOS_FUNCTION double jacobian(CoordArg2D const& coord2d) const
     {
-        double R_value = ddc::get<R>(m_mapping_2d(coord2d));
-        return R_value * m_mapping_2d.jacobian(coord2d);
+        double R_value = ddc::get<R>(m_mapping_rhotheta_to_RZ(coord2d));
+        return R_value * m_mapping_rhotheta_to_RZ.jacobian(coord2d);
     }
 
 
@@ -175,17 +181,17 @@ public:
     {
         DTensor<VectorIndexSet<X, Y, Z>, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> J_3d;
         DTensor<VectorIndexSet<R, Z>, VectorIndexSet<Rho_cov, Theta_cov>> J_2d
-                = m_mapping_2d.jacobian_matrix(CoordArg2D(coord));
-        const double phi_value = ddc::get<Phi>(coord);
-        const double cos_phi = Kokkos::cos(phi_value);
-        const double sin_phi = Kokkos::sin(phi_value);
-        const double R_value = ddc::get<R>(m_mapping_2d(CoordArg2D(coord)));
+                = m_mapping_rhotheta_to_RZ.jacobian_matrix(CoordArg2D(coord));
+        const double varPhi = ddc::get<Phi>(coord);
+        const double cos_phi = Kokkos::cos(varPhi);
+        const double sin_phi = Kokkos::sin(varPhi);
+        const double varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(CoordArg2D(coord)));
         ddcHelper::get<X, Rho_cov>(J_3d) = cos_phi * ddcHelper::get<R, Rho_cov>(J_2d);
         ddcHelper::get<X, Theta_cov>(J_3d) = cos_phi * ddcHelper::get<R, Theta_cov>(J_2d);
-        ddcHelper::get<X, Phi_cov>(J_3d) = -R_value * sin_phi;
-        ddcHelper::get<Y, Rho_cov>(J_3d) = sin_phi * ddcHelper::get<R, Rho_cov>(J_2d);
-        ddcHelper::get<Y, Theta_cov>(J_3d) = sin_phi * ddcHelper::get<R, Theta_cov>(J_2d);
-        ddcHelper::get<Y, Phi_cov>(J_3d) = R_value * cos_phi;
+        ddcHelper::get<X, Phi_cov>(J_3d) = -varR * sin_phi;
+        ddcHelper::get<Y, Rho_cov>(J_3d) = -sin_phi * ddcHelper::get<R, Rho_cov>(J_2d);
+        ddcHelper::get<Y, Theta_cov>(J_3d) = -sin_phi * ddcHelper::get<R, Theta_cov>(J_2d);
+        ddcHelper::get<Y, Phi_cov>(J_3d) = -varR * cos_phi;
         ddcHelper::get<Z, Rho_cov>(J_3d) = ddcHelper::get<Z, Rho_cov>(J_2d);
         ddcHelper::get<Z, Theta_cov>(J_3d) = ddcHelper::get<Z, Theta_cov>(J_2d);
         ddcHelper::get<Z, Phi_cov>(J_3d) = 0;
@@ -210,34 +216,38 @@ public:
         static_assert(ddc::in_tags_v<IndexTag2, ddc::detail::TypeSeq<Rho_cov, Theta_cov, Phi_cov>>);
 
         CoordArg2D coord2d = CoordArg2D(coord);
-        const double R_value = ddc::get<R>(m_mapping_2d(coord2d));
-        const double phi_value = ddc::get<Phi>(coord);
-        const double cos_phi = Kokkos::cos(phi_value);
-        const double sin_phi = Kokkos::sin(phi_value);
+        const double varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(coord2d));
+        const double varPhi = ddc::get<Phi>(coord);
+        const double cos_phi = Kokkos::cos(varPhi);
+        const double sin_phi = Kokkos::sin(varPhi);
         if constexpr (std::is_same_v<IndexTag1, X> && std::is_same_v<IndexTag2, Rho_cov>) {
             //Compute the (1,1) coefficient of the Jacobian matrix, i.e J^x_rho.
-            return cos_phi * m_mapping_2d.template jacobian_component<R, Rho_cov>(coord2d);
+            return cos_phi
+                   * m_mapping_rhotheta_to_RZ.template jacobian_component<R, Rho_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, X> && std::is_same_v<IndexTag2, Theta_cov>) {
             //Compute the (1,2) coefficient of the Jacobian matrix, i.e J^x_theta.
-            return cos_phi * m_mapping_2d.template jacobian_component<R, Theta_cov>(coord2d);
+            return cos_phi
+                   * m_mapping_rhotheta_to_RZ.template jacobian_component<R, Theta_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, X> && std::is_same_v<IndexTag2, Phi_cov>) {
             //Compute the (1,3) coefficient of the Jacobian matrix, i.e J^x_phi.
-            return -R_value * sin_phi;
+            return -varR * sin_phi;
         } else if constexpr (std::is_same_v<IndexTag1, Y> && std::is_same_v<IndexTag2, Rho_cov>) {
             //Compute the (2,1) coefficient of the Jacobian matrix, i.e J^y_rho.
-            return sin_phi * m_mapping_2d.template jacobian_component<R, Rho_cov>(coord2d);
+            return -sin_phi
+                   * m_mapping_rhotheta_to_RZ.template jacobian_component<R, Rho_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, Y> && std::is_same_v<IndexTag2, Theta_cov>) {
             //Compute the (2,2) coefficient of the Jacobian matrix, i.e J^y_theta.
-            return sin_phi * m_mapping_2d.template jacobian_component<R, Theta_cov>(coord2d);
+            return -sin_phi
+                   * m_mapping_rhotheta_to_RZ.template jacobian_component<R, Theta_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, Y> && std::is_same_v<IndexTag2, Phi_cov>) {
             //Compute the (2,3) coefficient of the Jacobian matrix, i.e J^y_phi.
-            return R_value * cos_phi;
+            return -varR * cos_phi;
         } else if constexpr (std::is_same_v<IndexTag1, Z> && std::is_same_v<IndexTag2, Rho_cov>) {
             //Compute the (3,1) coefficient of the Jacobian matrix, i.e J^z_rho.
-            return m_mapping_2d.template jacobian_component<Z, Rho_cov>(coord2d);
+            return m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Rho_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, Z> && std::is_same_v<IndexTag2, Theta_cov>) {
             //Compute the (3,2) coefficient of the Jacobian matrix, i.e J^z_theta.
-            return m_mapping_2d.template jacobian_component<Z, Theta_cov>(coord2d);
+            return m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Theta_cov>(coord2d);
         } else if constexpr (std::is_same_v<IndexTag1, Z> && std::is_same_v<IndexTag2, Phi_cov>) {
             //Compute the (3,3) coefficient of the Jacobian matrix, i.e J^z_phi.
             return 0;
@@ -251,7 +261,7 @@ public:
      */
     KOKKOS_INLINE_FUNCTION Curvilinear2DToCartesian get_mapping_2d() const
     {
-        return m_mapping_2d;
+        return m_mapping_rhotheta_to_RZ;
     }
 };
 
