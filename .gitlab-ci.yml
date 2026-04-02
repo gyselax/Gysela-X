@@ -237,3 +237,18 @@ python_best_practices:
     expire_in: 4 days
     reports:
       codequality: codeclimate.json
+
+markdown_best_practices:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  image: node:25-slim
+  needs: []
+
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    npm install markdownlint-cli2 --global
+  script: |
+    markdownlint-cli2 --config "./gyselalibxx/.markdownlint.json" "**/*.md" "!gyselalibxx" "!.gitlab"

@@ -12,6 +12,7 @@ import time
 
 import numpy as np
 import xarray as xr
+import numexpr as ne
 
 
 # Construct a Maxwellian distribution function
@@ -26,48 +27,114 @@ def Maxwellian_func(N_loc, Upar_loc, T_loc, B_loc, vpar_loc, mu_loc):
     return N_loc * (1.0 / (2.0 * np.pi * T_loc)) ** 1.5 * np.exp(-Energy)
 
 
-def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct):
+def compute_maxwellian_np(n_np, t_np, upar_np, b_norm_np, vpar_np, mu_np):  # pylint: disable=unused-variable
     """
-    Initialise the distribution function as a Maxwellian + a perturbation
+    Compute the 3D Maxwellian distribution function using NumPy.
+
+    Args:
+        n_np : float or ndarray
+        t_p : float or ndarray
+        upar_np : float or ndarray
+        b_norm_np : float or ndarray
+        vpar_np : float or ndarray
+        mu_np : float or ndarray
+
+    Returns:
+        ndarray: The value of the Maxwellian distribution at the given coordinates.
+    """
+    energy = 0.5 * (vpar_np - upar_np) ** 2 + mu_np * b_norm_np
+    norm = n_np / (2.0 * np.pi * t_np) ** 1.5
+    return norm * np.exp(-energy)
+
+
+def compute_maxwellian_np_numexpr(n_np, t_np, upar_np, b_norm_np, vpar_np, mu_np):
+    """
+    Compute the 3D Maxwellian distribution function using NumExpr for acceleration.
+
+    This version performs the same calculation as `compute_maxwellian_np` but
+    utilises NumExpr to avoid intermediate array allocations and leverage
+    multi-threading, making it faster for large datasets.
+
+    Args:
+        n_np, t_np, upar_np, b_norm_np, vpar_np, mu_np : float or ndarray
+            See `compute_maxwellian_np` for parameter descriptions.
+
+    Returns:
+        ndarray: The value of the Maxwellian distribution at the given coordinates.
+    """
+    pi = np.pi  # noqa: F841 # pylint: disable=unused-variable
+    return ne.evaluate("n_np / (2.0 * pi * t_np)**1.5 * exp(-(0.5 * (vpar_np - upar_np)**2 + mu_np * b_norm_np))")
+
+
+def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct, chunks):
+    """
+    Initialise the distribution function as a Maxwellian + a perturbation using dask.
     """
 
     start_time = time.time()
-    toroidal_coords = {coord: ds_initconfig.coords[coord] for coord in ds_initconfig.coords if coord.startswith("tor")}
-    shape_fdistribu = (
-        ds_initconfig.sizes["species"],
-        ds_initconfig.sizes["tor1"],
-        ds_initconfig.sizes["tor2"],
-        ds_initconfig.sizes["vpar"],
-        ds_initconfig.sizes["mu"],
+
+    def _ensure_chunked(da_obj):
+        """
+        Rechunk a DataArray to match a target specification. Filters the
+        global chunks dictionary to include only dimensions present
+        in the input object.
+
+        Args:
+            da_obj (xarray.DataArray): DataArray to be rechunked
+
+        Returns:
+            xarray.DataArray: The rechunked dask-backed DataArray
+
+        Notes:
+            This is a performance optimisation. By aligning the chunking of all
+            input components (density, temperature, etc.) before performing
+            arithmetic, we ensure the Dask task graph is 'embarrassingly parallel.'
+            This avoids expensive data rechunking during the computationally
+            intensive write-to-disk step.
+        """
+        relevant_chunks = {k: v for k, v in chunks.items() if k in da_obj.dims}
+        return da_obj.chunk(relevant_chunks)
+
+    density = _ensure_chunked(ds_fluidmoments["density"])
+    temp = _ensure_chunked(ds_fluidmoments["temperature"])
+    Upar = _ensure_chunked(ds_fluidmoments["Upar"])
+    B_norm = _ensure_chunked(ds_initconfig["B_norm"])
+    vpar = _ensure_chunked(ds_initconfig["vpar"])
+    mu = _ensure_chunked(ds_initconfig["mu"])
+
+    fdistribu = xr.apply_ufunc(
+        compute_maxwellian_np_numexpr,
+        density,
+        temp,
+        Upar,
+        B_norm,
+        vpar,
+        mu,
+        dask="parallelized",
+        output_dtypes=[density.dtype],
     )
+
+    # 2D (tor1, tor2) or 3D (tor1, tor2, tor3) toroidal coordinates
+    is_3d = "tor3" in ds_initconfig.sizes
+    if is_3d:
+        fdistribu_dims = ["species", "tor1", "tor2", "tor3", "vpar", "mu"]
+    else:
+        fdistribu_dims = ["species", "tor1", "tor2", "vpar", "mu"]
+
+    fdistribu = fdistribu.transpose(*fdistribu_dims)
+
     ds_fdistribu = xr.Dataset(
-        coords=toroidal_coords,
+        coords={c: ds_initconfig.coords[c] for c in fdistribu_dims if c in ds_initconfig.coords},
         data_vars={
+            "fdistribu": fdistribu,
             "time_fdistribu": ((), 0.0),
-            "fdistribu": (["species", "tor1", "tor2", "vpar", "mu"], np.zeros(shape_fdistribu, dtype=float)),
+            "iter_glob": ((), np.int64(0)),
+            "nb_restart": ((), np.int32(0)),
+            "iter_fdistribu": ((), np.int64(0)),
         },
     )
 
-    N = ds_fluidmoments["density"] + da_density_fluct.data
-    ds_fluidmoments["density"] = N
-    T = ds_fluidmoments["temperature"]
-    Upar = ds_fluidmoments["Upar"]
-    B_norm = ds_initconfig["B_norm"]
-
-    # Align arrays for broadcasting
-    vpar_expanded = ds_initconfig["vpar"].broadcast_like(ds_fdistribu)
-    mu_expanded = ds_initconfig["mu"].broadcast_like(ds_fdistribu)
-    Upar_expanded = Upar.broadcast_like(ds_fdistribu)
-    B_norm_expanded = B_norm.broadcast_like(ds_fdistribu)
-
-    # Calculate energy = ((vpar - Upar)**2 + (2* mu * B_norm / ms)) / 2 vTs**2 with vTs = sqrt(Ts/ms)
-    energy = 0.5 * (vpar_expanded - Upar_expanded) ** 2 + mu_expanded * B_norm_expanded
-
-    # Initialise the distribution function as a Maxwellian
-    #  f = ns * / ( sqrt(2* pi) * vTs)**3 with vTs = sqrt(Ts/ms)
-    ds_fdistribu["fdistribu"] = (N / (2 * np.pi * T) ** 1.5).broadcast_like(ds_fdistribu) * np.exp(-energy)
-
     final_time = time.time()
-    print(f"--> Total time to initialise the distribution function is : {final_time - start_time} s")
+    print(f"--> Total time to initialise the distribution function's task graph is : {final_time - start_time} s")
 
     return ds_fdistribu

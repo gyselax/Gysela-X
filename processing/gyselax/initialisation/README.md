@@ -69,6 +69,7 @@ The GVEC integration provides an alternative to the Culham equilibrium model for
 #### Prerequisites
 
 1. **GVEC Python package**: Install the GVEC Python interface
+
    ```bash
    pip install gvec
    ```

@@ -18,13 +18,14 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
   gslx::utils
   gyselax::collisions_tokamaxi
   gyselax::coord_transformations_tokamaxi
-  gyselax::fluidmoments_tokamaxi
+  gyselax::fluidmoments_gyselax
   gyselax::geometry_tokamaxi
   gyselax::gyrokinetic_tokamaxi
   gyselax::math_tools_tokamaxi
   gyselax::poisson_tokamaxi
-  gyselax::time_integration_tokam_axi
+  gyselax::time_integration_tokamaxi
   gyselax::vlasov_tokamaxi
+  gyselax::io_helpers
 
   PDI::PDI_C
   paraconf::paraconf

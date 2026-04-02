@@ -1,23 +1,17 @@
 #!/bin/bash
 #
-# author: Muhammad Fahad Azeemi
-# e-mail: m.fahad@fz-juelich.de
+# author: Muhammad Fahad Azeemi (Modified)
 # version: 2025-08-01
-#
-# Installs ParFlow
-#
-# USAGE:
-# Install with default settings
-# >> bash pfclm_install_jsc_gpus.sh --loadenv=/PATH/TO/ENV/FILE
 #-------------------------------------------------------------------------------
 set -xeu
 
-# define your settings here (no need to touch other stuff)
+# define your settings here
 export PDIV=1.9.3
 export BASE_ROOTDIR=$(pwd)
 export PDI_DIR=${BASE_ROOTDIR}/pdi-$PDIV
 export PDI_INSTALL=$PDI_DIR/install
 export DOREISA_DIR=${BASE_ROOTDIR}/doreisa
+export RAY_DEPENDENCIES=$BASE_ROOTDIR/doreisa-env
 export PYTHONPATH=$DOREISA_DIR
 #-------------------------------------------------------------------------------
 
@@ -29,32 +23,47 @@ cgreen=$(tput setaf 2)
 cred=$(tput setaf 1)
 cblue=$(tput setaf 3)
 
-#-------------------------------PDI-----------------------------------------
-# Download PDI
-echo
-
-# make sure it fits with other stuff
-
+unset PYTHONPATH
 source ./env_adastra.ini
 
 cd ${BASE_ROOTDIR}
-echo ${ccyan}"building PDI..." ${cnormal}
-# Download PDI
+
+#-------------------------------1. Python Venv Setup----------------------------
+# We MUST do this before building PDI so CMake finds the correct Python headers/libs
+if [ ! -d "$RAY_DEPENDENCIES" ];then
+    echo ${ccyan}"Creating virtual environment and installing dependencies..."${cnormal}
+    which python3
+    python3 --version
+
+    # create and activate virtual env
+    python3 -m venv "$RAY_DEPENDENCIES"
+    source "$RAY_DEPENDENCIES"/bin/activate
+
+    python3 -m pip install --upgrade pip "setuptools<70"
+else
+    echo ${corange}"Virtual environment already exists. Activating..."${cnormal}
+    source "$RAY_DEPENDENCIES"/bin/activate
+fi
+
+#-------------------------------2. PDI Build------------------------------------
+echo ${ccyan}"building PDI against the active venv..." ${cnormal}
+
 if [ ! -d "./pdi-$PDIV" ];then
-	# note the release version 1.9.3
-	echo "Downloading PDI..."
+    echo "Downloading PDI..."
     wget https://github.com/pdidev/pdi/archive/refs/tags/$PDIV.tar.gz -P "$BASE_ROOTDIR"
-	tar -xf "$BASE_ROOTDIR"/$PDIV.tar.gz -C $BASE_ROOTDIR
+    tar -xf "$BASE_ROOTDIR"/$PDIV.tar.gz -C "$BASE_ROOTDIR"
     rm "$BASE_ROOTDIR"/$PDIV.tar.gz
 else
-	echo "PDI directory already exists. Proceeding to rebuild."
+    echo "PDI directory already exists. Proceeding to rebuild."
 fi
 
 rm -rf "$PDI_DIR"/install "$PDI_DIR"/build
-mkdir "$PDI_DIR"/install
+mkdir -p "$PDI_DIR"/install
 
-echo "Building PDI..."
+echo "Running CMake for PDI..."
+# Notice the explicit -DPython3_EXECUTABLE flag added here
 cmake -DBUILD_PYTHON=ON -DBUILD_PYCALL_PLUGIN=ON -DCMAKE_INSTALL_PREFIX="$PDI_DIR"/install \
+ -DPython3_EXECUTABLE=$(which python3) \
  -DBUILD_BENCHMARKING=OFF -DBUILD_DECL_NETCDF_PLUGIN=ON -DBUILD_FORTRAN=OFF -DBUILD_NETCDF_PARALLEL=ON \
  -DBUILD_SET_VALUE_PLUGIN=ON -DBUILD_USER_CODE_PLUGIN=ON -DBUILD_DECL_HDF5_PLUGIN=ON -DBUILD_HDF5_PARALLEL=ON \
  -DBUILD_MPI_PLUGIN=ON -DBUILD_TRACE_PLUGIN=ON \
@@ -63,68 +72,36 @@ cmake -DBUILD_PYTHON=ON -DBUILD_PYCALL_PLUGIN=ON -DCMAKE_INSTALL_PREFIX="$PDI_DI
 make -C "$PDI_DIR"/build -j $(nproc)
 make -C "$PDI_DIR"/build install
 
-
 if [ $? -eq 0 ]; then
-        echo ${ccyan}"PDI build sucessfull!"${cnormal}
+        echo ${ccyan}"PDI build successful!"${cnormal}
 else
         echo ${cred}"PDI build failed!"${cnormal}
+        exit 1
 fi
 
+#-------------------------------3. DoReisa & Packages---------------------------
+#if [ ! -d "$DOREISA_DIR" ];then
+#    echo ${ccyan}"Downloading doreisa..."${cnormal}
+#    git clone -b 0.0.7 https://github.com/deisa-project/deisa-ray.git "$DOREISA_DIR"
+#else
+#    echo ${corange}"Doreisa already exists."${cnormal}
+#fi
 
-#-------------------------------DoReisa-----------------------------------------
+# Install dependencies directly from the pyproject.toml to ensure exact versions match
+#echo ${ccyan}"Installing Deisa and its dependencies..."${cnormal}
+#cd "$DOREISA_DIR"
+#pip install -e .
 
-if [ ! -d "$DOREISA_DIR" ];then
-	echo
-    echo ${ccyan}"Downloading doreisa..."${cnormal}
-	# checkout the v0.0.7 tag which contains the latest stable release
-	git clone -b 0.0.7 https://github.com/deisa-project/deisa-ray.git "$DOREISA_DIR"
-    echo ${cblue}"...finished!"${cnormal}
-else
-	echo ${corange}"Doreisa already exists."${cnormal}
-fi
+pip install "deisa-ray==0.1.0"
 
-#-------------------------------ray-----------------------------------------
+#-------------------------------4. Gysela Processing---------------------------
 
-RAY_DEPENDENCIES=$BASE_ROOTDIR/doreisa-env
-if [ ! -d "$RAY_DEPENDENCIES" ];then
-	echo
-    echo ${ccyan}"installing ray and dependencies"${cnormal}
-    which python3
-    python3 --version
+cd ${BASE_ROOTDIR}
+pip install -e processing
 
-    # create virtual env
-    python3 -m venv doreisa-env
-
-    # activate virtual env
-    source doreisa-env/bin/activate
-
-    python3 -m pip install --upgrade pip
-
-    # install missing packages
-    pip install "dask==2025.7.0"
-    pip install h5py
-    pip install imageio
-    pip install matplotlib
-    pip install netcdf4
-    pip install numpy 
-    pip install scipy
-    pip install sympy
-    pip install xarray
-    pip install pyyaml
-    pip install dask
-
-    pip install "ray==2.47.1" --extra-index-url https://pypi.org/simple
-    pip install pyarrow
-    pip install pandas
-
-    # deactivate virtual env
-    deactivate
-
-    echo ${cblue}"...finished!"${cnormal}
-else
-	echo ${corange}"ray and dependencies already exist!"${cnormal}
-fi
-
-exit 0
+# Deactivate at the end
+deactivate
+echo ${cblue}"...Environment successfully built!"${cnormal}
 
 set +xeu
+exit 0

@@ -1,4 +1,10 @@
 # SPDX-License-Identifier: MIT
 
-add_subdirectory(geometryTokamAxi)
+add_subdirectory(coord_transformations)
+add_subdirectory(fluidmoments)
+add_subdirectory(geometry)
+add_subdirectory(io)
 add_subdirectory(spline_extrapolation)
+add_subdirectory(Stellarator)
+add_subdirectory(TokamAxi)
+add_subdirectory(vlasov)

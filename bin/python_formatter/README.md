@@ -2,14 +2,14 @@
 
 This directory contains the Python code formatting setup for Gysela-X using **Black** and **Ruff**.
 
-- [**Black**](https://black.readthedocs.io/en/stable/#): Code formatter that automatically formats Python code according to PEP 8 
+- [**Black**](https://black.readthedocs.io/en/stable/#): Code formatter that automatically formats Python code according to PEP 8
 - [**Ruff**](https://docs.astral.sh/ruff/): Fast Python linter and import sorter that replaces multiple tools (flake8, isort, autoflake, etc.)
 
 ## Project Structure
 
 The formatting tool is organised in the `bin/python_formatter/` subfolder:
 
-```
+```none
 bin/
 └── python_formatter/         # Main formatting tool directory
     ├── format_python_files.py # Main formatting script

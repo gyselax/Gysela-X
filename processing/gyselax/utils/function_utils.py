@@ -9,6 +9,8 @@ from netCDF4 import Dataset
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
+import dask.array as da
+from dask.distributed import Client, LocalCluster  # pylint: disable=no-name-in-module
 
 
 # Construct a parabolic profile
@@ -221,14 +223,58 @@ def copy_to_hdf5(simdir, output_dir=None):
 
 def save_xarray_dataset(xarray_dataset, save_filename):
     """
-    Saves the dataset in an HDF5 or NetCDF file save_filename.
+    Standard saver for small datasets (Magnet Config, Diags).
     """
-    print(f"--> Save file {save_filename}")
+    print(f"--> Saving file {save_filename}")
+
+    # Ensure no encoding issues with chunks
     all_vars = list(xarray_dataset.data_vars) + list(xarray_dataset.coords)
     encoding = {var: {"_FillValue": None} for var in all_vars}
-    #     xarray_dataset.to_netcdf(path=save_filename, mode="w", engine="h5netcdf", encoding=encoding)
-    xarray_dataset.to_netcdf(path=save_filename, mode="w", engine="netcdf4", encoding=encoding)
-    with h5py.File(save_filename, "r+") as f:
+
+    # Standard write
+    xarray_dataset.to_netcdf(path=save_filename, mode="w", engine="netcdf4", encoding=encoding, compute=True)
+    _clean_hdf5_attributes(save_filename)
+    print("--> Save completed.")
+
+
+def save_xarray_dataset_localcluster(ds, filename, threads=32, max_mem="10GB"):
+    """
+    Save the dask backed xarray dataset using a limited number of threads and limited memory
+    """
+    print(f"--> Saving file {filename}")
+
+    encoding = {}
+    for var_name in ds.data_vars:
+        if isinstance(ds[var_name].data, da.Array):
+            chunks = tuple(c[0] for c in ds[var_name].data.chunks)
+
+            encoding[var_name] = {"chunksizes": chunks, "_FillValue": None, "zlib": False}
+        else:
+            encoding[var_name] = {"_FillValue": None}
+
+    print(f"--> Computing with {threads} threads and {max_mem} memory threshold")
+    with LocalCluster(n_workers=1, threads_per_worker=threads, memory_limit=max_mem) as cluster:
+        with Client(cluster):
+            ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+
+    # --------------------------------------------------------------------------------------
+    # Not usable for the moment, icompatible with python@3.14 (cloudpickle recursion error)
+    # --------------------------------------------------------------------------------------
+    # report_file = str(filename).replace('.nc', '_dask_report.html').replace('.h5', '_dask_report.html')
+    # with LocalCluster(n_workers=1, threads_per_worker=threads, memory_limit=max_mem) as cluster:
+    #     with Client(cluster):
+    #         print(f"--> Generating Dask performance report : {report_file}")
+    #         with performance_report(filename=report_file):
+    #             ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+
+    _clean_hdf5_attributes(filename)
+
+    print("--> Save completed.")
+
+
+def _clean_hdf5_attributes(filename):
+    """Helper to remove annoying DIMENSION_LIST attributes."""
+    with h5py.File(filename, "r+") as f:
         for name, dataset in f.items():
             if "DIMENSION_LIST" in dataset.attrs:
                 del dataset.attrs["DIMENSION_LIST"]

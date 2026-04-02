@@ -9,7 +9,6 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
-#include "RZ_metric_tensor_evaluator.hpp"
 #include "advection_field_rhotheta.hpp"
 #include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
@@ -26,6 +25,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
+#include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
@@ -37,7 +37,6 @@
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
-#include "spline_interpolator.hpp"
 #include "spline_interpolator_2d.hpp"
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
@@ -302,7 +301,7 @@ int main(int argc, char** argv)
 
     ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ, Phi, X, Y>;
+    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
     ToroidalToCartesianMapping mapping(mapping_2d);
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
@@ -320,6 +319,11 @@ int main(int argc, char** argv)
     DFieldMemTor2D B_norm_alloc(idxrange_glob_tor2d);
     DFieldTor2D B_norm = get_field(B_norm_alloc);
     norm(Kokkos::DefaultExecutionSpace(), B_norm, get_metric, get_const_field(B_contra));
+
+    //-------------------------------------------------------------------
+    // Debug : Plot poloidal CS
+    //-------------------------------------------------------------------
+    PDI_PlotCS(B_norm, "B_norm");
 
     //-------------------------------------------------------------------
     // Computation of Grad B
@@ -386,12 +390,24 @@ int main(int argc, char** argv)
     //------------------------------------------------------
     // Initialisation of the distribution function layouts
     //------------------------------------------------------
+
     // fdistribu at time tn on the Tor2DDistributed layout
     auto fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
     DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit
             = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
+
+    // fdistribu at time tn+1 on the Tor2DDistributed layout
+    DFieldMemSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc(
+            get_idx_range(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
+    DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc);
+
+    // temporary fdistribu on the V2DDistributed layout
+    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
+            = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
     //----------------------------------------------
     // - Read poloidal cross-section of the density
@@ -454,39 +470,13 @@ int main(int argc, char** argv)
     // Create a timestepper to calculate the foot of the characteristics in the advection
     EulerBuilder characteristic_timestepper;
 
-    // Create a builder and evaluator for splines in the vpar direction
-    // TODO : Only one SplineVparBuilder should be kept
-    SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-    SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);
-
-    using IdxRangeSpTor2DMuAdvecVpar
-            = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmin_domain(
-                    idxrange_sptor2Dv2D_tor2Dsplit));
-    DFieldMem<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max_alloc(
-            spline_builder_adv_field_vpar.batched_derivs_xmax_domain(
-                    idxrange_sptor2Dv2D_tor2Dsplit));
-    DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_min(
-            advecfield_vpar_deriv_vpar_min_alloc);
-    DField<IdxRangeSpTor2DMuAdvecVpar> advecfield_vpar_deriv_vpar_max(
-            advecfield_vpar_deriv_vpar_max_alloc);
-    // initialise the derivative of the advection field dA(vpar) = 0.0 at the boundaries
-    ddc::parallel_fill(advecfield_vpar_deriv_vpar_min, 0.0);
-    ddc::parallel_fill(advecfield_vpar_deriv_vpar_max, 0.0);
-
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
-    // [TODO] Delete this unuseful interpolator (must be done in gyselalibxx)
-    //        Must be replaced by spline_builder_vpar, spline_eval_vpar
-    PreallocatableSplineInterpolator const spline_interpolator_vpar(
+    AdvectionVpar advection_vpar(
             spline_builder_vpar,
             spline_eval_vpar,
-            idxrange_sptor2Dv2D_tor2Dsplit);
-    AdvectionVpar advection_vpar(
-            spline_interpolator_vpar,
-            spline_builder_adv_field_vpar,
-            spline_eval_adv_field_vpar,
+            spline_builder_vpar,
+            spline_eval_vpar,
             characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
@@ -513,8 +503,6 @@ int main(int argc, char** argv)
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
             advection_field_vpar,
-            get_const_field(advecfield_vpar_deriv_vpar_min),
-            get_const_field(advecfield_vpar_deriv_vpar_max),
             advection_vpar,
             transpose,
             advection_field_tor2d,
@@ -594,14 +582,10 @@ int main(int argc, char** argv)
     DFieldMemV2D const quadrature_coeffs(
             neumann_spline_quadrature_coefficients<
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d, builder_vpar, builder_mu));
-    DFieldMemV2D local_quadrature_coeffs(idxrange_loc_v2d);
-    ddc::parallel_deepcopy(get_field(local_quadrature_coeffs), quadrature_coeffs[idxrange_loc_v2d]);
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
-    ChargeDensityCalculator const compute_rhs(
-            MPI_COMM_WORLD,
-            get_const_field(local_quadrature_coeffs),
-            Bstars_QNrhs_builder);
+    ChargeDensityCalculator const
+            compute_rhs(MPI_COMM_WORLD, get_const_field(quadrature_coeffs), Bstars_QNrhs_builder);
     steady_clock::time_point const end_init_poisson_rhs = steady_clock::now();
     double const time_init_poisson_rhs
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
@@ -615,9 +599,10 @@ int main(int argc, char** argv)
             gradient_cov);
 
     //--> Initialisation of the fluid moments
-    Quadrature<IdxRangeV2D, IdxRangeSpV2DTor2D> const integrate_v2d(
-            get_const_field(local_quadrature_coeffs));
-    FluidMoments<BstarTokamAxi> fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
+    Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
+            get_const_field(quadrature_coeffs));
+    FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D>
+            fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
 
     //---------------------------------------------------------------------
     //-- Global algorithm in time
@@ -636,6 +621,8 @@ int main(int argc, char** argv)
 
     predictor_corrector(
             fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+            fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             electrostatic_potential,
             iter_globsimu,
             iter_fdistribu,
@@ -660,7 +647,7 @@ int main(int argc, char** argv)
         std::cout << " - Writing time : " << time_write << "s\n";
     }
 
-    ddc::PdiEvent("Finalize");
+    ddc::PdiEvent("Finalize").with("iter_diags", nbiter);
 
     PC_tree_destroy(&conf_pdi);
 
