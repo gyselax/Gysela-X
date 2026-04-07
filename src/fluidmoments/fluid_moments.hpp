@@ -151,7 +151,9 @@ public:
                 });
 
         // --> Computation of Upar = n*Upar / n
+        const std::source_location location = std::source_location::current();
         ddc::parallel_for_each(
+                location.function_name(),
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_moment,
                 KOKKOS_LAMBDA(IdxMoment const idx_moment) {
@@ -208,7 +210,9 @@ public:
                            * fdistribu(idx_fdistribu);
                 });
 
+        const std::source_location location = std::source_location::current();
         ddc::parallel_for_each(
+                location.function_name(),
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_moment,
                 KOKKOS_LAMBDA(IdxMoment const imom) {

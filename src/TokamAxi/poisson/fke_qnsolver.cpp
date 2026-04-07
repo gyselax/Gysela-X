@@ -22,8 +22,10 @@ void FKEQNSolver::compute_alpha_beta(
     //--> \alpha(\rho,\theta,t) = \sum_i \hatAi n_i(\rho,\theta,t)
     ddc::parallel_fill(coeff_alpha, 0.);
     IdxRangeSp idxrange_ions(idxrange_glob_kinsp); //[TODO] Select only ions
+    const std::source_location location = std::source_location::current();
     ddc::host_for_each(idxrange_ions, [&](IdxSp const iion) {
         ddc::parallel_for_each(
+                location.function_name(),
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_glob_tor2d,
                 KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
@@ -48,9 +50,13 @@ void FKEQNSolver::compute_alpha_beta_spline(
 {
     // Computation of alpha and beta coefficients
     IdxRangeTor2D idxrange_glob_tor2d(get_idx_range(density_sptor2d));
-    DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
+    DFieldMemTor2D coeff_alpha_alloc(
+            "coeff_alpha (FKEQNSolver::compute_alpha_beta_spline)",
+            idxrange_glob_tor2d);
     DFieldTor2D coeff_alpha(get_field(coeff_alpha_alloc));
-    DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
+    DFieldMemTor2D coeff_beta_alloc(
+            "coeff_beta (FKEQNSolver::compute_alpha_beta_spline)",
+            idxrange_glob_tor2d);
     DFieldTor2D coeff_beta(get_field(coeff_beta_alloc));
     compute_alpha_beta(coeff_alpha, coeff_beta, B_norm, density_sptor2d);
 
@@ -83,7 +89,7 @@ void FKEQNSolver::operator()(
     IdxRangeTor2D const idxrange_tor2d = get_idx_range(electrostatic_potential);
 
     // Compute RHS of the Quasi-Neutrality equation
-    DFieldMemTor2D rhs_alloc(idxrange_tor2d);
+    DFieldMemTor2D rhs_alloc("rhs (FKEQNSolver::operator())", idxrange_tor2d);
     m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
 
     // Solve the QN equation

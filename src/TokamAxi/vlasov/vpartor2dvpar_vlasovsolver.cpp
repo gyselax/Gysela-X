@@ -26,12 +26,16 @@ void VparTor2DVparVlasovSolver::operator()(
 {
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(
             get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
-    DFieldMemSpTor2DV2D advecfield_vpar_alloc(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldMemSpTor2DV2D advecfield_vpar_alloc(
+            "advecfield_vpar (VparTor2DVparVlasovSolver::operator())",
+            idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldSpTor2DV2D advecfield_vpar(get_field(advecfield_vpar_alloc));
 
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
             get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-    DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(
+            "advecfield_tor2d (VparTor2DVparVlasovSolver::operator())",
+            idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
 
     //------------------------------------------------------
