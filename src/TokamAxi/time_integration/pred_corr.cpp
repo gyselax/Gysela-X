@@ -67,9 +67,13 @@ void PredCorr::operator()(
             = get_field(gradPhi_cov_alloc);
 
     // TODO: Move diagnostics to their own class
-    DFieldMemSpTor2D density_sptor2D_alloc(idxrange_glob_sptor2d);
-    DFieldMemSpTor2D temperature_sptor2D_alloc(idxrange_glob_sptor2d);
-    DFieldMemSpTor2D Upar_sptor2D_alloc(idxrange_glob_sptor2d);
+    DFieldMemSpTor2D
+            density_sptor2D_alloc("density_sptor2D (PredCorr::operator())", idxrange_glob_sptor2d);
+    DFieldMemSpTor2D temperature_sptor2D_alloc(
+            "temperature_sptor2D (PredCorr::operator())",
+            idxrange_glob_sptor2d);
+    DFieldMemSpTor2D
+            Upar_sptor2D_alloc("Upar_sptor2D (PredCorr::operator())", idxrange_glob_sptor2d);
     DFieldSpTor2D density_sptor2D(density_sptor2D_alloc);
     DFieldSpTor2D temperature_sptor2D(temperature_sptor2D_alloc);
     DFieldSpTor2D Upar_sptor2D(Upar_sptor2D_alloc);

@@ -244,11 +244,11 @@ int main(int argc, char** argv)
     // -- Read R_coord and Z_coord
     // -- Read B contravariant component
     //----------------------------------------------
-    DFieldMemTor2D_host R_coord_alloc_host(idxrange_glob_tor2d);
-    DFieldMemTor2D_host Z_coord_alloc_host(idxrange_glob_tor2d);
-    DFieldMemTor2D_host B_norm_alloc_host(idxrange_glob_tor2d);
-    DFieldMemTor1_host safety_factor_tor1_alloc_host(idxrange_glob_tor1);
-    DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_alloc_host(idxrange_glob_tor2d);
+    DFieldMemTor2D_host R_coord_alloc_host("R_coord", idxrange_glob_tor2d);
+    DFieldMemTor2D_host Z_coord_alloc_host("Z_coord", idxrange_glob_tor2d);
+    DFieldMemTor2D_host B_norm_alloc_host("B_norm", idxrange_glob_tor2d);
+    DFieldMemTor1_host safety_factor_tor1_alloc_host("safety_factor_tor1", idxrange_glob_tor1);
+    DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_alloc_host("B_contra", idxrange_glob_tor2d);
     ddc::PdiEvent("read_magnetic_config")
             .with("R_coord", R_coord_alloc_host)
             .with("Z_coord", Z_coord_alloc_host)
@@ -303,7 +303,7 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Computation of norm of B
     //-------------------------------------------------------------------
-    DFieldMemTor2D B_norm_alloc(idxrange_glob_tor2d);
+    DFieldMemTor2D B_norm_alloc("B_norm", idxrange_glob_tor2d);
     DFieldTor2D B_norm = get_field(B_norm_alloc);
     norm(Kokkos::DefaultExecutionSpace(), B_norm, get_metric, get_const_field(B_contra));
 
@@ -316,8 +316,8 @@ int main(int argc, char** argv)
     // Computation of Grad B
     //-------------------------------------------------------------------
     IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
-    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc(
-            idxrange_tor2D);
+    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+            gradB_cov_alloc("gradB_cov", idxrange_tor2D);
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
             = get_field(gradB_cov_alloc);
     gradient_cov(gradB_cov, get_const_field(B_norm));
@@ -326,7 +326,8 @@ int main(int argc, char** argv)
     // Computation of Bstar contravariant components
     //-------------------------------------------------------------
     IdxRangeSpTor2DVpar idxrange_glob_Bstar(idxrange_glob_sptor2Dv2D);
-    DVectorFieldMemSpTor2DVpar<Rho, Theta, Phi> Bstar_contra_alloc(idxrange_glob_Bstar);
+    DVectorFieldMemSpTor2DVpar<Rho, Theta, Phi>
+            Bstar_contra_alloc("gradB_cov", idxrange_glob_Bstar);
     DVectorFieldSpTor2DVpar<Rho, Theta, Phi> Bstar_contra(get_field(Bstar_contra_alloc));
     //[TODO] Replace by the computation of Bstar contravariant components in a more general case
     ddc::parallel_for_each(
@@ -355,7 +356,9 @@ int main(int argc, char** argv)
     double time_globsimu;
     int32_t nb_restart;
     int64_t iter_fdistribu;
-    DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(idxrange_sptor2Dv2D_tor2Dsplit);
+    DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
+            "fdistribu_sptor2Dv2D_tor2Dsplit",
+            idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
     std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
@@ -386,13 +389,16 @@ int main(int argc, char** argv)
             = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
 
     // fdistribu at time tn+1 on the Tor2DDistributed layout
-    DFieldMemSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc(
+    DFieldMemSpTor2DV2D fdistribu_buffer_sptor2Dv2D_tor2Dsplit_alloc(
+            "fdistribu_buffer_sptor2Dv2D_tor2Dsplit",
             get_idx_range(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
-    DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit
-            = get_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit_alloc);
+    DFieldSpTor2DV2D fdistribu_buffer_sptor2Dv2D_tor2Dsplit
+            = get_field(fdistribu_buffer_sptor2Dv2D_tor2Dsplit_alloc);
 
     // temporary fdistribu on the V2DDistributed layout
-    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(
+            "fdistribu_buffer_spv2Dtor2D_v2Dsplit",
+            idxrange_spv2Dtor2D_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
             = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
@@ -401,7 +407,7 @@ int main(int argc, char** argv)
     // (required for Poisson solver)
     //----------------------------------------------
     int64_t iter_diags;
-    DFieldMemSpTor2D_host density_sptor2D_host(idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host density_sptor2D_host("density_sptor2D", idxrange_glob_sptor2d);
     ddc::PdiEvent("read_density")
             .with("iter_diags", iter_diags)
             .with("density", density_sptor2D_host);
@@ -419,7 +425,7 @@ int main(int argc, char** argv)
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
     steady_clock::time_point const start_init_elecpotential = steady_clock::now();
-    DFieldMemTor2D electrostatic_potential_alloc(idxrange_tor2D);
+    DFieldMemTor2D electrostatic_potential_alloc("electrostatic_potential", idxrange_tor2D);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
     {
         auto electrostatic_potential_alloc_host = ddc::create_mirror_view(electrostatic_potential);
@@ -508,10 +514,10 @@ int main(int argc, char** argv)
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
 
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldMemTor2D Bnorm_coll_alloc(idxrange_tor2Dsplit);
+    DFieldMemTor2D Bnorm_coll_alloc("Bnorm_coll", idxrange_tor2Dsplit);
     ddc::parallel_deepcopy(get_field(Bnorm_coll_alloc), B_norm[idxrange_tor2Dsplit]);
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldMemSpTor2DVpar Bstars_coll_alloc(idxrange_Bstar_coll);
+    DFieldMemSpTor2DVpar Bstars_coll_alloc("Bstars_coll", idxrange_Bstar_coll);
     DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
     BstarTokamAxi Bstars_coll_builder(get_const_field(Bnorm_coll_alloc));
     Bstars_coll_builder(Bstars_coll);
@@ -604,7 +610,7 @@ int main(int argc, char** argv)
 
     predictor_corrector(
             fdistribu_tn_sptor2Dv2D_tor2Dsplit,
-            fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
+            fdistribu_buffer_sptor2Dv2D_tor2Dsplit,
             fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             electrostatic_potential,
             iter_globsimu,
