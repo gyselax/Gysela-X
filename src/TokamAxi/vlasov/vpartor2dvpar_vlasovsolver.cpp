@@ -24,65 +24,104 @@ void VparTor2DVparVlasovSolver::operator()(
         DVectorConstFieldTor2D_cov const gradPhi_cov,
         double const dt) const
 {
-    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(
-            get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
-    DFieldMemSpTor2DV2D advecfield_vpar_alloc(
-            "advecfield_vpar (VparTor2DVparVlasovSolver::operator())",
-            idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldSpTor2DV2D advecfield_vpar(get_field(advecfield_vpar_alloc));
 
-    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
-            get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
-    DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(
-            "advecfield_tor2d (VparTor2DVparVlasovSolver::operator())",
-            idxrange_spv2Dtor2D_v2Dsplit);
-    DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
+    IdxRange<Species> idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
+    IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_sp0(
+            IdxRange<Species>(idxrange_sp.take_first(IdxStep<Species>(1))),
+            IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
+
+    DFieldMemSpTor2DV2D advecfield_tmp1_alloc(
+            "advecfield_tmp1 (VparTor2DVparVlasovSolver::operator())",
+            idxrange_spv2Dtor2D_tor2Dsplit_sp0);
+    DFieldMemSpTor2DV2D advecfield_tmp2_alloc(
+            "advecfield_tmp2 (VparTor2DVparVlasovSolver::operator())",
+            idxrange_spv2Dtor2D_tor2Dsplit_sp0);
 
     //------------------------------------------------------
     //  Advection in vpar direction on dt/0.5
     //------------------------------------------------------
-    // --> Computation of the advection field for vpar advection
-    m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
-    //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
-    //VG//IdxRangeTor2 idxrange_tor2_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//IdxRangeTor1 idxrange_tor1_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//DFieldMemTor1 field_tmp_tor1_alloc(idxrange_tor1_tmp);
-    //VG//DFieldTor1 field_tmp_tor1(get_field(field_tmp_tor1_alloc));
-    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][idxrange_tor2_tmp.front()][IdxVpar(0)][IdxMu(1)]);
-    //VG//std::cout << std::scientific << "Advecfield_vpar theta end = " << get_const_field(field_tmp_tor1) << std::endl;
-    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][IdxTor2(0)][IdxVpar(0)][IdxMu(1)]);
-    //VG//std::cout << std::scientific << "Advecfield_vpar theta 0 = " << get_const_field(field_tmp_tor1) << std::endl;
+    ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
+        IdxRange<Species> idxrange_1sp(isp, IdxStep<Species>(1));
 
-    // --> Advection in vpar direction on dt/0.5
-    m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit, advecfield_vpar, 0.5 * dt);
+        // --> Cronstructing an advection field on the pre-allocated memory
+        IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_1sp(
+            idxrange_1sp,
+            IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
+        DFieldSpTor2DV2D advecfield_vpar(advecfield_tmp1_alloc.data_handle(), idxrange_spv2Dtor2D_tor2Dsplit_1sp);
+
+        // --> Computation of the advection field for vpar advection
+        Kokkos::Profiling::pushRegion("AdvectionCoeffsVpar");
+        m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
+        Kokkos::Profiling::popRegion();
+
+        // --> Advection in vpar direction on dt/0.5
+        m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit[idxrange_1sp], advecfield_vpar, 0.5 * dt);
+    });
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the V2DDistributed layout
     //---------------------------------------------------------------
-    m_transpose(
-            Kokkos::DefaultExecutionSpace(),
-            fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-            get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+    MPI_Barrier(MPI_COMM_WORLD);
+    ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
+        m_transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_buffer_spv2Dtor2D_v2Dsplit[isp],
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit[isp]));
+    });
 
     //---------------------------------------------------------------
     // Advection in (r,theta) direction on dt
     //---------------------------------------------------------------
-    //--> Computation of the advection field for (r,theta) advection
-    m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+    ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
+        IdxRange<Species> idxrange_1sp(isp, IdxStep<Species>(1));
 
-    // ---> Advection in (r,theta) direction on dt
-    m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
+        // --> Cronstructing an advection field on the pre-allocated memory
+        IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_1sp(
+                idxrange_1sp,
+                IdxRangeV2DTor2D(get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit)));
+        DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(
+                idxrange_spv2Dtor2D_v2Dsplit_1sp,
+                advecfield_tmp1_alloc.data_handle(),
+                advecfield_tmp2_alloc.data_handle());
+
+        //--> Computation of the advection field for (r,theta) advection
+        Kokkos::Profiling::pushRegion("AdvectionCoeffs2D");
+        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+        Kokkos::Profiling::popRegion();
+
+        // ---> Advection in (r,theta) direction on dt
+        m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit[idxrange_1sp], advecfield_tor2d, dt);
+    });
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the Tor2DDistributed layout
     //---------------------------------------------------------------
-    m_transpose(
-            Kokkos::DefaultExecutionSpace(),
-            fdistribu_sptor2Dv2D_tor2Dsplit,
-            get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+    MPI_Barrier(MPI_COMM_WORLD);
+    ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
+        m_transpose(
+                Kokkos::DefaultExecutionSpace(),
+                fdistribu_sptor2Dv2D_tor2Dsplit[isp],
+                get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit[isp]));
+    });
 
     //---------------------------------------------------------------
     // Advection in vpar direction on dt/0.5
     //---------------------------------------------------------------
-    m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit, advecfield_vpar, 0.5 * dt);
+    ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
+        IdxRange<Species> idxrange_1sp(isp, IdxStep<Species>(1));
+
+        // --> Cronstructing an advection field on the pre-allocated memory
+        IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_1sp(
+            idxrange_1sp,
+            IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
+        DFieldSpTor2DV2D advecfield_vpar(advecfield_tmp1_alloc.data_handle(), idxrange_spv2Dtor2D_tor2Dsplit_1sp);
+
+        // --> Computation of the advection field for vpar advection
+        Kokkos::Profiling::pushRegion("AdvectionCoeffsVpar");
+        m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
+        Kokkos::Profiling::popRegion();
+
+        // --> Advection in vpar direction on dt/0.5
+        m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit[idxrange_1sp], advecfield_vpar, 0.5 * dt);
+    });
 }

@@ -189,9 +189,15 @@ int main(int argc, char** argv)
             idxrange_glob_sptor2d(idxrange_glob_kinsp, idxrange_glob_tor1, idxrange_glob_tor2);
     IdxRangeV2D const idxrange_glob_v2d(idxrange_glob_vpar, idxrange_glob_mu);
 
-    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
-    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
-    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
+    IdxRangeTor2DV2D const idxrange_glob_tor2Dv2D(
+            idxrange_glob_tor1,
+            idxrange_glob_tor2,
+            idxrange_glob_vpar,
+            idxrange_glob_mu);
+    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_tor2Dv2D, MPI_COMM_WORLD);
+    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(idxrange_glob_kinsp, transpose.get_local_idx_range<Tor2DSplit>());
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(idxrange_glob_kinsp, transpose.get_local_idx_range<V2DSplit>());
+
     IdxRangeV2D idxrange_loc_v2d(idxrange_spv2Dtor2D_v2Dsplit);
 
     //----------------------------------------------
@@ -471,10 +477,13 @@ int main(int argc, char** argv)
 
     // Create a (tor1,tor2) advection operator
     // --> Create a spline interpolator in (tor1, tor2) direction
+    IdxRange<Species> idxrange_sp(idxrange_spv2Dtor2D_v2Dsplit);
+    IdxRangeV2DTor2D idxrange_v2Dtor2D_v2Dsplit(idxrange_spv2Dtor2D_v2Dsplit);
+    IdxRangeSpV2DTor2D idxrange_v2Dtor2D_v2Dsplit_Spblock(idxrange_sp.take_first(IdxStep<Species>(1)), idxrange_v2Dtor2D_v2Dsplit);
     PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
-            idxrange_spv2Dtor2D_v2Dsplit);
+            idxrange_v2Dtor2D_v2Dsplit_Spblock);
 
     Coord<R, Z> mapping2d_centre = mapping_tor2d_to_RZ.o_point();
     Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
