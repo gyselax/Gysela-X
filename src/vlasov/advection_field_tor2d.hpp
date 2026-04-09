@@ -14,19 +14,19 @@
 #include "toroidal_to_cartesian.hpp"
 #include "vector_index_tools.hpp"
 
-
 template <
-        class CurvilinearMapping,
+        class Toroidal3DToCartesianMapping,
         class IdxRangeB,
         class IdxRangeAdvecFieldRhoTheta,
         class IdxRangeSpatial>
-class AdvectionFieldRhoTheta
+class AdvectionFieldTor2D
 {
     // Check that template parameters match expectations
-    static_assert(is_mapping_v<CurvilinearMapping>);
+    static_assert(is_mapping_v<Toroidal3DToCartesianMapping>);
+    using Toroidal2DToRZ = typename Toroidal3DToCartesianMapping::Toroidal2DToRZ;
     static_assert(
-            (std::is_same_v<typename CurvilinearMapping::CoordArg, CoordTor2D>)&&(
-                    std::is_same_v<typename CurvilinearMapping::CoordResult, Coord<R, Z>>),
+            (std::is_same_v<typename Toroidal2DToRZ::CoordArg, CoordTor2D>)&&(
+                    std::is_same_v<typename Toroidal2DToRZ::CoordResult, Coord<R, Z>>),
             "Expecting a mapping from (rho, theta) to (R,Z)");
     static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldRhoTheta>);
 
@@ -41,26 +41,28 @@ private:
 
     using IdxRangeAdvecFieldRhoThetaWithoutTor1
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldRhoTheta, GridTor1>;
+    using IdxRangeAdvecFieldBatched
+            = ddc::remove_dims_of_t<IdxRangeAdvecFieldRhoTheta, GridTor1, GridTor2>;
+    using IdxAdvecFieldBatched = typename IdxRangeAdvecFieldBatched::discrete_element_type;
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping>;
     using ToroidalToCartesianMetricTensorEvaluator
-            = MetricTensorEvaluator<ToroidalToCartesianMapping, CoordSpatial>;
+            = MetricTensorEvaluator<Toroidal3DToCartesianMapping, CoordSpatial>;
 
 public:
     using IdxFull = detail::combine_t<Idx<Species, GridVpar, GridMu>, IdxSpatial>;
 
 private:
-    ToroidalToCartesianMapping m_mapping;
+    Toroidal3DToCartesianMapping m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
-    LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
+    LiePoissonBracket<Toroidal3DToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
     DVectorConstField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
     DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
 
 public:
-    explicit AdvectionFieldRhoTheta(
-            ToroidalToCartesianMapping const& mapping,
+    explicit AdvectionFieldTor2D(
+            Toroidal3DToCartesianMapping const& mapping,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
             DVectorConstField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)

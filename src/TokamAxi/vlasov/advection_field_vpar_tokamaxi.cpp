@@ -5,7 +5,7 @@
 #include "toroidal_metric_tensor_evaluator.hpp" // Includes specialisation of the metric tensor
 
 template class AdvectionFieldVpar<
-        Curvilinear2DToRZ,
+        Toroidal3DToCartesian,
         IdxRangeTor2D,
         IdxRangeSpTor2DV2D,
         IdxRangeTor2D>;

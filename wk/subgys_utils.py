@@ -20,7 +20,7 @@ class ArchConfig:
         "persee_xeon": {
             "submission_mode": "interactive",
             "environment": "gyselalibxx/toolchains/persee/xeon/environment.sh",
-            "constrainst": "PXEON",
+            "constraint": "PXEON",
             "run_cmd": "mpirun -n",
         },
         "adastra_genoa": {

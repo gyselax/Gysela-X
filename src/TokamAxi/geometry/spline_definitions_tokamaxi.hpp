@@ -8,6 +8,7 @@
 #include "i_interpolation.hpp"
 #include "polar_bsplines.hpp"
 #include "spline_interpolation.hpp"
+#include "toroidal_to_cartesian.hpp"
 
 //-----------------------------------------------------
 // --> Splines definition
@@ -143,3 +144,4 @@ using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 // --> Mapping
 //-----------------------------------------------------
 using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+using Toroidal3DToCartesian = ToroidalToCartesian<Curvilinear2DToRZ>;

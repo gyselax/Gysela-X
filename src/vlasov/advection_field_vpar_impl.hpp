@@ -3,18 +3,18 @@
 #include "advection_field_vpar.hpp"
 
 template <
-        class CurvilinearMapping,
+        class Toroidal3DToCartesianMapping,
         class IdxRangeB,
         class IdxRangeAdvecFieldVpar,
         class IdxRangeSpatial>
 KOKKOS_FUNCTION double AdvectionFieldVpar<
-        CurvilinearMapping,
+        Toroidal3DToCartesianMapping,
         IdxRangeB,
         IdxRangeAdvecFieldVpar,
         IdxRangeSpatial>::
 operator()(
         typename AdvectionFieldVpar<
-                CurvilinearMapping,
+                Toroidal3DToCartesianMapping,
                 IdxRangeB,
                 IdxRangeAdvecFieldVpar,
                 IdxRangeSpatial>::IdxFull const isp_spatial_v2d,
@@ -24,7 +24,6 @@ operator()(
     IdxBstar isp_spatial_vpar(isp_spatial_v2d);
     IdentityTensor<double, Tor3DBasis, Tor3DBasis_cov> id;
     DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_contra(isp_spatial_vpar);
-    //VG//std::cout << ddcHelper::get<Tor1>(m_Bstar_contra) << std::endl;
     CoordSpatial coord_point = ddc::coordinate(itor2d);
     //--> Bstar norm (by using the contravariant components of Bstar)
     double Bstar_norm_point = norm(m_get_metric(coord_point), Bstar_contra_point);
@@ -58,11 +57,15 @@ operator()(
 }
 
 template <
-        class CurvilinearMapping,
+        class Toroidal3DToCartesianMapping,
         class IdxRangeB,
         class IdxRangeAdvecFieldVpar,
         class IdxRangeSpatial>
-void AdvectionFieldVpar<CurvilinearMapping, IdxRangeB, IdxRangeAdvecFieldVpar, IdxRangeSpatial>::
+void AdvectionFieldVpar<
+        Toroidal3DToCartesianMapping,
+        IdxRangeB,
+        IdxRangeAdvecFieldVpar,
+        IdxRangeSpatial>::
 operator()(
         Field<double, IdxRangeAdvecFieldVpar> advectionfield_vpar,
         DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const

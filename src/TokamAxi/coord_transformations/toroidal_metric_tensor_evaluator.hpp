@@ -22,17 +22,19 @@
  * @tparam Mapping The mapping providing the Jacobian operator.
  * @tparam PositionCoordinate The coordinate type where the metric tensor can be evaluated.
  */
-template <class Curvilinear2DToCartesian>
+template <class Toroidal3DToCartesianMapping>
 class MetricTensorEvaluator<
-        ToroidalToCartesian<Curvilinear2DToCartesian>,
-        typename Curvilinear2DToCartesian::CoordArg>
+        Toroidal3DToCartesianMapping,
+        typename Toroidal3DToCartesianMapping::CoordArg2D>
 {
-    using Mapping = ToroidalToCartesian<Curvilinear2DToCartesian>;
-    using CoordArg2D = Coord<Rho, Theta>;
+    using Mapping = Toroidal3DToCartesianMapping;
+    using Toroidal2DToRZ = typename Toroidal3DToCartesianMapping::Toroidal2DToRZ;
+    using CoordArg2D = Toroidal2DToRZ::CoordArg;
+
     static_assert(is_mapping_v<Mapping>);
-    static_assert(is_mapping_v<Curvilinear2DToCartesian>);
-    static_assert(is_coord_transform_with_o_point_v<Curvilinear2DToCartesian>);
-    static_assert(has_jacobian_v<Curvilinear2DToCartesian>);
+    static_assert(is_mapping_v<Toroidal2DToRZ>);
+    static_assert(is_coord_transform_with_o_point_v<Toroidal2DToRZ>);
+    static_assert(has_jacobian_v<Toroidal2DToRZ>);
     static_assert(
             (is_covariant_vector_index_set_v<ddc::to_type_seq_t<typename Mapping::CoordResult>>)&&(
                     is_contravariant_vector_index_set_v<
@@ -40,13 +42,13 @@ class MetricTensorEvaluator<
             "The metric tensor can only be calculated from the Jacobian for coordinate "
             "transformations which map to the Cartesian space.");
 
-    using Dims = ddc::to_type_seq_t<typename Mapping::CoordArg>;
-    using Dims_cov = vector_index_set_dual_t<Dims>;
-    using Dims2D = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordArg>;
-    using Dims2D_cov = vector_index_set_dual_t<Dims2D>;
-    using Rho_cov = typename Curvilinear2DToCartesian::curvilinear_tag_r::Dual;
-    using Theta_cov = typename Curvilinear2DToCartesian::curvilinear_tag_theta::Dual;
-    using Phi_cov = typename Phi::Dual;
+    using Dims = typename Mapping::Dims;
+    using Dims_cov = typename Mapping::Dims_cov;
+    using Dims2D = typename Mapping::Dims2D;
+    using Dims2D_cov = typename Mapping::Dims2D_cov;
+    using Rho_cov = typename Mapping::Rho_cov;
+    using Theta_cov = typename Mapping::Theta_cov;
+    using Phi_cov = typename Mapping::Phi_cov;
 
 public:
     /// The type of a contravariant vector associated with this mapping.
@@ -55,12 +57,12 @@ public:
     /// The type of a covariant vector associated with this mapping.
     using CovariantVectorType = DTensor<vector_index_set_dual_t<Dims>>;
 
-    /// The type of a coordinate associated with this mapping.
+    /// The type of a coordinate associated with this mapping (assumed to be 2D due to the axisymmetry)
     using CoordArg = CoordArg2D;
 
 private:
-    Curvilinear2DToCartesian m_mapping_rhotheta_to_RZ;
-    MetricTensorEvaluator<Curvilinear2DToCartesian, CoordArg2D> m_metric_tensor_rhotheta_to_RZ;
+    Toroidal2DToRZ m_mapping_rhotheta_to_RZ;
+    MetricTensorEvaluator<Toroidal2DToRZ, CoordArg2D> m_metric_tensor_rhotheta_to_RZ;
 
 public:
     /**
@@ -69,7 +71,7 @@ public:
      * @param[in] mapping The mapping which can be used to calculate the Jacobian.
      */
     explicit KOKKOS_FUNCTION MetricTensorEvaluator(Mapping mapping)
-        : m_mapping_rhotheta_to_RZ(mapping.get_mapping_2d())
+        : m_mapping_rhotheta_to_RZ(mapping.get_mapping_rhotheta_to_RZ())
         , m_metric_tensor_rhotheta_to_RZ(m_mapping_rhotheta_to_RZ)
     {
     }

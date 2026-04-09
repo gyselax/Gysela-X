@@ -280,19 +280,19 @@ int main(int argc, char** argv)
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord_alloc));
     IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
     IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Curvilinear2DToRZ mapping_2d(
+    const Curvilinear2DToRZ mapping_tor2d_to_RZ(
             get_const_field(spline_R_alloc),
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
 
-    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
+    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_tor2d_to_RZ);
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
-    ToroidalToCartesianMapping mapping(mapping_2d);
+    Toroidal3DToCartesian mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
     using ToroidalToCartesianMetricTensorEvaluator
-            = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>>;
-    ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
+            = MetricTensorEvaluator<Toroidal3DToCartesian, Coord<Rho, Theta>>;
+    ToroidalToCartesianMetricTensorEvaluator get_metric_tor3d_to_cartesian(
+            mapping_tor3d_to_cartesian);
 
     // Maths operators
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
@@ -305,7 +305,10 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     DFieldMemTor2D B_norm_alloc("B_norm", idxrange_glob_tor2d);
     DFieldTor2D B_norm = get_field(B_norm_alloc);
-    norm(Kokkos::DefaultExecutionSpace(), B_norm, get_metric, get_const_field(B_contra));
+    norm(Kokkos::DefaultExecutionSpace(),
+         B_norm,
+         get_metric_tor3d_to_cartesian,
+         get_const_field(B_contra));
 
     //-------------------------------------------------------------------
     // Debug : Plot poloidal CS
@@ -449,12 +452,12 @@ int main(int argc, char** argv)
 
     // Initialisation of the advection field operators
     AdvecFieldVpar advection_field_vpar(
-            mapping,
+            mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
     AdvecFieldTor2D advection_field_tor2d(
-            mapping,
+            mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
@@ -473,19 +476,20 @@ int main(int argc, char** argv)
             spline_evaluator_tor2d,
             idxrange_spv2Dtor2D_v2Dsplit);
 
-    Coord<R, Z> mapping2d_centre = mapping_2d.o_point();
+    Coord<R, Z> mapping2d_centre = mapping_tor2d_to_RZ.o_point();
     Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
-    LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
+    LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping_tor3d_to_cartesian(
+            pseudo_cart_mapping2d_centre);
     SplineTor2DFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
             characteristic_timestepper,
-            mapping_2d,
-            logical_to_pseudocartesian_mapping,
+            mapping_tor2d_to_RZ,
+            logical_to_pseudocartesian_mapping_tor3d_to_cartesian,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
-    AdvectionTor2D advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_2d);
+    AdvectionTor2D advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_tor2d_to_RZ);
 
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
@@ -557,7 +561,7 @@ int main(int argc, char** argv)
     PoissonSolver const poisson_solver(
             get_const_field(coeff_alpha_spline_alloc),
             get_const_field(coeff_beta_spline_alloc),
-            mapping_2d,
+            mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
             spline_evaluator_tor2d);
     steady_clock::time_point const end_init_poisson_lhs = steady_clock::now();
     double const time_init_poisson_lhs

@@ -5,14 +5,17 @@
 #include "spline_definitions_tokamaxi.hpp"
 
 extern template class AdvectionFieldVpar<
-        Curvilinear2DToRZ,
+        Toroidal3DToCartesian,
         IdxRangeTor2D,
         IdxRangeSpTor2DV2D,
         IdxRangeTor2D>;
 
 namespace vlasov_vpar2dvpar {
 
-using AdvecFieldVpar
-        = AdvectionFieldVpar<Curvilinear2DToRZ, IdxRangeTor2D, IdxRangeSpTor2DV2D, IdxRangeTor2D>;
+using AdvecFieldVpar = AdvectionFieldVpar<
+        Toroidal3DToCartesian,
+        IdxRangeTor2D,
+        IdxRangeSpTor2DV2D,
+        IdxRangeTor2D>;
 
 }
