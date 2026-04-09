@@ -16,20 +16,21 @@
 
 
 template <
-        class CurvilinearMapping,
+        class Toroidal3DToCartesianMapping,
         class IdxRangeB,
         class IdxRangeAdvecFieldVpar,
         class IdxRangeSpatial>
 class AdvectionFieldVpar
 {
     // Check that template parameters match expectations
-    static_assert(is_mapping_v<CurvilinearMapping>);
+    static_assert(is_mapping_v<Toroidal3DToCartesianMapping>);
+    using Toroidal2DToRZ = typename Toroidal3DToCartesianMapping::Toroidal2DToRZ;
     static_assert(
-            (std::is_same_v<typename CurvilinearMapping::CoordArg, CoordTor2D>)&&(
-                    std::is_same_v<typename CurvilinearMapping::CoordResult, Coord<R, Z>>),
+            (std::is_same_v<typename Toroidal2DToRZ::CoordArg, CoordTor2D>)&&(
+                    std::is_same_v<typename Toroidal2DToRZ::CoordResult, Coord<R, Z>>),
             "Expecting a mapping from (rho, theta) to (R,Z)");
     static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldVpar>);
-    static_assert(is_accessible_v<Kokkos::DefaultExecutionSpace, CurvilinearMapping>);
+    static_assert(is_accessible_v<Kokkos::DefaultExecutionSpace, Toroidal3DToCartesianMapping>);
 
 private:
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
@@ -43,17 +44,16 @@ private:
     using IdxRangeAdvecFieldVparWithoutTor1
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldVpar, GridTor1>;
 
-    using ToroidalToCartesianMapping = ToroidalToCartesian<CurvilinearMapping>;
     using ToroidalToCartesianMetricTensorEvaluator
-            = MetricTensorEvaluator<ToroidalToCartesian<CurvilinearMapping>, CoordSpatial>;
+            = MetricTensorEvaluator<Toroidal3DToCartesianMapping, CoordSpatial>;
 
 public:
     using IdxFull = detail::combine_t<Idx<Species>, IdxSpatial, Idx<GridVpar, GridMu>>;
 
 private:
-    ToroidalToCartesianMapping m_mapping;
+    Toroidal3DToCartesianMapping m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
-    LiePoissonBracket<ToroidalToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
+    LiePoissonBracket<Toroidal3DToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
     DVectorConstField<IdxRangeBstar, Tor3DBasis> m_Bstar_contra;
@@ -61,7 +61,7 @@ private:
 
 public:
     explicit AdvectionFieldVpar(
-            ToroidalToCartesianMapping const& mapping,
+            Toroidal3DToCartesianMapping const& mapping,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
             DVectorConstField<IdxRangeBstar, Tor3DBasis> const& Bstar_contra,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov)
@@ -82,8 +82,3 @@ public:
             Field<double, IdxRangeAdvecFieldVpar> advectionfield_vpar,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const;
 };
-
-
-//VG [TODO] Create a class AdvectionVpar including the following steps
-//VG//SplineVparBuilder spline_builder_adv_field_vpar(idxrange_sptor2Dv2D_tor2Dsplit);
-//VG//SplineVparEvaluator spline_eval_adv_field_vpar(extrapol_vpar_min, extrapol_vpar_max);

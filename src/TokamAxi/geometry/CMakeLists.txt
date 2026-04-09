@@ -11,6 +11,7 @@ target_link_libraries("geometry_tokamaxi" INTERFACE
     gslx::mpi_parallelisation
     gslx::polar_splines
     gslx::speciesinfo
+    gyselax::coord_transformations_tokamaxi
     gyselax::geometry_gyselax
     gyselax::spline_extrapolation
 )

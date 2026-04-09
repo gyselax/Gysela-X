@@ -55,7 +55,8 @@ class ToroidalToCartesian
 {
     static_assert(is_mapping_v<Curvilinear2DToCartesian>);
 
-public:
+
+private:
     /// @brief Indicate the first cartesian coordinate.
     using cartesian_tag_x = X;
     /// @brief Indicate the second cartesian coordinate.
@@ -70,7 +71,7 @@ public:
     /// @brief Indicate the third logical coordinate.
     using toroidal_tag_phi = Tor3;
 
-private:
+public:
     using Rho = toroidal_tag_rho;
     using Rho_cov = typename Rho::Dual;
     using Theta = toroidal_tag_theta;
@@ -82,7 +83,6 @@ private:
     using R_cov = typename R::Dual;
     using Z_cov = typename Z::Dual;
 
-public:
     /// The type of the argument of the function described by this 3D mapping.
     using CoordArg = Coord<Rho, Theta, Phi>;
     /// The type of the argument of the Jacobian function described by this 3D mapping.
@@ -92,8 +92,17 @@ public:
     /// The type of the 2D first coordinates of CoordArg.
     using CoordArg2D = Coord<Rho, Theta>;
 
+    /// The type of the dimensions
+    using Dims = ddc::to_type_seq_t<CoordArg>;
+    using Dims_cov = vector_index_set_dual_t<Dims>;
+    using Dims2D = ddc::to_type_seq_t<CoordArg2D>;
+    using Dims2D_cov = vector_index_set_dual_t<Dims2D>;
+
+    /// The type of 2D transformation from (tor1,tor2) to (R,Z)
+    using Toroidal2DToRZ = Curvilinear2DToCartesian;
+
 private:
-    Curvilinear2DToCartesian m_mapping_rhotheta_to_RZ;
+    Toroidal2DToRZ m_mapping_rhotheta_to_RZ;
 
 public:
     /**
@@ -103,7 +112,7 @@ public:
      * @param[in] mapping_rhotheta_to_RZ The mapping governing the transformation from
      *                          @f$(\rho, \theta) \f$ to @f$ (R, Z) @f$.
      */
-    explicit ToroidalToCartesian(Curvilinear2DToCartesian const& mapping_rhotheta_to_RZ)
+    explicit ToroidalToCartesian(Toroidal2DToRZ const& mapping_rhotheta_to_RZ)
         : m_mapping_rhotheta_to_RZ(mapping_rhotheta_to_RZ)
     {
     }
@@ -259,7 +268,7 @@ public:
      *
      * @return The mapping describing the polar plane.
      */
-    KOKKOS_INLINE_FUNCTION Curvilinear2DToCartesian get_mapping_2d() const
+    KOKKOS_INLINE_FUNCTION Curvilinear2DToCartesian get_mapping_rhotheta_to_RZ() const
     {
         return m_mapping_rhotheta_to_RZ;
     }
