@@ -24,7 +24,6 @@ void VparTor2DVparVlasovSolver::operator()(
         DVectorConstFieldTor2D_cov const gradPhi_cov,
         double const dt) const
 {
-
     IdxRange<Species> idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
     IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_sp0(
             IdxRange<Species>(idxrange_sp.take_first(IdxStep<Species>(1))),
@@ -45,9 +44,11 @@ void VparTor2DVparVlasovSolver::operator()(
 
         // --> Cronstructing an advection field on the pre-allocated memory
         IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_1sp(
-            idxrange_1sp,
-            IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
-        DFieldSpTor2DV2D advecfield_vpar(advecfield_tmp1_alloc.data_handle(), idxrange_spv2Dtor2D_tor2Dsplit_1sp);
+                idxrange_1sp,
+                IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
+        DFieldSpTor2DV2D advecfield_vpar(
+                advecfield_tmp1_alloc.data_handle(),
+                idxrange_spv2Dtor2D_tor2Dsplit_1sp);
 
         // --> Computation of the advection field for vpar advection
         Kokkos::Profiling::pushRegion("AdvectionCoeffsVpar");
@@ -112,9 +113,11 @@ void VparTor2DVparVlasovSolver::operator()(
 
         // --> Cronstructing an advection field on the pre-allocated memory
         IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_1sp(
-            idxrange_1sp,
-            IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
-        DFieldSpTor2DV2D advecfield_vpar(advecfield_tmp1_alloc.data_handle(), idxrange_spv2Dtor2D_tor2Dsplit_1sp);
+                idxrange_1sp,
+                IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
+        DFieldSpTor2DV2D advecfield_vpar(
+                advecfield_tmp1_alloc.data_handle(),
+                idxrange_spv2Dtor2D_tor2Dsplit_1sp);
 
         // --> Computation of the advection field for vpar advection
         Kokkos::Profiling::pushRegion("AdvectionCoeffsVpar");
