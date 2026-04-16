@@ -333,7 +333,9 @@ int main(int argc, char** argv)
             Bstar_contra_alloc("gradB_cov", idxrange_glob_Bstar);
     DVectorFieldSpTor2DVpar<Rho, Theta, Phi> Bstar_contra(get_field(Bstar_contra_alloc));
     //[TODO] Replace by the computation of Bstar contravariant components in a more general case
+    const std::source_location location = std::source_location::current();
     ddc::parallel_for_each(
+            location.function_name(),
             Kokkos::DefaultExecutionSpace(),
             idxrange_glob_Bstar,
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {

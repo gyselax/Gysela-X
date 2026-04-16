@@ -84,7 +84,9 @@ operator()(
                 idxrange_advecvpar_notor1);
         idxrange_advecvpar = idxrange_advecvpar_no_Opoint;
     }
+    const std::source_location location = std::source_location::current();
     ddc::parallel_for_each(
+            location.function_name(),
             Kokkos::DefaultExecutionSpace(),
             idxrange_advecvpar,
             KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {

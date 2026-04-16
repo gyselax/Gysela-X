@@ -106,7 +106,9 @@ operator()(
     if (first_row_is_o_point) {
         idxrange_advector2d = idxrange_advector2d_no_Opoint;
     }
+    const std::source_location location = std::source_location::current();
     ddc::parallel_for_each(
+            location.function_name(),
             Kokkos::DefaultExecutionSpace(),
             idxrange_advector2d,
             KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
