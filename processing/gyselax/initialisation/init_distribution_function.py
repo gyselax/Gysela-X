@@ -123,6 +123,8 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct, chunks):
 
     fdistribu = fdistribu.transpose(*fdistribu_dims)
 
+    fdistribu = _ensure_chunked(fdistribu)
+
     ds_fdistribu = xr.Dataset(
         coords={c: ds_initconfig.coords[c] for c in fdistribu_dims if c in ds_initconfig.coords},
         data_vars={

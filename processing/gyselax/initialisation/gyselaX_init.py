@@ -18,7 +18,12 @@ import xarray as xr
 import yaml
 from yaml.loader import SafeLoader
 
-from gyselax.utils.function_utils import save_xarray_dataset, save_xarray_dataset_localcluster
+from gyselax.utils.function_utils import (
+    save_xarray_dataset,
+    save_xarray_dataset_localcluster,
+    save_xarray_dataset_threads,
+    align_chunks,
+)
 from gyselax.initialisation import init_magnetconfig
 from gyselax.initialisation import init_distribution_function as init_fdistribu
 from gyselax.initialisation import init_electric_potential as init_potential
@@ -38,7 +43,6 @@ def setup_init_parser(parser):
         type=Path,
         help="input YAML file (default: init_TokamAxi_RH_small.yaml)",
     )
-
     parser.add_argument(
         "-g",
         "--geometry",
@@ -67,17 +71,30 @@ def setup_init_parser(parser):
         "-m",
         "--memory",
         action="store",
-        default="10GB",
+        default="16GB",
         type=str,
-        help="Memory limit to impose during computation (default: 10GB)",
+        help="Memory limit to impose during computation when localcluster is chosen (default: 16GB)",
+    )
+    parser.add_argument(
+        "--local-cluster",
+        action="store_true",
+        help="Use Dask LocalCluster for memory management (default: False). Helpful when using the threaded scheduler gives an OOM even with 1 thread and a small chunk size. If true, Nanny will monitor the memory usage of the workers and restart them if they exceed the specified memory limit.",
     )
     parser.add_argument(
         "-t",
         "--threads",
         action="store",
-        default=4,
+        default=2,
         type=int,
-        help="Number of threads to impose during computation (default: 4)",
+        help="Number of threads to impose during computation (default: 2)",
+    )
+    parser.add_argument(
+        "-c",
+        "--chunk_size",
+        action="store",
+        default=128,
+        type=int,
+        help="Chunk size for tor1",
     )
 
 
@@ -87,8 +104,11 @@ def main(args=None):
         parser = ArgumentParser(description="Initialisation of GyselaX")
         setup_init_parser(parser)
         args = parser.parse_args()
+        if args.memory != "16GB" and not args.local_cluster:
+            parser.error("The --memory (-m) constraint will only be imposed if --local-cluster is also specified.")
     threads = args.threads
     max_mem = args.memory
+    chunk_size = args.chunk_size
 
     input_YAMLfile = args.input_file
     output_folder = args.output_folder
@@ -109,9 +129,13 @@ def main(args=None):
     has_tor3 = "npts_tor3" in mesh_data
 
     if not has_tor3:
-        chunks = {"species": 2, "tor1": 64, "tor2": 64, "vpar": 64, "mu": 64}
+        chunks = {"species": 2, "tor1": chunk_size, "tor2": 64, "vpar": 64, "mu": 32}  # 256MB
     else:
-        chunks = {"species": 1, "tor1": 32, "tor2": 16, "tor3": 16, "vpar": 64, "mu": 64}
+        chunks = {"species": 1, "tor1": chunk_size, "tor2": 16, "tor3": 16, "vpar": 32, "mu": 32}  # 256MB
+
+    # Verify chunks' alignment
+    chunks = align_chunks(mesh_data, chunks)
+    chunk_size = chunks["tor1"]
 
     # Compute the magnetic configuration
     [
@@ -162,7 +186,12 @@ def main(args=None):
     output_diags_file = output_folder / f"GyselaX_d00000{output_suffix}"
     save_xarray_dataset(ds_diags.compute(), output_diags_file)
     output_fdistribu_file = output_folder / f"GyselaX_fdistribu_d00000{output_suffix}"
-    save_xarray_dataset_localcluster(ds_fdistribu, output_fdistribu_file, threads=threads, max_mem=max_mem)
+    if args.local_cluster:
+        # Use if the threaded scheduler gives an OOM
+        save_xarray_dataset_localcluster(ds_fdistribu, output_fdistribu_file, threads=threads, max_mem=max_mem)
+    else:
+        # No overhead compared to dask.LocalCluster: better performance but no memory management
+        save_xarray_dataset_threads(ds_fdistribu, output_fdistribu_file, threads=threads)
 
 
 if __name__ == "__main__":
