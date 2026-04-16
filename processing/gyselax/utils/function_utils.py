@@ -3,14 +3,74 @@ Utility functions for Gysela-X processing.
 """
 
 import os
+import re
+import time
+from typing import Dict, Any
+import threading
+import psutil
 
 import h5py
 from netCDF4 import Dataset
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
+import dask
 import dask.array as da
 from dask.distributed import Client, LocalCluster  # pylint: disable=no-name-in-module
+
+
+class MemoryMonitor:
+    """
+    A context manager that monitors the memory usage of the current Python process
+    and all its child processes in a background thread.
+    """
+
+    def __init__(self, interval=0.1):
+        self.interval = interval
+        self.keep_measuring = True
+        self.mem_usage = []
+        self.process = psutil.Process(os.getpid())
+        self.thread = None
+
+    def _measure_usage(self):
+        while self.keep_measuring:
+            try:
+                # Measure main process memory (RSS: Resident Set Size)
+                total_mem = self.process.memory_info().rss
+
+                # Add memory of any child workers
+                for child in self.process.children(recursive=True):
+                    total_mem += child.memory_info().rss
+
+                # Store in Megabytes
+                self.mem_usage.append(total_mem / (1024**2))
+            except psutil.NoSuchProcess:
+                # Catch instances where a child process dies during the loop
+                pass
+
+            time.sleep(self.interval)
+
+    def __enter__(self):
+        self.keep_measuring = True
+        self.mem_usage = []
+        self.thread = threading.Thread(target=self._measure_usage)
+        self.thread.daemon = True
+        self.thread.start()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.keep_measuring = False
+        self.thread.join()
+
+    @property
+    def max_memory_mb(self):
+        """Returns the maximum recorded memory usage in Megabytes (MB)."""
+        return max(self.mem_usage) if self.mem_usage else 0
+
+    @property
+    def max_memory_gb(self):
+        """Returns the maximum recorded memory usage in Gigabytes (GB)."""
+        return self.max_memory_mb / 1024
 
 
 # Construct a parabolic profile
@@ -237,7 +297,7 @@ def save_xarray_dataset(xarray_dataset, save_filename):
     print("--> Save completed.")
 
 
-def save_xarray_dataset_localcluster(ds, filename, threads=32, max_mem="10GB"):
+def save_xarray_dataset_localcluster(ds, filename, threads=2, max_mem="16GB"):
     """
     Save the dask backed xarray dataset using a limited number of threads and limited memory
     """
@@ -253,12 +313,32 @@ def save_xarray_dataset_localcluster(ds, filename, threads=32, max_mem="10GB"):
             encoding[var_name] = {"_FillValue": None}
 
     print(f"--> Computing with {threads} threads and {max_mem} memory threshold")
-    with LocalCluster(n_workers=1, threads_per_worker=threads, memory_limit=max_mem) as cluster:
-        with Client(cluster):
-            ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+    dashboard_addr = ":8787"
+    with dask.config.set({"distributed.scheduler.worker-saturation": 1.0}):
+        with LocalCluster(
+            n_workers=1, threads_per_worker=threads, memory_limit=max_mem, dashboard_address=dashboard_addr
+        ) as cluster:
+            with Client(cluster) as client:
+                print("\n" + "=" * 70)
+                print(" LIVE DASK DASHBOARD AVAILABLE")
+                print("=" * 70)
+                print("To watch the memory and CPU usage live, follow these 3 steps:\n")
+                print("  STEP 1: Open a NEW terminal on your LOCAL computer (your laptop).")
+                print("  STEP 2: Copy and paste this exact command to create a secure tunnel")
+                print("          (Replace with your actual username and cluster address):")
+                print("          ssh -L 8787:localhost:8787 your_username@cluster_address")
+                print("\n  STEP 3: Open your web browser and go to this link:")
+                print("          http://localhost:8787")
+                print("=" * 70 + "\n")
+                start = time.time()
+                ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+                end = time.time()
+                write_time = end - start
+                client.close()
+            cluster.close()
 
     # --------------------------------------------------------------------------------------
-    # Not usable for the moment, icompatible with python@3.14 (cloudpickle recursion error)
+    # Not usable for the moment (jinja2 Template not Found Error : index.html)
     # --------------------------------------------------------------------------------------
     # report_file = str(filename).replace('.nc', '_dask_report.html').replace('.h5', '_dask_report.html')
     # with LocalCluster(n_workers=1, threads_per_worker=threads, memory_limit=max_mem) as cluster:
@@ -269,7 +349,44 @@ def save_xarray_dataset_localcluster(ds, filename, threads=32, max_mem="10GB"):
 
     _clean_hdf5_attributes(filename)
 
-    print("--> Save completed.")
+    print(f"--> Save completed ({write_time:.3f} s)")
+
+
+def save_xarray_dataset_threads(ds, filename, threads=2):
+    """
+    Save the dask backed xarray dataset using the single-machine threaded scheduler
+    """
+    print(f"--> Saving file {filename}")
+
+    encoding = {}
+    for var_name in ds.data_vars:
+        if isinstance(ds[var_name].data, da.Array):
+            chunks = tuple(c[0] for c in ds[var_name].data.chunks)
+            encoding[var_name] = {"chunksizes": chunks, "_FillValue": None, "zlib": False}
+        else:
+            encoding[var_name] = {"_FillValue": None}
+
+    print(f"--> Computing with {threads} threads using the threaded scheduler")
+
+    start = time.time()
+
+    with dask.config.set(scheduler="threads", num_workers=threads):
+        with MemoryMonitor(interval=0.1) as monitor:
+            ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+
+    end = time.time()
+    write_time = end - start
+
+    _clean_hdf5_attributes(filename)
+
+    file_size_bytes = os.path.getsize(filename)
+    file_size_mb = file_size_bytes / (1024**2)
+    write_speed_mb_s = file_size_mb / write_time
+    peak_mem_gb = monitor.max_memory_gb
+
+    print(f"--> Save completed ({write_time:.3f} s)")
+    print(f"--> Write Speed: {write_speed_mb_s:.2f} MB/s")
+    print(f"--> Peak Memory: {peak_mem_gb:.2f} GB")
 
 
 def _clean_hdf5_attributes(filename):
@@ -278,3 +395,59 @@ def _clean_hdf5_attributes(filename):
         for name, dataset in f.items():
             if "DIMENSION_LIST" in dataset.attrs:
                 del dataset.attrs["DIMENSION_LIST"]
+
+
+def _parse_gb(mem_str: str) -> float:
+    """Helper to parse memory strings (e.g., '16GB', '10.5 GB') into a float."""
+    match = re.match(r"([\d\.]+)\s*(GB|G)?", str(mem_str).upper())
+    if match:
+        return float(match.group(1))
+    return 0.0
+
+
+def align_chunks(mesh_data: Dict[str, Any], chunks: Dict[str, int]) -> Dict[str, int]:
+    """
+    Adjusts chunk sizes to divide the mesh dimension sizes.
+    If a chunk size is not a perfect divisor, it finds the closest perfect
+    divisor to the originally requested size.
+
+    Args:
+        mesh_data (Dict[str, Any]): The 'Mesh' section from the parsed YAML data.
+        chunks (Dict[str, int]): The dictionary of requested chunk sizes.
+
+    Returns:
+        Dict[str, int]: A new dictionary containing aligned chunk sizes.
+    """
+    aligned_chunks = {}
+    changes_made = False
+
+    for dim, chunk_size in chunks.items():
+        mesh_key = f"npts_{dim}"
+
+        if mesh_key in mesh_data:
+            dim_size = mesh_data[mesh_key]
+
+            if dim_size <= 0:
+                aligned_chunks[dim] = chunk_size
+                continue
+
+            # Find all perfect divisors of the dimension size
+            divisors = [i for i in range(1, dim_size + 1) if dim_size % i == 0]
+
+            # Find the divisor closest to the requested chunk size
+            best_chunk = min(divisors, key=lambda x, cs=chunk_size: abs(x - cs))
+
+            if best_chunk != chunk_size:
+                changes_made = True
+
+            aligned_chunks[dim] = best_chunk
+        else:
+            aligned_chunks[dim] = chunk_size
+
+    if changes_made:
+        print("\n--- Chunk Alignment Auto-Correction ---")
+        print(f" Original chunks : {chunks}")
+        print(f" Aligned chunks  : {aligned_chunks}")
+        print("-" * 39 + "\n")
+
+    return aligned_chunks
