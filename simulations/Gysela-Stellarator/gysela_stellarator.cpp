@@ -53,8 +53,8 @@
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
-#include "toroidal_to_cartesian.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
 #include "vpartor2dvpar_vlasovsolver.hpp"
 
@@ -122,16 +122,16 @@ struct MagneticConfigData
     DVectorFieldSpTor3DVpar<Rho, Theta, Phi> Bstar_contra;
 };
 
-using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
+using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
 using ToroidalToCartesianMetricTensorEvaluator
-        = MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta, Phi>>;
+        = MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta, Phi>>;
 
 struct MappingData
 {
     SplineTor2DMem spline_R_alloc;
     SplineTor2DMem spline_Z_alloc;
     Curvilinear2DToRZ mapping_2d;
-    ToroidalToCartesianMapping mapping;
+    ToroidalAxiToCartesianMapping mapping;
     ToroidalToCartesianMetricTensorEvaluator get_metric;
 };
 
@@ -384,7 +384,7 @@ MappingData initialise_mapping_and_metric(
 
     ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
 
-    ToroidalToCartesianMapping mapping(mapping_2d);
+    ToroidalAxiToCartesianMapping mapping(mapping_2d);
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
     return {std::move(spline_R_alloc),

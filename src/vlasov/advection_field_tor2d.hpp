@@ -10,8 +10,8 @@
 #include "indexed_tensor.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "species_info.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
-#include "toroidal_to_cartesian.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 #include "vector_index_tools.hpp"
 
 template <
