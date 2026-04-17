@@ -3,6 +3,7 @@
 #include <type_traits>
 
 #include "coord_transformation_tools.hpp"
+#include "coordinates_cartesian.hpp"
 #include "coordinates_cylindrical.hpp"
 #include "cylindrical_to_cartesian.hpp"
 #include "ddc_aliases.hpp"
@@ -12,13 +13,38 @@
 #include "metric_tensor_evaluator.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
-#include "toroidal_to_cartesian.hpp"
-#include "toroidal_to_cylindrical.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 #include "vector_index_tools.hpp"
 #include "view.hpp"
 
 /**
- * @brief An operator for calculating the metric tensor.
+ * @brief An operator for calculating the metric tensor for the transformation from toroidal to cartesian coordinates, 
+ *  in the axi-symmetric case, i.e R, Z only depend on (\rho,\theta) curvilinear coordinates.
+ * @f$ x(\rho, \theta, \varphi) = R(\rho, \theta) \cos(\varphi), @f$
+ * 
+ * @f$ y(\rho, \theta, \varphi) = - R(\rho, \theta) \sin(\varphi), @f$
+ * 
+ * @f$ z(\rho, \theta, \varphi) = Z(\rho, \theta) @f$
+ * 
+ * where the Jacobian matrix coefficients are defined by
+ * @f$ J^x_{\;\rho}({\rho, \theta, \varphi)} = \frac{\partial x}{\partial \rho} = {\cos(\varphi) \partial_\rho R(\rho, \theta) @f$ 
+ * 
+ * @f$ J^x_{\;\theta}({\rho, \theta, \varphi)} = \frac{\partial x}{\partial \theta} = \cos(\varphi) \partial_\theta R(\rho, \theta) @f$ 
+ * 
+ * @f$ J^x_{\;\varphi}({\rho, \theta, \varphi)} = - R(\rho, \theta) \sin(\varphi) @f$
+ *  
+ * @f$ J^y_{\;\rho}({\rho, \theta, \varphi)} = - \sin(\varphi) \partial_\rho R(\rho, \theta) @f$
+ *  
+ * @f$ J^y_{\;\theta}({\rho, \theta, \varphi)} = - \sin(\varphi) \partial_\theta R(\rho, \theta) @f$ 
+ * 
+ * @f$ J^y_{\;\varphi}({\rho, \theta, \varphi)} = - R(\rho, \theta) \cos(\varphi) @f$
+ * 
+ * @f$ J^z_{\;\rho}({\rho, \theta, \varphi)} = \partial_\rho Z(\rho, \theta) @f$ 
+ * 
+ * @f$ J^z_{\;\theta}({\rho, \theta, \varphi)} = \partial_\theta Z(\rho, \theta) @f$ 
+ * 
+ * @f$ J^z_{\;\varphi}({\rho, \theta, \varphi)} = 0 @f$ 
+ * 
  * @tparam Mapping The mapping providing the Jacobian operator.
  * @tparam PositionCoordinate The coordinate type where the metric tensor can be evaluated.
  */
@@ -82,7 +108,27 @@ public:
      * The metric tensor matrix is defined as:
      * @f$ G = (J_{\mathcal{F}})^T J_{\mathcal{F}} @f$.
      * with @f$ J_{\mathcal{F}} @f$ the Jacobian matrix.
+     * 
+     * So, the @f$ g_{ij} @f$ components of the metric tensor @f$ G @f$ are:
+     * 
+     * @f$ g_{\;\rho\rho} = (\partial_\rho R)^2 + (\partial_\rho Z)^2 @f$ 
+     * 
+     * @f$ g_{\;\rho\theta} = \partial_\rho R  \partial_\theta R + \partial_\rho Z \partial_\theta Z @f$
+     * 
+     * @f$ g_{\;\rho\varphi} = 0 @f$
      *
+     * @f$ g_{\;\theta\rho} = g_{\;\rho\theta} @f$
+     * 
+     * @f$ g_{\;\theta\theta} = (\partial_\theta R)^2 + (\partial_\theta Z)^2 @f$ 
+     * 
+     * @f$ g_{\;\theta\varphi} = 0 @f$
+     * 
+     * @f$ g_{\;\varphi\rho} = 0 @f$
+     * 
+     * @f$ g_{\;\varphi\theta} = 0 @f$
+     * 
+     * @f$ g_{\;\varphi\varphi} = R^2 @f$
+     * 
      * @param[in] coord
      * 				The coordinate where we evaluate the metric tensor.
      * @return metric_tensor

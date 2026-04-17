@@ -6,7 +6,6 @@
 
 #include <pdi.h>
 
-#include "geometry_tokamaxi.hpp"
 #include "io_helpers.hpp"
 
 /**
@@ -22,11 +21,11 @@
  *      The name of the field to expose to PDI. This is used by the visualisation
  *      pipeline to label the resulting plot.
  */
-void PDI_PlotCS(DFieldTor2D const& field, std::string const& field_name)
+void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name)
 {
     // Coopy the data to host
     auto field_host_alloc = ddc::create_mirror_view(field);
-    DFieldTor2D_host field_host(field_host_alloc);
+    DFieldTor12_host field_host(field_host_alloc);
     ddc::parallel_deepcopy(field_host, field);
 
     // Expose the field name length

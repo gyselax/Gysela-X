@@ -2,13 +2,14 @@
 #pragma once
 #include <ddc/kernels/splines.hpp>
 
+#include "coordinates_cartesian.hpp"
 #include "coordinates_cylindrical.hpp"
 #include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "i_interpolation.hpp"
 #include "polar_bsplines.hpp"
 #include "spline_interpolation.hpp"
-#include "toroidal_to_cartesian.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 
 //-----------------------------------------------------
 // --> Splines definition
@@ -144,4 +145,4 @@ using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 // --> Mapping
 //-----------------------------------------------------
 using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
-using Toroidal3DToCartesian = ToroidalToCartesian<Curvilinear2DToRZ>;
+using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;

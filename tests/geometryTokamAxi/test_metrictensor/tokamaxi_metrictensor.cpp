@@ -19,8 +19,8 @@
 #include "pdi_helper.hpp"
 #include "pdi_magnetconfig.yml.hpp"
 #include "spline_definitions_tokamaxi.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
-#include "toroidal_to_cartesian.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 
 using std::chrono::steady_clock;
 
@@ -162,9 +162,9 @@ int main(int argc, char** argv)
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
-    ToroidalToCartesianMapping mapping(mapping_2d);
-    MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
+    using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
+    ToroidalAxiToCartesianMapping mapping(mapping_2d);
+    MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
 
     //----------------------------------------------
     // Check computation of the magnetic field

@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: MIT
 
-add_executable(Gysela-TokamAxi gysela_tokamaxi.cpp)
+add_executable(Gysela-TokamAxi 
+		mapping_tokamaxi.cpp
+		gysela_tokamaxi.cpp
+		)
 target_link_libraries(Gysela-TokamAxi PUBLIC
   DDC::core
   DDC::pdi
