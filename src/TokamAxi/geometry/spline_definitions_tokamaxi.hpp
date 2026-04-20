@@ -144,5 +144,5 @@ using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 //-----------------------------------------------------
 // --> Mapping
 //-----------------------------------------------------
-using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+using Curvilinear2DToRZ = DiscretePoloidalCSSplineMapping<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
 using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;

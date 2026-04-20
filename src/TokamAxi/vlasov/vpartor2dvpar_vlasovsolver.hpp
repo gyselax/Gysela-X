@@ -39,10 +39,8 @@ using SplineTor2DFootFinder = SplinePolarFootFinder<
 using AdvectionTor2D = BslAdvectionPolar<
         SplineTor2DFootFinder,
         Mapping2D,
-        PreallocatableSplineInterpolator2D<
-                SplineTor2DBuilder,
-                SplineTor2DEvaluator,
-                IdxRangeAdvecTor2D>>;
+        SplineTor2DBuilder,
+        SplineTor2DEvaluator>;
 } // namespace vlasov_vpar2dvpar
 
 /**

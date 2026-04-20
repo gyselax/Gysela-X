@@ -5,14 +5,8 @@
 #include "ddc_aliases.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gradient_tokamaxi.hpp"
+#include "ipolar_poisson_like_solver.hpp"
 #include "iqnsolver.hpp"
-#include "polarpoissonlikesolver.hpp"
-
-using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
-        GridTor1,
-        GridTor2,
-        PolarBSplinesTor1Tor2,
-        SplineTor1Tor2Evaluator>;
 
 /**
  * @brief An operator which solves the Quasi-Neutrality equation
@@ -27,9 +21,7 @@ using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
  */
 class FKEQNSolver : public IQNSolver
 {
-    SplineTor2DBuilder const& m_spline_builder_tor2d;
-    SplineTor2DEvaluator const& m_spline_evaluator_tor2d;
-    PoissonSolver const& m_poisson_solver;
+    IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& m_poisson_solver;
     ChargeDensityCalculator const& m_compute_rhs;
     GradientCovTokamAxi const& m_gradient_cov;
 
@@ -48,20 +40,6 @@ public:
             DConstFieldSpTor2D density_sptor2d);
 
     /**
-     * Computation of alpha and beta spline coefficients for LHS of QN solver
-     *  @param[inout] coeff_alpha_spline @f$ \apha @f$ spline coefficients.
-     *  @param[inout] coeff_beta_spline @f$ \beta @f$ spline coefficients.
-     *  @param[in] B_norm Norm of the magnetic field
-     *  @param[in] density_sptor2d Density @f$ n_s(\rho,\theta) @f$ 
-     */
-    static void compute_alpha_beta_spline(
-            SplineTor2D const coeff_alpha_spline,
-            SplineTor2D const coeff_beta_spline,
-            SplineTor2DBuilder const& spline_builder_tor2d,
-            DConstFieldTor2D B_norm,
-            DConstFieldSpTor2D density_sptor2d);
-
-    /**
      * Construct the FKEQNSolverTokamAxi operator.
      * @param[in] spline_builder_tor2d 2D Spline builder.
      * @param[in] spline_evaluator_tor2d Spline evaluator.
@@ -70,9 +48,7 @@ public:
      * @param[in] gradient_cov The opraor which computes the gradient of the electrostatic potential.
      */
     FKEQNSolver(
-            SplineTor2DBuilder const& spline_builder_tor2d,
-            SplineTor2DEvaluator const& spline_evaluator_tor2d,
-            PoissonSolver const& poisson_solver,
+            IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
             ChargeDensityCalculator const& compute_rhs,
             GradientCovTokamAxi const& gradient_cov);
 
