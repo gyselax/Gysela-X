@@ -16,7 +16,7 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_to_cartesian.hpp"
+#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "euler.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
@@ -31,12 +31,11 @@
 #include "non_uniform_interpolation_points.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
-#include "polarpoissonlikesolver.hpp"
+#include "polar_spline_fem_poisson_like_solver.hpp"
 #include "pred_corr.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
-#include "spline_interpolator_2d.hpp"
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
@@ -53,6 +52,14 @@ namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
+
+using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
+        GridTor1,
+        GridTor2,
+        PolarBSplinesTor1Tor2,
+        SplineTor2DBuilder,
+        SplineTor2DEvaluator,
+        Curvilinear2DToRZ>;
 
 void display_help(std::string const& exe)
 {
@@ -456,12 +463,6 @@ int main(int argc, char** argv)
     AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
-    // --> Create a spline interpolator in (tor1, tor2) direction
-    PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
-            spline_builder_tor2d,
-            spline_evaluator_tor2d,
-            idxrange_spv2Dtor2D_v2Dsplit);
-
     Coord<R, Z> mapping2d_centre = mapping_data.mapping_tor2d_to_RZ.o_point();
     Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
             ddc::get<R>(mapping2d_centre),
@@ -475,8 +476,11 @@ int main(int argc, char** argv)
             logical_to_pseudocartesian_mapping_tor3d_to_cartesian,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
-    AdvectionTor2D
-            advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_data.mapping_tor2d_to_RZ);
+    AdvectionTor2D advection_tor2d(
+            spline_builder_tor2d,
+            spline_evaluator_tor2d,
+            find_feet,
+            mapping_data.mapping_tor2d_to_RZ);
 
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
@@ -536,21 +540,22 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //--> Initialisation of the Poisson solver LHS
     steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
-    SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2DMem coeff_beta_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    FKEQNSolver::compute_alpha_beta_spline(
-            get_field(coeff_alpha_spline_alloc),
-            get_field(coeff_beta_spline_alloc),
-            spline_builder_tor2d,
+    DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
+    DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
+    FKEQNSolver::compute_alpha_beta(
+            get_field(coeff_alpha_alloc),
+            get_field(coeff_beta_alloc),
             get_const_field(B_norm),
             get_const_field(density_sptor2D));
     //EB//Constructor is currently causing memory issues
-    PoissonSolver const poisson_solver(
-            get_const_field(coeff_alpha_spline_alloc),
-            get_const_field(coeff_beta_spline_alloc),
+    PoissonSolver poisson_solver(
             mapping_data
                     .mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
+            spline_builder_tor2d,
             spline_evaluator_tor2d);
+    poisson_solver.update_coefficients(
+            get_const_field(coeff_alpha_alloc),
+            get_const_field(coeff_beta_alloc));
     steady_clock::time_point const end_init_poisson_lhs = steady_clock::now();
     double const time_init_poisson_lhs
             = std::chrono::duration<double>(end_init_poisson_lhs - start_init_poisson_lhs).count();
@@ -572,12 +577,7 @@ int main(int argc, char** argv)
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolver qn_solver(
-            spline_builder_tor2d,
-            spline_evaluator_tor2d,
-            poisson_solver,
-            compute_rhs,
-            gradient_cov);
+    FKEQNSolver qn_solver(poisson_solver, compute_rhs, gradient_cov);
 
     //--> Initialisation of the fluid moments
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(

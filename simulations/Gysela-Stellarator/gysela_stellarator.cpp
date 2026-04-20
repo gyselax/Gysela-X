@@ -32,7 +32,7 @@
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_to_cartesian.hpp"
+#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "euler.hpp"
 #include "geometry_stellarator.hpp"
 #include "input.hpp"
@@ -43,13 +43,12 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "spline_definitions_stellarator.hpp"
-// #include "polarpoissonlikesolver.hpp"
+// #include "polar_spline_fem_poisson_like_solver.hpp"
 #include "pred_corr.hpp"
 #include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
-#include "spline_interpolator_2d.hpp"
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
@@ -544,10 +543,6 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
     // Create a (tor1,tor2) advection operator
     // ERROR: IdxRangeSpV2DTor3D (5D) doesn't match IdxRangeAdvecTor2D (4D) expected by SplineTor2DFootFinder
     /*
-    PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
-            splines.spline_builder_tor2d,
-            splines.spline_evaluator_tor2d,
-            mesh.idxrange_spv2Dtor3D_v2Dsplit);
     RK4Builder const time_stepper;
 
     Coord<R, Z> mapping2d_centre = mapping_data.mapping_2d.o_point();
@@ -562,7 +557,11 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
             logical_to_pseudocartesian_mapping,
             splines.spline_builder_tor2d,
             splines.spline_evaluator_tor2d);
-    AdvectionTor2D advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_data.mapping_2d);
+    AdvectionTor2D advection_tor2d(
+            splines.spline_builder_tor2d,
+            splines.spline_evaluator_tor2d,
+            find_feet,
+            mapping_data.mapping_2d);
 */
 
     // Initialisation of the Vlasov solver
