@@ -10,7 +10,7 @@
 #include <pdi.h>
 
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_to_cartesian.hpp"
+#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "input.hpp"
@@ -19,8 +19,8 @@
 #include "pdi_helper.hpp"
 #include "pdi_magnetconfig.yml.hpp"
 #include "spline_definitions_tokamaxi.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
-#include "toroidal_to_cartesian.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 
 using std::chrono::steady_clock;
 
@@ -148,7 +148,8 @@ int main(int argc, char** argv)
             extrapolation_tor2,
             extrapolation_tor2);
 
-    using Curvilinear2DToRZ = DiscreteToCartesian<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+    using Curvilinear2DToRZ
+            = DiscretePoloidalCSSplineMapping<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2D spline_R = get_field(spline_R_alloc);
@@ -162,9 +163,9 @@ int main(int argc, char** argv)
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idx_range_glob_singular_point);
-    using ToroidalToCartesianMapping = ToroidalToCartesian<Curvilinear2DToRZ>;
-    ToroidalToCartesianMapping mapping(mapping_2d);
-    MetricTensorEvaluator<ToroidalToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
+    using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
+    ToroidalAxiToCartesianMapping mapping(mapping_2d);
+    MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
 
     //----------------------------------------------
     // Check computation of the magnetic field

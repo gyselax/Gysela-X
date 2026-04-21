@@ -5,7 +5,7 @@
 #include "spline_definitions_tokamaxi.hpp"
 
 extern template class AdvectionFieldTor2D<
-        Toroidal3DToCartesian,
+        ToroidalAxiToCartesianMapping,
         IdxRangeTor2D,
         IdxRangeSpV2DTor2D,
         IdxRangeTor2D>;
@@ -13,7 +13,7 @@ extern template class AdvectionFieldTor2D<
 namespace vlasov_vpar2dvpar {
 
 using AdvecFieldTor2D = AdvectionFieldTor2D<
-        Toroidal3DToCartesian,
+        ToroidalAxiToCartesianMapping,
         IdxRangeTor2D,
         IdxRangeSpV2DTor2D,
         IdxRangeTor2D>;

@@ -16,7 +16,7 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_to_cartesian.hpp"
+#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "euler.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
@@ -25,22 +25,21 @@
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "mapping_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
-#include "polarpoissonlikesolver.hpp"
+#include "polar_spline_fem_poisson_like_solver.hpp"
 #include "pred_corr.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
-#include "spline_interpolator_2d.hpp"
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
-#include "toroidal_metric_tensor_evaluator.hpp"
-#include "toroidal_to_cartesian.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
 #include "vpartor2dvpar_vlasovsolver.hpp"
 
@@ -53,6 +52,14 @@ namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
+
+using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
+        GridTor1,
+        GridTor2,
+        PolarBSplinesTor1Tor2,
+        SplineTor2DBuilder,
+        SplineTor2DEvaluator,
+        Curvilinear2DToRZ>;
 
 void display_help(std::string const& exe)
 {
@@ -70,6 +77,11 @@ char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
     return input_yaml_path;
 }
 
+
+
+//%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+//   MAIN
+//%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 int main(int argc, char** argv)
 {
     if (argc != 3) {
@@ -267,12 +279,6 @@ int main(int argc, char** argv)
             .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host))
             .with("B_norm", B_norm_alloc_host) //[TODO]: Must be deleted
             .with("safety_factor_tor1", safety_factor_tor1_alloc_host);
-    auto R_coord_alloc = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(R_coord_alloc_host));
-    auto Z_coord_alloc = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(Z_coord_alloc_host));
     auto B_contra_alloc = ddcHelper::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(B_contra_alloc_host));
@@ -282,27 +288,12 @@ int main(int argc, char** argv)
     // Definition of the 3D mapping and the metric tensor evaluator
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
-    SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2D spline_R = get_field(spline_R_alloc);
-    SplineTor2D spline_Z = get_field(spline_Z_alloc);
-    spline_builder_tor2d(spline_R, get_const_field(R_coord_alloc));
-    spline_builder_tor2d(spline_Z, get_const_field(Z_coord_alloc));
-    IdxRangeTor1 idx_range_tor1_centre(idxrange_glob_tor1.front(), IdxStepTor1(1));
-    IdxRangeTor2D idx_range_glob_singular_point(idx_range_tor1_centre, idxrange_glob_tor2);
-    const Curvilinear2DToRZ mapping_tor2d_to_RZ(
-            get_const_field(spline_R_alloc),
-            get_const_field(spline_Z_alloc),
+    MappingData mapping_data = initialise_mapping_and_metric(
+            spline_builder_tor2d,
             spline_evaluator_tor2d,
-            idx_range_glob_singular_point);
-
-    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_tor2d_to_RZ);
-
-    Toroidal3DToCartesian mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
-    using ToroidalToCartesianMetricTensorEvaluator
-            = MetricTensorEvaluator<Toroidal3DToCartesian, Coord<Rho, Theta>>;
-    ToroidalToCartesianMetricTensorEvaluator get_metric_tor3d_to_cartesian(
-            mapping_tor3d_to_cartesian);
+            get_const_field(R_coord_alloc_host),
+            get_const_field(Z_coord_alloc_host));
+    io_mapping(mapping_data);
 
     // Maths operators
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
@@ -317,7 +308,7 @@ int main(int argc, char** argv)
     DFieldTor2D B_norm = get_field(B_norm_alloc);
     norm(Kokkos::DefaultExecutionSpace(),
          B_norm,
-         get_metric_tor3d_to_cartesian,
+         mapping_data.get_metric_tor3d_to_cartesian,
          get_const_field(B_contra));
 
     //-------------------------------------------------------------------
@@ -343,7 +334,9 @@ int main(int argc, char** argv)
             Bstar_contra_alloc("gradB_cov", idxrange_glob_Bstar);
     DVectorFieldSpTor2DVpar<Rho, Theta, Phi> Bstar_contra(get_field(Bstar_contra_alloc));
     //[TODO] Replace by the computation of Bstar contravariant components in a more general case
+    const std::source_location location = std::source_location::current();
     ddc::parallel_for_each(
+            location.function_name(),
             Kokkos::DefaultExecutionSpace(),
             idxrange_glob_Bstar,
             KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
@@ -462,12 +455,12 @@ int main(int argc, char** argv)
 
     // Initialisation of the advection field operators
     AdvecFieldVpar advection_field_vpar(
-            mapping_tor3d_to_cartesian,
+            mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
     AdvecFieldTor2D advection_field_tor2d(
-            mapping_tor3d_to_cartesian,
+            mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
@@ -480,18 +473,7 @@ int main(int argc, char** argv)
     AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
-    // --> Create a spline interpolator in (tor1, tor2) direction
-    IdxRange<Species> idxrange_sp(idxrange_spv2Dtor2D_v2Dsplit);
-    IdxRangeV2DTor2D idxrange_v2Dtor2D_v2Dsplit(idxrange_spv2Dtor2D_v2Dsplit);
-    IdxRangeSpV2DTor2D idxrange_v2Dtor2D_v2Dsplit_Spblock(
-            idxrange_sp.take_first(IdxStep<Species>(1)),
-            idxrange_v2Dtor2D_v2Dsplit);
-    PreallocatableSplineInterpolator2D const spline_interpolator_tor2d(
-            spline_builder_tor2d,
-            spline_evaluator_tor2d,
-            idxrange_v2Dtor2D_v2Dsplit_Spblock);
-
-    Coord<R, Z> mapping2d_centre = mapping_tor2d_to_RZ.o_point();
+    Coord<R, Z> mapping2d_centre = mapping_data.mapping_tor2d_to_RZ.o_point();
     Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
             ddc::get<R>(mapping2d_centre),
             ddc::get<Z>(mapping2d_centre));
@@ -500,11 +482,15 @@ int main(int argc, char** argv)
     SplineTor2DFootFinder find_feet(
             idxrange_spv2Dtor2D_v2Dsplit,
             characteristic_timestepper,
-            mapping_tor2d_to_RZ,
+            mapping_data.mapping_tor2d_to_RZ,
             logical_to_pseudocartesian_mapping_tor3d_to_cartesian,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
-    AdvectionTor2D advection_tor2d(spline_interpolator_tor2d, find_feet, mapping_tor2d_to_RZ);
+    AdvectionTor2D advection_tor2d(
+            spline_builder_tor2d,
+            spline_evaluator_tor2d,
+            find_feet,
+            mapping_data.mapping_tor2d_to_RZ);
 
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
@@ -564,20 +550,22 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //--> Initialisation of the Poisson solver LHS
     steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
-    SplineTor2DMem coeff_alpha_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2DMem coeff_beta_spline_alloc(get_spline_idx_range(spline_builder_tor2d));
-    FKEQNSolver::compute_alpha_beta_spline(
-            get_field(coeff_alpha_spline_alloc),
-            get_field(coeff_beta_spline_alloc),
-            spline_builder_tor2d,
+    DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
+    DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
+    FKEQNSolver::compute_alpha_beta(
+            get_field(coeff_alpha_alloc),
+            get_field(coeff_beta_alloc),
             get_const_field(B_norm),
             get_const_field(density_sptor2D));
     //EB//Constructor is currently causing memory issues
-    PoissonSolver const poisson_solver(
-            get_const_field(coeff_alpha_spline_alloc),
-            get_const_field(coeff_beta_spline_alloc),
-            mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
+    PoissonSolver poisson_solver(
+            mapping_data
+                    .mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
+            spline_builder_tor2d,
             spline_evaluator_tor2d);
+    poisson_solver.update_coefficients(
+            get_const_field(coeff_alpha_alloc),
+            get_const_field(coeff_beta_alloc));
     steady_clock::time_point const end_init_poisson_lhs = steady_clock::now();
     double const time_init_poisson_lhs
             = std::chrono::duration<double>(end_init_poisson_lhs - start_init_poisson_lhs).count();
@@ -599,12 +587,7 @@ int main(int argc, char** argv)
             = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolver qn_solver(
-            spline_builder_tor2d,
-            spline_evaluator_tor2d,
-            poisson_solver,
-            compute_rhs,
-            gradient_cov);
+    FKEQNSolver qn_solver(poisson_solver, compute_rhs, gradient_cov);
 
     //--> Initialisation of the fluid moments
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
