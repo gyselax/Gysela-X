@@ -24,23 +24,21 @@ void VparTor2DVparVlasovSolver::operator()(
         DVectorConstFieldTor2D_cov const gradPhi_cov,
         double const dt) const
 {
-    IdxRange<Species> idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
-    IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_sp0(
-            idxrange_sp.take_first(IdxStep<Species>(1)),
-            IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
+    IdxRangeSp idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
+    IdxRangeTor2DV2D idxrange_v2Dtor2D_tor2Dsplit(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
 
-    DFieldMemSpTor2DV2D advecfield_tmp1_alloc(
+    DFieldMemTor2DV2D advecfield_tmp1_alloc(
             "advecfield_tmp1 (VparTor2DVparVlasovSolver::operator())",
-            idxrange_spv2Dtor2D_tor2Dsplit_sp0);
-    DFieldMemSpTor2DV2D advecfield_tmp2_alloc(
+            idxrange_v2Dtor2D_tor2Dsplit);
+    DFieldMemTor2DV2D advecfield_tmp2_alloc(
             "advecfield_tmp2 (VparTor2DVparVlasovSolver::operator())",
-            idxrange_spv2Dtor2D_tor2Dsplit_sp0);
+            idxrange_v2Dtor2D_tor2Dsplit);
 
     //------------------------------------------------------
     //  Advection in vpar direction on dt/0.5
     //------------------------------------------------------
     ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
-        IdxRange<Species> idxrange_1sp(isp, IdxStep<Species>(1));
+        IdxRangeSp idxrange_1sp(isp, IdxStep<Species>(1));
 
         // --> Cronstructing an advection field on the pre-allocated memory
         IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_1sp(
@@ -62,7 +60,6 @@ void VparTor2DVparVlasovSolver::operator()(
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the V2DDistributed layout
     //---------------------------------------------------------------
-    MPI_Barrier(MPI_COMM_WORLD);
     ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
         m_transpose(
                 Kokkos::DefaultExecutionSpace(),
@@ -74,7 +71,7 @@ void VparTor2DVparVlasovSolver::operator()(
     // Advection in (r,theta) direction on dt
     //---------------------------------------------------------------
     ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
-        IdxRange<Species> idxrange_1sp(isp, IdxStep<Species>(1));
+        IdxRangeSp idxrange_1sp(isp, IdxStep<Species>(1));
 
         // --> Cronstructing an advection field on the pre-allocated memory
         IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_1sp(
@@ -97,7 +94,6 @@ void VparTor2DVparVlasovSolver::operator()(
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the Tor2DDistributed layout
     //---------------------------------------------------------------
-    MPI_Barrier(MPI_COMM_WORLD);
     ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
         m_transpose(
                 Kokkos::DefaultExecutionSpace(),
@@ -109,7 +105,7 @@ void VparTor2DVparVlasovSolver::operator()(
     // Advection in vpar direction on dt/0.5
     //---------------------------------------------------------------
     ddc::host_for_each(idxrange_sp, [&](Idx<Species> const isp) {
-        IdxRange<Species> idxrange_1sp(isp, IdxStep<Species>(1));
+        IdxRangeSp idxrange_1sp(isp, IdxStep<Species>(1));
 
         // --> Cronstructing an advection field on the pre-allocated memory
         IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_1sp(
