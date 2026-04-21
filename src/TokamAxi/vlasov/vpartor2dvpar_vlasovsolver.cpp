@@ -26,7 +26,7 @@ void VparTor2DVparVlasovSolver::operator()(
 {
     IdxRange<Species> idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
     IdxRangeSpTor2DV2D idxrange_spv2Dtor2D_tor2Dsplit_sp0(
-            IdxRange<Species>(idxrange_sp.take_first(IdxStep<Species>(1))),
+            idxrange_sp.take_first(IdxStep<Species>(1)),
             IdxRangeTor2DV2D(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)));
 
     DFieldMemSpTor2DV2D advecfield_tmp1_alloc(
