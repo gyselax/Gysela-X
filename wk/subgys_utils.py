@@ -29,7 +29,6 @@ class ArchConfig:
             "max_rank_per_node": 8,
             "nthreads": 48,
             "thread_per_node": 384,
-            "environment": "gyselalibxx/toolchains/genoa.gcc.adastra.spack/environment.sh",
             "run_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={nthreads} --threads-per-core=2",
             "extra_env": {
                 "OMP_DISPLAY_AFFINITY": "TRUE",
@@ -44,7 +43,6 @@ class ArchConfig:
             "max_rank_per_node": 8,
             "nthreads": 1,
             "thread_per_node": 128,
-            "environment": "gyselalibxx/toolchains/mi250.hipcc.adastra.spack/environment.sh",
             "run_cmd": "srun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
             "extra_sbatch": ["#SBATCH --mem=0"],
             "extra_env": {
@@ -91,7 +89,6 @@ def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_y
             "ulimit -s unlimited",
             "ulimit -c 0",
             "",
-            f"source {gyseladir}/{arch_config['environment']}",
             "export KOKKOS_TOOLS_TIMER_JSON=1",
             "export KOKKOS_TOOLS_LIBS=libkp_memory_events.so",
             "export KOKKOS_TOOLS_LIBS=libkp_kernel_timer.so",
