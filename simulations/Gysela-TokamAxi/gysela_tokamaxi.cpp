@@ -2,6 +2,7 @@
 #include <cmath>
 #include <iostream>
 #include <sstream>
+#include <unordered_map>
 
 #include <ddc/ddc.hpp>
 
@@ -77,6 +78,45 @@ char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
     return input_yaml_path;
 }
 
+// Pretty-print the timers for a given section (init, timestepper, etc)
+void print_timers(
+        std::string const& section_name,
+        std::unordered_map<std::string, double> const& timers)
+{
+    // Get the total time for the section
+    double total = 0.;
+    if (timers.find("TOTAL") != timers.end())
+        total = timers.at("TOTAL");
+    else {
+        // Compute it if not available
+        for (auto timer : timers) {
+            // Only consider first-level timers (not xxx/yyy)
+            if (timer.first.find("/") == std::string::npos)
+                total += timer.second;
+        }
+    }
+
+    std::cout << "Time for " << section_name << " = " << total << " s" << std::endl;
+    for (auto timer : timers) {
+        // Exclude TOTAL for the section
+        if (timer.first.compare("TOTAL") == 0)
+            continue;
+        // Only count first-level timers (not xxx/yyy)
+        if (timer.first.find("/") == std::string::npos) {
+            cout << " - " << std::setw(25) << std::left << timer.first << " = " << timer.second
+                 << " s" << endl;
+            // Look for second-level timers (xxx/yyy) for the current timer
+            for (auto subtimer : timers) {
+                if (subtimer.first.find(timer.first + "/") == 0) {
+                    size_t istart = timer.first.length() + 1;
+                    cout << "    | " << std::setw(25) << std::left << subtimer.first.substr(istart)
+                         << " = " << subtimer.second << " s" << endl;
+                }
+            }
+        }
+    }
+}
+
 
 
 //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -84,6 +124,11 @@ char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
 //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 int main(int argc, char** argv)
 {
+    std::unordered_map<std::string, double> timers_init;
+    std::unordered_map<std::string, double> timers_timestepper;
+    std::unordered_map<std::string, double> timers_diagnostics;
+    steady_clock::time_point const start_init = steady_clock::now();
+
     if (argc != 3) {
         display_help(argv[0]);
     }
@@ -98,6 +143,7 @@ int main(int argc, char** argv)
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
     PDI_init(conf_pdi);
+
 
     //----------------------------------------------
     // Extract information from the YAML file
@@ -337,9 +383,8 @@ int main(int argc, char** argv)
                 ddcHelper::get<Phi>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Phi>(B_contra)(idx_B);
             });
 
-    steady_clock::time_point const end_magnetconf = steady_clock::now();
-    double const time_init_magnetconf
-            = std::chrono::duration<double>(end_magnetconf - start_magnetconf).count();
+    timers_init["Magnetic configuration"]
+            = std::chrono::duration<double>(steady_clock::now() - start_magnetconf).count();
 
 
     //----------------------------------------------
@@ -413,9 +458,8 @@ int main(int argc, char** argv)
             get_field(density_sptor2D_host));
     DFieldSpTor2D density_sptor2D(get_field(density_sptor2D_alloc));
 
-    steady_clock::time_point const end_init_fdistribu = steady_clock::now();
-    double const time_init_fdistribu
-            = std::chrono::duration<double>(end_init_fdistribu - start_init_fdistribu).count();
+    timers_init["Distribution functions"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_fdistribu).count();
 
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
@@ -433,10 +477,8 @@ int main(int argc, char** argv)
         ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
     }
 
-    steady_clock::time_point const end_init_elecpotential = steady_clock::now();
-    double const time_init_elecpotential
-            = std::chrono::duration<double>(end_init_elecpotential - start_init_elecpotential)
-                      .count();
+    timers_init["Electrostatic potential"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_elecpotential).count();
 
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
@@ -490,9 +532,8 @@ int main(int argc, char** argv)
             advection_field_tor2d,
             advection_tor2d);
 
-    steady_clock::time_point const end_init_vlasov = steady_clock::now();
-    double const time_init_vlasov
-            = std::chrono::duration<double>(end_init_vlasov - start_init_vlasov).count();
+    timers_init["Vlasov solver"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();
 
     //----------------------------------------------
     // Initialisation of the collision operator
@@ -531,13 +572,13 @@ int main(int argc, char** argv)
         collision_operator = std::make_unique<CollisionOperator<CollisionConfigurationSpTor2DV2D>>(
                 collision_configuration);
     }
-    steady_clock::time_point const end_init_collisions = steady_clock::now();
-    double const time_init_collisions
-            = std::chrono::duration<double>(end_init_collisions - start_init_collisions).count();
+    timers_init["Collisions"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_collisions).count();
 
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
     //----------------------------------------------
+    steady_clock::time_point const start_init_poisson = steady_clock::now();
     //--> Initialisation of the Poisson solver LHS
     steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
@@ -556,9 +597,8 @@ int main(int argc, char** argv)
     poisson_solver.update_coefficients(
             get_const_field(coeff_alpha_alloc),
             get_const_field(coeff_beta_alloc));
-    steady_clock::time_point const end_init_poisson_lhs = steady_clock::now();
-    double const time_init_poisson_lhs
-            = std::chrono::duration<double>(end_init_poisson_lhs - start_init_poisson_lhs).count();
+    timers_init["QN equation/solver_lhs"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_poisson_lhs).count();
 
     //--> Initialisation of the Poisson solver RHS
     steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
@@ -572,18 +612,21 @@ int main(int argc, char** argv)
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
     ChargeDensityCalculator const
             compute_rhs(MPI_COMM_WORLD, get_const_field(quadrature_coeffs), Bstars_QNrhs_builder);
-    steady_clock::time_point const end_init_poisson_rhs = steady_clock::now();
-    double const time_init_poisson_rhs
-            = std::chrono::duration<double>(end_init_poisson_rhs - start_init_poisson_rhs).count();
+    timers_init["QN equation/solver_rhs"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_poisson_rhs).count();
 
     //--> Initialisation of the FKE Poisson solver
     FKEQNSolver qn_solver(poisson_solver, compute_rhs, gradient_cov);
+    timers_init["QN equation"]
+            = std::chrono::duration<double>(steady_clock::now() - start_init_poisson).count();
 
     //--> Initialisation of the fluid moments
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs));
     FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D>
             fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
+
+    timers_init["TOTAL"] = std::chrono::duration<double>(steady_clock::now() - start_init).count();
 
     //---------------------------------------------------------------------
     //-- Global algorithm in time
@@ -598,8 +641,6 @@ int main(int argc, char** argv)
             nbstep_collisions,
             nb_restart);
 
-    double time_algo, time_write;
-
     predictor_corrector(
             fdistribu_tn_sptor2Dv2D_tor2Dsplit,
             fdistribu_buffer_sptor2Dv2D_tor2Dsplit,
@@ -609,23 +650,21 @@ int main(int argc, char** argv)
             iter_fdistribu,
             iter_diags,
             time_globsimu,
-            time_algo,
-            time_write,
             nbiter,
             nbstep_fdistribu,
-            nbstep_diag);
+            nbstep_diag,
+            timers_timestepper,
+            timers_diagnostics);
 
     if (rank == 0) {
-        std::cout << " - Initialisation time : " << std::endl;
-        std::cout << "     - Magnetic configuration  : " << time_init_magnetconf << "s\n";
-        std::cout << "     - Distribution functions  : " << time_init_fdistribu << "s\n";
-        std::cout << "     - Electrostatic potential : " << time_init_elecpotential << "s\n";
-        std::cout << "     - Vlasov solver           : " << time_init_vlasov << "s\n";
-        std::cout << "     - Collisions              : " << time_init_collisions << "s\n";
-        std::cout << "     - Poisson solver_lhs      : " << time_init_poisson_lhs << "s\n";
-        std::cout << "     - Poisson solver_rhs      : " << time_init_poisson_rhs << "s\n";
-        std::cout << " - Algorithm time (nbiter = " << nbiter << ") : " << time_algo << "s\n";
-        std::cout << " - Writing time : " << time_write << "s\n";
+        std::cout << "============================================================" << std::endl;
+        print_timers("initialisation", timers_init);
+        print_timers("timestepper", timers_timestepper);
+        print_timers("diagnostics", timers_diagnostics);
+        std::cout << "============================================================" << std::endl;
+
+        //std::cout << " - Algorithm time (nbiter = " << nbiter << ") : " << time_algo << "s\n";
+        //std::cout << " - Writing time : " << time_write << "s\n";
     }
 
     PC_tree_destroy(&conf_pdi);

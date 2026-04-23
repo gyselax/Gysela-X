@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <unordered_map>
+
 #include "geometry_tokamaxi.hpp"
 
 /**
@@ -31,5 +33,6 @@ public:
             DFieldSpV2DTor2D const fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             DConstFieldTor2D const electrostatic_potential,
             DVectorConstFieldTor2D_cov const gradPhi_cov,
-            double dt) const = 0;
+            double dt,
+            std::unordered_map<std::string, double>& timers) const = 0;
 };

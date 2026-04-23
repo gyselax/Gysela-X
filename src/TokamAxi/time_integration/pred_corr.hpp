@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+
+#include <unordered_map>
+
 #include "BstarTokamAxi.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
@@ -47,9 +50,9 @@ public:
             int64_t& iter_fdistribu,
             int64_t& iter_diags,
             double& time_globsimu,
-            double& time_algo,
-            double& time_write,
             int32_t const nbiter,
             int32_t const nbstep_fdistribu,
-            int32_t const nbstep_diag);
+            int32_t const nbstep_diag,
+            std::unordered_map<std::string, double>& timers_timestepper,
+            std::unordered_map<std::string, double>& timers_diagnostics);
 };
