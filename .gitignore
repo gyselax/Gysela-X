@@ -7,3 +7,5 @@
 /log.build.*
 /log.prepare.*
 *.dump
+/wk/*.png
+

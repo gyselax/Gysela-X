@@ -47,8 +47,8 @@ using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeV2DTor2D, GridTor1, GridTor2>;
 //-----------------------------------------------------
 // --> MPI Layouts
 //-----------------------------------------------------
-using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
-using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+using Tor2DSplit = MPILayout<IdxRangeTor2DV2D, GridTor2, GridTor1>;
+using V2DSplit = MPILayout<IdxRangeV2DTor2D, GridVpar, GridMu>;
 
 //-----------------------------------------------------
 // Include the generated file containing all

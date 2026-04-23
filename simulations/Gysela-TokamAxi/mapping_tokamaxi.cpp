@@ -66,8 +66,6 @@ MappingData initialise_mapping_and_metric(
                 coord_tor2d_centre_field(idx_singular_point) = coord_ij;
                 coord_RZ_centre_field(idx_singular_point) = mapping_tor2d_to_RZ(coord_ij);
             });
-    std::cout << "coord_singular (rho,theta) = " << coord_tor2d_centre_field << std::endl;
-    std::cout << "coord_singular (R,Z) = " << coord_RZ_centre_field << std::endl;
     //VG//eaoter
 
     return {std::move(spline_R_alloc),

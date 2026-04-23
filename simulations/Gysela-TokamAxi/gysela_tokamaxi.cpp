@@ -201,9 +201,19 @@ int main(int argc, char** argv)
             idxrange_glob_sptor2d(idxrange_glob_kinsp, idxrange_glob_tor1, idxrange_glob_tor2);
     IdxRangeV2D const idxrange_glob_v2d(idxrange_glob_vpar, idxrange_glob_mu);
 
-    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
-    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
-    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
+    IdxRangeTor2DV2D const idxrange_glob_tor2Dv2D(
+            idxrange_glob_tor1,
+            idxrange_glob_tor2,
+            idxrange_glob_vpar,
+            idxrange_glob_mu);
+    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_tor2Dv2D, MPI_COMM_WORLD);
+    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(
+            idxrange_glob_kinsp,
+            transpose.get_local_idx_range<Tor2DSplit>());
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
+            idxrange_glob_kinsp,
+            transpose.get_local_idx_range<V2DSplit>());
+
     IdxRangeV2D idxrange_loc_v2d(idxrange_spv2Dtor2D_v2Dsplit);
 
     //----------------------------------------------
