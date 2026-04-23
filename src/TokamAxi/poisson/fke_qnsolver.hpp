@@ -64,5 +64,6 @@ public:
             DFieldTor2D electrostatic_potential,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
                     grad_elecpot_cov,
-            DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit) const override;
+            DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit,
+            std::unordered_map<std::string, double>& timers) const override;
 };

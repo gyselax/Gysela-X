@@ -94,5 +94,6 @@ public:
             DFieldSpV2DTor2D const fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             DConstFieldTor2D const electrostatic_potential,
             DVectorConstFieldTor2D_cov const gradPhi_cov,
-            double dt) const override;
+            double dt,
+            std::unordered_map<std::string, double>& timers) const override;
 };

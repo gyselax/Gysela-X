@@ -10,6 +10,8 @@
 #include "fke_qnsolver.hpp"
 #include "gradient_tokamaxi.hpp"
 
+using std::chrono::steady_clock;
+
 void FKEQNSolver::compute_alpha_beta(
         DFieldTor2D const coeff_alpha,
         DFieldTor2D const coeff_beta,
@@ -54,21 +56,33 @@ FKEQNSolver::FKEQNSolver(
 void FKEQNSolver::operator()(
         DFieldTor2D electrostatic_potential,
         DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> grad_elecpot_cov,
-        DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit) const
+        DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit,
+        std::unordered_map<std::string, double>& timers) const
 {
+    steady_clock::time_point start_timer;
+
     Kokkos::Profiling::pushRegion("FKEQNSolverTokamAxi");
     IdxRangeTor2D const idxrange_tor2d = get_idx_range(electrostatic_potential);
 
     // Compute RHS of the Quasi-Neutrality equation
+    start_timer = steady_clock::now();
     DFieldMemTor2D rhs_alloc("rhs (FKEQNSolver::operator())", idxrange_tor2d);
     m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+    timers["QN equation/RHS"]
+            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
 
     // Solve the QN equation
+    start_timer = steady_clock::now();
     m_poisson_solver(electrostatic_potential, get_const_field(rhs_alloc));
+    timers["QN equation/solve"]
+            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
     Kokkos::Profiling::popRegion();
 
     // Computation of Grad Phi covariant components (Phi being the electrostatic potential)
     Kokkos::Profiling::pushRegion("GradPhiCompute");
+    start_timer = steady_clock::now();
     m_gradient_cov(grad_elecpot_cov, get_const_field(electrostatic_potential));
+    timers["QN equation/gradient Phi"]
+            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
     Kokkos::Profiling::popRegion();
 }

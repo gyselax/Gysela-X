@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
+
+#include <unordered_map>
+
 #include <ddc/ddc.hpp>
 
 #include "ddc_aliases.hpp"
@@ -27,7 +30,8 @@ public:
             DFieldTor2D electrostatic_potential,
             DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
                     grad_elecpot_cov,
-            DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit) const = 0;
+            DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit,
+            std::unordered_map<std::string, double>& timers) const = 0;
 };
 
 class EvaluatorCallTor2D

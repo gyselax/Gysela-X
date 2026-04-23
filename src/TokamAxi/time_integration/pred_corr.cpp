@@ -42,11 +42,11 @@ void PredCorr::operator()(
         int64_t& iter_fdistribu,
         int64_t& iter_diags,
         double& time_globsimu,
-        double& time_algo,
-        double& time_write,
         int32_t const nbiter,
         int32_t const nbstep_fdistribu,
-        int32_t const nbstep_diag)
+        int32_t const nbstep_diag,
+        std::unordered_map<std::string, double>& timers_timestepper,
+        std::unordered_map<std::string, double>& timers_diagnostics)
 {
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
@@ -83,13 +83,16 @@ void PredCorr::operator()(
     //---------------------------------------------------------------------
 
     //--> Poisson solver
+    steady_clock::time_point start_timer = steady_clock::now();
     m_qn_solver(
             electrostatic_potential,
             gradPhi_cov,
-            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
+            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
+            timers_timestepper);
+    timers_timestepper["QN equation"]
+            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
 
     for (int iter_run = 0; iter_run < nbiter + 1; ++iter_run) {
-        steady_clock::time_point const start_algo = steady_clock::now();
         if (rank == 0) {
             cout << "iter_run = " << iter_run << " / " << nbiter
                  << " ; iter_simu = " << iter_globsimu << "; time_simu = " << time_globsimu << endl;
@@ -102,9 +105,12 @@ void PredCorr::operator()(
             double const effectivedt = predratio * m_deltat;
 
             //--> Copy f(tn) into f(tn+1)
+            start_timer = steady_clock::now();
             ddc::parallel_deepcopy(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_tn_sptor2Dv2D_tor2Dsplit);
+            timers_timestepper["Copy of f"]
+                    += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
 
             // --> Collision operator on nbstep_collision * dt
             if (m_nbstep_collisions != -1) {
@@ -112,45 +118,60 @@ void PredCorr::operator()(
                     if (rank == 0) {
                         std::cout << iter_run << "- Collision operator" << std::endl;
                     }
+                    start_timer = steady_clock::now();
                     (*m_collision_operator)(
                             fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                             m_nbstep_collisions * m_deltat);
+                    timers_timestepper["Collisions"]
+                            += std::chrono::duration<double>(steady_clock::now() - start_timer)
+                                       .count();
                 }
             }
 
             // --> Solve Vlasov
+            start_timer = steady_clock::now();
             m_vlasov_solver(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_buffer_spv2Dtor2D_v2Dsplit,
                     get_const_field(electrostatic_potential),
                     get_const_field(gradPhi_cov),
-                    effectivedt);
+                    effectivedt,
+                    timers_timestepper);
+            timers_timestepper["Vlasov equation"]
+                    += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
 
             //--> Poisson solver
+            start_timer = steady_clock::now();
             m_qn_solver(
                     electrostatic_potential,
                     gradPhi_cov,
-                    get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit));
+                    get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
+                    timers_timestepper);
+            timers_timestepper["QN equation"]
+                    += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
         }
 
         //--> Copy f(tn) into f(tn+1)
+        start_timer = steady_clock::now();
         ddc::parallel_deepcopy(
                 fdistribu_tn_sptor2Dv2D_tor2Dsplit,
                 fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
-
-        steady_clock::time_point const end_algo = steady_clock::now();
-        time_algo += std::chrono::duration<double>(end_algo - start_algo).count();
+        timers_timestepper["Copy of f"]
+                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
 
         //----------------------------------------------
         // Save in I/O file
         //----------------------------------------------
 
-        steady_clock::time_point const start_write = steady_clock::now();
         if ((iter_run % nbstep_diag == 0) && (iter_run > 0)) {
             iter_diags = iter_diags + 1;
             ddc::expose_to_pdi("iter_glob", iter_globsimu);
             ddc::expose_to_pdi("nb_restart", m_nb_restart);
             if (iter_run < nbiter + 1) {
+                steady_clock::time_point const start_diag_moments = steady_clock::now();
+
+                Kokkos::Profiling::pushRegion("ComputeDiagnostics");
+                start_timer = steady_clock::now();
                 // --> Compute Fluid moments and transfer them to Host
                 m_fluid_moments_op.compute_all_moments(
                         MPI_COMM_WORLD,
@@ -158,8 +179,11 @@ void PredCorr::operator()(
                         Upar_sptor2D,
                         temperature_sptor2D,
                         get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit));
+                timers_diagnostics["Moments/computation"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
 
                 // --> Transfer the fluid moments
+                start_timer = steady_clock::now();
                 auto density_sptor2D_host_alloc = ddc::create_mirror_view(density_sptor2D);
                 auto temperature_sptor2D_host_alloc = ddc::create_mirror_view(temperature_sptor2D);
                 auto Upar_sptor2D_host_alloc = ddc::create_mirror_view(Upar_sptor2D);
@@ -175,6 +199,14 @@ void PredCorr::operator()(
                         = ddc::create_mirror_view(electrostatic_potential);
                 DFieldTor2D_host electrostatic_potential_host(electrostatic_potential_host_alloc);
                 ddc::parallel_deepcopy(electrostatic_potential_host, electrostatic_potential);
+
+                timers_diagnostics["Moments/GPU-CPU transfers"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+                Kokkos::Profiling::popRegion();
+
+                Kokkos::Profiling::pushRegion("WriteDiagnostics");
+                start_timer = steady_clock::now();
+
                 if (rank == 0) {
                     std::cout << " ---> Save diagnostic " << iter_diags << " at iteration "
                               << iter_globsimu << " for time " << time_globsimu << std::endl;
@@ -187,11 +219,23 @@ void PredCorr::operator()(
                             .with("Upar", Upar_sptor2D_host)
                             .with("electrostatic_potential", electrostatic_potential_host);
                 }
+
+                timers_diagnostics["Moments/file writing"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+                Kokkos::Profiling::popRegion();
+
+                timers_diagnostics["Moments"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_diag_moments)
+                                   .count();
             }
             if ((iter_run % nbstep_fdistribu == 0) || (iter_run == nbiter)) {
+                steady_clock::time_point const start_diag_restart = steady_clock::now();
+
                 iter_fdistribu = iter_fdistribu + 1;
 
                 // --> Transfer the distribution function
+                Kokkos::Profiling::pushRegion("ComputeCheckpointing");
+                start_timer = steady_clock::now();
                 auto fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc
                         = ddc::create_mirror_view(fdistribu_tn_sptor2Dv2D_tor2Dsplit);
                 DFieldSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
@@ -200,18 +244,30 @@ void PredCorr::operator()(
                         fdistribu_sptor2Dv2D_tor2Dsplit_host,
                         fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
 
+                timers_diagnostics["Checkpointing/GPU-CPU transfers"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+                Kokkos::Profiling::popRegion();
+
                 if (rank == 0) {
                     std::cout << " ---> Save distribution function at iteration " << iter_globsimu
                               << " for time " << time_globsimu << std::endl;
                 }
+                Kokkos::Profiling::pushRegion("WriteCheckpointing");
+                start_timer = steady_clock::now();
+
                 ddc::PdiEvent("write_changed_quantities")
                         .with("iter_fdistribu", iter_fdistribu)
                         .with("time_fdistribu", time_globsimu)
                         .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-            }
 
-            steady_clock::time_point const end_write = steady_clock::now();
-            time_write += std::chrono::duration<double>(end_write - start_write).count();
+                timers_diagnostics["Checkpointing/file writing"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+                Kokkos::Profiling::popRegion();
+
+                timers_diagnostics["Checkpointing"]
+                        += std::chrono::duration<double>(steady_clock::now() - start_diag_restart)
+                                   .count();
+            }
         }
         time_globsimu = time_globsimu + m_deltat;
         iter_globsimu = iter_globsimu + 1;
