@@ -170,7 +170,7 @@ void PredCorr::operator()(
             if (iter_run < nbiter + 1) {
                 steady_clock::time_point const start_diag_moments = steady_clock::now();
 
-                Kokkos::Profiling::pushRegion("ComputeDiagnostics");
+                Kokkos::Profiling::pushRegion("(GX) ComputeDiagnostics");
                 start_timer = steady_clock::now();
                 // --> Compute Fluid moments and transfer them to Host
                 m_fluid_moments_op.compute_all_moments(
@@ -204,7 +204,7 @@ void PredCorr::operator()(
                         += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
                 Kokkos::Profiling::popRegion();
 
-                Kokkos::Profiling::pushRegion("WriteDiagnostics");
+                Kokkos::Profiling::pushRegion("(GX) WriteDiagnostics");
                 start_timer = steady_clock::now();
 
                 if (rank == 0) {
@@ -234,7 +234,7 @@ void PredCorr::operator()(
                 iter_fdistribu = iter_fdistribu + 1;
 
                 // --> Transfer the distribution function
-                Kokkos::Profiling::pushRegion("ComputeCheckpointing");
+                Kokkos::Profiling::pushRegion("(GX) ComputeCheckpointing");
                 start_timer = steady_clock::now();
                 auto fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc
                         = ddc::create_mirror_view(fdistribu_tn_sptor2Dv2D_tor2Dsplit);
@@ -252,7 +252,7 @@ void PredCorr::operator()(
                     std::cout << " ---> Save distribution function at iteration " << iter_globsimu
                               << " for time " << time_globsimu << std::endl;
                 }
-                Kokkos::Profiling::pushRegion("WriteCheckpointing");
+                Kokkos::Profiling::pushRegion("(GX) WriteCheckpointing");
                 start_timer = steady_clock::now();
 
                 ddc::PdiEvent("write_changed_quantities")

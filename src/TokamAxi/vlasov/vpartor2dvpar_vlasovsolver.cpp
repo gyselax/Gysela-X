@@ -43,13 +43,15 @@ void VparTor2DVparVlasovSolver::operator()(
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
 
     //------------------------------------------------------
-    //  Advection in vpar direction on dt/0.5
+    //  Advection in vpar direction on dt/2
     //------------------------------------------------------
     // --> Computation of the advection field for vpar advection
+    Kokkos::Profiling::pushRegion("(GX) Advection vpar coeffs");
     start_timer = steady_clock::now();
     m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
     timers["Vlasov equation/advection coeffs"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
     //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
     //VG//IdxRangeTor2 idxrange_tor2_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
     //VG//IdxRangeTor1 idxrange_tor1_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
@@ -60,15 +62,18 @@ void VparTor2DVparVlasovSolver::operator()(
     //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][IdxTor2(0)][IdxVpar(0)][IdxMu(1)]);
     //VG//std::cout << std::scientific << "Advecfield_vpar theta 0 = " << get_const_field(field_tmp_tor1) << std::endl;
 
-    // --> Advection in vpar direction on dt/0.5
+    // --> Advection in vpar direction on dt/2
+    Kokkos::Profiling::pushRegion("(GX) Advection vpar");
     start_timer = steady_clock::now();
     m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit, advecfield_vpar, 0.5 * dt);
     timers["Vlasov equation/advection vpar"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the V2DDistributed layout
     //---------------------------------------------------------------
+    Kokkos::Profiling::pushRegion("(GX) MPI Transpose");
     start_timer = steady_clock::now();
     m_transpose(
             Kokkos::DefaultExecutionSpace(),
@@ -76,25 +81,31 @@ void VparTor2DVparVlasovSolver::operator()(
             get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
     timers["Vlasov equation/MPI transposition"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
 
     //---------------------------------------------------------------
     // Advection in (r,theta) direction on dt
     //---------------------------------------------------------------
     //--> Computation of the advection field for (r,theta) advection
+    Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
     start_timer = steady_clock::now();
     m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
     timers["Vlasov equation/advection coeffs"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
 
     // ---> Advection in (r,theta) direction on dt
+    Kokkos::Profiling::pushRegion("(GX) Advection 2D");
     start_timer = steady_clock::now();
     m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
     timers["Vlasov equation/advection 2D"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the Tor2DDistributed layout
     //---------------------------------------------------------------
+    Kokkos::Profiling::pushRegion("(GX) MPI Transpose");
     start_timer = steady_clock::now();
     m_transpose(
             Kokkos::DefaultExecutionSpace(),
@@ -102,12 +113,15 @@ void VparTor2DVparVlasovSolver::operator()(
             get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
     timers["Vlasov equation/MPI transposition"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
 
     //---------------------------------------------------------------
-    // Advection in vpar direction on dt/0.5
+    // Advection in vpar direction on dt/2
     //---------------------------------------------------------------
+    Kokkos::Profiling::pushRegion("(GX) Advection vpar");
     start_timer = steady_clock::now();
     m_advection_vpar(fdistribu_sptor2Dv2D_tor2Dsplit, advecfield_vpar, 0.5 * dt);
     timers["Vlasov equation/advection vpar"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
 }
