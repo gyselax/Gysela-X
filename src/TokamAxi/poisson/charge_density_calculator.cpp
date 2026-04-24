@@ -22,8 +22,6 @@ void ChargeDensityCalculator::operator()(
         DFieldTor2D charge_density,
         DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const
 {
-    Kokkos::Profiling::pushRegion("MpiChargeDensityCalculator");
-
     BstarTokamAxi Bstars_op_proxy = m_Bstars_op;
 
     IdxRangeSp const idx_range_kinspec = get_idx_range<Species>(allfdistribu_tor2Dsplit);
@@ -67,6 +65,4 @@ void ChargeDensityCalculator::operator()(
             MPI_type_descriptor_t<double>,
             MPI_SUM,
             m_comm);
-
-    Kokkos::Profiling::popRegion();
 }
