@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "advection_field_rhotheta_tokamaxi.hpp"
-#include "advection_field_vpar_tokamaxi.hpp"
+#include "advection_field_tor2d.hpp"
+#include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
@@ -19,6 +19,12 @@ using IdxRangeB = IdxRangeTor2D;
 using IdxRangeSpTor2DMuAdvecVpar
         = ddc::replace_dim_of_t<IdxRangeSpTor2DV2D, GridVpar, ddc::Deriv<Vpar>>;
 
+using AdvecFieldVpar = AdvectionFieldVpar<
+        ToroidalAxiToCartesianMapping,
+        IdxRangeTor2D,
+        IdxRangeSpTor2DV2D,
+        IdxRangeTor2D>;
+
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
         IdxRangeSpTor2DV2D,
@@ -26,6 +32,12 @@ using AdvectionVpar = BslAdvection1D<
         SplineVparInterpolator,
         SplineVparInterpolator,
         EulerBuilder>;
+
+using AdvecFieldTor2D = AdvectionFieldTor2D<
+        ToroidalAxiToCartesianMapping,
+        IdxRangeTor2D,
+        IdxRangeSpV2DTor2D,
+        IdxRangeTor2D>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
 using LogicalToPseudoPhysicalMapping = CircularToCartesian<Tor1, Tor2, X_pC, Y_pC>;
