@@ -15,6 +15,7 @@ Example commands that could be added:
 ============================================================================
 """
 
+import argparse
 from argparse import ArgumentParser
 
 from gyselax.diagnostics.extract_slice import (
@@ -30,14 +31,18 @@ from gyselax.common import run
 
 
 def main():
-    parser = ArgumentParser(description="Gysela-X diagnostics tools")
+    parser = ArgumentParser(description="Gysela-X diagnostics tools", formatter_class=argparse.RawTextHelpFormatter)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    extract_parser = subparsers.add_parser("extract_slice", help="Extract slices")
+    extract_parser = subparsers.add_parser(
+        "extract_slice", help="Extract slices", formatter_class=argparse.RawTextHelpFormatter
+    )
     setup_extract_slice_parser(extract_parser)
     extract_parser.set_defaults(func=extract_main)
 
-    compare_parser = subparsers.add_parser("compare_slice", help="Compare slices")
+    compare_parser = subparsers.add_parser(
+        "compare_slice", help="Compare slices", formatter_class=argparse.RawTextHelpFormatter
+    )
     setup_compare_slice_parser(compare_parser)
     compare_parser.set_defaults(func=compare_main)
 

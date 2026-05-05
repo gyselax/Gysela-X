@@ -31,7 +31,14 @@ def setup_extract_slice_parser(parser):
         nargs="?",
         default=None,
         type=str,
-        help="Position of the slice to extract (default: '')",
+        help=(
+            "Specify the slice to extract as comma-separated 'dim=value' pairs.\n"
+            "Integers denote indices (-1 for the last index), while floats denote coordinate values.\n"
+            "Omitting 'time' will generate an animation.\n"
+            "Example: -s 'time=-1,species=0,vpar=0.1,mu=5'\n"
+            "Default: None -> the script automatically generates a grid of representative subplots\n"
+            "based on the dataset's dimensions. "
+        ),
     )
     parser.add_argument(
         "-o",
@@ -44,9 +51,19 @@ def setup_extract_slice_parser(parser):
         help="output PNG/MP4 filename for the plot",
     )
     parser.add_argument(
-        "-d", "--dataset", action="store", nargs="?", default=None, type=str, help="Name of the dataset to plot"
+        "-d",
+        "--dataset",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        help="Target variable to plot. Run with --keys to view all available variable names.",
     )
-    parser.add_argument("--keys", action="store_true", help="Shows the keys stored in the hdf5 file")
+    parser.add_argument(
+        "--keys",
+        action="store_true",
+        help="Display all available variable keys stored in the NetCDF4 files (and associated dimensions, shape, timesteps).",
+    )
     parser.add_argument(
         "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
     )
@@ -65,7 +82,9 @@ def setup_extract_slice_parser(parser):
 
 def main(args=None):
     if args is None:
-        parser = argparse.ArgumentParser(description="Extract slices from 5D distribution function")
+        parser = argparse.ArgumentParser(
+            description="Extract slices from 5D distribution function", formatter_class=argparse.RawTextHelpFormatter
+        )
         setup_extract_slice_parser(parser)
         args = parser.parse_args()
 
