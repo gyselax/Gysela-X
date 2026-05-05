@@ -17,6 +17,7 @@ Example commands that could be added:
 ============================================================================
 """
 
+import argparse
 from argparse import ArgumentParser
 from gyselax.initialisation.gyselaX_init import setup_init_parser
 from gyselax.initialisation.gyselaX_init import main as init_main
@@ -32,7 +33,7 @@ from gyselax.diagnostics.copy_to_hdf5 import main as copy_to_hdf5_main
 
 def main():
     """Main entry point for gyselax command."""
-    parser = ArgumentParser(description="Gysela-X python tools")
+    parser = ArgumentParser(description="Gysela-X python tools", formatter_class=argparse.RawTextHelpFormatter)
     subparsers = parser.add_subparsers(dest="command", title="Available commands", required=False)
 
     # ============================================================================
@@ -40,7 +41,9 @@ def main():
     # ============================================================================
     # Add init subcommand
     init_description = "Initialisation of GyselaX"
-    init_parser = subparsers.add_parser("init", description=init_description, help=init_description)
+    init_parser = subparsers.add_parser(
+        "init", description=init_description, help=init_description, formatter_class=argparse.RawTextHelpFormatter
+    )
     setup_init_parser(init_parser)
     init_parser.set_defaults(func=init_main)
 
@@ -49,20 +52,29 @@ def main():
     # ============================================================================
     diagnostics_description = "Diagnostics of GyselaX"
     diagnostics_parser = subparsers.add_parser(
-        "diagnostics", description=diagnostics_description, help=diagnostics_description
+        "diagnostics",
+        description=diagnostics_description,
+        help=diagnostics_description,
+        formatter_class=argparse.RawTextHelpFormatter,
     )
     diag_subparser = diagnostics_parser.add_subparsers(dest="diag_command", required=True)
 
     compare_description = "Compare slices"
     compare_parser = diag_subparser.add_parser(
-        "compare_slice", description=compare_description, help=compare_description
+        "compare_slice",
+        description=compare_description,
+        help=compare_description,
+        formatter_class=argparse.RawTextHelpFormatter,
     )
     setup_compare_slice_parser(compare_parser)
     compare_parser.set_defaults(func=compare_main)
 
-    extract_description = "Extract slices"
+    extract_description = "Extract, export & plot slices"
     extract_parser = diag_subparser.add_parser(
-        "extract_slice", description=extract_description, help=extract_description
+        "extract_slice",
+        description=extract_description,
+        help=extract_description,
+        formatter_class=argparse.RawTextHelpFormatter,
     )
     setup_extract_slice_parser(extract_parser)
     extract_parser.set_defaults(func=extract_main)

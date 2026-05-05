@@ -543,18 +543,36 @@ class Field(xr.Dataset):
             if figname is None:
                 figname = meta["figname"]
             ndim = meta["data"].ndim
-            return self._PLOTTERS_STATIC[ndim](
-                self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation
-            )
+            try:
+                return self._PLOTTERS_STATIC[ndim](
+                    self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation
+                )
+            except KeyError as e:
+                max_allowed = max(self._PLOTTERS_STATIC.keys())
+                error_msg = (
+                    f"Static plots only support up to {max_allowed} dimensions, "
+                    f"but the requested slice has {ndim} dimensions (dims: {meta['dims']}). "
+                    f"Please provide more constraints in '--select' parser arg to reduce the dimensionality."
+                )
+                raise KeyError(error_msg) from e
 
         else:
             meta = self._prepare_dynamic_slice(quantity, dict_select, cartesian_coords, delta=delta)
             if figname is None:
                 figname = meta["figname"]
             ndim = meta["data"].ndim
-            return self._PLOTTERS_DYNAMIC[ndim](
-                self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation
-            )
+            try:
+                return self._PLOTTERS_DYNAMIC[ndim](
+                    self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation
+                )
+            except KeyError as e:
+                max_allowed = max(self._PLOTTERS_DYNAMIC.keys())
+                error_msg = (
+                    f"Dynamic/animated plots only support up to {max_allowed} dimensions (including time), "
+                    f"but the requested slice has {ndim} dimensions (dims: {meta['dims']} + time). "
+                    f"Please provide more constraints in '--select' parser arg to reduce the dimensionality."
+                )
+                raise KeyError(error_msg) from e
 
     def export_dataset(self, quantity: str, str_select: Optional[str] = None, filename: Optional[str] = None):
         """
