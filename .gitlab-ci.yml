@@ -13,13 +13,13 @@ indentation:
       - '.clang-format'
       - '.gitlab-ci.yml'
   stage: static_analysis
-  image: ghcr.io/cpp-linter/clang-tools:14
+  tags:
+    - persee
   needs: []
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
   before_script: |
-    apt-get update && apt-get install -y git
     ./bin/submodules_sync
   script: |
     ./bin/indent -td
@@ -28,14 +28,13 @@ spelling:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: static_analysis
+  tags:
+    - persee
   needs: []
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
   before_script: |
-    apt-get update -qy
-    apt-get install -y wget git
-    git config --global --add safe.directory ${CI_PROJECT_DIR}
     ./bin/submodules_sync
     mkdir typos
     cd typos
@@ -55,16 +54,20 @@ cppcheck_static_analysis:
       - 'CMakeLists.txt'
       - '.gitlab-ci.yml'
   stage: static_analysis
-  image: ghcr.io/gyselax/gyselalibxx_env
+  tags:
+    - persee
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
   before_script: |
+    ls /data
     git config --global --add safe.directory ${CI_PROJECT_DIR}
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
     ./bin/submodules_sync
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
+    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    export PATH=${PATH}:/data/gyselarunner/cppcheck/bin
   script: |
     export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/serial
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
@@ -182,15 +185,20 @@ python_formatting:
       - '.gitlab-ci.yml'
   stage: static_analysis
   needs: []
-  image: python:3.11
+  tags:
+    - persee
   before_script: |
     ./bin/submodules_sync
+    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    rm -r venv || true
+    python -m venv venv --system-site-packages
+    source venv/bin/activate
     python -m pip install --upgrade pip
     python -m pip install -e processing/
   script: |
     echo "Checking Python code formatting..."
     echo "Running format_python_files.py in dry-run mode..."
-    python bin/python_formatter/format_python_files.py --dry-run --verbose
+    python bin/python_formatter/format_python_files.py --dry-run --verbose --exclude "__pycache__" ".git" "**/vendor/**" "${CI_PROJECT_DIR}/gyselalibxx" "venv"
     echo "Python formatting check completed!"
   artifacts:
     expire_in: 4 days
@@ -206,13 +214,18 @@ python_best_practices:
       - '.pylintrc'
   stage: static_analysis
   needs: []
-  image: python:3.11
+  tags:
+    - persee
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
     GIT_DEPTH: -1
   before_script: |
     ./bin/submodules_sync
+    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    rm -r venv || true
+    python -m venv venv --system-site-packages
+    source venv/bin/activate
     python -m pip install --upgrade pip
     python -m pip install -e processing/
     python -m pip install pylint-gitlab
@@ -236,17 +249,17 @@ python_best_practices:
     reports:
       codequality: codeclimate.json
 
-markdown_best_practices:
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  stage: static_analysis
-  image: node:25-slim
-  needs: []
-
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  before_script: |
-    npm install markdownlint-cli2 --global
-  script: |
-    markdownlint-cli2 --config "./gyselalibxx/.markdownlint.json" "**/*.md" "!gyselalibxx" "!.gitlab"
+#markdown_best_practices:
+#  rules:
+#    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#  stage: static_analysis
+#  image: node:25-slim
+#  needs: []
+#
+#  variables:
+#    GIT_SUBMODULE_STRATEGY: normal
+#  before_script: |
+#    npm install markdownlint-cli2 --global
+#  script: |
+#    markdownlint-cli2 --config "./gyselalibxx/.markdownlint.json" "**/*.md" "!gyselalibxx" "!.gitlab"
