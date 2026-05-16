@@ -20,6 +20,7 @@ target_link_libraries(Gysela-Stellarator PUBLIC
   gyselax::collisions_tokamaxi 
   gyselax::time_integration_tokamaxi
   gyselax::coord_transformations_gyselax
+  gyselax::io_helpers
 # gyselax::fluidmoments_gyselax
 #  gyselax::gyrokinetic_tokamaxi
 #  gyselax::math_tools_tokamaxi

@@ -59,13 +59,18 @@ def init_mesh(dic_mesh):
 
     # Create breakpoints and grid associated to each direction
     for name, coord_info in coords.items():
-        coord_info["breakpoints"] = np.linspace(coord_info["min"], coord_info["max"], nb_bkpoints[name])
-        coord_info["grid"] = mut.get_greville_points(
-            coord_info["breakpoints"], param_dims[name]["boundary"], spline_degree=param_dims[name]["spline_degree"]
-        )
-        grid = coord_info["grid"]
-        dx = grid[1:] - grid[:-1]
-        print(f"{name:6s}: dx=[{min(dx):.6f}, {max(dx):.6f}], grid=[{grid.min():.6f}, {grid.max():.6f}]")
+        if name == "mu":
+            sqrt_mu = np.linspace(np.sqrt(coord_info["min"]), np.sqrt(coord_info["max"]), nb_bkpoints[name])
+            coord_info["grid"] = sqrt_mu**2
+            # Fill the breakpoints in mu with dummy values (zero)
+            # as it should not be used
+            coord_info["breakpoints"] = 0.0 * sqrt_mu
+        else:
+            coord_info["breakpoints"] = np.linspace(coord_info["min"], coord_info["max"], nb_bkpoints[name])
+            coord_info["grid"] = mut.get_greville_points(
+                coord_info["breakpoints"], param_dims[name]["boundary"], spline_degree=param_dims[name]["spline_degree"]
+            )
+        # end if mu
 
     # Create the xarray Dataset with the extracted coordinates
 

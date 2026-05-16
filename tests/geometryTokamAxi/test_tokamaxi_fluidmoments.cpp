@@ -36,11 +36,11 @@ static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
     CoordTor2 const theta_min(0.);
     CoordTor2 const theta_max(2 * M_PI);
     IdxStepTor2 const theta_size(4);
-    CoordVpar const vpar_min(-7.);
-    CoordVpar const vpar_max(7.);
+    CoordVpar const vpar_min(-10.);
+    CoordVpar const vpar_max(10.);
     IdxStepVpar const vpar_size(128);
     CoordMu const mu_min(0.);
-    CoordMu const mu_max(12.);
+    CoordMu const mu_max(20.);
     IdxStepMu const mu_size(256);
 
     // Creating mesh & supports
@@ -49,7 +49,6 @@ static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
             build_uniform_break_points(theta_min, theta_max, theta_size));
     ddc::init_discrete_space<BSplinesVpar>(
             build_uniform_break_points(vpar_min, vpar_max, vpar_size));
-    ddc::init_discrete_space<BSplinesMu>(build_uniform_break_points(mu_min, mu_max, mu_size));
 
     ddc::init_discrete_space<GridTor1>(ExampleSplineInterpPointsTor1::get_sampling<GridTor1>());
     ddc::init_discrete_space<GridTor2>(ExampleSplineInterpPointsTor2::get_sampling<GridTor2>());
@@ -58,12 +57,15 @@ static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
     ddc::init_discrete_space<GridVpar>(
             SplineInterpPointsVpar::get_sampling<GridVpar>(vpar_grid_points));
     std::vector<CoordMu> mu_grid_points(build_uniform_break_points(mu_min, mu_max, mu_size));
-    ddc::init_discrete_space<GridMu>(SplineInterpPointsMu::get_sampling<GridMu>(mu_grid_points));
+    ddc::init_discrete_space<GridMu>(mu_grid_points);
 
     IdxRangeTor1 gridtor1(ExampleSplineInterpPointsTor1::get_domain<GridTor1>());
     IdxRangeTor2 gridtor2(ExampleSplineInterpPointsTor2::get_domain<GridTor2>());
     IdxRangeVpar gridvpar(SplineInterpPointsVpar::get_domain<GridVpar>());
-    IdxRangeMu gridmu(SplineInterpPointsMu::get_domain<GridMu>());
+
+    IdxMu lbound(0);
+    IdxRangeMu gridmu(lbound, mu_size);
+
     IdxRangeSpTor2DV2D const
             idxrange_sptor2dv2d(idxrange_kinsp, gridvpar, gridmu, gridtor1, gridtor2);
 

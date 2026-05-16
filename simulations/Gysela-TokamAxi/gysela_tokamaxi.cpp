@@ -221,10 +221,7 @@ int main(int argc, char** argv)
             GridVpar,
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
-    IdxRangeMu const idxrange_glob_mu = init_spline_dependent_idx_range<
-            GridMu,
-            BSplinesMu,
-            SplineInterpPointsMu>(conf_gyselax, "mu");
+    IdxRangeMu const idxrange_glob_mu = init_mesh_idx_range<GridMu>(conf_gyselax, "mu");
     if (nbstep_collisions != -1) {
         int Nvpar(idxrange_glob_vpar.size());
         int Nmu(idxrange_glob_mu.size());
@@ -294,7 +291,6 @@ int main(int argc, char** argv)
             "breakpoints_vpar",
             ddc::discrete_space<BSplinesVpar>().break_point_domain());
     expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
-    expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
     expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
     //----------------------------------------------
@@ -602,12 +598,8 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver RHS
     steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
-    SplineMuBuilder const builder_mu(idxrange_glob_mu);
     DFieldMemV2D const quadrature_coeffs(
-            neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
-                    idxrange_glob_v2d,
-                    spline_interpolator_vpar.get_builder(),
-                    builder_mu));
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
     ChargeDensityCalculator const

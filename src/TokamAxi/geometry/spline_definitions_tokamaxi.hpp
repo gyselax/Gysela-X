@@ -32,13 +32,9 @@ struct PolarBSplinesTor1Tor2 : PolarBSplines<BSplinesTor1, BSplinesTor2, 1>
 struct BSplinesVpar : ddc::NonUniformBSplines<Vpar, BSDegreeVpar>
 {
 };
-struct BSplinesMu : ddc::NonUniformBSplines<Mu, BSDegreeMu>
-{
-};
 ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;
 ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
 ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HOMOGENEOUS_HERMITE;
-ddc::BoundCond constexpr SplineMuBoundary = ddc::BoundCond::HERMITE;
 ExtrapolationRule constexpr SplineVparExtrapolation = ExtrapolationRule::CONSTANT;
 
 using SplineInterpPointsR = ddcHelper::
@@ -47,8 +43,6 @@ using SplineInterpPointsTor2 = ddcHelper::
         NonUniformInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
 using SplineInterpPointsVpar = ddcHelper::
         NonUniformInterpolationPoints<BSplinesVpar, SplineVparBoundary, SplineVparBoundary>;
-using SplineInterpPointsMu
-        = ddcHelper::NonUniformInterpolationPoints<BSplinesMu, SplineMuBoundary, SplineMuBoundary>;
 
 // ---- BSplines ----
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
@@ -119,17 +113,6 @@ using SplineVparInterpolator = SplineInterpolator<
         SplineVparExtrapolation,
         SplineVparBoundary,
         SplineVparBoundary>;
-
-// 1D spline builder and evaluator in mu direction
-using SplineMuBuilder = ddc::SplineBuilder<
-        Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesMu,
-        GridMu,
-        SplineMuBoundary,
-        SplineMuBoundary,
-        ddc::SplineSolver::LAPACK>;
-
 
 // Tor2D spline representation
 using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
