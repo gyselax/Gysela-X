@@ -36,6 +36,7 @@
 #include "euler.hpp"
 #include "geometry_stellarator.hpp"
 #include "input.hpp"
+#include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
@@ -223,10 +224,7 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
             GridVpar,
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
-    IdxRangeMu idxrange_glob_mu = init_spline_dependent_idx_range<
-            GridMu,
-            BSplinesMu,
-            SplineInterpPointsMu>(conf_gyselax, "mu");
+    IdxRangeMu const idxrange_glob_mu = init_mesh_idx_range<GridMu>(conf_gyselax, "mu");
 
     if (params.nbstep_collisions != -1) {
         int Nvpar(idxrange_glob_vpar.size());
@@ -300,7 +298,6 @@ void expose_mesh_to_pdi(MeshData const& mesh)
             "breakpoints_vpar",
             ddc::discrete_space<BSplinesVpar>().break_point_domain());
     expose_mesh_to_pdi("grid_vpar", IdxRangeVpar(mesh.idxrange_glob_sptor3Dv2D));
-    expose_mesh_to_pdi("breakpoints_mu", ddc::discrete_space<BSplinesMu>().break_point_domain());
     expose_mesh_to_pdi("grid_mu", IdxRangeMu(mesh.idxrange_glob_sptor3Dv2D));
 }
 

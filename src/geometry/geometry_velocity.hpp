@@ -7,7 +7,7 @@
 struct GridVpar : UniformGridBase<Vpar>
 {
 };
-struct GridMu : UniformGridBase<Mu>
+struct GridMu : NonUniformGridBase<Mu>
 {
 };
 

@@ -60,7 +60,6 @@ metadata:
   breakpoints_tor1_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_tor2_extents: { type: array, subtype: size_t, size: 1 }
   breakpoints_vpar_extents: { type: array, subtype: size_t, size: 1 }
-  breakpoints_mu_extents: { type: array, subtype: size_t, size: 1 }
   tor1_extents: { type: array, subtype: size_t, size: 1 }
   tor2_extents: { type: array, subtype: size_t, size: 1 }
   vpar_extents: { type: array, subtype: size_t, size: 1 }
@@ -77,10 +76,6 @@ metadata:
     type: array
     subtype: double
     size: [ '$breakpoints_vpar_extents[0]' ]
-  breakpoints_mu:
-    type: array
-    subtype: double
-    size: [ '$breakpoints_mu_extents[0]' ]
   tor1: tor1_double
   tor2: tor2_double
   vpar:
@@ -183,12 +178,10 @@ plugins:
     - file: '${initconfig_filename}'
       on_event: [read_mu_extents]
       read:
-        breakpoints_mu_extents: {size_of: breakpoints_mu}
         mu_extents: {size_of: mu}
     - file: '${initconfig_filename}'
       on_event: [read_mu]
       read:
-        breakpoints_mu: ~
         mu: ~
 
     #-- Read magnetic config
