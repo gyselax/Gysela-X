@@ -11,3 +11,4 @@ Please complete the checklist to ensure that all tasks are completed before mark
 - [ ] Documentation was added
 - [ ] New Python dependencies are mentioned in pyproject.toml
 - [ ] New functionalities are accessible from `gyselax-tools`
+- [ ] Differences with the Fortran version are mentioned and justified in the description
