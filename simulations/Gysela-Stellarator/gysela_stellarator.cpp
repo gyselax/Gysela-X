@@ -441,7 +441,7 @@ std::optional<DFieldSpTor3DV2D> read_distribution_function(
 {
     int64_t iter_globsimu;
     double time_globsimu;
-    int32_t id_run;
+    int64_t id_run;
     int64_t iter_fdistribu;
     DFieldMemSpTor3DV2D_host fdistribu_sptor3Dv2D_tor3Dsplit_host(
             mesh.idxrange_sptor3Dv2D_tor3Dsplit);

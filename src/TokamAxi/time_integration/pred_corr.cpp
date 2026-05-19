@@ -17,8 +17,8 @@ PredCorr::PredCorr(
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         Diagnostics& diagnostics,
         double deltat,
-        int32_t nbstep_collisions,
-        int32_t max_iter_pred_corr)
+        int64_t nbstep_collisions,
+        int64_t max_iter_pred_corr)
     : m_max_iter_pred_corr(max_iter_pred_corr)
     , m_nbstep_collisions(nbstep_collisions)
     , m_deltat(deltat)
@@ -38,7 +38,7 @@ void PredCorr::operator()(
         DFieldTor2D electrostatic_potential,
         int64_t& iter_globsimu,
         double& time_globsimu,
-        int32_t const nbiter,
+        int64_t const nbiter,
         std::unordered_map<std::string, double>& timers_timestepper,
         std::unordered_map<std::string, double>& timers_diagnostics)
 {
@@ -84,7 +84,7 @@ void PredCorr::operator()(
             false,
             timers_diagnostics);
 
-    for (int32_t iter_run = 1; iter_run < nbiter + 1; ++iter_run) {
+    for (int64_t iter_run = 1; iter_run < nbiter + 1; ++iter_run) {
         time_globsimu = time_globsimu + m_deltat;
         iter_globsimu = iter_globsimu + 1;
 
