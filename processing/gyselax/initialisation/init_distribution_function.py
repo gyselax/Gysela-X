@@ -131,7 +131,7 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct, chunks):
             "fdistribu": fdistribu,
             "time_fdistribu": ((), 0.0),
             "iter_glob": ((), np.int64(0)),
-            "nb_restart": ((), np.int32(0)),
+            "id_run": ((), np.int32(0)),
             "iter_fdistribu": ((), np.int64(0)),
         },
     )

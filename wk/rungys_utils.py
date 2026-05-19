@@ -153,18 +153,16 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
     gysinitconfig_file = rundir / gysinitconfig_filename
     try:
         with open(gysinitconfig_file, "rb"):
-            [gysdiag_lastfile, gysdiag_lasttime] = find_maxvalue(f"{rundir}/GyselaX_d*{IOfile_suffix}", "time_diags")
             [gysfdistribu_lastfile, gysfdistribu_lasttime] = find_maxvalue(
                 f"{rundir}/GyselaX_fdistribu_d*{IOfile_suffix}", "time_fdistribu"
             )
-            print(f" - Last diagnostic file is = {gysdiag_lastfile.name} at time {gysdiag_lasttime}")
             print(f" - Last fdistribu file is = {gysfdistribu_lastfile} at time {gysfdistribu_lasttime}")
 
     except FileNotFoundError:
         print(f" -->> Error: Init config file {gysinitconfig_file} does not exist.", file=sys.stderr)
         sys.exit(1)
 
-    return [gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile]
+    return [gysinitconfig_file, gysfdistribu_lastfile]
 
 
 def prepare_restart_files(execfile, run_yaml, resudir, init_args):
@@ -193,18 +191,15 @@ def prepare_restart_files(execfile, run_yaml, resudir, init_args):
         print(f"Initialisation from directory: {initdir}")
 
     # Find the last Gysela files contained in initdir folder and copy them in resudir folder if initdir and resudir are not the same
-    [gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile] = find_restart_files(initdir, IOfile_suffix)
+    [gysinitconfig_file, gysfdistribu_lastfile] = find_restart_files(initdir, IOfile_suffix)
     if initdir.resolve() != resudir.resolve():
         print(f" -->> Copy {gysinitconfig_file} into {resudir}")
         shutil.copy(gysinitconfig_file, resudir)
-        print(f" -->> Copy {gysdiag_lastfile} into {resudir}")
-        shutil.copy(gysdiag_lastfile, resudir)
         print(f" -->> Copy {gysfdistribu_lastfile} into {resudir}")
         shutil.copy(initdir / gysfdistribu_lastfile, resudir)
 
     return [
         IOfile_suffix,
         resudir / gysinitconfig_filename,
-        resudir / gysdiag_lastfile.name,
         resudir / gysfdistribu_lastfile.name,
     ]

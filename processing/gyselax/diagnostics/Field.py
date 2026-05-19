@@ -17,13 +17,13 @@ from matplotlib import animation
 def preprocess(ds):
     """
     Preprocess datasets before combination.
-    - Expand along the correct time coordinate ('time_fdistribu' or 'time_diags')
+    - Expand along the correct time coordinate ('time_fdistribu' or 'time_diag')
     - Merge the datasets
     """
     if "time_fdistribu" in ds.variables:
         time_var = "time_fdistribu"
-    elif "time_diags" in ds.variables:
-        time_var = "time_diags"
+    elif "time_diag" in ds.variables:
+        time_var = "time_diag"
     else:
         return ds
 
@@ -75,7 +75,7 @@ class Field(xr.Dataset):
             preprocess=preprocess,
             combine="by_coords",
             mask_and_scale=False,
-            chunks={"time_fdistribu": 1, "time_diags": 1},
+            chunks={"time_fdistribu": 1, "time_diag": 1},
         )
         #         mf_dataset = xr.open_mfdataset(
         #             self.data_paths, engine="h5netcdf", preprocess=preprocess, combine="by_coords", mask_and_scale=False, backend_kwargs={"phony_dims": "sort"}, parallel=True
@@ -85,7 +85,7 @@ class Field(xr.Dataset):
         self.time_dep_keys = [
             k
             for k, v in self.data_vars.items()
-            if (v.dims and v.dims[0] in ("time_diags", "time_fdistribu") and not any(x in k for x in ("iter", "nb")))
+            if (v.dims and v.dims[0] in ("time_diag", "time_fdistribu") and not any(x in k for x in ("iter", "nb")))
         ]
 
     # ---------- Helper Utilities ----------
@@ -185,7 +185,7 @@ class Field(xr.Dataset):
         figname = f"{quantity}{figname_suffix}.png"
         figname = figname.replace("species", "sp").replace("fdistribu", "f")
         ndim = da.ndim
-        non_time_dims = [d for d in da.dims if d != "time_fdistribu" and d != "time_diags"]
+        non_time_dims = [d for d in da.dims if d not in ["time_fdistribu", "time_diag"]]
 
         pcolormesh_dict = {}
         if cartesian_coords:
@@ -500,7 +500,7 @@ class Field(xr.Dataset):
 
         print("\nTime dependent quantities available:")
         for key, da in self.data_vars.items():
-            if ("iter" in key) or (key == "nb_restart"):
+            if ("iter" in key) or (key == "id_run"):
                 continue
             time_in_da = [td for td in time_dims if td in da.dims]
             if not time_in_da:
