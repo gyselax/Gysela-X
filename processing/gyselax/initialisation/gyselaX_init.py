@@ -167,7 +167,7 @@ def main(args=None):
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct, chunks=chunks)
     ds_fdistribu["iter_glob"] = np.int64(0)
     ds_fdistribu["time_fdistribu"] = 0.0
-    ds_fdistribu["restart_number"] = np.int32(0)
+    ds_fdistribu["restart_number"] = np.int64(0)
     ds_fdistribu["id_diag"] = np.int64(0)
     ds_fdistribu["id_fdistribu"] = np.int64(0)
 

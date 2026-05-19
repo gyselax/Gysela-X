@@ -20,7 +20,7 @@ class Diagnostics
 {
 private:
     FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D> m_fluid_moments;
-    int32_t m_id_run;
+    int64_t m_id_run;
     int64_t m_id_diag_fluid_moments;
     double m_dt_diag_fluid_moments;
     double m_next_diag_fluid_moments;
@@ -42,7 +42,7 @@ public:
      */
     Diagnostics(
             FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D> fluid_moments,
-            int32_t const id_run,
+            int64_t const id_run,
             double const time_start_run,
             int64_t const id_diag_fluid_moments,
             double const dt_diag_fluid_moments,
@@ -88,7 +88,7 @@ public:
      */
     template <class IdxRangeFdistribu>
     void operator()(
-            int32_t const iter_run,
+            int64_t const iter_run,
             int64_t const iter_globsimu,
             double const time_globsimu,
             ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,

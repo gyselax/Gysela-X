@@ -29,7 +29,7 @@ metadata:
   iter_glob: int64
   time_fdistribu: double
   time_diag: double
-  id_run: int32
+  id_run: int64
   id_diag: int64
   id_fdistribu: int64
 
@@ -201,7 +201,7 @@ plugins:
         time_fdistribu:
           type: double
         id_run:
-          type: int32
+          type: int64
         id_diag:
           type: int64
         id_fdistribu:
@@ -296,7 +296,7 @@ plugins:
         time_fdistribu:
           type: double
         id_run:
-          type: int32
+          type: int64
         id_diag:
           type: int64
         id_fdistribu:

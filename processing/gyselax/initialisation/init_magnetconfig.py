@@ -97,7 +97,7 @@ def init_species_info(dic_species_info):
         Dataset containing species information with masses, charges,
         minimum densities and temperatures
     """
-    ispecies = np.arange(len(dic_species_info), dtype=np.int32)
+    ispecies = np.arange(len(dic_species_info), dtype=np.int64)
     ds = xr.Dataset(coords={"species": ispecies})
     for key, attr in [("mass", "masses"), ("charge", "charges"), ("N_min", "Ns_min"), ("T_min", "Ts_min")]:
         ds[attr] = ("species", np.array([spec[key] for spec in dic_species_info]))

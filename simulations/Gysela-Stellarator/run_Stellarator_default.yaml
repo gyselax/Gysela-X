@@ -13,5 +13,5 @@ Algorithm:
   nbiter: 4
 
 Output:
-  diag_dt: 0.2
-  fdistribu_dt: 0.4
+  dt_diag: 0.2
+  dt_fdistribu: 0.4

@@ -389,7 +389,7 @@ int main(int argc, char** argv)
 
     int64_t iter_globsimu;
     double time_globsimu;
-    int32_t id_run;
+    int64_t id_run;
     int64_t id_diag;
     int64_t id_fdistribu;
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(

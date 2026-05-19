@@ -18,8 +18,8 @@ public:
             CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>>;
 
 private:
-    int32_t m_max_iter_pred_corr;
-    int32_t m_nbstep_collisions;
+    int64_t m_max_iter_pred_corr;
+    int64_t m_nbstep_collisions;
     double m_deltat;
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
     IVlasovSolver const& m_vlasov_solver;
@@ -35,8 +35,8 @@ public:
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             Diagnostics& diagnostics,
             double deltat,
-            int32_t nbstep_collisions,
-            int32_t max_iter_pred_corr = 2);
+            int64_t nbstep_collisions,
+            int64_t max_iter_pred_corr = 2);
 
     void operator()(
             DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit,
@@ -45,7 +45,7 @@ public:
             DFieldTor2D electrostatic_potential,
             int64_t& iter_globsimu,
             double& time_globsimu,
-            int32_t const nbiter,
+            int64_t const nbiter,
             std::unordered_map<std::string, double>& timers_timestepper,
             std::unordered_map<std::string, double>& timers_diagnostics);
 };
