@@ -1,0 +1,3 @@
+Input:
+  initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
+  fdistribu_filename: GyselaX_fdistribu_d00000.nc  # File containing the distribution function of all kinetic species

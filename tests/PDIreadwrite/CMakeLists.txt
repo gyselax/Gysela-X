@@ -30,3 +30,28 @@ add_test(NAME TestPdiReadWriteHdf5
 	"${CMAKE_CURRENT_SOURCE_DIR}/pdi_readwriteRZ_hdf5.yml"
         "$<TARGET_FILE:Python3::Interpreter>")
 set_property(TEST TestPdiReadWriteHdf5 PROPERTY TIMEOUT 200)
+
+
+add_executable(pdi_debug_example pdi_debug.cpp)
+
+target_link_libraries(pdi_debug_example
+    PUBLIC
+        DDC::pdi
+        gslx::utils
+        gslx::io
+        gyselax::geometry_tokamaxi
+        gyselax::initialisation_tokamaxi
+        gyselax::io_helpers
+)
+
+add_test(
+  NAME TestPdiDebug
+    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/pdi_debug.sh
+            ${PROJECT_SOURCE_DIR}
+            $<TARGET_FILE:pdi_debug_example>
+            ${CMAKE_CURRENT_SOURCE_DIR}/pdi_debug.yaml
+            ${CMAKE_CURRENT_SOURCE_DIR}/pdi_debug_gysconf.yaml
+            ${CMAKE_CURRENT_SOURCE_DIR}/pdi_debug_input.yaml
+            $<TARGET_FILE:Python3::Interpreter>
+)
+set_property(TEST TestPdiDebug PROPERTY TIMEOUT 200)
