@@ -1,0 +1,103 @@
+types:
+  tor1tor2_double: &tor1tor2_double
+    type: array
+    subtype: double
+    size: &tor1tor2_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  sptor1tor2_double: &sptor1tor2_double
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+metadata:
+  initconfig_filename_size: size_t
+  initconfig_filename: {type: array, subtype: char, size: '$initconfig_filename_size'}
+  fdistribu_filename_size: size_t
+  fdistribu_filename: {type: array, subtype: char, size: '$fdistribu_filename_size'}
+  field_name_size: size_t
+  field_name: { type: array, subtype: char, size: '$field_name_size' }
+
+  #-- Mesh Extents
+  breakpoints_tor1_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor2_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_vpar_extents: { type: array, subtype: size_t, size: 1 }
+  tor1_extents: { type: array, subtype: size_t, size: 1 }
+  tor2_extents: { type: array, subtype: size_t, size: 1 }
+  vpar_extents: { type: array, subtype: size_t, size: 1 }
+  mu_extents: { type: array, subtype: size_t, size: 1 }
+  species_extents: { type: array, subtype: size_t, size: 1 }
+  masses_extents: { type: array, subtype: size_t, size: 1 }
+  charges_extents: { type: array, subtype: size_t, size: 1 }
+
+  #-- Mesh Arrays
+  breakpoints_tor1: { type: array, subtype: double, size: [ '$breakpoints_tor1_extents[0]' ] }
+  breakpoints_tor2: { type: array, subtype: double, size: [ '$breakpoints_tor2_extents[0]' ] }
+  breakpoints_vpar: { type: array, subtype: double, size: [ '$breakpoints_vpar_extents[0]' ] }
+  tor1: { type: array, subtype: double, size: [ '$tor1_extents[0]' ] }
+  tor2: { type: array, subtype: double, size: [ '$tor2_extents[0]' ] }
+  vpar: { type: array, subtype: double, size: [ '$vpar_extents[0]' ] }
+  mu: { type: array, subtype: double, size: [ '$mu_extents[0]' ] }
+  species: { type: array, subtype: int, size: [ '$species_extents[0]' ] }
+  masses: { type: array, subtype: double, size: [ '$masses_extents[0]' ] }
+  charges: { type: array, subtype: double, size: [ '$charges_extents[0]' ] }
+
+  R_coord: tor1tor2_double
+  Z_coord: tor1tor2_double
+
+data:
+  data_tor2D: tor1tor2_double
+
+plugins:
+  mpi:
+  pycall:
+    on_event:
+      Plot_CS:
+        with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
+        exec: |
+          from gyselax.insitu import plot_poloidal_CS
+          plot_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
+          
+  decl_netcdf:
+    - file: '${initconfig_filename}'
+      on_event: [read_tor1_extents]
+      read: { breakpoints_tor1_extents: {size_of: breakpoints_tor1}, tor1_extents: {size_of: tor1} }
+    - file: '${initconfig_filename}'
+      on_event: [read_tor1]
+      read: { breakpoints_tor1: ~, tor1: ~ }
+    - file: '${initconfig_filename}'
+      on_event: [read_tor2_extents]
+      read: { breakpoints_tor2_extents: {size_of: breakpoints_tor2}, tor2_extents: {size_of: tor2} }
+    - file: '${initconfig_filename}'
+      on_event: [read_tor2]
+      read: { breakpoints_tor2: ~, tor2: ~ }
+
+    #-- Read Vpar & Mu (NEW)
+    - file: '${initconfig_filename}'
+      on_event: [read_vpar_extents]
+      read: { breakpoints_vpar_extents: {size_of: breakpoints_vpar}, vpar_extents: {size_of: vpar} }
+    - file: '${initconfig_filename}'
+      on_event: [read_vpar]
+      read: { breakpoints_vpar: ~, vpar: ~ }
+    - file: '${initconfig_filename}'
+      on_event: [read_mu_extents]
+      read: {mu_extents: {size_of: mu} }
+    - file: '${initconfig_filename}'
+      on_event: [read_mu]
+      read: { mu: ~ }
+    - file: '${initconfig_filename}'
+      on_event: [read_species_extents]
+      read:
+        species_extents: {size_of: species}
+        masses_extents: {size_of: masses}
+        charges_extents: {size_of: charges}
+    - file: '${initconfig_filename}'
+      on_event: [read_species]
+      read:
+        species: ~
+        masses: ~
+        charges: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_RZ]
+      read: { R_coord: ~, Z_coord: ~ }
+      
+trace: ~
