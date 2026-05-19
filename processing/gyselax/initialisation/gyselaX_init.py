@@ -161,16 +161,15 @@ def main(args=None):
     ds_fluidmoments["density"] = ds_fluidmoments["density"] + da_density_fluct
 
     ds_diags = ds_fluidmoments
-    ds_diags["electrostatic_potential"] = da_potential
-    ds_diags["iter_diags"] = np.int64(0)
-    ds_diags["time_diags"] = 0.0
+    ds_diags["time_diag"] = 0.0
 
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct, chunks=chunks)
     ds_fdistribu["iter_glob"] = np.int64(0)
     ds_fdistribu["time_fdistribu"] = 0.0
-    ds_fdistribu["nb_restart"] = np.int32(0)
-    ds_fdistribu["iter_fdistribu"] = np.int64(0)
+    ds_fdistribu["restart_number"] = np.int32(0)
+    ds_fdistribu["id_diag"] = np.int64(0)
+    ds_fdistribu["id_fdistribu"] = np.int64(0)
 
     # Plot if plot_bool is True
     if plot_bool:
@@ -183,8 +182,7 @@ def main(args=None):
     # --> Saving of the files required for a GyselaX initialisation
     output_initconfig_file = output_folder / f"GyselaX_initconfig{output_suffix}"
     save_xarray_dataset(ds_magnetconfig.compute(), output_initconfig_file)
-    output_diags_file = output_folder / f"GyselaX_d00000{output_suffix}"
-    save_xarray_dataset(ds_diags.compute(), output_diags_file)
+    save_xarray_dataset(ds_diags.compute(), output_initconfig_file, update=True)
     output_fdistribu_file = output_folder / f"GyselaX_fdistribu_d00000{output_suffix}"
     if args.local_cluster:
         # Use if the threaded scheduler gives an OOM

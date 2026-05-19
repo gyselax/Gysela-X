@@ -150,16 +150,13 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //  - Input file names info
     std::string initconfig_filename(PCpp_string(conf_gyselax, ".Input.initconfig_filename"));
-    std::string diags_filename(PCpp_string(conf_gyselax, ".Input.diags_filename"));
     std::string fdistribu_filename(PCpp_string(conf_gyselax, ".Input.fdistribu_filename"));
-    int const max_restart = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_restart"));
+    int const max_runs = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_runs"));
     if (rank == 0) {
         cout << "Input configuration file name: " << initconfig_filename << endl;
-        cout << "Input diagnostics file name: " << diags_filename << endl;
         cout << "Input fdistribu file name: " << fdistribu_filename << endl;
     }
     int64_t initconfig_filename_size = initconfig_filename.size();
-    int64_t diags_filename_size = diags_filename.size();
     int64_t fdistribu_filename_size = fdistribu_filename.size();
     PDI_multi_expose(
             "ReadFileNames",
@@ -168,12 +165,6 @@ int main(int argc, char** argv)
             PDI_OUT,
             "initconfig_filename",
             initconfig_filename.c_str(),
-            PDI_OUT,
-            "diags_filename_size",
-            &diags_filename_size,
-            PDI_OUT,
-            "diags_filename",
-            diags_filename.c_str(),
             PDI_OUT,
             "fdistribu_filename_size",
             &fdistribu_filename_size,
@@ -192,10 +183,8 @@ int main(int argc, char** argv)
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
 
     // - Output info
-    double const time_diag = PCpp_double(conf_gyselax, ".Output.time_diag");
-    int const nbstep_diag = int(time_diag / deltat);
-    double const time_fdistribu = PCpp_double(conf_gyselax, ".Output.time_fdistribu");
-    int const nbstep_fdistribu = int(time_fdistribu / deltat);
+    double const dt_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");
+    double const dt_fdistribu = PCpp_double(conf_gyselax, ".Output.dt_fdistribu");
 
     //----------------------------------------------
     // Read information from the HDF5 file read_input_filename
@@ -294,23 +283,32 @@ int main(int argc, char** argv)
     expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 
     //----------------------------------------------
-    // - Read magnetic configuration
+    // - Read magnetic and initial configuration
     // -- Read R_coord and Z_coord
     // -- Read B contravariant component
+    // -- Read safety factor
+    // -- Read density (defined externally)
+    // -- Read temperature (defined externally)
     //----------------------------------------------
     DFieldMemTor2D_host R_coord_alloc_host("R_coord", idxrange_glob_tor2d);
     DFieldMemTor2D_host Z_coord_alloc_host("Z_coord", idxrange_glob_tor2d);
-    DFieldMemTor2D_host B_norm_alloc_host("B_norm", idxrange_glob_tor2d);
     DFieldMemTor1_host safety_factor_tor1_alloc_host("safety_factor_tor1", idxrange_glob_tor1);
     DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_alloc_host("B_contra", idxrange_glob_tor2d);
-    ddc::PdiEvent("read_magnetic_config")
+    DFieldMemSpTor2D_host density_initconfig_sptor2D_alloc_host(
+            "density_initconfig_sptor2D",
+            idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host temperature_initconfig_sptor2D_alloc_host(
+            "temperature_initconfig_sptor2D",
+            idxrange_glob_sptor2d);
+    ddc::PdiEvent("read_initial_config")
             .with("R_coord", R_coord_alloc_host)
             .with("Z_coord", Z_coord_alloc_host)
             .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_alloc_host))
             .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_alloc_host))
             .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host))
-            .with("B_norm", B_norm_alloc_host) //[TODO]: Must be deleted
-            .with("safety_factor_tor1", safety_factor_tor1_alloc_host);
+            .with("safety_factor_tor1", safety_factor_tor1_alloc_host)
+            .with("density", density_initconfig_sptor2D_alloc_host)
+            .with("temperature", temperature_initconfig_sptor2D_alloc_host);
     auto B_contra_alloc = ddcHelper::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(B_contra_alloc_host));
@@ -391,27 +389,31 @@ int main(int argc, char** argv)
 
     int64_t iter_globsimu;
     double time_globsimu;
-    int32_t nb_restart;
-    int64_t iter_fdistribu;
+    int32_t id_run;
+    int64_t id_diag;
+    int64_t id_fdistribu;
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
             "fdistribu_sptor2Dv2D_tor2Dsplit",
             idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
     std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
-            .with("nb_restart", nb_restart)
+            .with("id_run", id_run)
+            .with("id_diag", id_diag)
+            .with("id_fdistribu", id_fdistribu)
             .with("iter_glob", iter_globsimu)
             .with("time_fdistribu", time_globsimu)
-            .with("iter_fdistribu", iter_fdistribu)
             .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-    nb_restart = nb_restart + 1;
 
-    // --> Check if the number of restart has not been reached and stop the simulation if it is the case
-    if (nb_restart > max_restart) {
-        cout << "\n END OF SIMULATION: The maximum number of restarts (" << max_restart
-             << ") has been reached. \n"
-             << endl;
-        return EXIT_SUCCESS;
+    id_run += 1;
+
+    // --> Check if the number of runs has been reached and stop the simulation if it is the case
+    if (id_run > max_runs) {
+        if (rank == 0) {
+            cout << "\n END OF SIMULATION: The maximum number of runs (" << max_runs
+                 << ") has been reached." << endl;
+            return EXIT_SUCCESS;
+        }
     }
 
     //------------------------------------------------------
@@ -439,42 +441,27 @@ int main(int argc, char** argv)
     DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
             = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
-    //----------------------------------------------
-    // - Read poloidal cross-section of the density
-    // (required for Poisson solver)
-    //----------------------------------------------
-    int64_t iter_diags;
-    DFieldMemSpTor2D_host density_sptor2D_host("density_sptor2D", idxrange_glob_sptor2d);
-    ddc::PdiEvent("read_density")
-            .with("iter_diags", iter_diags)
-            .with("density", density_sptor2D_host);
-
-    auto density_sptor2D_alloc = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(density_sptor2D_host));
-    DFieldSpTor2D density_sptor2D(get_field(density_sptor2D_alloc));
-
     timers_init["Distribution functions"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_fdistribu).count();
+
+    //----------------------------------------------
+    // - Poloidal cross-section of the density and temperature
+    // (required for Poisson solver)
+    //----------------------------------------------
+    auto density_initconfig_sptor2D_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(density_initconfig_sptor2D_alloc_host));
+    DFieldSpTor2D density_initconfig_sptor2D(get_field(density_initconfig_sptor2D_alloc));
+    auto temperature_initconfig_sptor2D_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(temperature_initconfig_sptor2D_alloc_host));
+    DFieldSpTor2D temperature_initconfig_sptor2D(get_field(temperature_initconfig_sptor2D_alloc));
 
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
-    steady_clock::time_point const start_init_elecpotential = steady_clock::now();
-    DFieldMemTor2D electrostatic_potential_alloc("electrostatic_potential", idxrange_tor2D);
+    DFieldMemTor2D electrostatic_potential_alloc("electrostatic_potential", idxrange_glob_tor2d);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
-    {
-        auto electrostatic_potential_alloc_host = ddc::create_mirror_view(electrostatic_potential);
-        DFieldTor2D_host electrostatic_potential_host(
-                get_field(electrostatic_potential_alloc_host));
-        ddc::PdiEvent("read_potential")
-                .with("iter_diags", iter_diags)
-                .with("electrostatic_potential", electrostatic_potential_host);
-        ddc::parallel_deepcopy(electrostatic_potential, electrostatic_potential_host);
-    }
-
-    timers_init["Electrostatic potential"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_elecpotential).count();
 
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
@@ -583,7 +570,7 @@ int main(int argc, char** argv)
             get_field(coeff_alpha_alloc),
             get_field(coeff_beta_alloc),
             get_const_field(B_norm),
-            get_const_field(density_sptor2D));
+            get_const_field(density_initconfig_sptor2D));
     //EB//Constructor is currently causing memory issues
     PoissonSolver poisson_solver(
             mapping_data
@@ -620,6 +607,18 @@ int main(int argc, char** argv)
 
     timers_init["TOTAL"] = std::chrono::duration<double>(steady_clock::now() - start_init).count();
 
+    //----------------------------------------------
+    // Initialisation of the diagnostics
+    //----------------------------------------------
+    Diagnostics diagnostics(
+            fluid_moments_op,
+            id_run,
+            time_globsimu,
+            id_diag,
+            dt_diag,
+            id_fdistribu,
+            dt_fdistribu);
+
     //---------------------------------------------------------------------
     //-- Global algorithm in time
     //---------------------------------------------------------------------
@@ -628,10 +627,9 @@ int main(int argc, char** argv)
             vlasov_solver,
             qn_solver,
             transpose,
-            fluid_moments_op,
+            diagnostics,
             deltat,
-            nbstep_collisions,
-            nb_restart);
+            nbstep_collisions);
 
     predictor_corrector(
             fdistribu_tn_sptor2Dv2D_tor2Dsplit,
@@ -639,12 +637,8 @@ int main(int argc, char** argv)
             fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             electrostatic_potential,
             iter_globsimu,
-            iter_fdistribu,
-            iter_diags,
             time_globsimu,
             nbiter,
-            nbstep_fdistribu,
-            nbstep_diag,
             timers_timestepper,
             timers_diagnostics);
 
@@ -654,9 +648,6 @@ int main(int argc, char** argv)
         print_timers("timestepper", timers_timestepper);
         print_timers("diagnostics", timers_diagnostics);
         std::cout << "============================================================" << std::endl;
-
-        //std::cout << " - Algorithm time (nbiter = " << nbiter << ") : " << time_algo << "s\n";
-        //std::cout << " - Writing time : " << time_write << "s\n";
     }
 
     PC_tree_destroy(&conf_pdi);

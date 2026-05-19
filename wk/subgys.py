@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import sys
 import shutil
 import subprocess
 import yaml
@@ -33,7 +34,7 @@ def submit_job(args):
     run_ut.create_resu_folder(gyseladir, resudir)
 
     # Prepare the restart files (to start or restart a simulation)
-    [IOfile_suffix, gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+    [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
         execfile, run_yaml, resudir, init_args
     )
 
@@ -44,27 +45,31 @@ def submit_job(args):
     os.chdir(resudir)
 
     # Compute the number of restart already performed
-    nb_restart = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "nb_restart")
+    id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
 
-    # Run Gysela if the maximum of restart (max_restart) has not been reached
+    # Run Gysela if the maximum of runs (max_runs) has not been reached
     with open(run_yaml, "r") as f:
         run_data = yaml.safe_load(f)
-        max_restart = run_data["Input"]["max_restart"]
+        max_runs = run_data["Input"]["max_runs"]
 
-    if nb_restart >= max_restart:
-        print(f" Number of restarts {nb_restart} has already reached the maximum restarts {max_restart}")
+    # Validation of the input parameter
+    # TODO: Expand this, add colours, etc
+    deltat = run_data["Algorithm"]["deltat"]
+    for varname, value in run_data["Output"].items():
+        if value % deltat > 1e-6 * deltat:
+            print(f" The period {varname} must be a multiple of {deltat=}")
+            sys.exit(1)
+
+    if id_run >= max_runs:
+        print(f" The maximum number of runs has been reached ({id_run} >= {max_runs}).")
     else:
-        nb_restart += 1
-        print("nb_restart = ", nb_restart)
+        id_run += 1
 
         # Find restart files
-        [gysinitconfig_file, gysdiag_lastfile, gysfdistribu_lastfile] = run_ut.find_restart_files(
-            resudir, IOfile_suffix
-        )
+        [gysinitconfig_file, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir, IOfile_suffix)
 
         # Update the YAML file
         run_data["Input"]["initconfig_filename"] = gysinitconfig_file.name
-        run_data["Input"]["diags_filename"] = gysdiag_lastfile.name
         run_data["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
         with open("run_gysela_tmp.yaml", "w") as f:
             yaml.dump(run_data, f)

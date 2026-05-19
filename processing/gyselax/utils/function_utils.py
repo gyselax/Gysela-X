@@ -281,7 +281,7 @@ def copy_to_hdf5(simdir, output_dir=None):
         print(f"Converted {filename} → {os.path.basename(h5_path)}")
 
 
-def save_xarray_dataset(xarray_dataset, save_filename):
+def save_xarray_dataset(xarray_dataset, save_filename, update=False):
     """
     Standard saver for small datasets (Magnet Config, Diags).
     """
@@ -292,7 +292,8 @@ def save_xarray_dataset(xarray_dataset, save_filename):
     encoding = {var: {"_FillValue": None} for var in all_vars}
 
     # Standard write
-    xarray_dataset.to_netcdf(path=save_filename, mode="w", engine="netcdf4", encoding=encoding, compute=True)
+    mode = "a" if update else "w"
+    xarray_dataset.to_netcdf(path=save_filename, mode=mode, engine="netcdf4", encoding=encoding, compute=True)
     _clean_hdf5_attributes(save_filename)
     print("--> Save completed.")
 

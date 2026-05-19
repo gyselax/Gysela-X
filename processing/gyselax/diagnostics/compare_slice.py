@@ -24,7 +24,7 @@ def time_dependent_info(field):
     time_dims = [d for d in field.dims if d.startswith("time")]
 
     for k, da in field.data_vars.items():
-        if ("iter" in k) or (k == "nb_restart"):
+        if ("iter" in k) or (k == "id_run"):
             continue
         tds = [td for td in time_dims if td in da.dims]
         if len(tds) == 0:
@@ -124,15 +124,15 @@ def main(args=None):
         n_species = field["species"].shape[0]
         vpar_idx = int(field["vpar"].shape[0] / 2)
 
-        if "time_diags" or "time_fdistribu" not in field[args.dataset].dims:
+        if "time_diag" not in field[args.dataset].dims and "time_fdistribu" not in field[args.dataset].dims:
             print(
                 f"In order to compare {args.dataset}, please select at least one dimension from {field[args.dataset].dims}"
             )
             sys.exit(0)
 
         dim_keys = [
-            ("time_diags", "tor1", "tor2"),
-            ("time_diags", "species", "tor1", "tor2"),
+            ("time_diag", "tor1", "tor2"),
+            ("time_diag", "species", "tor1", "tor2"),
             ("time_fdistribu", "species", "tor1", "tor2", "vpar", "mu"),
         ]
         timestep_1 = 0

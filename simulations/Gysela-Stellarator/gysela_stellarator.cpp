@@ -83,11 +83,11 @@ struct SimulationParams
     int nbstep_collisions;
     int nbstep_diag;
     int nbstep_fdistribu;
-    int max_restart;
+    int max_runs;
 
     // Input filenames
     std::string initconfig_filename;
-    std::string diags_filename;
+    std::string init_state_filename;
     std::string fdistribu_filename;
 };
 
@@ -110,7 +110,6 @@ struct MagneticConfigData
 {
     DFieldMemTor3D_host R_coord_alloc_host;
     DFieldMemTor3D_host Z_coord_alloc_host;
-    DFieldMemTor3D_host B_norm_alloc_host;
     DFieldMemTor1_host safety_factor_tor1_alloc_host;
     DVectorFieldMemTor3D_host<Rho, Theta, Phi> B_contra_alloc_host;
     DVectorFieldTor3D<Rho, Theta, Phi> B_contra;
@@ -156,16 +155,16 @@ SimulationParams extract_simulation_params(PC_tree_t conf_gyselax, int rank)
     params.nbstep_diag = int(time_diag / params.deltat);
     double const time_fdistribu = PCpp_double(conf_gyselax, ".Output.time_fdistribu");
     params.nbstep_fdistribu = int(time_fdistribu / params.deltat);
-    params.max_restart = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_restart"));
+    params.max_runs = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_runs"));
 
     // Extract input filenames
     params.initconfig_filename = PCpp_string(conf_gyselax, ".Input.initconfig_filename");
-    params.diags_filename = PCpp_string(conf_gyselax, ".Input.diags_filename");
+    params.init_state_filename = PCpp_string(conf_gyselax, ".Input.init_state_filename");
     params.fdistribu_filename = PCpp_string(conf_gyselax, ".Input.fdistribu_filename");
 
     if (rank == 0) {
         cout << "Input configuration file name: " << params.initconfig_filename << endl;
-        cout << "Input diagnostics file name: " << params.diags_filename << endl;
+        cout << "Input diagnostics file name: " << params.init_state_filename << endl;
         cout << "Input fdistribu file name: " << params.fdistribu_filename << endl;
     }
 
@@ -175,7 +174,7 @@ SimulationParams extract_simulation_params(PC_tree_t conf_gyselax, int rank)
 void expose_filenames_to_pdi(SimulationParams const& params)
 {
     int64_t initconfig_filename_size = params.initconfig_filename.size();
-    int64_t diags_filename_size = params.diags_filename.size();
+    int64_t init_state_filename_size = params.init_state_filename.size();
     int64_t fdistribu_filename_size = params.fdistribu_filename.size();
     PDI_multi_expose(
             "ReadFileNames",
@@ -185,11 +184,11 @@ void expose_filenames_to_pdi(SimulationParams const& params)
             "initconfig_filename",
             params.initconfig_filename.c_str(),
             PDI_OUT,
-            "diags_filename_size",
-            &diags_filename_size,
+            "init_state_filename_size",
+            &init_state_filename_size,
             PDI_OUT,
-            "diags_filename",
-            params.diags_filename.c_str(),
+            "init_state_filename",
+            params.init_state_filename.c_str(),
             PDI_OUT,
             "fdistribu_filename_size",
             &fdistribu_filename_size,
@@ -307,18 +306,16 @@ MagneticConfigData read_magnetic_config(MeshData const& mesh)
     IdxRangeTor3D idxrange_tor3d(mesh.idxrange_glob_sptor3Dv2D);
     mag_config.R_coord_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
     mag_config.Z_coord_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
-    mag_config.B_norm_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
     mag_config.safety_factor_tor1_alloc_host
             = DFieldMemTor1_host(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D));
     mag_config.B_contra_alloc_host = DVectorFieldMemTor3D_host<Rho, Theta, Phi>(idxrange_tor3d);
 
-    ddc::PdiEvent("read_magnetic_config")
+    ddc::PdiEvent("read_initial_config")
             .with("R_coord", mag_config.R_coord_alloc_host)
             .with("Z_coord", mag_config.Z_coord_alloc_host)
             .with("B_tor1_contra", ddcHelper::get<Rho>(mag_config.B_contra_alloc_host))
             .with("B_tor2_contra", ddcHelper::get<Theta>(mag_config.B_contra_alloc_host))
             .with("B_tor3_contra", ddcHelper::get<Phi>(mag_config.B_contra_alloc_host))
-            .with("B_norm", mag_config.B_norm_alloc_host)
             .with("safety_factor_tor1", mag_config.safety_factor_tor1_alloc_host);
 
     auto B_contra_alloc = ddcHelper::create_mirror_view_and_copy(
@@ -397,9 +394,9 @@ void compute_B_norm_and_gradB(
 {
     // B_norm is already read from the NetCDF file in read_magnetic_config.
     // Allocate device memory and copy from host.
-    mag_config.B_norm_alloc = DFieldMemTor3D(get_idx_range(mag_config.B_norm_alloc_host));
+    mag_config.B_norm_alloc = DFieldMemTor3D(get_idx_range(mag_config.R_coord_alloc_host));
     mag_config.B_norm = DFieldTor3D(get_field(mag_config.B_norm_alloc));
-    ddc::parallel_deepcopy(mag_config.B_norm, get_field(mag_config.B_norm_alloc_host));
+    // TODO: compute B_norm
 
     mag_config.gradB_cov_alloc
             = DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>(
@@ -444,25 +441,25 @@ std::optional<DFieldSpTor3DV2D> read_distribution_function(
 {
     int64_t iter_globsimu;
     double time_globsimu;
-    int32_t nb_restart;
+    int32_t id_run;
     int64_t iter_fdistribu;
     DFieldMemSpTor3DV2D_host fdistribu_sptor3Dv2D_tor3Dsplit_host(
             mesh.idxrange_sptor3Dv2D_tor3Dsplit);
     PDI_expose_idx_range(mesh.idxrange_sptor3Dv2D_tor3Dsplit, "local_fdistribu");
     ddc::PdiEvent("read_fdistribu")
-            .with("nb_restart", nb_restart)
+            .with("id_run", id_run)
             .with("iter_glob", iter_globsimu)
             .with("time_fdistribu", time_globsimu)
             .with("iter_fdistribu", iter_fdistribu)
             .with("fdistribu", fdistribu_sptor3Dv2D_tor3Dsplit_host);
-    nb_restart = nb_restart + 1;
+
+    id_run += 1;
 
     // Check if the number of restart has not been reached and stop the simulation if it is the case
-    if (nb_restart > params.max_restart) {
+    if (id_run > params.max_runs) {
         if (rank == 0) {
-            cout << "\n END OF SIMULATION: The maximum number of restarts (" << params.max_restart
-                 << ") has been reached. \n"
-                 << endl;
+            cout << "\n END OF SIMULATION: The maximum number of runs (" << params.max_runs
+                 << ") has been reached." << endl;
         }
         return std::nullopt;
     }

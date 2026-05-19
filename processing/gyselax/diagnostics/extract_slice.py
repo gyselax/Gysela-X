@@ -108,8 +108,8 @@ def main(args=None):
             ("tor1", "tor2"),
             ("metric1", "tor1", "tor2"),
             ("metric1", "metric2", "tor1", "tor2"),
-            ("time_diags", "tor1", "tor2"),
-            ("time_diags", "species", "tor1", "tor2"),
+            ("time_diag", "tor1", "tor2"),
+            ("time_diag", "species", "tor1", "tor2"),
             ("time_fdistribu", "species", "tor1", "tor2", "vpar", "mu"),
         ]
         timestep_0 = 0
