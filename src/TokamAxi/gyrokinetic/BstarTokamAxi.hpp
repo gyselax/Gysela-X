@@ -27,16 +27,17 @@ public:
     /**
      * @brief Computes @f$\hatBparstar(r,\theta,\vpar) @f$ at a specific position
      * @param[in] idx_Bstar Index where Bstar is computed.
+     * @param[in] magnetic_field The magnetic field used to compute Bstar.
      * @return Value of Bstar at asked position.
      */
-    KOKKOS_FUNCTION double operator()(IdxSpTor2DVpar idx_Bstar) const
+    KOKKOS_FUNCTION static double compute_bstar(
+            IdxSpTor2DVpar idx_Bstar,
+            DConstFieldTor2D magnetic_field)
     {
-        DConstFieldTor2D Bij_proxy = get_field(m_magnetic_field);
-
         IdxSp idx_kinsp(idx_Bstar);
         IdxTor2D idx_tor2D(idx_Bstar);
         IdxVpar idx_vpar(idx_Bstar);
-        double Bij = Bij_proxy(idx_tor2D);
+        double Bij = magnetic_field(idx_tor2D);
         double hat_Zs = charge(idx_kinsp);
         double hat_As = mass(idx_kinsp);
         //[TODO:begin] Compute correctly \vecb\cdot\hatvecJ
