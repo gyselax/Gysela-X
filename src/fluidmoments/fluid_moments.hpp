@@ -104,7 +104,7 @@ public:
     {
         // [TODO] Add check that fdistribu's range is included in density's
 
-        Bstar Bstars_op_proxy = m_Bstars_op;
+        DConstFieldTor2D magnetic_field_proxy = m_Bstars_op.get_magnetic_field();
         IdxRangeMoment idxrange_moment(get_idx_range(fdistribu));
 
         ddc::parallel_fill(density, 0.0);
@@ -113,7 +113,8 @@ public:
                 density[idxrange_moment],
                 KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
                     IdxBstar const idx_bstar(idx_fdistribu);
-                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
+                    double const jacobian_velocity
+                            = 2. * M_PI * Bstar::compute_bstar(idx_bstar, magnetic_field_proxy);
                     return jacobian_velocity * fdistribu(idx_fdistribu);
                 });
     }
@@ -136,7 +137,7 @@ public:
         // [TODO] Add check that fdistribu's range is included in mean_velocity's
 
         // --> Computation of n*Upar = \int fM vpar Jv dvpar dmu
-        Bstar Bstars_op_proxy = m_Bstars_op;
+        DConstFieldTor2D magnetic_field_proxy = m_Bstars_op.get_magnetic_field();
         IdxRangeMoment idxrange_moment(get_idx_range(fdistribu));
 
         ddc::parallel_fill(mean_velocity, 0.0);
@@ -146,7 +147,8 @@ public:
                 KOKKOS_LAMBDA(IdxFdistribu const idx_fdistribu) {
                     IdxVpar const ivpar(idx_fdistribu);
                     IdxBstar const idx_bstar(idx_fdistribu);
-                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_bstar);
+                    double const jacobian_velocity
+                            = 2. * M_PI * Bstar::compute_bstar(idx_bstar, magnetic_field_proxy);
                     return jacobian_velocity * ddc::coordinate(ivpar) * fdistribu(idx_fdistribu);
                 });
 
@@ -187,7 +189,7 @@ public:
         //  where
         //    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
         //    . Perp = \int fM mu B Jv dvpar dmu
-        Bstar Bstars_op_proxy = m_Bstars_op;
+        DConstFieldTor2D magnetic_field_proxy = m_Bstars_op.get_magnetic_field();
         IdxRangeMoment idxrange_moment(get_idx_range(fdistribu));
 
         ddc::parallel_fill(temperature, 0.0);
@@ -203,8 +205,9 @@ public:
                     double const vpar_minus_Upar
                             = ddc::coordinate(ivpar) - mean_velocity(idx_moment);
                     double const mu = ddc::coordinate(imu);
-                    double const jacobian_velocity = 2. * M_PI * Bstars_op_proxy(idx_Bstar);
-                    double const magnetic_field = Bstars_op_proxy.get_magnetic_field(idx_B);
+                    double const jacobian_velocity
+                            = 2. * M_PI * Bstar::compute_bstar(idx_Bstar, magnetic_field_proxy);
+                    double const magnetic_field = magnetic_field_proxy(idx_B);
                     return jacobian_velocity
                            * (vpar_minus_Upar * vpar_minus_Upar + 2. * mu * magnetic_field) / 3.
                            * fdistribu(idx_fdistribu);

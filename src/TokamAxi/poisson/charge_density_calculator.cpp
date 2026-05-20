@@ -22,7 +22,7 @@ void ChargeDensityCalculator::operator()(
         DFieldTor2D charge_density,
         DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const
 {
-    BstarTokamAxi Bstars_op_proxy = m_Bstars_op;
+    DConstFieldTor2D magnetic_field_proxy = m_Bstars_op.get_magnetic_field();
 
     IdxRangeSp const idx_range_kinspec = get_idx_range<Species>(allfdistribu_tor2Dsplit);
     //[TODO] See if not possible to simplify the access to kinetic charge on GPU
@@ -48,7 +48,9 @@ void ChargeDensityCalculator::operator()(
                     // [TODO] Add gyroaverage operator
                     IdxTor2DVpar idx_tor2dvpar(idx_tor2dv2d);
                     IdxSpTor2DVpar idx_sptor2dvpar(isp, idx_tor2dvpar);
-                    double twopi_Bstar_s = 2. * M_PI * Bstars_op_proxy(idx_sptor2dvpar);
+                    double twopi_Bstar_s
+                            = 2. * M_PI
+                              * BstarTokamAxi::compute_bstar(idx_sptor2dvpar, magnetic_field_proxy);
                     sum += kinetic_charges(isp) * twopi_Bstar_s
                            * allfdistribu_tor2Dsplit(isp, idx_tor2dv2d);
                 }

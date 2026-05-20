@@ -23,12 +23,11 @@ public:
     virtual ~IBstar() = default;
 
     /**
-     * @param[in] idx_tor2d Index in (tor1, tor2)
-     * @return Value of the magnetic field at position idx_tor2d
+     * @return The magnetic field
      */
-    KOKKOS_FUNCTION double get_magnetic_field(IdxTor2D idx_tor2d) const
+    KOKKOS_FUNCTION DConstFieldTor2D get_magnetic_field() const
     {
-        return m_magnetic_field(idx_tor2d);
+        return m_magnetic_field;
     }
 
     /**
