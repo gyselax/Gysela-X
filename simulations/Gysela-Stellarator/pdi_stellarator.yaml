@@ -48,7 +48,7 @@ metadata:
   #-- Species info
   species:
     type: array
-    subtype: int
+    subtype: int64
     size: [ '$species_extents[0]' ]
   masses:
     type: array
@@ -245,7 +245,7 @@ plugins:
       variables:
         species:
           type: array
-          subtype: int
+          subtype: int64
           size: [ '$species_extents[0]' ]
           dimensions: ['species']
         tor1:
@@ -292,7 +292,7 @@ plugins:
       variables:
         species:
           type: array
-          subtype: int
+          subtype: int64
           size: [ '$species_extents[0]' ]
           dimensions: ['species']
         tor1:
