@@ -15,10 +15,11 @@ cd Gysela-X
 ./bin/submodules_sync
 ```
 
-## Sourcing the environment
+## Setting up the environment
 
 ```bash
-source gyselalibxx/toolchains/<MACHINE>/environment.sh
+export GX_ARCH=<MACHINE>
+source bin/load_environment.sh
 ```
 
 For more details see [Gyselalib++ environment toolchains](https://gyselax.github.io/gyselalibxx/toolchains/index.html#environment-setup).
@@ -53,10 +54,6 @@ firefox build-docs/docs/html/index.html
 ### Gysela-TokamAxi
 
 ```bash
-python -m venv py_gyselax_env
-source py_gyselax_env/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e processing/
 mkdir simdir
 cd simdir
 gys-init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o . -p
@@ -66,10 +63,6 @@ gys-init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH
 ### Gysela-Stellarator
 
 ```bash
-python -m venv py_gyselax_env
-source py_gyselax_env/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e processing/
 mkdir simdir
 cd simdir
 gys-init -i ../processing/gyselax/initialisation/input_examples/init_EllipStell_lowres.yaml -f NetCDF -o . -p
@@ -82,33 +75,16 @@ For more details see [simulations/Gysela-Stellarator/README.md](simulations/Gyse
 
 To submit a simulation using the `subgys.py` script, you must activate the Spack environment, activate your Python virtual environment, and explicitly add PDI to your Python path.
 
-### First-Time Setup
-
-If you have not yet created your Python virtual environment, run these steps once:
-
-```bash
-source <path/to/environment.sh>
-python -m venv py_gyselax_env
-source py_gyselax_env/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e processing/
-```
-
-### Submitting a Job
-
-Every time you log in to Adastra to run a simulation, you must source your environments and the PDI path script before submitting:
+Every time you log in to Adastra to run a simulation, you must export your architecture and source `load_environment.sh` before submitting:
 
 ```bash
 # 1. Activate environments
-source <path/to/environment.sh>
-source py_gyselax_env/bin/activate
+export GX_ARCH=<MACHINE>
+source bin/load_environment.sh
 
 cd wk
 
-# 2. Add PDI to your PYTHONPATH (Must be sourced!)
-source set_pdi_pythonpath.sh
-
-# 3. Launch the simulation using the subgys.py submission script
+# 2. Launch the simulation using the subgys.py submission script
 python subgys.py ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi run_tokamaxi_RH_small.yaml --resudir D_RH_INIT --init=init_tokamaxi_RH_small.yaml
 ```
 

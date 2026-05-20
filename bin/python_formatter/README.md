@@ -36,7 +36,7 @@ pip install black ruff
 Or install from the project requirements:
 
 ```bash
-pip install -r processing/requirements.txt
+pip install -e processing/
 ```
 
 ## Usage

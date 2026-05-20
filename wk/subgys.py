@@ -123,11 +123,21 @@ Examples:
         default=None,
         help="Path to an INIT_YAML file or to a folder containing an initstate (optional).",
     )
+    # --> Extracting the architecture from GX_ARCH is available
+    if os.getenv("GX_ARCH") is not None:
+        default_arch = os.getenv("GX_ARCH").replace("/", "_")
+        if default_arch.endswith(".spack"):
+            default_arch = default_arch[:-6]
+        if "." in default_arch:
+            parts = default_arch.split(".")
+            default_arch = parts[-1] + "_" + parts[0]
+    else:
+        default_arch = "persee_v100"
     # --> Arguments for batch submission
     parser.add_argument(
         "--arch",
         type=str,
-        default="persee_v100",
+        default=default_arch,
         choices=list(sub_ut.ArchConfig.CONFIGS.keys()),
         help="Architecture of submission",
     )
