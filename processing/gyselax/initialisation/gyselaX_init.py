@@ -161,7 +161,7 @@ def main(args=None):
     ds_fluidmoments["density"] = ds_fluidmoments["density"] + da_density_fluct
 
     ds_diags = ds_fluidmoments
-    ds_diags["time_diag"] = 0.0
+    ds_diags["time_init"] = 0.0
 
     # Compute the initial distribution function
     ds_fdistribu = init_fdistribu.init_Maxwellian(ds_magnetconfig, ds_fluidmoments, da_density_fluct, chunks=chunks)
@@ -178,6 +178,15 @@ def main(args=None):
         plotting.plot_magnetic_field(ds_magnetconfig, output_folder)
         plotting.plot_electrostatic_potential(ds_magnetconfig, da_potential, output_folder)
         plotting.plot_density_perturbation(ds_magnetconfig, da_density_fluct, output_folder)
+
+    # Rename density, temperature, Upar in GyselaX_initconfig
+    ds_diags = ds_diags.rename(
+        {
+            "density": "density_init",
+            "temperature": "temperature_init",
+            "Upar": "Upar_init",
+        }
+    )
 
     # --> Saving of the files required for a GyselaX initialisation
     output_initconfig_file = output_folder / f"GyselaX_initconfig{output_suffix}"
