@@ -79,7 +79,7 @@ void PredCorr::operator()(
             0,
             iter_globsimu,
             time_globsimu,
-            get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
+            get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
             get_const_field(electrostatic_potential),
             false,
             timers_diagnostics);
@@ -163,7 +163,7 @@ void PredCorr::operator()(
                 iter_run,
                 iter_globsimu,
                 time_globsimu,
-                get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
+                get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
                 get_const_field(electrostatic_potential),
                 (iter_run == nbiter),
                 timers_diagnostics);
