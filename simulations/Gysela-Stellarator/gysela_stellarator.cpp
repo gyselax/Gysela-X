@@ -87,7 +87,6 @@ struct SimulationParams
 
     // Input filenames
     std::string initconfig_filename;
-    std::string init_state_filename;
     std::string fdistribu_filename;
 };
 
@@ -151,20 +150,18 @@ SimulationParams extract_simulation_params(PC_tree_t conf_gyselax, int rank)
     params.nbstep_collisions = static_cast<int>(PCpp_int(conf_gyselax, ".Collisions.nbstep_coll"));
     params.deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     params.nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
-    double const time_diag = PCpp_double(conf_gyselax, ".Output.time_diag");
+    double const time_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");
     params.nbstep_diag = int(time_diag / params.deltat);
-    double const time_fdistribu = PCpp_double(conf_gyselax, ".Output.time_fdistribu");
+    double const time_fdistribu = PCpp_double(conf_gyselax, ".Output.dt_fdistribu");
     params.nbstep_fdistribu = int(time_fdistribu / params.deltat);
     params.max_runs = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_runs"));
 
     // Extract input filenames
     params.initconfig_filename = PCpp_string(conf_gyselax, ".Input.initconfig_filename");
-    params.init_state_filename = PCpp_string(conf_gyselax, ".Input.init_state_filename");
     params.fdistribu_filename = PCpp_string(conf_gyselax, ".Input.fdistribu_filename");
 
     if (rank == 0) {
         cout << "Input configuration file name: " << params.initconfig_filename << endl;
-        cout << "Input diagnostics file name: " << params.init_state_filename << endl;
         cout << "Input fdistribu file name: " << params.fdistribu_filename << endl;
     }
 
@@ -174,7 +171,6 @@ SimulationParams extract_simulation_params(PC_tree_t conf_gyselax, int rank)
 void expose_filenames_to_pdi(SimulationParams const& params)
 {
     int64_t initconfig_filename_size = params.initconfig_filename.size();
-    int64_t init_state_filename_size = params.init_state_filename.size();
     int64_t fdistribu_filename_size = params.fdistribu_filename.size();
     PDI_multi_expose(
             "ReadFileNames",
@@ -183,12 +179,6 @@ void expose_filenames_to_pdi(SimulationParams const& params)
             PDI_OUT,
             "initconfig_filename",
             params.initconfig_filename.c_str(),
-            PDI_OUT,
-            "init_state_filename_size",
-            &init_state_filename_size,
-            PDI_OUT,
-            "init_state_filename",
-            params.init_state_filename.c_str(),
             PDI_OUT,
             "fdistribu_filename_size",
             &fdistribu_filename_size,
@@ -442,12 +432,16 @@ std::optional<DFieldSpTor3DV2D> read_distribution_function(
     int64_t iter_globsimu;
     double time_globsimu;
     int64_t id_run;
+    int64_t id_diag;
+    int64_t id_fdistribu;
     int64_t iter_fdistribu;
     DFieldMemSpTor3DV2D_host fdistribu_sptor3Dv2D_tor3Dsplit_host(
             mesh.idxrange_sptor3Dv2D_tor3Dsplit);
     PDI_expose_idx_range(mesh.idxrange_sptor3Dv2D_tor3Dsplit, "local_fdistribu");
     ddc::PdiEvent("read_fdistribu")
             .with("id_run", id_run)
+            .with("id_diag", id_diag)
+            .with("id_fdistribu", id_fdistribu)
             .with("iter_glob", iter_globsimu)
             .with("time_fdistribu", time_globsimu)
             .with("iter_fdistribu", iter_fdistribu)
