@@ -205,8 +205,6 @@ plugins:
         B_tor2_contra: ~
         B_tor3_contra: ~
         safety_factor_tor1: ~
-        density: ~
-        temperature: ~
 
     # -- Read distribution functions of all kinetic species
     - file: '${fdistribu_filename}'
