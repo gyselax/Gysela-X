@@ -64,7 +64,7 @@ class Field(xr.Dataset):
 
     def __init__(self, data_dir: str):
         self.data_dir = data_dir if data_dir.endswith("/") else data_dir + "/"
-        self.data_paths = self.data_dir + "*.nc"
+        self.data_paths = self.data_dir + "GyselaX_*.nc"
 
         self.spatial_dim: Optional[int] = None
         self.quantities: List[str] = []
