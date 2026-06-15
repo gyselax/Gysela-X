@@ -266,6 +266,10 @@ int main(int argc, char** argv)
     // --> Create builder and evaluator
     SplineVparInterpolator spline_interpolator_vpar(idxrange_glob_vpar);
 
+    // Create splines operators in theta direction batched over all other directions
+    // --> Create builder and evaluator
+    SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
+    
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
     //----------------------------------------------
@@ -488,7 +492,6 @@ int main(int argc, char** argv)
     EulerBuilder characteristic_timestepper;
 
     // Create a vpar advection operator
-    // --> Create a spline interpolator in vpar direction
     AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
@@ -511,6 +514,10 @@ int main(int argc, char** argv)
             find_feet,
             mapping_data.mapping_tor2d_to_RZ);
 
+    // Create a vpar advection operator
+    // --> Create a spline interpolator in vpar direction
+    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
+
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
             advection_field_vpar,
@@ -518,7 +525,8 @@ int main(int argc, char** argv)
             transpose,
             advection_field_tor2d,
             advection_tor2d,
-            advection_field_parallel);
+            advection_field_parallel,
+            advection_parallel);
 
     timers_init["Vlasov solver"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();

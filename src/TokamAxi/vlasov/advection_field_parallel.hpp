@@ -62,7 +62,7 @@ public:
     {
     }
 
-    KOKKOS_FUNCTION DVector<Theta> operator()(
+    KOKKOS_FUNCTION double operator()(
             IdxFull const ispv2dtor2d) const
     {
         IdxSpatial ispatial(ispv2dtor2d);
@@ -70,19 +70,19 @@ public:
         //--> b.gradtheta
         double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(ispatial));
         DVector<Tor1, Tor2, Tor3> b_contra_point = m_B_contra(ispatial) / Bnorm_point;
-        DVector<Tor2> b_gradtheta_point(ddcHelper::get<Tor2>(b_contra_point));
+        double b_gradtheta_point = ddcHelper::get<Tor2>(b_contra_point);
         double hat_As = mass(IdxSp(ispv2dtor2d));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradtheta
-        DVector<Theta> advectionfield_theta_point
+        double advectionfield_theta_point
                 = inv_sqrt_hatAs * vpars * b_gradtheta_point;
         return advectionfield_theta_point;
     }
 
 
     void operator()(
-            DVectorField<IdxRangeAdvecFieldTheta, VectorIndexSet<Theta>> advectionfield) const
+            Field<double,IdxRangeAdvecFieldTheta> advectionfield) const
     {
         IdxRangeAdvecFieldTheta idxrange_advectheta = get_idx_range(advectionfield);
 
@@ -95,8 +95,7 @@ public:
                 idxrange_advectheta,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldTheta const idx_advectheta) {
                     auto advecfield_theta_point = (*this)(idx_advectheta);
-                    ddcHelper::get<Theta>(advectionfield)(idx_advectheta)
-                            = ddcHelper::get<Theta>(advecfield_theta_point);
+                    advectionfield(idx_advectheta) = advecfield_theta_point;
                 });
     }
 };

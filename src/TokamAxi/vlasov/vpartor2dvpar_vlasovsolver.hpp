@@ -86,6 +86,7 @@ class VparTor2DVparVlasovSolver : public IVlasovSolver
     vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
     vlasov_vpar2dvpar::AdvectionTor2D const& m_advection_tor2d;
     vlasov_vpar2dvpar::AdvecFieldParallel const& m_advectionfield_parallel;
+    vlasov_vpar2dvpar::AdvectionParallel const& m_advection_parallel;
 
 public:
     /**
@@ -97,6 +98,7 @@ public:
      * @param[in] advectionfield_tor2d Advection field operator in (tor1,tor2) direction.
      * @param[in] advection_tor2d Advection operator in (tor1,tor2) direction.
      * @param[in] advectionfield_parallel Advection field operator in parallel direction.
+     * @param[in] advection_parallel Advection operator in parallel direction.
      */
     VparTor2DVparVlasovSolver(
             vlasov_vpar2dvpar::AdvecFieldVpar const& advectionfield_vpar,
@@ -104,7 +106,8 @@ public:
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
             vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d,
-            vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel);
+            vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel,
+            vlasov_vpar2dvpar::AdvectionParallel const& advection_parallel);
 
     ~VparTor2DVparVlasovSolver() override = default;
 
