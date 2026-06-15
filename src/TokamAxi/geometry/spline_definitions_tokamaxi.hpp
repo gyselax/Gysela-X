@@ -36,6 +36,7 @@ ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;
 ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
 ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HOMOGENEOUS_HERMITE;
 ExtrapolationRule constexpr SplineVparExtrapolation = ExtrapolationRule::CONSTANT;
+ExtrapolationRule constexpr SplineTor2Extrapolation = ExtrapolationRule::PERIODIC;
 
 using SplineInterpPointsR = ddcHelper::
         NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
@@ -123,6 +124,16 @@ using SplineTor2DEvaluatorNullBound = SplineTor1Tor2EvaluatorNullBound;
 using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
 using SplineTor2D = DField<IdxRangeBSTor2D>;
 using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
+
+// 1D spline builder and evaluator in Tor2:
+using SplineTor2Interpolator = SplineInterpolator<
+        Kokkos::DefaultExecutionSpace,
+        BSplinesTor2,
+        GridTor2,
+        SplineTor2Extrapolation,
+        SplineTor2Extrapolation,
+        SplineTor2Boundary,
+        SplineTor2Boundary>;
 
 //-----------------------------------------------------
 // --> Mapping

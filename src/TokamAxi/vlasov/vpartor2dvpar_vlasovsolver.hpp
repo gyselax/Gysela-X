@@ -60,6 +60,13 @@ using AdvecFieldParallel = AdvectionFieldParallel<
         IdxRangeTor2D,
         IdxRangeSpV2DTor2D,
         IdxRangeTor2D>;
+using AdvectionParallel = BslAdvection1D<
+        GridTor2,
+        IdxRangeSpV2DTor2D,
+        IdxRangeSpV2DTor2D,
+        SplineTor2Interpolator,
+        SplineTor2Interpolator,
+        EulerBuilder>;
 } // namespace vlasov_vpar2dvpar
 
 /**
