@@ -10,12 +10,14 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
         AdvectionVpar const& advection_vpar,
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
-        AdvectionTor2D const& advection_tor2d)
+        AdvectionTor2D const& advection_tor2d,
+        AdvecFieldParallel const& advectionfield_parallel)
     : m_advectionfield_vpar(advectionfield_vpar)
     , m_advection_vpar(advection_vpar)
     , m_transpose(transpose)
     , m_advectionfield_tor2d(advectionfield_tor2d)
     , m_advection_tor2d(advection_tor2d)
+    , m_advectionfield_parallel(advectionfield_parallel)
 {
 }
 void VparTor2DVparVlasovSolver::operator()(
@@ -42,6 +44,11 @@ void VparTor2DVparVlasovSolver::operator()(
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
 
+    DVectorFieldMemSpV2DTor2D<Theta> advecfield_parallel_alloc(
+            "advecfield_parallel (VparTor2DVparVlasovSolver::operator())",
+            idxrange_spv2Dtor2D_v2Dsplit);
+    DVectorFieldSpV2DTor2D<Theta> advecfield_parallel(get_field(advecfield_parallel_alloc));
+
     //------------------------------------------------------
     //  Advection in vpar direction on dt/2
     //------------------------------------------------------
@@ -52,15 +59,6 @@ void VparTor2DVparVlasovSolver::operator()(
     timers["Vlasov equation/advection coeffs"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
     Kokkos::Profiling::popRegion();
-    //VG//ddc::print_type_info(std::cout << std::scientific, get_const_field(advecfield_vpar));
-    //VG//IdxRangeTor2 idxrange_tor2_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//IdxRangeTor1 idxrange_tor1_tmp(idxrange_sptor2Dv2D_tor2Dsplit);
-    //VG//DFieldMemTor1 field_tmp_tor1_alloc(idxrange_tor1_tmp);
-    //VG//DFieldTor1 field_tmp_tor1(get_field(field_tmp_tor1_alloc));
-    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][idxrange_tor2_tmp.front()][IdxVpar(0)][IdxMu(1)]);
-    //VG//std::cout << std::scientific << "Advecfield_vpar theta end = " << get_const_field(field_tmp_tor1) << std::endl;
-    //VG//ddc::parallel_deepcopy(field_tmp_tor1,advecfield_vpar[IdxSp(0)][IdxTor2(0)][IdxVpar(0)][IdxMu(1)]);
-    //VG//std::cout << std::scientific << "Advecfield_vpar theta 0 = " << get_const_field(field_tmp_tor1) << std::endl;
 
     // --> Advection in vpar direction on dt/2
     Kokkos::Profiling::pushRegion("(GX) Advection vpar");
@@ -80,6 +78,17 @@ void VparTor2DVparVlasovSolver::operator()(
             fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
     timers["Vlasov equation/MPI transposition"]
+            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    Kokkos::Profiling::popRegion();
+
+    //------------------------------------------------------
+    //  Advection in theta direction on dt/2 (only parallel advection)
+    //------------------------------------------------------
+    // --> Computation of the advection field for vpar advection
+    Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
+    start_timer = steady_clock::now();
+    m_advectionfield_parallel(advecfield_parallel);
+    timers["Vlasov equation/advection coeffs"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
     Kokkos::Profiling::popRegion();
 

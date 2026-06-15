@@ -122,9 +122,12 @@ public:
                 ddcHelper::get<Tor2>(vD_contra_point));
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
+        //VG// [TODO] Remove  bstar_gradtor2d_point term
         DVector<Tor1, Tor2> advectionfield_tor2d_point
-                = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point + vE_gradtor2d_point
-                  + coeff_vD * vD_gradtor2d_point;
+                = vE_gradtor2d_point + coeff_vD * vD_gradtor2d_point;
+        //VG//DVector<Tor1, Tor2> advectionfield_tor2d_point
+        //VG//        = inv_sqrt_hatAs * vpars * bstar_gradtor2d_point + vE_gradtor2d_point
+        //VG//          + coeff_vD * vD_gradtor2d_point;
         return advectionfield_tor2d_point;
     }
 

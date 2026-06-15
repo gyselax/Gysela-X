@@ -10,6 +10,7 @@
 #include <pdi.h>
 
 #include "BstarTokamAxi.hpp"
+#include "advection_field_parallel.hpp"
 #include "advection_field_tor2d.hpp"
 #include "advection_field_vpar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -479,6 +480,9 @@ int main(int argc, char** argv)
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
+    AdvecFieldParallel advection_field_parallel(
+            mapping_data.mapping_tor3d_to_cartesian,
+            get_const_field(B_contra));
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
     EulerBuilder characteristic_timestepper;
@@ -513,7 +517,8 @@ int main(int argc, char** argv)
             advection_vpar,
             transpose,
             advection_field_tor2d,
-            advection_tor2d);
+            advection_tor2d,
+            advection_field_parallel);
 
     timers_init["Vlasov solver"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();
