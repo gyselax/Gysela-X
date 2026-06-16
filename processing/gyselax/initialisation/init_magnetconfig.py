@@ -71,7 +71,9 @@ def init_mesh(dic_mesh):
                 coord_info["breakpoints"], param_dims[name]["boundary"], spline_degree=param_dims[name]["spline_degree"]
             )
             if name == "tor1":
-                coord_info["grid"][0] = 0.5 * (coord_info["grid"][1] - coord_info["grid"][0])  # Shift tor1 grid to avoid tor1=0
+                coord_info["grid"][0] = 0.5 * (
+                    coord_info["grid"][1] - coord_info["grid"][0]
+                )  # Shift tor1 grid to avoid tor1=0
         # end if mu
     # Create the xarray Dataset with the extracted coordinates
     ds_mesh = xr.Dataset(
