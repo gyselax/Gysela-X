@@ -148,8 +148,11 @@ public:
 
     KOKKOS_FUNCTION DVector<Rho, Theta> operator()(
             IdxFull const ispv2dtor2d,
-            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
+            bool const parallel_drift_flag = true) const
     {
+        double parallel_drift = parallel_drift_flag ? 1. : 0.;
+
         //--> vpar.gradx^i = 1/sqrt(hat_As) * vpars * bstars.gradx^i with x^i = (rho,theta)
         DVector<Tor1, Tor2, Tor3> vpar_gradtor3d_point = compute_vpar_gradtor3d(ispv2dtor2d);
         //--> vE.gradx^i = 1/Bstars [Tor3, x^i] with x^i = (rho,theta)
@@ -159,12 +162,8 @@ public:
         DVector<Tor1, Tor2, Tor3> vD_gradtor3d_point = compute_vD_gradtor3d(ispv2dtor2d);
         //--> Compute Adv(rho,theta) = vpar.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
-        //VG// [BEGIN] 
         DVector<Tor1, Tor2, Tor3> advectionfield_gradtor3d_point
-                = vExB_gradtor3d_point + vD_gradtor3d_point;
-        //VG//DVector<Tor1, Tor2, Tor3> advectionfield_gradtor3d_point
-        //VG//        = vpar_gradtor3d_point + vExB_gradtor3d_point + vD_gradtor3d_point;
-        //VG// [END]
+                = parallel_drift * vpar_gradtor3d_point + vExB_gradtor3d_point + vD_gradtor3d_point;
         DVector<Tor1, Tor2> advectionfield_point(
                 ddcHelper::get<Tor1>(advectionfield_gradtor3d_point),
                 ddcHelper::get<Tor2>(advectionfield_gradtor3d_point));
@@ -175,7 +174,8 @@ public:
 
     void operator()(
             DVectorField<IdxRangeAdvecFieldRhoTheta, VectorIndexSet<Rho, Theta>> advectionfield,
-            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
+            bool const parallel_drift_flag = true) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield);
         IdxRangeAdvecFieldRhoThetaWithoutTor1 const idxrange_advector2d_notor1(idxrange_advector2d);
@@ -209,7 +209,7 @@ public:
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_advector2d,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                    auto advecfield_tor2d_point = (*this)(idx_advector2d, gradPhi_cov);
+                    auto advecfield_tor2d_point = (*this)(idx_advector2d, gradPhi_cov, parallel_drift_flag);
                     //VG: [TODO] See if possible to simplify
                     ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
                             = ddcHelper::get<Tor1>(advecfield_tor2d_point);

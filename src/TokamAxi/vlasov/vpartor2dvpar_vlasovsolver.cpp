@@ -86,21 +86,26 @@ void VparTor2DVparVlasovSolver::operator()(
     //------------------------------------------------------
     //  Advection in theta direction on dt/2 (only parallel advection)
     //------------------------------------------------------
-    // --> Computation of the advection field for vpar advection
-    Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
-    start_timer = steady_clock::now();
-    m_advectionfield_parallel(advecfield_parallel);
-    timers["Vlasov equation/advection coeffs"]
-            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
-    Kokkos::Profiling::popRegion();
+    //VG// [BEGIN] TODO: Add this variable as input
+    bool const separated_parallel_advection = true;
+    //VG// [END]
+    if (separated_parallel_advection) {
+        // --> Computation of the advection field for vpar advection
+        Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
+        start_timer = steady_clock::now();
+        m_advectionfield_parallel(advecfield_parallel);
+        timers["Vlasov equation/advection coeffs"]
+                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        Kokkos::Profiling::popRegion();
 
-    // --> Advection in theta parallel direction on dt/2
-    Kokkos::Profiling::pushRegion("(GX) Advection parallel");
-    start_timer = steady_clock::now();
-    m_advection_parallel(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_parallel, 0.5 * dt);
-    timers["Vlasov equation/advection parallel"]
-            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
-    Kokkos::Profiling::popRegion();
+        // --> Advection in theta parallel direction on dt/2
+        Kokkos::Profiling::pushRegion("(GX) Advection parallel");
+        start_timer = steady_clock::now();
+        m_advection_parallel(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_parallel, 0.5 * dt);
+        timers["Vlasov equation/advection parallel"]
+                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        Kokkos::Profiling::popRegion();
+    }
 
     //---------------------------------------------------------------
     // Advection in (r,theta) direction on dt
@@ -108,7 +113,7 @@ void VparTor2DVparVlasovSolver::operator()(
     //--> Computation of the advection field for (r,theta) advection
     Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
     start_timer = steady_clock::now();
-    m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov);
+    m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov, not(separated_parallel_advection));
     timers["Vlasov equation/advection coeffs"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
     Kokkos::Profiling::popRegion();
@@ -124,13 +129,15 @@ void VparTor2DVparVlasovSolver::operator()(
     //------------------------------------------------------
     //  Advection in theta direction on dt/2 (only parallel advection)
     //------------------------------------------------------
-    // --> Computation of the advection field for vpar advection
-    Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
-    start_timer = steady_clock::now();
-    m_advectionfield_parallel(advecfield_parallel);
-    timers["Vlasov equation/advection coeffs"]
-            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
-    Kokkos::Profiling::popRegion();
+    if (separated_parallel_advection) {
+        // --> Computation of the advection field for vpar advection
+        Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
+        start_timer = steady_clock::now();
+        m_advectionfield_parallel(advecfield_parallel);
+        timers["Vlasov equation/advection coeffs"]
+                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        Kokkos::Profiling::popRegion();
+    }
 
     // --> Advection in theta parallel direction on dt/2
     Kokkos::Profiling::pushRegion("(GX) Advection parallel");
