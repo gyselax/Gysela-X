@@ -149,9 +149,9 @@ public:
     KOKKOS_FUNCTION DVector<Rho, Theta> operator()(
             IdxFull const ispv2dtor2d,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
-            bool const parallel_drift_flag = true) const
+            bool const parallel_drift = true) const
     {
-        double parallel_drift = parallel_drift_flag ? 1. : 0.;
+        double coeff_parallel_drift = parallel_drift ? 1. : 0.;
 
         //--> vpar.gradx^i = 1/sqrt(hat_As) * vpars * bstars.gradx^i with x^i = (rho,theta)
         DVector<Tor1, Tor2, Tor3> vpar_gradtor3d_point = compute_vpar_gradtor3d(ispv2dtor2d);
@@ -165,7 +165,8 @@ public:
         //VG// [TODO] Attention the last term of eq (49) of Peter's Note is missing in the case of
         //VG// not(parallel_drift) i.e: (m_s vpar^2) / (q_s B Bstar) * mu0 J_perp · gradx^i
         DVector<Tor1, Tor2, Tor3> advectionfield_gradtor3d_point
-                = parallel_drift * vpar_gradtor3d_point + vExB_gradtor3d_point + vD_gradtor3d_point;
+                = coeff_parallel_drift * vpar_gradtor3d_point + vExB_gradtor3d_point
+                  + vD_gradtor3d_point;
         DVector<Tor1, Tor2> advectionfield_point(
                 ddcHelper::get<Tor1>(advectionfield_gradtor3d_point),
                 ddcHelper::get<Tor2>(advectionfield_gradtor3d_point));
@@ -177,7 +178,7 @@ public:
     void operator()(
             DVectorField<IdxRangeAdvecFieldRhoTheta, VectorIndexSet<Rho, Theta>> advectionfield,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
-            bool const parallel_drift_flag = true) const
+            bool const parallel_drift = true) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield);
 
@@ -190,7 +191,7 @@ public:
                 idxrange_advector2d,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
                     auto advecfield_tor2d_point
-                            = (*this)(idx_advector2d, gradPhi_cov, parallel_drift_flag);
+                            = (*this)(idx_advector2d, gradPhi_cov, parallel_drift);
                     //VG: [TODO] See if possible to simplify
                     ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
                             = ddcHelper::get<Tor1>(advecfield_tor2d_point);

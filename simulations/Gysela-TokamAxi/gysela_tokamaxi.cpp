@@ -509,6 +509,7 @@ int main(int argc, char** argv)
             find_feet,
             mapping_data.mapping_tor2d_to_RZ);
 
+    IVlasovSolver* vlasov_solver = nullptr;
     if (not(separated_parallel_advection)) {
         //--> Initialisation of the Vlasov solver
         VparTor2DVparVlasovSolver vlasov_solver(
@@ -645,7 +646,7 @@ int main(int argc, char** argv)
     //---------------------------------------------------------------------
     PredCorr predictor_corrector(
             collision_operator,
-            vlasov_solver,
+            *vlasov_solver,
             qn_solver,
             transpose,
             diagnostics,
