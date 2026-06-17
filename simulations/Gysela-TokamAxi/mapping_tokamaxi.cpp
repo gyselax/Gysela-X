@@ -50,26 +50,6 @@ MappingData initialise_mapping_and_metric(
     ToroidalToCartesianMetricTensorEvaluator get_metric_tor3d_to_cartesian(
             mapping_tor3d_to_cartesian);
 
-    //VG//baoter
-    FieldMem<CoordTor2D, IdxRangeTor2D> coord_tor2d_centre_field_alloc(
-            idxrange_glob_singular_point);
-    Field<CoordTor2D, IdxRangeTor2D> coord_tor2d_centre_field
-            = get_field(coord_tor2d_centre_field_alloc);
-    FieldMem<Coord<R, Z>, IdxRangeTor2D> coord_RZ_centre_field_alloc(idxrange_glob_singular_point);
-    Field<Coord<R, Z>, IdxRangeTor2D> coord_RZ_centre_field
-            = get_field(coord_RZ_centre_field_alloc);
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_singular_point,
-            KOKKOS_LAMBDA(IdxTor2D const idx_singular_point) {
-                CoordTor2D coord_ij = ddc::coordinate(idx_singular_point);
-                coord_tor2d_centre_field(idx_singular_point) = coord_ij;
-                coord_RZ_centre_field(idx_singular_point) = mapping_tor2d_to_RZ(coord_ij);
-            });
-    //std::cout << "coord_singular (rho,theta) = " << coord_tor2d_centre_field << std::endl;
-    //std::cout << "coord_singular (R,Z) = " << coord_RZ_centre_field << std::endl;
-    //VG//eaoter
-
     return {std::move(spline_R_alloc),
             std::move(spline_Z_alloc),
             std::move(idxrange_RZ_tor2d),
