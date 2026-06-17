@@ -43,6 +43,7 @@
 #include "tensor.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
+#include "vpartor2dvpar_splittor2d_vlasovsolver.hpp"
 #include "vpartor2dvpar_vlasovsolver.hpp"
 
 using std::cerr;
@@ -270,10 +271,6 @@ int main(int argc, char** argv)
     // --> Create builder and evaluator
     SplineVparInterpolator spline_interpolator_vpar(idxrange_glob_vpar);
 
-    // Create splines operators in theta direction batched over all other directions
-    // --> Create builder and evaluator
-    SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
-
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
     //----------------------------------------------
@@ -483,28 +480,24 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     steady_clock::time_point const start_init_vlasov = steady_clock::now();
 
-    // Initialisation of the advection field operators
+
+    // Create a timestepper to calculate the foot of the characteristics in the advection
+    EulerBuilder characteristic_timestepper;
+
+    // Create a vpar advection field and advection operators
     AdvecFieldVpar advection_field_vpar(
             mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
+    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
+
+    // Create a (tor1,tor2) advection field and advection operators
     AdvecFieldTor2D advection_field_tor2d(
             mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(Bstar_contra),
             get_const_field(gradB_cov));
-    AdvecFieldParallel advection_field_parallel(
-            mapping_data.mapping_tor3d_to_cartesian,
-            get_const_field(B_contra));
-
-    // Create a timestepper to calculate the foot of the characteristics in the advection
-    EulerBuilder characteristic_timestepper;
-
-    // Create a vpar advection operator
-    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
-
-    // Create a (tor1,tor2) advection operator
     SplineTor2DFootFinder find_feet(
             characteristic_timestepper,
             mapping_data.mapping_tor2d_to_RZ,
@@ -516,19 +509,32 @@ int main(int argc, char** argv)
             find_feet,
             mapping_data.mapping_tor2d_to_RZ);
 
-    // Create a vpar advection operator
-    // --> Create a spline interpolator in vpar direction
-    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
+    if (not(separated_parallel_advection)) {
+        //--> Initialisation of the Vlasov solver
+        VparTor2DVparVlasovSolver vlasov_solver(
+                advection_field_vpar,
+                advection_vpar,
+                transpose,
+                advection_field_tor2d,
+                advection_tor2d);
+    } else {
+        // Create a theta advection field and advection operators
+        SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
+        AdvecFieldParallel advection_field_parallel(
+                mapping_data.mapping_tor3d_to_cartesian,
+                get_const_field(B_contra));
+        AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
 
-    //--> Initialisation of the Vlasov solver
-    VparTor2DVparVlasovSolver vlasov_solver(
-            advection_field_vpar,
-            advection_vpar,
-            transpose,
-            advection_field_tor2d,
-            advection_tor2d,
-            advection_field_parallel,
-            advection_parallel);
+        //--> Initialisation of the Vlasov solver
+        VparTor2DVparSplitTor2DVlasovSolver vlasov_solver(
+                advection_field_vpar,
+                advection_vpar,
+                transpose,
+                advection_field_tor2d,
+                advection_tor2d,
+                advection_field_parallel,
+                advection_parallel);
+    }
 
     timers_init["Vlasov solver"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();

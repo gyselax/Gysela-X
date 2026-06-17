@@ -73,8 +73,10 @@ public:
         double hat_As = mass(IdxSp(ispv2dtor2d));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
-        //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * b.gradtheta
+        //--> [BEGIN]Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * b.gradtheta
         double advectionfield_theta_point = inv_sqrt_hatAs * vpars * b_gradtheta_point;
+        //VG//double advectionfield_theta_point = 0.2;
+        //VG// [END]
         return advectionfield_theta_point;
     }
 
