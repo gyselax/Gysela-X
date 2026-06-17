@@ -71,6 +71,8 @@ public:
         , m_Bstar_contra(Bstar_contra)
         , m_gradB_cov(gradB_cov)
     {
+        // Do not treat the case rhomin=0.
+        assert(ddc::coordinate(get_idx_range<GridTor1>(B_contra).front()) > 1e-15);
     }
 
 

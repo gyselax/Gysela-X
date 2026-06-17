@@ -33,12 +33,12 @@
 #include "non_uniform_interpolation_points.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
+#include "polar_foot_finder.hpp"
 #include "polar_spline_fem_poisson_like_solver.hpp"
 #include "pred_corr.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
-#include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
@@ -505,17 +505,9 @@ int main(int argc, char** argv)
     AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
-    Coord<R, Z> mapping2d_centre = mapping_data.mapping_tor2d_to_RZ.o_point();
-    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
-            ddc::get<R>(mapping2d_centre),
-            ddc::get<Z>(mapping2d_centre));
-    LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping_tor3d_to_cartesian(
-            pseudo_cart_mapping2d_centre);
     SplineTor2DFootFinder find_feet(
-            idxrange_spv2Dtor2D_v2Dsplit,
             characteristic_timestepper,
             mapping_data.mapping_tor2d_to_RZ,
-            logical_to_pseudocartesian_mapping_tor3d_to_cartesian,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
     AdvectionTor2D advection_tor2d(
