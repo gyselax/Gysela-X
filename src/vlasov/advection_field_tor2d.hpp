@@ -162,8 +162,8 @@ public:
         DVector<Tor1, Tor2, Tor3> vD_gradtor3d_point = compute_vD_gradtor3d(ispv2dtor2d);
         //--> Compute Adv(rho,theta) = vpar.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
-		//VG// [TODO] Attention the last term of eq (49) of Peter's Note is missing in the case of
-		//VG// not(parallel_drift) i.e: (m_s vpar^2) / (q_s B Bstar) * mu0 J_perp · gradx^i
+        //VG// [TODO] Attention the last term of eq (49) of Peter's Note is missing in the case of
+        //VG// not(parallel_drift) i.e: (m_s vpar^2) / (q_s B Bstar) * mu0 J_perp · gradx^i
         DVector<Tor1, Tor2, Tor3> advectionfield_gradtor3d_point
                 = parallel_drift * vpar_gradtor3d_point + vExB_gradtor3d_point + vD_gradtor3d_point;
         DVector<Tor1, Tor2> advectionfield_point(
@@ -211,7 +211,8 @@ public:
                 Kokkos::DefaultExecutionSpace(),
                 idxrange_advector2d,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                    auto advecfield_tor2d_point = (*this)(idx_advector2d, gradPhi_cov, parallel_drift_flag);
+                    auto advecfield_tor2d_point
+                            = (*this)(idx_advector2d, gradPhi_cov, parallel_drift_flag);
                     //VG: [TODO] See if possible to simplify
                     ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
                             = ddcHelper::get<Tor1>(advecfield_tor2d_point);

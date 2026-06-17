@@ -62,8 +62,7 @@ public:
     {
     }
 
-    KOKKOS_FUNCTION double operator()(
-            IdxFull const ispv2dtor2d) const
+    KOKKOS_FUNCTION double operator()(IdxFull const ispv2dtor2d) const
     {
         IdxSpatial ispatial(ispv2dtor2d);
         CoordSpatial coord_point = ddc::coordinate(ispatial);
@@ -75,14 +74,12 @@ public:
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * b.gradtheta
-        double advectionfield_theta_point
-                = inv_sqrt_hatAs * vpars * b_gradtheta_point;
+        double advectionfield_theta_point = inv_sqrt_hatAs * vpars * b_gradtheta_point;
         return advectionfield_theta_point;
     }
 
 
-    void operator()(
-            Field<double,IdxRangeAdvecFieldTheta> advectionfield) const
+    void operator()(Field<double, IdxRangeAdvecFieldTheta> advectionfield) const
     {
         IdxRangeAdvecFieldTheta idxrange_advectheta = get_idx_range(advectionfield);
 

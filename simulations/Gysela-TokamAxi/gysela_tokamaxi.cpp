@@ -269,7 +269,7 @@ int main(int argc, char** argv)
     // Create splines operators in theta direction batched over all other directions
     // --> Create builder and evaluator
     SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
-    
+
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
     //----------------------------------------------
