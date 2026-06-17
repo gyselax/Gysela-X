@@ -39,8 +39,6 @@ private:
 
     using CoordSpatial = ddc::coordinate_of_t<IdxSpatial>;
 
-    using IdxRangeAdvecFieldRhoThetaWithoutTor1
-            = ddc::remove_dims_of_t<IdxRangeAdvecFieldRhoTheta, GridTor1>;
     using IdxRangeAdvecFieldBatched
             = ddc::remove_dims_of_t<IdxRangeAdvecFieldRhoTheta, GridTor1, GridTor2>;
     using IdxAdvecFieldBatched = typename IdxRangeAdvecFieldBatched::discrete_element_type;
@@ -180,31 +178,9 @@ public:
             bool const parallel_drift_flag = true) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield);
-        IdxRangeAdvecFieldRhoThetaWithoutTor1 const idxrange_advector2d_notor1(idxrange_advector2d);
 
         IdxRangeTor1 idxrange_tor1(idxrange_advector2d);
-        IdxTor1 idx_tor1_Opoint(idxrange_tor1.front());
-        double coord_tor1_min = ddc::coordinate(idx_tor1_Opoint);
 
-        IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_no_Opoint(
-                idxrange_tor1.remove_first(IdxStepTor1(1)),
-                idxrange_advector2d_notor1);
-        IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_Opoint(
-                idxrange_tor1.take_first(IdxStepTor1(1)),
-                idxrange_advector2d_notor1);
-        IdxRangeAdvecFieldRhoTheta const idxrange_advector2d_first_ring(
-                idxrange_tor1.take_first(IdxStepTor1(2)).remove_first(IdxStepTor1(1)),
-                idxrange_advector2d_notor1);
-        IdxTor1 const idx_tor1_first_ring(idxrange_advector2d_first_ring.front());
-
-        // Test if the first points on R correspond to the O-point.
-        bool const first_row_is_o_point = (coord_tor1_min < 1e-15); //VG// Must be changed
-
-        //--> In the case of first point is equal to O-point, this point must be excluded
-        // because it is a singular point (Jacobian=0)
-        if (first_row_is_o_point) {
-            idxrange_advector2d = idxrange_advector2d_no_Opoint;
-        }
         const std::source_location location = std::source_location::current();
         ddc::parallel_for_each(
                 location.function_name(),
@@ -219,24 +195,5 @@ public:
                     ddcHelper::get<Tor2>(advectionfield)(idx_advector2d)
                             = ddcHelper::get<Tor2>(advecfield_tor2d_point);
                 });
-
-        //--> Special treatment for the O-point: we averaged the value around the O-point
-        if (first_row_is_o_point) {
-            // We put 0 for this value because this value is directly recomputed in bsl_advection_polar.hpp
-            // as we use version of the operator where we only give advection_field_rtheta: the advection field in (rho,theta).
-            // In this case value at the O-point is computed as an averaged of the last point
-            // [ATTENTION] This option is not a good one for the vD term
-            // [TODO] Change to give the value of advection_field_xy_centre + advection_field_rtheta(without_0point)
-            // or directly give advction_field_xy for all the domain
-            IdxRangeTor2 idxrange_tor2(idxrange_advector2d_Opoint);
-            ddc::parallel_fill(
-                    Kokkos::DefaultExecutionSpace(),
-                    ddcHelper::get<Tor1>(advectionfield)[idxrange_advector2d_Opoint],
-                    0.);
-            ddc::parallel_fill(
-                    Kokkos::DefaultExecutionSpace(),
-                    ddcHelper::get<Tor2>(advectionfield)[idxrange_advector2d_Opoint],
-                    0.);
-        };
     }
 };

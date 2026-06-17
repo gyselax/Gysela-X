@@ -277,6 +277,12 @@ int main(int argc, char** argv)
             "breakpoints_tor1",
             ddc::discrete_space<BSplinesTor1>().break_point_domain());
     expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
+    double coord_tor1_min = ddc::coordinate(idxrange_glob_tor1.front());
+    if (coord_tor1_min < 1.e-15) {
+        std::cout << "First point in grid_tor1 " << coord_tor1_min
+                  << " must be greater than 1.e-15." << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
     expose_mesh_to_pdi(
             "breakpoints_tor2",
             ddc::discrete_space<BSplinesTor2>().break_point_domain());
