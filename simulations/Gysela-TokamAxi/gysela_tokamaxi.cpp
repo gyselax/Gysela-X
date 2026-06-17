@@ -182,6 +182,10 @@ int main(int argc, char** argv)
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
+    bool const separated_parallel_advection
+            = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection"));
+    std::cout << "Separated parallel advection: "
+              << (separated_parallel_advection ? "true" : "false") << std::endl;
 
     // - Output info
     double const dt_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");

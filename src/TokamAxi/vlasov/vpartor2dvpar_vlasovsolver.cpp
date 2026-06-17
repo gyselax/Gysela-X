@@ -5,6 +5,7 @@
 using namespace vlasov_vpar2dvpar;
 using std::chrono::steady_clock;
 
+
 VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
         AdvecFieldVpar const& advectionfield_vpar,
         AdvectionVpar const& advection_vpar,
@@ -22,6 +23,8 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
     , m_advection_parallel(advection_parallel)
 {
 }
+
+
 void VparTor2DVparVlasovSolver::operator()(
         DFieldSpTor2DV2D const fdistribu_sptor2Dv2D_tor2Dsplit,
         DFieldSpV2DTor2D const fdistribu_buffer_spv2Dtor2D_v2Dsplit,
@@ -137,15 +140,15 @@ void VparTor2DVparVlasovSolver::operator()(
         timers["Vlasov equation/advection coeffs"]
                 += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
         Kokkos::Profiling::popRegion();
-    }
 
-    // --> Advection in theta parallel direction on dt/2
-    Kokkos::Profiling::pushRegion("(GX) Advection parallel");
-    start_timer = steady_clock::now();
-    m_advection_parallel(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_parallel, 0.5 * dt);
-    timers["Vlasov equation/advection parallel"]
-            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
-    Kokkos::Profiling::popRegion();
+        // --> Advection in theta parallel direction on dt/2
+        Kokkos::Profiling::pushRegion("(GX) Advection parallel");
+        start_timer = steady_clock::now();
+        m_advection_parallel(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_parallel, 0.5 * dt);
+        timers["Vlasov equation/advection parallel"]
+                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        Kokkos::Profiling::popRegion();
+    }
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the Tor2DDistributed layout
