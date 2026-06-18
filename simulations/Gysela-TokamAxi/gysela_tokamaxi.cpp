@@ -399,7 +399,7 @@ int main(int argc, char** argv)
     steady_clock::time_point const start_init_fdistribu = steady_clock::now();
 
     // fdistribu at time tn on the Tor2DDistributed layout
-    DMemFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc(
+    DFieldMemSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc(
             "fdistribu_sptor2Dv2D_tor2Dsplit",
             idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit
