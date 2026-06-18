@@ -509,25 +509,27 @@ int main(int argc, char** argv)
             find_feet,
             mapping_data.mapping_tor2d_to_RZ);
 
-    IVlasovSolver* vlasov_solver = nullptr;
+    // Create the operators to initialise the Vlasov solver with separated parallel advection.
+    // These must be declared in the main scope so they don't get deleted before being used.
+    // Create a theta advection field and advection operators
+    SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
+    AdvecFieldParallel advection_field_parallel(
+            mapping_data.mapping_tor3d_to_cartesian,
+            get_const_field(B_contra));
+    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
+
+    std::unique_ptr<IVlasovSolver> vlasov_solver = nullptr;
     if (not(separated_parallel_advection)) {
         //--> Initialisation of the Vlasov solver
-        VparTor2DVparVlasovSolver vlasov_solver(
+        vlasov_solver = std::make_unique<VparTor2DVparVlasovSolver>(
                 advection_field_vpar,
                 advection_vpar,
                 transpose,
                 advection_field_tor2d,
                 advection_tor2d);
     } else {
-        // Create a theta advection field and advection operators
-        SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
-        AdvecFieldParallel advection_field_parallel(
-                mapping_data.mapping_tor3d_to_cartesian,
-                get_const_field(B_contra));
-        AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
-
         //--> Initialisation of the Vlasov solver
-        VparTor2DVparSplitTor2DVlasovSolver vlasov_solver(
+        vlasov_solver = std::make_unique<VparTor2DVparSplitTor2DVlasovSolver>(
                 advection_field_vpar,
                 advection_vpar,
                 transpose,
