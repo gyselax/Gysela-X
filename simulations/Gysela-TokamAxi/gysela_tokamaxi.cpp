@@ -393,49 +393,15 @@ int main(int argc, char** argv)
             = std::chrono::duration<double>(steady_clock::now() - start_magnetconf).count();
 
 
-    //----------------------------------------------
-    // - Read the distribution function (sp, tor1, tor2, vpar, mu)
-    // [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
-    //----------------------------------------------
-    steady_clock::time_point const start_init_fdistribu = steady_clock::now();
-
-    int64_t iter_globsimu;
-    double time_globsimu;
-    int64_t id_run;
-    int64_t id_diag;
-    int64_t id_fdistribu;
-    DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
-            "fdistribu_sptor2Dv2D_tor2Dsplit",
-            idxrange_sptor2Dv2D_tor2Dsplit);
-    PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
-    std::ostringstream fd_name;
-    ddc::PdiEvent("read_fdistribu")
-            .with("id_run", id_run)
-            .with("id_diag", id_diag)
-            .with("id_fdistribu", id_fdistribu)
-            .with("iter_glob", iter_globsimu)
-            .with("time_fdistribu", time_globsimu)
-            .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
-
-    id_run += 1;
-
-    // --> Check if the number of runs has been reached and stop the simulation if it is the case
-    if (id_run > max_runs) {
-        if (rank == 0) {
-            cout << "\n END OF SIMULATION: The maximum number of runs (" << max_runs
-                 << ") has been reached." << endl;
-            return EXIT_SUCCESS;
-        }
-    }
-
     //------------------------------------------------------
     // Initialisation of the distribution function layouts
     //------------------------------------------------------
+    steady_clock::time_point const start_init_fdistribu = steady_clock::now();
 
     // fdistribu at time tn on the Tor2DDistributed layout
-    auto fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
+    DMemFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc(
+            "fdistribu_sptor2Dv2D_tor2Dsplit",
+            idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit
             = get_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit_alloc);
 
@@ -452,6 +418,44 @@ int main(int argc, char** argv)
             idxrange_spv2Dtor2D_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
             = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
+
+    //----------------------------------------------
+    // - Read the distribution function (sp, tor1, tor2, vpar, mu)
+    // [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
+    //----------------------------------------------
+
+    int64_t iter_globsimu;
+    double time_globsimu;
+    int64_t id_run;
+    int64_t id_diag;
+    int64_t id_fdistribu;
+    {
+        auto fdistribu_sptor2Dv2D_tor2Dsplit_host
+                = ddc::create_mirror_view(fdistribu_tn_sptor2Dv2D_tor2Dsplit);
+        PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
+        ddc::PdiEvent("read_fdistribu")
+                .with("id_run", id_run)
+                .with("id_diag", id_diag)
+                .with("id_fdistribu", id_fdistribu)
+                .with("iter_glob", iter_globsimu)
+                .with("time_fdistribu", time_globsimu)
+                .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+
+        ddc::parallel_deepcopy(
+                fdistribu_tn_sptor2Dv2D_tor2Dsplit,
+                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit_host));
+    }
+
+    id_run += 1;
+
+    // --> Check if the number of runs has been reached and stop the simulation if it is the case
+    if (id_run > max_runs) {
+        if (rank == 0) {
+            cout << "\n END OF SIMULATION: The maximum number of runs (" << max_runs
+                 << ") has been reached." << endl;
+            return EXIT_SUCCESS;
+        }
+    }
 
     timers_init["Distribution functions"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_fdistribu).count();
