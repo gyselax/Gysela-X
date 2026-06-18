@@ -11,14 +11,12 @@ VparTor2DVparSplitTor2DVlasovSolver::VparTor2DVparSplitTor2DVlasovSolver(
         AdvectionVpar const& advection_vpar,
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
-        AdvectionTor2D const& advection_tor2d,
         AdvecFieldParallel const& advectionfield_parallel,
         AdvectionParallel const& advection_parallel)
     : m_advectionfield_vpar(advectionfield_vpar)
     , m_advection_vpar(advection_vpar)
     , m_transpose(transpose)
     , m_advectionfield_tor2d(advectionfield_tor2d)
-    , m_advection_tor2d(advection_tor2d)
     , m_advectionfield_parallel(advectionfield_parallel)
     , m_advection_parallel(advection_parallel)
 {

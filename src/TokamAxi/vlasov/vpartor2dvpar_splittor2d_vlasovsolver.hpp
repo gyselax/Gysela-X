@@ -41,19 +41,6 @@ using AdvecFieldTor2D = AdvectionFieldTor2D<
         IdxRangeTor2D>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
-using SplineTor2DFootFinder = PolarFootFinder<
-        FootFindingSpace::LOGICAL,
-        AdvectionFieldSpace::LOGICAL,
-        Mapping2D,
-        IdxRangeAdvecTor2D,
-        EulerBuilder,
-        SplineTor2DBuilder,
-        SplineTor2DEvaluator>;
-using AdvectionTor2D = BslAdvectionPolar<
-        SplineTor2DFootFinder,
-        Mapping2D,
-        SplineTor2DBuilder,
-        SplineTor2DEvaluator>;
 
 using AdvecFieldParallel = AdvectionFieldParallel<
         ToroidalAxiToCartesianMapping,
@@ -84,7 +71,6 @@ class VparTor2DVparSplitTor2DVlasovSolver : public IVlasovSolver
     vlasov_vpar2dvpar::AdvectionVpar const& m_advection_vpar;
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
     vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
-    vlasov_vpar2dvpar::AdvectionTor2D const& m_advection_tor2d;
     vlasov_vpar2dvpar::AdvecFieldParallel const& m_advectionfield_parallel;
     vlasov_vpar2dvpar::AdvectionParallel const& m_advection_parallel;
 
@@ -105,7 +91,6 @@ public:
             vlasov_vpar2dvpar::AdvectionVpar const& advection_vpar,
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
-            vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d,
             vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel,
             vlasov_vpar2dvpar::AdvectionParallel const& advection_parallel);
 

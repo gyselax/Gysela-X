@@ -44,7 +44,8 @@
 #include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
 #include "vpartor2dvpar_splittor2d_vlasovsolver.hpp"
-#include "vpartor2dvpar_vlasovsolver.hpp"
+//#include "vpartor2dvpar_vlasovsolver.hpp"
+#include "vpartor2dvpar_vlasovsolver_pseudo_physical.hpp"
 
 using std::cerr;
 using std::cout;
@@ -525,12 +526,19 @@ int main(int argc, char** argv)
     std::unique_ptr<IVlasovSolver> vlasov_solver = nullptr;
     if (not(separated_parallel_advection)) {
         //--> Initialisation of the Vlasov solver
-        vlasov_solver = std::make_unique<VparTor2DVparVlasovSolver>(
+        //vlasov_solver = std::make_unique<VparTor2DVparVlasovSolver>(
+        //        advection_field_vpar,
+        //        advection_vpar,
+        //        transpose,
+        //        advection_field_tor2d,
+        //        advection_tor2d);
+        vlasov_solver = std::make_unique<VparTor2DVparVlasovSolverPseudoPhysical>(
                 advection_field_vpar,
                 advection_vpar,
                 transpose,
                 advection_field_tor2d,
-                advection_tor2d);
+                advection_tor2d,
+                mapping_data.mapping_tor2d_to_RZ);
     } else {
         //--> Initialisation of the Vlasov solver
         vlasov_solver = std::make_unique<VparTor2DVparSplitTor2DVlasovSolver>(
@@ -538,7 +546,6 @@ int main(int argc, char** argv)
                 advection_vpar,
                 transpose,
                 advection_field_tor2d,
-                advection_tor2d,
                 advection_field_parallel,
                 advection_parallel);
     }

@@ -3,6 +3,7 @@
 add_library("vlasov_tokamaxi" STATIC
 	vpartor2dvpar_splittor2d_vlasovsolver.cpp
 	vpartor2dvpar_vlasovsolver.cpp
+	vpartor2dvpar_vlasovsolver_pseudo_physical.cpp
 	)
 
 target_include_directories("vlasov_tokamaxi"
