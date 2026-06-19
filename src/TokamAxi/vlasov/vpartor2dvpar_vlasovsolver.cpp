@@ -10,12 +10,14 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
         AdvectionVpar const& advection_vpar,
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
-        AdvectionTor2D const& advection_tor2d)
+        AdvectionTor2D const& advection_tor2d,
+        Curvilinear2DToRZ const& mapping_tor2d_to_RZ)
     : m_advectionfield_vpar(advectionfield_vpar)
     , m_advection_vpar(advection_vpar)
     , m_transpose(transpose)
     , m_advectionfield_tor2d(advectionfield_tor2d)
     , m_advection_tor2d(advection_tor2d)
+    , m_mapping_tor2d_to_RZ(mapping_tor2d_to_RZ)
 {
 }
 void VparTor2DVparVlasovSolver::operator()(
@@ -41,6 +43,11 @@ void VparTor2DVparVlasovSolver::operator()(
             "advecfield_tor2d (VparTor2DVparVlasovSolver::operator())",
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
+    DVectorFieldMemSpV2DTor2D<R, Z> advecfield_RZ_alloc(
+            "advecfield_RZ (VparTor2DVparVlasovSolverPseudoPhysical::operator())",
+            idxrange_spv2Dtor2D_v2Dsplit);
+    DVectorFieldSpV2DTor2D<R, Z> advecfield_RZ(get_field(advecfield_RZ_alloc));
+
 
     //------------------------------------------------------
     //  Advection in vpar direction on dt/2
@@ -97,7 +104,12 @@ void VparTor2DVparVlasovSolver::operator()(
     // ---> Advection in (r,theta) direction on dt
     Kokkos::Profiling::pushRegion("(GX) Advection 2D");
     start_timer = steady_clock::now();
-    m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
+    copy_to_vector_space(
+            Kokkos::DefaultExecutionSpace(),
+            advecfield_RZ,
+            m_mapping_tor2d_to_RZ,
+            get_const_field(advecfield_tor2d));
+    m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_RZ, dt);
     timers["Vlasov equation/advection 2D"]
             += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
     Kokkos::Profiling::popRegion();

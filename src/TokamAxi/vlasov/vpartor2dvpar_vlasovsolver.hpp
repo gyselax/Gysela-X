@@ -71,6 +71,7 @@ class VparTor2DVparVlasovSolver : public IVlasovSolver
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
     vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
     vlasov_vpar2dvpar::AdvectionTor2D const& m_advection_tor2d;
+    Curvilinear2DToRZ m_mapping_tor2d_to_RZ;
 
 public:
     /**
@@ -87,7 +88,8 @@ public:
             vlasov_vpar2dvpar::AdvectionVpar const& advection_vpar,
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
-            vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d);
+            vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d,
+            Curvilinear2DToRZ const& mapping_tor2d_to_RZ);
 
     ~VparTor2DVparVlasovSolver() override = default;
 

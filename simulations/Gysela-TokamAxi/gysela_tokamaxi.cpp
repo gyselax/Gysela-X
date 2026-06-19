@@ -519,7 +519,8 @@ int main(int argc, char** argv)
             advection_vpar,
             transpose,
             advection_field_tor2d,
-            advection_tor2d);
+            advection_tor2d,
+            mapping_data.mapping_tor2d_to_RZ);
 
     timers_init["Vlasov solver"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();
