@@ -10,8 +10,8 @@
 #include "geometry_tokamaxi.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
-#include "polar_foot_finder.hpp"
 #include "spline_definitions_tokamaxi.hpp"
+#include "spline_polar_foot_finder.hpp"
 
 namespace vlasov_vpar2dvpar {
 using Mapping2D = Curvilinear2DToRZ;
@@ -40,12 +40,12 @@ using AdvecFieldTor2D = AdvectionFieldTor2D<
         IdxRangeTor2D>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
-using SplineTor2DFootFinder = PolarFootFinder<
-        FootFindingSpace::LOGICAL,
-        AdvectionFieldSpace::LOGICAL,
-        Mapping2D,
+using LogicalToPseudoPhysicalMapping = CircularToCartesian<Tor1, Tor2, X_pC, Y_pC>;
+using SplineTor2DFootFinder = SplinePolarFootFinder<
         IdxRangeAdvecTor2D,
         EulerBuilder,
+        Mapping2D,
+        LogicalToPseudoPhysicalMapping,
         SplineTor2DBuilder,
         SplineTor2DEvaluator>;
 using AdvectionTor2D = BslAdvectionPolar<

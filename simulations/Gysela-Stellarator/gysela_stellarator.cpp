@@ -45,12 +45,12 @@
 #include "paraconfpp.hpp"
 #include "spline_definitions_stellarator.hpp"
 // #include "polar_spline_fem_poisson_like_solver.hpp"
-#include "polar_foot_finder.hpp"
 #include "pred_corr.hpp"
 #include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
+#include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
@@ -533,9 +533,16 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
     /*
     RK4Builder const time_stepper;
 
+    Coord<R, Z> mapping2d_centre = mapping_data.mapping_2d.o_point();
+    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
+            ddc::get<R>(mapping2d_centre),
+            ddc::get<Z>(mapping2d_centre));
+    LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
     SplineTor2DFootFinder find_feet(
+            mesh.idxrange_spv2Dtor3D_v2Dsplit,
             time_stepper,
             mapping_data.mapping_2d,
+            logical_to_pseudocartesian_mapping,
             splines.spline_builder_tor2d,
             splines.spline_evaluator_tor2d);
     AdvectionTor2D advection_tor2d(
