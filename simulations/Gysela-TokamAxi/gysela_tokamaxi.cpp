@@ -181,6 +181,10 @@ int main(int argc, char** argv)
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
+    bool const separated_parallel_advection
+            = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection"));
+    std::cout << "Separated parallel advection: "
+              << (separated_parallel_advection ? "true" : "false") << std::endl;
 
     // - Output info
     double const dt_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");
@@ -505,6 +509,15 @@ int main(int argc, char** argv)
             find_feet,
             mapping_data.mapping_tor2d_to_RZ);
 
+    // Create the operators to initialise the Vlasov solver with separated parallel advection.
+    // These must be declared in the main scope so they don't get deleted before being used.
+    // Create a theta advection field and advection operators
+    SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
+    AdvecFieldParallel advection_field_parallel(
+            mapping_data.mapping_tor3d_to_cartesian,
+            get_const_field(B_contra));
+    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
+
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
             advection_field_vpar,
@@ -512,7 +525,10 @@ int main(int argc, char** argv)
             transpose,
             advection_field_tor2d,
             advection_tor2d,
-            mapping_data.mapping_tor2d_to_RZ);
+            advection_field_parallel,
+            advection_parallel,
+            mapping_data.mapping_tor2d_to_RZ,
+            separated_parallel_advection);
 
     timers_init["Vlasov solver"]
             = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();

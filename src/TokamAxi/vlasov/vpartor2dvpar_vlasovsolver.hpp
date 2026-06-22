@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "advection_field_parallel.hpp"
 #include "advection_field_tor2d.hpp"
 #include "advection_field_vpar.hpp"
 #include "bsl_advection_1d.hpp"
@@ -54,6 +55,19 @@ using AdvectionTor2D = BslAdvectionPolar<
         Mapping2D,
         SplineTor2DBuilder,
         SplineTor2DEvaluator>;
+
+using AdvecFieldParallel = AdvectionFieldParallel<
+        ToroidalAxiToCartesianMapping,
+        IdxRangeTor2D,
+        IdxRangeSpV2DTor2D,
+        IdxRangeTor2D>;
+using AdvectionParallel = BslAdvection1D<
+        GridTor2,
+        IdxRangeSpV2DTor2D,
+        IdxRangeSpV2DTor2D,
+        SplineTor2Interpolator,
+        SplineTor2Interpolator,
+        EulerBuilder>;
 } // namespace vlasov_vpar2dvpar
 
 /**
@@ -72,7 +86,10 @@ class VparTor2DVparVlasovSolver : public IVlasovSolver
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
     vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
     vlasov_vpar2dvpar::AdvectionTor2D const& m_advection_tor2d;
+    vlasov_vpar2dvpar::AdvecFieldParallel const& m_advectionfield_parallel;
+    vlasov_vpar2dvpar::AdvectionParallel const& m_advection_parallel;
     Curvilinear2DToRZ m_mapping_tor2d_to_RZ;
+    bool const& m_separated_parallel_advection;
 
 public:
     /**
@@ -83,6 +100,8 @@ public:
      * @param[in] transpose A MPI transpose operator to move between layouts.
      * @param[in] advectionfield_tor2d Advection field operator in (tor1,tor2) direction.
      * @param[in] advection_tor2d Advection operator in (tor1,tor2) direction.
+     * @param[in] advectionfield_parallel Advection field operator in parallel direction.
+     * @param[in] advection_parallel Advection operator in parallel direction.
      */
     VparTor2DVparVlasovSolver(
             vlasov_vpar2dvpar::AdvecFieldVpar const& advectionfield_vpar,
@@ -90,7 +109,10 @@ public:
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
             vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d,
-            Curvilinear2DToRZ const& mapping_tor2d_to_RZ);
+            vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel,
+            vlasov_vpar2dvpar::AdvectionParallel const& advection_parallel,
+            Curvilinear2DToRZ const& mapping_tor2d_to_RZ,
+            bool const& separated_parallel_advection);
 
     ~VparTor2DVparVlasovSolver() override = default;
 
