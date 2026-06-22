@@ -241,7 +241,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         else:
             # hat_R0 = R0 / a = aspect ratio where hat_R0 is the normalised major radius.
             #   For readability hat_ prefix is not kept.
-            dic_geom["R0"] = dic_geom["aspect_ratio"]
+            dic_geom["R0"] = dic_geom["aspect_ratio"]/dic_geom["rhostar"]
             # Set default for thetastar if not provided
             if "thetastar" not in dic_geom:
                 dic_geom["thetastar"] = False
