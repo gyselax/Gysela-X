@@ -362,8 +362,6 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
 
         #Normalisation with rhostar
         rhostar = dic_geom["rhostar"]
-        print(list(ds_geometry.keys()))
-        print(list(ds_magnetfield.keys()))        
         ds_geometry["R0"] = ds_geometry["R0"]/rhostar
         ds_geometry["R_coord"]=ds_geometry["R_coord"]/rhostar
         ds_geometry["Z_coord"]=ds_geometry["Z_coord"]/rhostar
@@ -377,13 +375,13 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         ds_geometry["CovariantMetricTensor"].loc[2,2,:,:] /= rhostar**2
 
         ds_magnetfield["dPsidr_tor1"]=ds_magnetfield["dPsidr_tor1"]/rhostar
-        ds_magnetfield["B_contra"]=ds_magnetfield["B_contra"]/rhostar        
+        ds_magnetfield["B_contra"]=ds_magnetfield["B_contra"]/rhostar
         ds_magnetfield["B_tor1_contra"]=ds_magnetfield["B_tor1_contra"]/rhostar
         ds_magnetfield["B_tor2_contra"]=ds_magnetfield["B_tor2_contra"]/rhostar
-        ds_magnetfield["B_tor3_contra"]=ds_magnetfield["B_tor3_contra"]/rhostar        
-        
+        ds_magnetfield["B_tor3_contra"]=ds_magnetfield["B_tor3_contra"]/rhostar
+
         # End timer
         final_time = time.time()
         print(f"--> Total time to generate magnetic configuration is : {final_time - initial_time} s")
-        
+
     return [ds_mesh, ds_species_info, ds_fluidmoments, ds_radialprofiles, ds_geometry, ds_magnetfield]
