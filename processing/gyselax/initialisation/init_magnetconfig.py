@@ -359,26 +359,25 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                 f"I have been, and always shall be, your friend. But you have chosen an invalid magnet configuration type: {magnet_cnfg_type}"
             )
 
-
-        #Normalisation with rhostar
+        # Normalisation with rhostar
         rhostar = dic_geom["rhostar"]
-        ds_geometry["R0"] = ds_geometry["R0"]/rhostar
-        ds_geometry["R_coord"]=ds_geometry["R_coord"]/rhostar
-        ds_geometry["Z_coord"]=ds_geometry["Z_coord"]/rhostar
-        ds_geometry["CovariantMetricTensor_12"]=ds_geometry["CovariantMetricTensor_12"]/rhostar
-        ds_geometry["CovariantMetricTensor_21"]=ds_geometry["CovariantMetricTensor_21"]/rhostar
-        ds_geometry["CovariantMetricTensor_22"]=ds_geometry["CovariantMetricTensor_22"]/rhostar**2
-        ds_geometry["CovariantMetricTensor_33"]=ds_geometry["CovariantMetricTensor_33"]/rhostar**2
-        ds_geometry["CovariantMetricTensor"].loc[0,1,:,:] /= rhostar
-        ds_geometry["CovariantMetricTensor"].loc[1,0,:,:] /= rhostar
-        ds_geometry["CovariantMetricTensor"].loc[1,1,:,:] /= rhostar**2
-        ds_geometry["CovariantMetricTensor"].loc[2,2,:,:] /= rhostar**2
+        ds_geometry["R0"] = ds_geometry["R0"] / rhostar
+        ds_geometry["R_coord"] = ds_geometry["R_coord"] / rhostar
+        ds_geometry["Z_coord"] = ds_geometry["Z_coord"] / rhostar
+        ds_geometry["CovariantMetricTensor_12"] = ds_geometry["CovariantMetricTensor_12"] / rhostar
+        ds_geometry["CovariantMetricTensor_21"] = ds_geometry["CovariantMetricTensor_21"] / rhostar
+        ds_geometry["CovariantMetricTensor_22"] = ds_geometry["CovariantMetricTensor_22"] / rhostar**2
+        ds_geometry["CovariantMetricTensor_33"] = ds_geometry["CovariantMetricTensor_33"] / rhostar**2
+        ds_geometry["CovariantMetricTensor"].loc[0, 1, :, :] /= rhostar
+        ds_geometry["CovariantMetricTensor"].loc[1, 0, :, :] /= rhostar
+        ds_geometry["CovariantMetricTensor"].loc[1, 1, :, :] /= rhostar**2
+        ds_geometry["CovariantMetricTensor"].loc[2, 2, :, :] /= rhostar**2
 
-        ds_magnetfield["dPsidr_tor1"]=ds_magnetfield["dPsidr_tor1"]/rhostar
-        ds_magnetfield["B_contra"]=ds_magnetfield["B_contra"]*rhostar
-        ds_magnetfield["B_tor1_contra"]=ds_magnetfield["B_tor1_contra"]*rhostar
-        ds_magnetfield["B_tor2_contra"]=ds_magnetfield["B_tor2_contra"]*rhostar
-        ds_magnetfield["B_tor3_contra"]=ds_magnetfield["B_tor3_contra"]*rhostar
+        ds_magnetfield["dPsidr_tor1"] = ds_magnetfield["dPsidr_tor1"] / rhostar
+        ds_magnetfield["B_contra"] = ds_magnetfield["B_contra"] * rhostar
+        ds_magnetfield["B_tor1_contra"] = ds_magnetfield["B_tor1_contra"] * rhostar
+        ds_magnetfield["B_tor2_contra"] = ds_magnetfield["B_tor2_contra"] * rhostar
+        ds_magnetfield["B_tor3_contra"] = ds_magnetfield["B_tor3_contra"] * rhostar
 
         # End timer
         final_time = time.time()
