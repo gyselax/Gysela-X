@@ -28,7 +28,7 @@ dependencies = [
     "numexpr",
     "bokeh",
     "f90wrap<0.3", # Defaults to f90wrap v0.3 otherwise, incompatible with gysmc
-    "gysmc @ git+https://github.com/gyselax/gysela_magnet_conf.git@cd89bda9da7dc831a9d7e997ee4b28828b2bcc49"
+    "gysmc @ git+https://github.com/gyselax/gysela_magnet_conf.git@42c88cbf30ae3dc0246eb949d5e3343cf377bc35"
 ]
 
 [project.scripts]
