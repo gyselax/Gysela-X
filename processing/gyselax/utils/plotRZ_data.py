@@ -35,7 +35,7 @@ def plot_2d_var(filename, variable_name):
         ax.set_title(f"{variable_name}")
 
         # Save the figure in the HDF5 file's directory
-        output_filename = os.path.join(hdf5_dir, f"{variable_name}_2D_plot.png")
+        output_filename = os.path.join(hdf5_dir, f"fig_RZ_{variable_name}.png")
         plt.savefig(output_filename, dpi=200, bbox_inches='tight')
         plt.close()
         print(f"Plot saved as: {output_filename}")
