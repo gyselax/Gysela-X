@@ -27,7 +27,7 @@ from gyselax.utils.compare_files import (
     setup_compare_hdf5_parser,
     main as compare_hdf5_main,
 )
-
+from gyselax.utils.convert_f90 import setup_convert_f90_parser, main as convert_f90_main
 
 from gyselax.common import run
 
@@ -47,6 +47,10 @@ def main():
     compare_hdf5_parser = subparsers.add_parser("compare_hdf5", help="Compare HDF5 files")
     setup_compare_hdf5_parser(compare_hdf5_parser)
     compare_hdf5_parser.set_defaults(func=compare_hdf5_main)
+
+    convert_f90_parser = subparsers.add_parser("convert_f90", help="Convert Gysela f90 results")
+    setup_convert_f90_parser(convert_f90_parser)
+    convert_f90_parser.set_defaults(func=convert_f90_main)
 
     run(parser)
 
