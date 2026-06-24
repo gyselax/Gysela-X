@@ -29,6 +29,8 @@ from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
 from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
 from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
 from gyselax.diagnostics.copy_to_hdf5 import main as copy_to_hdf5_main
+from gyselax.utils.convert_f90 import setup_convert_f90_parser
+from gyselax.utils.convert_f90 import main as convert_f90_main
 
 
 def main():
@@ -96,6 +98,12 @@ def main():
     setup_copy_to_hdf5_parser(copy_to_hdf5_parser)
     copy_to_hdf5_parser.set_defaults(func=copy_to_hdf5_main)
 
+    convert_f90_description = "Converts Gysela Fortran results"
+    convert_f90_parser = subparsers.add_parser(
+        "convert_f90", description=convert_f90_description, help=convert_f90_description
+    )
+    setup_convert_f90_parser(convert_f90_parser)
+    convert_f90_parser.set_defaults(func=convert_f90_main)
     # ============================================================================
     # PARSE COMMANDS AND EXECUTE THE CORRECT FUNCTION
     # ============================================================================
