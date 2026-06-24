@@ -382,6 +382,24 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         ds_geometry["CovariantMetricTensor"].loc[2, 1, :, :] /= rhostar**2
         ds_geometry["CovariantMetricTensor"].loc[2, 2, :, :] /= rhostar**2
 
+        ds_geometry["ContravariantMetricTensor_11"] = ds_geometry["ContravariantMetricTensor_11"]
+        ds_geometry["ContravariantMetricTensor_12"] = ds_geometry["ContravariantMetricTensor_12"] * rhostar
+        ds_geometry["ContravariantMetricTensor_13"] = ds_geometry["ContravariantMetricTensor_13"] * rhostar
+        ds_geometry["ContravariantMetricTensor_21"] = ds_geometry["ContravariantMetricTensor_21"] * rhostar
+        ds_geometry["ContravariantMetricTensor_22"] = ds_geometry["ContravariantMetricTensor_22"] * rhostar**2
+        ds_geometry["ContravariantMetricTensor_23"] = ds_geometry["ContravariantMetricTensor_23"] * rhostar**2
+        ds_geometry["ContravariantMetricTensor_31"] = ds_geometry["ContravariantMetricTensor_31"] * rhostar
+        ds_geometry["ContravariantMetricTensor_32"] = ds_geometry["ContravariantMetricTensor_32"] * rhostar**2
+        ds_geometry["ContravariantMetricTensor_33"] = ds_geometry["ContravariantMetricTensor_33"] * rhostar**2
+        ds_geometry["ContravariantMetricTensor"].loc[0, 1, :, :] *= rhostar
+        ds_geometry["ContravariantMetricTensor"].loc[1, 0, :, :] *= rhostar
+        ds_geometry["ContravariantMetricTensor"].loc[0, 2, :, :] *= rhostar
+        ds_geometry["ContravariantMetricTensor"].loc[2, 0, :, :] *= rhostar
+        ds_geometry["ContravariantMetricTensor"].loc[1, 1, :, :] *= rhostar**2
+        ds_geometry["ContravariantMetricTensor"].loc[1, 2, :, :] *= rhostar**2
+        ds_geometry["ContravariantMetricTensor"].loc[2, 1, :, :] *= rhostar**2
+        ds_geometry["ContravariantMetricTensor"].loc[2, 2, :, :] *= rhostar**2
+
         ds_magnetfield["dPsidr_tor1"] = ds_magnetfield["dPsidr_tor1"] / rhostar
         ds_magnetfield["B_contra"] = ds_magnetfield["B_contra"] * rhostar
         ds_magnetfield["B_tor1_contra"] = ds_magnetfield["B_tor1_contra"] * rhostar
