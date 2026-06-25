@@ -600,8 +600,10 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver RHS
     steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
+    //VG//DFieldMemV2D const quadrature_coeffs(
+    //VG//        trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
     DFieldMemV2D const quadrature_coeffs(
-            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
+            simpson_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
     ChargeDensityCalculator const
