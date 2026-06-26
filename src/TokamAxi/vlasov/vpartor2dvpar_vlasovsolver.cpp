@@ -51,10 +51,6 @@ void VparTor2DVparVlasovSolver::operator()(
             "advecfield_tor2d (VparTor2DVparVlasovSolver::operator())",
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
-    DVectorFieldMemSpV2DTor2D<R, Z> advecfield_RZ_alloc(
-            "advecfield_RZ (VparTor2DVparVlasovSolver::operator())",
-            idxrange_spv2Dtor2D_v2Dsplit);
-    DVectorFieldSpV2DTor2D<R, Z> advecfield_RZ(get_field(advecfield_RZ_alloc));
 
     DFieldMemSpV2DTor2D advecfield_parallel_alloc(
             "advecfield_parallel (VparTor2DVparSplitTor2DVlasovSolver::operator())",
@@ -130,12 +126,7 @@ void VparTor2DVparVlasovSolver::operator()(
         // ---> Advection in (r,theta) direction on dt
         Kokkos::Profiling::pushRegion("(GX) Advection 2D");
         start_timer = steady_clock::now();
-        copy_to_vector_space(
-                Kokkos::DefaultExecutionSpace(),
-                advecfield_RZ,
-                m_mapping_tor2d_to_RZ,
-                get_const_field(advecfield_tor2d));
-        m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_RZ, dt);
+        m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
         timers["Vlasov equation/advection 2D"]
                 += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
         Kokkos::Profiling::popRegion();
@@ -176,12 +167,7 @@ void VparTor2DVparVlasovSolver::operator()(
         // ---> Advection in (r,theta) direction on dt
         Kokkos::Profiling::pushRegion("(GX) Advection 2D");
         start_timer = steady_clock::now();
-        copy_to_vector_space(
-                Kokkos::DefaultExecutionSpace(),
-                advecfield_RZ,
-                m_mapping_tor2d_to_RZ,
-                get_const_field(advecfield_tor2d));
-        m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_RZ, dt);
+        m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
         timers["Vlasov equation/advection 2D"]
                 += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
         Kokkos::Profiling::popRegion();
