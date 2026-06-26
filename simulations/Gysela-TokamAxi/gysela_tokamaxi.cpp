@@ -33,7 +33,7 @@
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "polar_foot_finder.hpp"
-#include "polar_spline_fem_poisson_like_solver.hpp"
+#include "polar_spline_fem_poisson_like_adapter.hpp"
 #include "pred_corr.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
@@ -53,14 +53,6 @@ namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
-
-using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
-        GridTor1,
-        GridTor2,
-        PolarBSplinesTor1Tor2,
-        SplineTor2DBuilder,
-        SplineTor2DEvaluator,
-        Curvilinear2DToRZ>;
 
 void display_help(std::string const& exe)
 {
@@ -215,6 +207,12 @@ int main(int argc, char** argv)
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
     IdxRangeMu const idxrange_glob_mu = init_mesh_idx_range<GridMu>(conf_gyselax, "mu");
+    if (ddc::coordinate(idxrange_glob_tor1.front()) < 1e-12) {
+        std::cout << "The simulation is assumed to have no grid point at r=0." << std::endl;
+        std::cout << "Currently r_min = " << ddc::coordinate(idxrange_glob_tor1.front()) << "."
+                  << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
     if (nbstep_collisions != -1) {
         int Nvpar(idxrange_glob_vpar.size());
         int Nmu(idxrange_glob_mu.size());
@@ -587,7 +585,7 @@ int main(int argc, char** argv)
             get_const_field(B_norm),
             get_const_field(density_initconfig_sptor2D));
     //EB//Constructor is currently causing memory issues
-    PoissonSolver poisson_solver(
+    PolarSplineFEMAdapter poisson_solver(
             mapping_data
                     .mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
             spline_builder_tor2d,

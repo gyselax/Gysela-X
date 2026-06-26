@@ -35,7 +35,7 @@ MappingData initialise_mapping_and_metric(
     SplineTor2D spline_Z = get_field(spline_Z_alloc);
     spline_builder_tor2d(spline_R, get_const_field(R_coord));
     spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
-    IdxRangeTor1 idxrange_tor1_centre(idxrange_RZ_tor1.front(), IdxStepTor1(1));
+    IdxRangeTor1 idxrange_tor1_centre(idxrange_RZ_tor1.front(), IdxStepTor1(0));
     IdxRangeTor2D idxrange_glob_singular_point(idxrange_tor1_centre, idxrange_RZ_tor2);
 
     const Curvilinear2DToRZ mapping_tor2d_to_RZ(
@@ -43,8 +43,6 @@ MappingData initialise_mapping_and_metric(
             get_const_field(spline_Z_alloc),
             spline_evaluator_tor2d,
             idxrange_glob_singular_point);
-
-    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_tor2d_to_RZ);
 
     ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
     ToroidalToCartesianMetricTensorEvaluator get_metric_tor3d_to_cartesian(
