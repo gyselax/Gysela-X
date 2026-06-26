@@ -29,6 +29,8 @@ from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
 from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
 from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
 from gyselax.diagnostics.copy_to_hdf5 import main as copy_to_hdf5_main
+from gyselax.diagnostics.GAM_dynamics import setup_phi_parser
+from gyselax.diagnostics.GAM_dynamics import main as phi_main
 from gyselax.utils.convert_f90 import setup_convert_f90_parser
 from gyselax.utils.convert_f90 import main as convert_f90_main
 
@@ -80,6 +82,16 @@ def main():
     )
     setup_extract_slice_parser(extract_parser)
     extract_parser.set_defaults(func=extract_main)
+
+    phi_description = "Electrostatic Potential Diagnostic"
+    phi_parser = diag_subparser.add_parser(
+        "electrostatic_potential",
+        description=phi_description,
+        help=phi_description,
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+    setup_phi_parser(phi_parser)
+    phi_parser.set_defaults(func=phi_main)
 
     # ============================================================================
     # UTILS COMMANDS
