@@ -41,10 +41,9 @@ using AdvecFieldTor2D = AdvectionFieldTor2D<
         IdxRangeTor2D>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
-using LogicalToPseudoPhysicalMapping = CircularToCartesian<Tor1, Tor2, X_pC, Y_pC>;
 using SplineTor2DFootFinder = PolarFootFinder<
-        FootFindingSpace::PSEUDO_PHYSICAL,
-        AdvectionFieldSpace::PHYSICAL,
+        FootFindingSpace::LOGICAL,
+        AdvectionFieldSpace::LOGICAL,
         Mapping2D,
         IdxRangeAdvecTor2D,
         EulerBuilder,
