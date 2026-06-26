@@ -26,6 +26,10 @@ from gyselax.diagnostics.compare_slice import (
     setup_compare_slice_parser,
     main as compare_main,
 )
+from gyselax.diagnostics.GAM_dynamics import (
+    setup_phi_parser,
+    main as phi_main,
+)
 
 from gyselax.common import run
 
@@ -45,6 +49,14 @@ def main():
     )
     setup_compare_slice_parser(compare_parser)
     compare_parser.set_defaults(func=compare_main)
+
+    phi_parser = subparsers.add_parser(
+        "electrostatic_potential",
+        help="Electrostatic Potential Diagnostic",
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+    setup_phi_parser(phi_parser)
+    phi_parser.set_defaults(func=phi_main)
 
     run(parser)
 

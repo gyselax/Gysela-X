@@ -1,18 +1,51 @@
-from Field import Field
+"""Diagnostic script for plotting the electrostatic potential."""
+
+from gyselax.diagnostics.Field import Field
 import argparse
 import matplotlib.pyplot as plt
 import numpy as np
 
-if __name__ == "__main__":
-    # Read the arguments of the python program
-    parser = argparse.ArgumentParser(description="Phi Diagnostic")
+
+def int_or_float(value: str) -> int | float:
+    """Parse a string as int or float, preserving the distinction.
+
+    '1'  → int   → interpreted as a timestep index
+    '1.' → float → interpreted as a physical time value
+    """
+    try:
+        float_value = float(value)
+        int_value = int(float_value)
+        return int_value if int_value == float_value and "." not in value else float_value
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"'{value}' is not a valid int or float") from exc
+
+
+def setup_phi_parser(parser):
+    """Setup the parser for the phi command."""
     parser.add_argument(
+        "-i",
         "--path",
         required=True,
         type=str,
         help="Path to the directory containing the simulation's results.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "-t",
+        "--time",
+        required=False,
+        type=int_or_float,
+        default=None,
+        help="Time value (e.g. '1' → int -> timestep, '1.' or '1.0' → float -> time).",
+    )
+
+
+def main(args=None):
+    if args is None:
+        parser = argparse.ArgumentParser(
+            description="Electrostatic Potential Diagnostic", formatter_class=argparse.RawTextHelpFormatter
+        )
+        setup_phi_parser(parser)
+        args = parser.parse_args()
 
     # Read the data file
     field_diag = Field(args.path)
@@ -26,6 +59,15 @@ if __name__ == "__main__":
     phi = phi.isel({time_name: slice(1, None)})
     time = field_diag[time_name]
     time = time.isel({time_name: slice(1, None)})
+
+    # Truncate to args.time
+    if args.time is not None:
+        if isinstance(args.time, int):
+            stop = args.time + 1
+        else:
+            stop = int(np.argmin(np.abs(time.values - args.time))) + 1
+        phi = phi.isel({time_name: slice(None, stop)})
+        time = time.isel({time_name: slice(None, stop)})
 
     # Select the data for plotting
     phi_final = phi.isel({time_name: -1})
