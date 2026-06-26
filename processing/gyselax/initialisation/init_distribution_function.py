@@ -44,7 +44,7 @@ def compute_maxwellian_np(n_np, t_np, upar_np, b_norm_np, vpar_np, mu_np):  # py
     """
     energy = 0.5 * (vpar_np - upar_np) ** 2 + mu_np * b_norm_np
     norm = n_np / (2.0 * np.pi * t_np) ** 1.5
-    return norm * np.exp(-energy)
+    return norm * np.exp(-energy / t_np)
 
 
 def compute_maxwellian_np_numexpr(n_np, t_np, upar_np, b_norm_np, vpar_np, mu_np):

@@ -52,7 +52,7 @@ void VparTor2DVparVlasovSolver::operator()(
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
     DVectorFieldMemSpV2DTor2D<R, Z> advecfield_RZ_alloc(
-            "advecfield_RZ (VparTor2DVparVlasovSolverPseudoPhysical::operator())",
+            "advecfield_RZ (VparTor2DVparVlasovSolver::operator())",
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<R, Z> advecfield_RZ(get_field(advecfield_RZ_alloc));
 
