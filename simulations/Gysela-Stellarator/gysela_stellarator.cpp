@@ -365,8 +365,6 @@ MappingData initialise_mapping_and_metric(
             splines.spline_evaluator_tor2d,
             idx_range_glob_singular_point);
 
-    ddc::init_discrete_space<PolarBSplinesTor1Tor2>(mapping_2d);
-
     ToroidalAxiToCartesianMapping mapping(mapping_2d);
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 

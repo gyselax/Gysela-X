@@ -4,7 +4,7 @@ Mesh:
   npts_vpar: 128      # number of interpolation points in the parallel velocity direction
   npts_mu:   32      # number of interpolation points in the adiabatic invariant direction
 
-  min_tor1: 0.0
+  min_tor1: 0.03
   max_tor1: 1.0
   min_tor2: 0.0
   max_tor2: 6.283185307179586476925286766559005768394

@@ -5,7 +5,7 @@ Mesh:
   ncell_bkpoints_vpar: 127     # number of cells in the parallel velocity direction
   ncell_bkpoints_mu: 47        # number of cells in the adiabatic invariant direction
 
-  min_tor1: 0.0
+  min_tor1: 0.005
   max_tor1: 1.0
   min_tor2: 0.0
   max_tor2: 6.283185307179586476925286766559005768394
