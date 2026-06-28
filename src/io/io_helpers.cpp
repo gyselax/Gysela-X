@@ -25,9 +25,8 @@
 void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name)
 {
     // Coopy the data to host
-    auto field_host_alloc = ddc::create_mirror_view(field);
+    auto field_host_alloc = ddc::create_mirror_view_and_copy(field);
     DFieldTor12_host field_host(field_host_alloc);
-    ddc::parallel_deepcopy(field_host, field);
 
     // Expose the field name length
     int64_t field_name_size = static_cast<int64_t>(field_name.size());
