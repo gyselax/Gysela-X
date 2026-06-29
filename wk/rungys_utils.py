@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 import glob
 import os
-import sys
+from pathlib import Path
 import shutil
 import subprocess
+import sys
 import xarray as xr
 import yaml  # PyYAML
-
-from pathlib import Path
 
 
 def generate_case_filename(resu_yaml: Path, nb_mpi=1, arch_name=""):
@@ -63,7 +62,7 @@ def extract_value_fromfile(input_file, variable_name: str):
         ds = xr.open_dataset(input_file)
         # Extract the time_glob variable
         variable_value = ds[variable_name].values
-    except Exception as e:
+    except FileNotFoundError as e:
         raise ValueError(f"Failed to read {variable_name} from {input_file}: {e}")
 
     return variable_value

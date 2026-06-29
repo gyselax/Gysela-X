@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+"""
+Script to submit and manage Gysela simulations.
+Supports both interactive and batch modes for running Gysela jobs.
+"""
 
 import argparse
 import os
@@ -9,10 +13,72 @@ import yaml
 from pathlib import Path
 
 import rungys_utils as run_ut
-import subgys_utils as sub_ut
+import batch_utils as sub_ut
+
+
+def run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, nmpi, max_runs, id_run):
+    """
+    Run Gysela and handle restarts if needed.
+
+    Args:
+        execfile: Path to Gysela executable.
+        run_yaml: Path to the run YAML file.
+        pdi_yaml: Path to the PDI YAML file.
+        resudir: Result directory.
+        arch_config: Architecture configuration.
+        nmpi: Number of MPI processes.
+        max_runs: Maximum number of runs.
+        id_run: Current run ID.
+
+    Returns:
+        None
+    """
+    while int(id_run) < max_runs:
+        # Run Gysela
+        run_cmd = f"{arch_config['run_cmd']} {nmpi} {execfile} run_gysela_tmp.yaml {pdi_yaml.name}"
+        subprocess.run(run_cmd.split(), check=True)
+
+        # Update restart files for next iteration
+        [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+            execfile, run_yaml, resudir, resudir
+        )
+
+        # Update run_gysela_tmp.yaml with the new restart files
+        with open("run_gysela_tmp.yaml", "r", encoding="utf-8") as f:
+            run_data_tmp = yaml.safe_load(f)
+        run_data_tmp["Input"]["initconfig_filename"] = gysinitconfig_file.name
+        run_data_tmp["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
+        with open("run_gysela_tmp.yaml", "w", encoding="utf-8") as f:
+            yaml.dump(run_data_tmp, f)
+
+        # Update id_run for the next iteration
+        [_, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir, IOfile_suffix)
+        id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
+        print(f"Current run: {int(id_run) + 1} / {max_runs}")
+
+        if int(id_run) < max_runs:
+            print(f"Restarting run {int(id_run) + 1}/{max_runs}...")
 
 
 def submit_job(args):
+    """
+    Submit a Gysela job for execution.
+
+    Args:
+        args: Parsed command-line arguments containing:
+            - execfile: Path to the Gysela executable.
+            - run_yaml: Path to the RUN_YAML file.
+            - pdi_yaml: Path to the PDI_YAML file (optional).
+            - resudir: Result directory (optional).
+            - init: Path to an INIT_YAML file or directory (optional).
+            - arch: Architecture of submission.
+            - nmpi: Number of MPI processes.
+            - time: Wall time (HH:MM:SS).
+            - jobname: Job name.
+
+    Returns:
+        None
+    """
 
     # Store absolute paths
     execfile = args.execfile.resolve()
@@ -44,11 +110,8 @@ def submit_job(args):
     shutil.copy(pdi_yaml, resudir)
     os.chdir(resudir)
 
-    # Compute the number of restart already performed
-    id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
-
     # Run Gysela if the maximum of runs (max_runs) has not been reached
-    with open(run_yaml, "r") as f:
+    with open(run_yaml, "r", encoding="utf-8") as f:
         run_data = yaml.safe_load(f)
         max_runs = run_data["Input"]["max_runs"]
 
@@ -60,33 +123,44 @@ def submit_job(args):
             print(f" The period {varname} must be a multiple of {deltat=}")
             sys.exit(1)
 
+    # Always prepare restart files and update run_gysela_tmp.yaml
+    [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+        execfile, run_yaml, resudir, init_args
+    )
+    id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
+    print(f"Current run: {int(id_run) + 1} / {max_runs}")
+
     if id_run >= max_runs:
         print(f" The maximum number of runs has been reached ({id_run} >= {max_runs}).")
+        return
+
+    # Update run_gysela_tmp.yaml with the latest restart files
+    with open("run_gysela_tmp.yaml", "r", encoding="utf-8") as f:
+        run_data_tmp = yaml.safe_load(f)
+    run_data_tmp["Input"]["initconfig_filename"] = gysinitconfig_file.name
+    run_data_tmp["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
+    with open("run_gysela_tmp.yaml", "w", encoding="utf-8") as f:
+        yaml.dump(run_data_tmp, f)
+
+    if arch_config["submission_mode"] == "batch":
+        # Submit the batch script
+        batch_script_file = sub_ut.generate_batch_script(
+            arch_config,
+            args,
+            gyseladir,
+            resudir,
+            execfile,
+            "run_gysela_tmp.yaml",
+            pdi_yaml,
+            resudir_name=resudir.name,
+        )
+        shutil.copy(batch_script_file, wkdir)
+        os.chdir(wkdir)
+        sub_ut.submit_batch_script(args, Path(batch_script_file))
     else:
-        id_run += 1
-
-        # Find restart files
-        [gysinitconfig_file, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir, IOfile_suffix)
-
-        # Update the YAML file
-        run_data["Input"]["initconfig_filename"] = gysinitconfig_file.name
-        run_data["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
-        with open("run_gysela_tmp.yaml", "w") as f:
-            yaml.dump(run_data, f)
-
-        if arch_config["submission_mode"] == "batch":
-            # Submit the batch script
-            batch_script_file = sub_ut.generate_batch_script(
-                arch_config, args, gyseladir, resudir, execfile, "run_gysela_tmp.yaml", pdi_yaml
-            )
-            shutil.copy(batch_script_file, wkdir)
-            os.chdir(wkdir)
-            sub_ut.submit_batch_script(args, Path(batch_script_file))
-        else:
-            # Interactive mode (no architecture specified)
-            print("Running in interactive mode...")
-            run_cmd = f"{arch_config['run_cmd']} {args.nmpi} {execfile} run_gysela_tmp.yaml {pdi_yaml.name}"
-            subprocess.run(run_cmd.split(), check=True)
+        # Interactive mode with auto-restart
+        print("Running in interactive mode...")
+        run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, args.nmpi, max_runs, id_run)
 
 
 def main():

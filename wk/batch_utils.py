@@ -1,6 +1,6 @@
 """
-Unified script to run or submit Gysela jobs.
-Supports interactive runs and batch submissions for different architectures.
+Batch utilities for Gysela job submission.
+Supports SLURM batch script generation and submission for different architectures.
 """
 
 import os
@@ -60,7 +60,9 @@ class ArchConfig:
         return cls.CONFIGS[arch]
 
 
-def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_yaml_file, pdi_yaml_file):
+def generate_batch_script(
+    arch_config, args, gyseladir, resudir, execfile, run_yaml_file, pdi_yaml_file, resudir_name=None
+):
     """Generate SLURM batch script for job submission."""
 
     node_count = (args.nmpi + arch_config["max_rank_per_node"] - 1) // arch_config["max_rank_per_node"]
@@ -114,13 +116,17 @@ def generate_batch_script(arch_config, args, gyseladir, resudir, execfile, run_y
             f"cp {args.run_yaml} {resudir}",
             f"cd {resudir}",
             run_cmd,
+            "",
+            "# Auto-restart check",
+            f"cd {gyseladir}/wk",
+            f"python3 check_and_restart.py {resudir} go_{resudir_name or resudir.name}.cmd",
         ]
     )
     batch_script_lines = "\n".join(script_lines)
 
     # Write the script lines in a  batch script file
-    batch_script_filename = f"go_{resudir.name}.cmd"
-    with open(batch_script_filename, "w") as f:
+    batch_script_filename = f"go_{resudir_name or resudir.name}.cmd"
+    with open(batch_script_filename, "w", encoding="utf-8") as f:
         f.write(batch_script_lines)
 
     return batch_script_filename
