@@ -5,11 +5,12 @@ Usage :
         python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
 """
 
+import os
+import sys
+import argparse
 import matplotlib.pyplot as plt
 from gyselax.diagnostics.Field import Field
 import numpy as np
-import argparse
-import sys
 
 
 def setup_extract_slice_parser(parser):
@@ -78,6 +79,15 @@ def setup_extract_slice_parser(parser):
     parser.add_argument(
         "--delta", action="store_true", help="Plot the variation (current-initial) instead of the absolute values."
     )
+    parser.add_argument(
+        "--output_dir",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        required=False,
+        help="Output directory (default : input_dir)",
+    )
 
 
 def main(args=None):
@@ -145,15 +155,33 @@ def main(args=None):
             )
 
         output = f"combined_plot_{args.dataset}.png" if args.output is None else args.output
-        fig.savefig(output)
-        print(f"--> Subplots saved : {output}")
+        if os.path.dirname(output) == "":
+            base_dir = args.output_dir if args.output_dir is not None else args.input_dir
+            os.makedirs(base_dir, exist_ok=True)
+            output_path = os.path.join(base_dir, output)
+        else:
+            output_path = output
+        fig.savefig(output_path)
+        print(f"--> Subplots saved : {output_path}")
         sys.exit(0)
+
+    if args.output is None:
+        figname = None
+        base_dir = args.output_dir if args.output_dir is not None else args.input_dir
+    elif os.path.dirname(args.output) == "":
+        figname = args.output
+        base_dir = args.output_dir if args.output_dir is not None else args.input_dir
+    else:
+        base_dir, figname = os.path.split(args.output)
+
+    os.makedirs(base_dir, exist_ok=True)
 
     field_diag = Field(args.input_dir)
     field_diag.plot_slice(
         args.dataset,
         str_select=args.select,
-        figname=args.output,
+        figname=figname,
+        output_dir=base_dir,
         cartesian_coords=args.no_cart,
         interpolation=args.interp,
         delta=args.delta,
