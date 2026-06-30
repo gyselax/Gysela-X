@@ -22,6 +22,6 @@ trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 cd ${TMPDIR}
 
 GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
-${PYTHON3_EXE} -m pip install -e ${GYSELAX_PROCESS_DIR}
+pip install -e ${GYSELAX_PROCESS_DIR}
 gys-init -i ${INPUT_YAML} -o ${TMPDIR}
 ${TEST_EXEC} ${CONFIG_YAML} ${PDI_YAML}
