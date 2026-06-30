@@ -1,5 +1,6 @@
 """Diagnostic script for plotting the electrostatic potential."""
 
+import os
 from gyselax.diagnostics.Field import Field
 import argparse
 import matplotlib.pyplot as plt
@@ -20,7 +21,7 @@ def int_or_float(value: str) -> int | float:
         raise argparse.ArgumentTypeError(f"'{value}' is not a valid int or float") from exc
 
 
-def setup_phi_parser(parser):
+def setup_GAM_dynamics_parser(parser):
     """Setup the parser for the phi command."""
     parser.add_argument(
         "-i",
@@ -37,15 +38,27 @@ def setup_phi_parser(parser):
         default=None,
         help="Time value (e.g. '1' → int -> timestep, '1.' or '1.0' → float -> time).",
     )
+    parser.add_argument(
+        "-o",
+        "--output",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        required=False,
+        help="output directory for the plots (default: simulation folder)",
+    )
 
 
 def main(args=None):
     if args is None:
-        parser = argparse.ArgumentParser(
-            description="Electrostatic Potential Diagnostic", formatter_class=argparse.RawTextHelpFormatter
-        )
-        setup_phi_parser(parser)
+        parser = argparse.ArgumentParser(description="GAM Dynamics", formatter_class=argparse.RawTextHelpFormatter)
+        setup_GAM_dynamics_parser(parser)
         args = parser.parse_args()
+
+    # Set the output dir
+    output_dir = args.output if args.output else args.path
+    os.makedirs(output_dir, exist_ok=True)
 
     # Read the data file
     field_diag = Field(args.path)
@@ -54,9 +67,9 @@ def main(args=None):
     tor1 = field_diag.tor1
 
     # Remove initial time
-    phi = field_diag.electrostatic_potential
-    time_name = phi.dims[0]
-    phi = phi.isel({time_name: slice(1, None)})
+    electrostatic_potential = field_diag.electrostatic_potential
+    time_name = electrostatic_potential.dims[0]
+    electrostatic_potential = electrostatic_potential.isel({time_name: slice(1, None)})
     time = field_diag[time_name]
     time = time.isel({time_name: slice(1, None)})
 
@@ -66,19 +79,23 @@ def main(args=None):
             stop = args.time + 1
         else:
             stop = int(np.argmin(np.abs(time.values - args.time))) + 1
-        phi = phi.isel({time_name: slice(None, stop)})
+        electrostatic_potential = electrostatic_potential.isel({time_name: slice(None, stop)})
         time = time.isel({time_name: slice(None, stop)})
 
     # Select the data for plotting
-    phi_final = phi.isel({time_name: -1})
-    phi_rt = phi.mean(dim="tor2")  # poloidal average of the potential
-    phi_rmean_t = phi_rt.isel(tor1=int(np.size(tor1) / 2))  # Select data at mid-radius
-    phi_rmean_t = phi_rmean_t / phi_rmean_t.isel({time_name: 0})  # Normalise to the initial time
+    electrostatic_potential_final = electrostatic_potential.isel({time_name: -1})
+    electrostatic_potential_rt = electrostatic_potential.mean(dim="tor2")  # poloidal average of the potential
+    electrostatic_potential_rmean_t = electrostatic_potential_rt.isel(
+        tor1=int(np.size(tor1) / 2)
+    )  # Select data at mid-radius
+    electrostatic_potential_rmean_t = electrostatic_potential_rmean_t / electrostatic_potential_rmean_t.isel(
+        {time_name: 0}
+    )  # Normalise to the initial time
     final_time = time[-1].values
 
     # Plotting of the electric potential at the end of the simulation
     fig, ax = plt.subplots(1, 1)
-    c = ax.pcolormesh(R_coord, Z_coord, phi_final, cmap="viridis")
+    c = ax.pcolormesh(R_coord, Z_coord, electrostatic_potential_final, cmap="viridis")
     ax.set_xlabel("$R/a$")
     ax.set_ylabel("$Z/a$")
     ax.set_title(r"$\phi$ at time t={}".format(final_time))
@@ -87,12 +104,13 @@ def main(args=None):
     # Adjust layout
     plt.tight_layout()
     fig_name = "fig_electric_potential_final.png"
-    fig.savefig(fig_name)
-    print("Figure saved: " + fig_name)
+    fig_path = os.path.join(output_dir, fig_name)
+    fig.savefig(fig_path)
+    print("Figure saved: " + fig_path)
 
     # Plotting of the time evolution of the electric potential averaged poloidally
     fig, ax = plt.subplots(1, 1)
-    c = ax.pcolormesh(tor1, time, np.log(np.abs(phi_rt)), cmap="viridis")
+    c = ax.pcolormesh(tor1, time, np.log(np.abs(electrostatic_potential_rt)), cmap="viridis")
     ax.set_xlabel("$r/a$")
     ax.set_ylabel("time")
     ax.set_title(r"$\ln(|\phi|)$")
@@ -101,17 +119,19 @@ def main(args=None):
     # Adjust layout
     plt.tight_layout()
     fig_name = "fig_electric_potential_time_evolution.png"
-    fig.savefig(fig_name)
-    print("Figure saved: " + fig_name)
+    fig_path = os.path.join(output_dir, fig_name)
+    fig.savefig(fig_path)
+    print("Figure saved: " + fig_path)
 
     # Plotting of the time evolution of the electric potential averaged poloidally normalised
     fig, ax = plt.subplots(1, 1)
-    phi_rmean_t.plot.line(x=f"{time_name}", color="b", linestyle="-", marker="+")
+    electrostatic_potential_rmean_t.plot.line(x=f"{time_name}", color="b", linestyle="-", marker="+")
     ax.set_xlabel("time")
     ax.set_ylabel("$\\phi_{00}(r=a/2)/ \\phi_{00}(r=a/2,t=0)$")
 
     # Adjust layout
     plt.tight_layout()
     fig_name = "fig_electric_potential_normalised_time_evolution.png"
-    fig.savefig(fig_name)
-    print("Figure saved: " + fig_name)
+    fig_path = os.path.join(output_dir, fig_name)
+    fig.savefig(fig_path)
+    print("Figure saved: " + fig_path)

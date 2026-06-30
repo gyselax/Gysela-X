@@ -694,6 +694,7 @@ class Field:
         *,
         str_select: str = "",
         figname: Optional[str] = None,
+        output_dir: Optional[str] = None,
         ax: Optional[Any] = None,
         cartesian_coords: bool = False,
         cmap: str = "hot",
@@ -711,7 +712,10 @@ class Field:
 
         if timestep_locked:
             meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords, delta=delta)
-            figname = figname or meta["figname"]
+            if figname is None:
+                figname = os.path.join(output_dir, meta["figname"])
+            else:
+                figname = os.path.join(output_dir, figname)
             ndim = meta["data"].ndim
             plotter = self._PLOTTERS_STATIC.get(ndim)
             if plotter is None:
@@ -724,7 +728,10 @@ class Field:
             return plotter(self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation)
 
         meta = self._prepare_dynamic_slice(quantity, dict_select, cartesian_coords, delta=delta)
-        figname = figname or meta["figname"]
+        if figname is None:
+            figname = os.path.join(output_dir, meta["figname"])
+        else:
+            figname = os.path.join(output_dir, figname)
         ndim = meta["data"].ndim
         plotter = self._PLOTTERS_DYNAMIC.get(ndim)
         if plotter is None:
