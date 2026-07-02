@@ -103,7 +103,7 @@ def main(args=None):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_electric_potential_final.png"
+    fig_name = f"fig_electric_potential_final_{final_time}.png"
     fig_path = os.path.join(output_dir, fig_name)
     fig.savefig(fig_path)
     print("Figure saved: " + fig_path)
@@ -118,7 +118,7 @@ def main(args=None):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_electric_potential_time_evolution.png"
+    fig_name = f"fig_electric_potential_time_evolution_{final_time}.png"
     fig_path = os.path.join(output_dir, fig_name)
     fig.savefig(fig_path)
     print("Figure saved: " + fig_path)
@@ -131,7 +131,7 @@ def main(args=None):
 
     # Adjust layout
     plt.tight_layout()
-    fig_name = "fig_electric_potential_normalised_time_evolution.png"
+    fig_name = f"fig_electric_potential_normalised_time_evolution_{final_time}.png"
     fig_path = os.path.join(output_dir, fig_name)
     fig.savefig(fig_path)
     print("Figure saved: " + fig_path)

@@ -900,10 +900,13 @@ class Field:
         axs=None,
         cmap="hot",
         cartesian_coords=False,
+        delta=False,
     ):
         """
-        Compare a quantity between two datasets (or two timesteps of the same dataset).
-        Produces side-by-side plots and their difference.
+                Compare a quantity between two datasets (or two timesteps of the same dataset).
+                Produces side-by-side plots and their difference.
+                If `delta` is True, each side is first replaced by its own variation with
+        +       respect to its initial timestep (current - initial) before being compared.
         """
         field1 = Field(dir1)
         field2 = Field(dir2) if dir2 is not None else field1
@@ -920,11 +923,18 @@ class Field:
         timestep_both = dict_select.pop("time", None)
 
         time_name = field1.time_dim_of(quantity)
-        n_timesteps_1 = len(field1.time_coord_values(time_name))
-        n_timesteps_2 = len(field2.time_coord_values(time_name))
+        n_timesteps_1 = len(field1.time_coord_values(time_name)) - 1
+        n_timesteps_2 = len(field2.time_coord_values(time_name)) - 1
+        final_t_1 = field1.time_coord_values(time_name)[n_timesteps_1]
+        final_t_2 = field2.time_coord_values(time_name)[n_timesteps_2]
 
-        if timestep_both is not None:
-            assert timestep_both < min(n_timesteps_1, n_timesteps_2)
+        # Case timestep int
+        if (timestep_both is not None) and isinstance(timestep_both, int):
+            assert timestep_both <= min(n_timesteps_1, n_timesteps_2)
+            timestep_1 = timestep_2 = timestep_both
+        # Case timestep float
+        else:
+            assert timestep_both <= min(final_t_1, final_t_2)
             timestep_1 = timestep_2 = timestep_both
 
         if timestep_1 is None:
@@ -932,18 +942,25 @@ class Field:
         if timestep_2 is None:
             timestep_2 = _prompt_for_timestep(quantity, dir2, n_timesteps_2)
 
-        ds1 = _apply_selection(field1.ds[quantity], dict_select)
-        ds2 = _apply_selection(field2.ds[quantity], dict_select)
+        ds1_full = _apply_selection(field1.ds[quantity], dict_select)
+        ds2_full = _apply_selection(field2.ds[quantity], dict_select)
         ds1 = (
-            ds1.isel({time_name: timestep_1})
+            ds1_full.isel({time_name: timestep_1})
             if isinstance(timestep_1, int)
-            else ds1.sel({time_name: timestep_1}, method="nearest")
+            else ds1_full.sel({time_name: timestep_1}, method="nearest")
         )
         ds2 = (
-            ds2.isel({time_name: timestep_2})
+            ds2_full.isel({time_name: timestep_2})
             if isinstance(timestep_2, int)
-            else ds2.sel({time_name: timestep_2}, method="nearest")
+            else ds2_full.sel({time_name: timestep_2}, method="nearest")
         )
+        display_quantity = quantity
+
+        if delta:
+            ds1 = ds1 - ds1_full.isel({time_name: 0})
+            ds2 = ds2 - ds2_full.isel({time_name: 0})
+            display_quantity = rf"$\Delta$ {quantity}"
+
         diff = ds1 - ds2
 
         def resolve_time(field, t):
@@ -973,22 +990,27 @@ class Field:
 
         plot_kwargs = {"x": "R", "y": "Z"} if cartesian_coords else {}
         if cartesian_coords:
-            ds1.plot.pcolormesh(ax=axs[0], **plot_kwargs, cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
-            ds2.plot.pcolormesh(ax=axs[1], **plot_kwargs, cmap=cmap, add_colorbar=True, cbar_kwargs={"label": quantity})
+            ds1.plot.pcolormesh(
+                ax=axs[0], **plot_kwargs, cmap=cmap, add_colorbar=True, cbar_kwargs={"label": display_quantity}
+            )
+            ds2.plot.pcolormesh(
+                ax=axs[1], **plot_kwargs, cmap=cmap, add_colorbar=True, cbar_kwargs={"label": display_quantity}
+            )
             diff.plot.pcolormesh(
                 ax=axs[2], **plot_kwargs, cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"}
             )
         else:
-            ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": quantity})
-            ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": quantity})
-            diff.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{quantity} (diff)"})
+            ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": display_quantity})
+            ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": display_quantity})
+            diff.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{display_quantity} (diff)"})
 
-        axs[0].set_title(f"{dir1}/{quantity}, time {sim_time1:.3f}", pad=12)
-        axs[1].set_title(f"{dir2}/{quantity}, time {sim_time2:.3f}", pad=12)
+        axs[0].set_title(f"{dir1}/{display_quantity}, time {sim_time1:.3f}", pad=12)
+        axs[1].set_title(f"{dir2}/{display_quantity}, time {sim_time2:.3f}", pad=12)
         axs[2].set_title("Difference", pad=12)
 
         if figname is None:
-            figname = f"compare_slice_{quantity}_{str_select_ok}_t{sim_time1:.3f}_vs_t{sim_time2:.3f}.png"
+            fig_quantity = f"delta_{quantity}" if delta else quantity
+            figname = f"compare_slice_{fig_quantity}_{str_select_ok}_t{sim_time1:.3f}_vs_t{sim_time2:.3f}.png"
 
         if own_axs:
             plt.savefig(figname)
@@ -1051,7 +1073,7 @@ def _prompt_for_timestep(quantity: str, dir_label: str, n_timesteps: int) -> int
     while True:
         try:
             choice = int(input(f"Select the timestep ({dir_label}): "))
-            if choice < n_timesteps:
+            if choice <= n_timesteps:
                 return choice
             print("Invalid timestep.")
         except ValueError:
