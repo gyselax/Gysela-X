@@ -76,6 +76,9 @@ def setup_compare_slice_parser(parser):
     parser.add_argument(
         "--no_cart", action="store_false", help="Whether the generated slice should be in cartesian coordinates"
     )
+    parser.add_argument(
+        "--delta", action="store_true", help="Use the variation (current-initial) instead of the absolute values."
+    )
 
 
 def main(args=None):
@@ -178,7 +181,12 @@ def main(args=None):
             ax_group = axs[i * 3 : (i + 1) * 3]
             if args.input_dir_2 is None:
                 field.compare_slice(
-                    str_select, args.input_dir_1, quantity=args.dataset, axs=ax_group, cartesian_coords=args.no_cart
+                    str_select,
+                    args.input_dir_1,
+                    quantity=args.dataset,
+                    axs=ax_group,
+                    cartesian_coords=args.no_cart,
+                    delta=args.delta,
                 )
             else:
                 field.compare_slice(
@@ -188,6 +196,7 @@ def main(args=None):
                     quantity=args.dataset,
                     axs=ax_group,
                     cartesian_coords=args.no_cart,
+                    delta=args.delta,
                 )
 
         output = f"combined_compared_plot_{args.dataset}.png" if args.output is None else args.output
@@ -197,7 +206,9 @@ def main(args=None):
 
     if args.input_dir_2 is None:
         if args.dataset is None:
-            Field.compare_slice(args.select, args.input_dir_1, figname=args.output, cartesian_coords=args.no_cart)
+            Field.compare_slice(
+                args.select, args.input_dir_1, figname=args.output, cartesian_coords=args.no_cart, delta=args.delta
+            )
         else:
             Field.compare_slice(
                 args.select,
@@ -205,6 +216,7 @@ def main(args=None):
                 quantity=args.dataset,
                 figname=args.output,
                 cartesian_coords=args.no_cart,
+                delta=args.delta,
             )
     else:
         if args.dataset is None:
@@ -214,6 +226,7 @@ def main(args=None):
                 dir2=args.input_dir_2,
                 figname=args.output,
                 cartesian_coords=args.no_cart,
+                delta=args.delta,
             )
         else:
             Field.compare_slice(
@@ -223,6 +236,7 @@ def main(args=None):
                 quantity=args.dataset,
                 figname=args.output,
                 cartesian_coords=args.no_cart,
+                delta=args.delta,
             )
 
 
