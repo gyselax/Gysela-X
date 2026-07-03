@@ -55,8 +55,6 @@ def read_phi2d(path, phi_mode, thetag):
     Fallback electrostatic_potential source (no Phi3D saved).
     Returns (data, thetag) with data axis order (theta, r).
     """
-    if phi_mode == "random":
-        raise ValueError("phi_mode='random' has no Phi2D equivalent (Phirth uses a fixed, simulation-chosen phi index)")
     field = "Phirth_n0" if phi_mode == "mean" else "Phirth"
     with h5py.File(path, "r") as f:
         return f[field][()], thetag
@@ -72,9 +70,16 @@ def read_rprof_gc(path):
 
 
 def read_3d_field(path, dataset):
-    """Returns (data, rg, thetag, R0); data axis order (phi, theta, r)."""
+    """Returns (data, rg, thetag, R0, phig); data axis order (phi, theta, r)."""
+
     with h5py.File(path, "r") as f:
-        return (f[dataset][()], f["rg"][()], f["thetag"][()], float(np.asarray(f["R0"][()]).reshape(-1)[0]))
+        return (
+            f[dataset][()],
+            f["rg"][()],
+            f["thetag"][()],
+            float(np.asarray(f["R0"][()]).reshape(-1)[0]),
+            f["phig"][()],
+        )
 
 
 def compute_temperature(Ppar, Pperp, n, eps=1e-300):

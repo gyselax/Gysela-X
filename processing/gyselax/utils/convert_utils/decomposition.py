@@ -6,8 +6,6 @@ import os
 import re
 import glob
 
-import h5py
-
 F5D_RANK_RE = re.compile(r"f5D_(\d+)_(\d+)-(\d+)-0-0-(\d+)\.h5$")
 RST_RANK_RE = re.compile(r"gys_rst\.sp\d+\.mu(\d+)\.n(\d+)\.fn\.p(\d+)\.h5$")
 RST_PARALLEL_RE = re.compile(r"gys_rst\.sp\d+\.mu(\d+)\.n(\d+)\.fn\.parallel\.h5$")
@@ -136,71 +134,3 @@ def find_rst_files(species_dir, restart_n=None, *, RST_RE=RST_RANK_RE):
 def find_rst_parallel_files(species_dir, restart_n=None):
     """Return ({mu_id: path}, restart_n) for the 'parallel' rst_files"""
     return find_rst_files(species_dir, restart_n, RST_RE=RST_PARALLEL_RE)
-
-
-def iter_rst_parallel_blocks(files):
-    """Return (mu_id, array) for each mu file in *files*; array axis order is (vpar, phi, theta, r)."""
-    for mu_id, path in files.items():
-        with h5py.File(path, "r") as f:
-            yield mu_id, f["values"][0]
-
-
-def reassemble_rst_parallel(layout, mu_blocks, writer, progress=print):
-    """Place each mu's full-global (vpar, phi, theta, r) block via writer
-    (r_slice=full, theta_slice=full, mu_index, block_data)."""
-    expected = layout.Nbproc_mu
-    full_r, full_theta = slice(0, layout.global_r), slice(0, layout.global_theta)
-    n = 0
-    for mu_id, block in mu_blocks:
-        expected_shape = (layout.global_vpar, layout.global_phi, layout.global_theta, layout.global_r)
-        if block.shape != expected_shape:
-            raise ValueError(f"Block shape {block.shape} != expected {expected_shape}")
-        writer(full_r, full_theta, mu_id, block)
-        n += 1
-        if n % 10 == 0 or n == expected:
-            progress(f"  reassembled {n}/{expected}")
-    if n != expected:
-        raise ValueError(f"Found {n}/{expected} mu files; refusing partial reassembly")
-    return n
-
-
-def reassemble_timestep(layout, blocks, writer, progress=print):
-    """Place each rank's block into the destination via `writer`.
-
-    blocks: iterable of (rank_r, rank_theta, mu_id, array) where array
-    has axis order (vpar, phi, theta_loc, r_loc).
-    writer(r_slice, theta_slice, mu_index, block_data) places one block.
-    Raises if the number of blocks processed doesn't match the expected
-    Nbproc_r * Nbproc_theta * Nbproc_mu.
-    """
-    expected = layout.Nbproc_r * layout.Nbproc_theta * layout.Nbproc_mu
-    n = 0
-    for rank_r, rank_theta, mu_id, block in blocks:
-        expected_shape = (layout.global_vpar, layout.global_phi, layout.theta_loc, layout.r_loc)
-        if block.shape != expected_shape:
-            raise ValueError(f"Block shape {block.shape} != expected {expected_shape}")
-        r0, t0 = rank_r * layout.r_loc, rank_theta * layout.theta_loc
-        writer(slice(r0, r0 + layout.r_loc), slice(t0, t0 + layout.theta_loc), mu_id, block)
-        n += 1
-        if n % 50 == 0 or n == expected:
-            progress(f"  reassembled {n}/{expected}")
-    if n != expected:
-        raise ValueError(f"Found {n}/{expected} rank files; refusing partial reassembly")
-    return n
-
-
-def iter_f5d_blocks(rank_files):
-    """Return (rank_r, rank_theta, mu_id, block) for each rank file in *rank_files*."""
-    for (rr, rt, mu), path in rank_files.items():
-        with h5py.File(path, "r") as f:
-            block = f["f5D_loc"][0]
-        yield rr, rt, mu, block
-
-
-def iter_rst_blocks(rst_files, Nbproc_r, Nbproc_theta, convention="row"):
-    """Yield (rank_r, rank_theta, mu_id, block) for each rst rank file, mapping flat rank index to (r, theta) via *convention*."""
-    for (mu_id, p_flat), path in rst_files.items():
-        rr, rt = rank_to_rtheta(p_flat % (Nbproc_r * Nbproc_theta), Nbproc_r, Nbproc_theta, convention=convention)
-        with h5py.File(path, "r") as f:
-            block = f["values"][()]
-        yield rr, rt, mu_id, block

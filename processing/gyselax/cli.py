@@ -33,6 +33,8 @@ from gyselax.diagnostics.GAM_dynamics import setup_GAM_dynamics_parser
 from gyselax.diagnostics.GAM_dynamics import main as GAM_dynamics_main
 from gyselax.utils.convert_f90 import setup_convert_f90_parser
 from gyselax.utils.convert_f90 import main as convert_f90_main
+from gyselax.utils.compare_f90 import setup_compare_f90_parser
+from gyselax.utils.compare_f90 import main as compare_f90_main
 
 
 def main():
@@ -72,6 +74,13 @@ def main():
     )
     setup_compare_slice_parser(compare_parser)
     compare_parser.set_defaults(func=compare_main)
+
+    compare_f90_description = "compares Gysela Fortran results"
+    compare_f90_parser = diag_subparser.add_parser(
+        "compare_f90", description=compare_f90_description, help=compare_f90_description
+    )
+    setup_compare_f90_parser(compare_f90_parser)
+    compare_f90_parser.set_defaults(func=compare_f90_main)
 
     extract_description = "Extract, export & plot slices"
     extract_parser = diag_subparser.add_parser(

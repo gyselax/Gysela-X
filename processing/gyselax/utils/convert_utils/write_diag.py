@@ -17,7 +17,7 @@ def _to_tor_dims(arr_phi_theta_r, phi_mode, phi_index):
     """
     reduced = reduce_phi(arr_phi_theta_r, PHI_AXIS, phi_mode, phi_index)
     if phi_mode == "none":
-        return np.transpose(reduced[:, :-1, :], (2, 1, 0))
+        return np.transpose(reduced[:-1, :-1, :], (2, 1, 0))
     else:
         return reduced[:-1, :].T
 
@@ -50,8 +50,8 @@ def build_diag_dataset(
 ):
     """Reconstructs GyselaX_d<NNNNN>.nc from moment3D and Phi3D, and writes out the diagnostic files."""
     n_species = len(species_dirs)
-    ref, rg, thetag, _ = sources.read_3d_field(moment_files[0]["n_GC_3D"], "n_GC_3D")
-    grid = grids.diag_grids(rg, thetag, minor_radius)
+    ref, rg, thetag, _, phig = sources.read_3d_field(moment_files[0]["n_GC_3D"], "n_GC_3D")
+    grid = grids.diag_grids(rg, thetag, minor_radius, phig=phig if phi_mode == "none" else None)
 
     ref_converted = _to_tor_dims(ref, phi_mode, phi_index)
     spatial_shape = ref_converted.shape  # (tor1, tor2) or (tor1, tor2, tor3)
@@ -78,9 +78,8 @@ def build_diag_dataset(
         ds.createDimension("tor2", grid["tor2"].size)
         ds.createDimension("species", n_species)
         if phi_mode == "none":
-            n_phi = ref.shape[PHI_AXIS]
-            ds.createDimension("tor3", n_phi)
-            ds.createVariable("tor3", "i8", ("tor3",))[:] = np.arange(n_phi)
+            ds.createDimension("tor3", grid["tor3"].size)
+            ds.createVariable("tor3", "f8", ("tor3",))[:] = grid["tor3"]
 
         ds.createVariable("tor1", "f8", ("tor1",))[:] = grid["tor1"]
         ds.createVariable("tor2", "f8", ("tor2",))[:] = grid["tor2"]
