@@ -1000,9 +1000,15 @@ class Field:
                 ax=axs[2], **plot_kwargs, cmap=cmap, add_colorbar=True, cbar_kwargs={"label": f"{quantity} (diff)"}
             )
         else:
-            ds1.plot(ax=axs[0], cmap=cmap, cbar_kwargs={"label": display_quantity})
-            ds2.plot(ax=axs[1], cmap=cmap, cbar_kwargs={"label": display_quantity})
-            diff.plot(ax=axs[2], cmap=cmap, cbar_kwargs={"label": f"{display_quantity} (diff)"})
+            is_2d = ds1.ndim >= 2
+            if is_2d:
+                kw = {"cmap": cmap, "cbar_kwargs": {"label": display_quantity}}
+                kwd = {"cmap": cmap, "cbar_kwargs": {"label": f"{display_quantity} (diff)"}}
+            else:
+                kw = kwd = {"marker": "+"}
+            ds1.plot(ax=axs[0], **kw)
+            ds2.plot(ax=axs[1], **kw)
+            diff.plot(ax=axs[2], **kwd)
 
         axs[0].set_title(f"{dir1}/{display_quantity}, time {sim_time1:.3f}", pad=12)
         axs[1].set_title(f"{dir2}/{display_quantity}, time {sim_time2:.3f}", pad=12)
