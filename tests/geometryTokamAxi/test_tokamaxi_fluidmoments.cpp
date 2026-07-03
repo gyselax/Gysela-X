@@ -45,10 +45,8 @@ static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
 
     // Creating mesh & supports
     ddc::init_discrete_space<BSplinesTor1>(build_uniform_break_points(r_min, r_max, r_size));
-    ddc::init_discrete_space<BSplinesTor2>(
-            build_uniform_break_points(theta_min, theta_max, theta_size));
-    ddc::init_discrete_space<BSplinesVpar>(
-            build_uniform_break_points(vpar_min, vpar_max, vpar_size));
+    ddc::init_discrete_space<BSplinesTor2>(theta_min, theta_max, theta_size);
+    ddc::init_discrete_space<BSplinesVpar>(vpar_min, vpar_max, vpar_size);
 
     ddc::init_discrete_space<GridTor1>(ExampleSplineInterpPointsTor1::get_sampling<GridTor1>());
     ddc::init_discrete_space<GridTor2>(ExampleSplineInterpPointsTor2::get_sampling<GridTor2>());

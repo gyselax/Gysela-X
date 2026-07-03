@@ -9,6 +9,7 @@ target_link_libraries(test_pdi_readwriteRZ
         DDC::pdi
         gslx::utils
         gyselax::geometry_tokamaxi
+        gyselax::io_helpers
 )
 
 install(TARGETS test_pdi_readwriteRZ)
