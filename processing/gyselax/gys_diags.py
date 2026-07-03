@@ -26,6 +26,10 @@ from gyselax.diagnostics.compare_slice import (
     setup_compare_slice_parser,
     main as compare_main,
 )
+from gyselax.utils.compare_f90 import (
+    setup_compare_f90_parser,
+    main as compare_f90_main,
+)
 from gyselax.diagnostics.GAM_dynamics import (
     setup_GAM_dynamics_parser,
     main as GAM_dynamics_main,
@@ -49,6 +53,12 @@ def main():
     )
     setup_compare_slice_parser(compare_parser)
     compare_parser.set_defaults(func=compare_main)
+
+    compare_f90_parser = subparsers.add_parser(
+        "compare_f90", help="Compares Gysela Fortran results", formatter_class=argparse.RawTextHelpFormatter
+    )
+    setup_compare_f90_parser(compare_f90_parser)
+    compare_f90_parser.set_defaults(func=compare_f90_main)
 
     GAM_dynamics_parser = subparsers.add_parser(
         "GAM_dynamics",

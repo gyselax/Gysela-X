@@ -1,5 +1,5 @@
 """Reduce a phi axis to a single representative value: mean, first, or
-a fixed random index."""
+a fixed index."""
 
 import numpy as np
 

@@ -1,7 +1,7 @@
 """Write GyselaX_fdistribu_d<NNNNN>.nc.
 
 Default output is 4D: fdistribu(species, tor1, tor2, vpar, mu), phi
-collapsed during reassembly (mean/first/random). Pass phi_mode='none'
+collapsed during reassembly (mean/first/index). Pass phi_mode='none'
 to keep the full 5D (species, tor1, tor2, tor3, vpar, mu).
 """
 
@@ -210,38 +210,45 @@ def write_fdistribu_file(
     species_blocks,
     rg,
     thetag,
+    phig,
     vparg,
     mug,
     minor_radius,
     *,
     time_diag,
+    _species_files,  # list of raw file dicts/maps (one per species)
+    _source_kind,  # "f5d" | "rst-parallel" | "rst"
     phi_mode="mean",
     phi_index=None,
-    reassemble_fn=decomposition.reassemble_timestep,
+    _rank_order="col",  # for rst (1fpp) only
     iter_glob=0,
     id_run=0,
     iter_fdistribu=0,
     restart_number=0,
     id_diag=0,
     id_fdistribu=0,
-    _species_files=None,  # list of raw file dicts/maps (one per species)
-    _source_kind=None,  # "f5d" | "rst-parallel" | "rst"
-    _rank_order="col",  # for rst (1fpp) only
     n_read_workers=_MAX_READ_WORKERS,
     progress=print,
 ):
     """Write one GyselaX_fdistribu_d<NNNNN>.nc file.
-    When `_species_files` and `_source_kind` are provided the function uses
-    parallel reads + a single bulk write per species.
 
-    When called without `_species_files` (e.g. from external code using the
-    `species_blocks` iterator), the function falls back to the block-by-block
-    writer.
+    Reads all rank files for each species in parallel (via `species_files` /
+    `source_kind`) and does a single bulk write per species.
     """
     n_species = len(species_layouts)
     layout0 = species_layouts[0]
-    fgrid = grids.fdistribu_grids(rg, thetag, vparg, mug, minor_radius)
     reduced = phi_mode != "none"
+    fgrid = grids.fdistribu_grids(
+        rg,
+        thetag,
+        vparg,
+        mug,
+        minor_radius,
+        phig=None if reduced else phig,
+    )
+    reduced = phi_mode != "none"
+
+    print(f"Layout0.global_phi : {layout0.global_phi}")
 
     with nc.Dataset(out_path, "w", format="NETCDF4") as ds:
         # --- dimensions & coordinate variables ---
@@ -252,6 +259,7 @@ def write_fdistribu_file(
         ds.createDimension("mu", layout0.global_mu)
         if not reduced:
             ds.createDimension("tor3", layout0.global_phi)
+            ds.createVariable("tor3", "f8", ("tor3",))[:] = fgrid["tor3"]
 
         ds.createVariable("species", "i8", ("species",))[:] = np.arange(n_species)
         ds.createVariable("tor1", "f8", ("tor1",))[:] = fgrid["tor1"]
@@ -290,43 +298,25 @@ def write_fdistribu_file(
         ds.phi_reduction = phi_mode
 
         # ---- parallel reads + single bulk write ----------------
-        if _species_files is not None and _source_kind is not None:
-            for s, (layout, raw_files) in enumerate(zip(species_layouts, _species_files)):
-                progress(f"  species {s}: reading blocks in parallel...")
+        for s, (layout, raw_files) in enumerate(zip(species_layouts, _species_files)):
+            progress(f"  species {s}: reading blocks in parallel...")
 
-                if _source_kind == "f5d":
-                    buf = _assemble_f5d(
-                        layout, raw_files, phi_mode, phi_index, n_workers=n_read_workers, progress=progress
-                    )
-                elif _source_kind == "rst-parallel":
-                    buf = _assemble_rst_parallel(
-                        layout, raw_files, phi_mode, phi_index, n_workers=n_read_workers, progress=progress
-                    )
-                else:  # "rst"
-                    buf = _assemble_rst(
-                        layout, raw_files, _rank_order, phi_mode, phi_index, n_workers=n_read_workers, progress=progress
-                    )
+            if _source_kind == "f5d":
+                buf = _assemble_f5d(layout, raw_files, phi_mode, phi_index, n_workers=n_read_workers, progress=progress)
+            elif _source_kind == "rst-parallel":
+                buf = _assemble_rst_parallel(
+                    layout, raw_files, phi_mode, phi_index, n_workers=n_read_workers, progress=progress
+                )
+            else:  # "rst"
+                buf = _assemble_rst(
+                    layout, raw_files, _rank_order, phi_mode, phi_index, n_workers=n_read_workers, progress=progress
+                )
 
-                progress(f"  species {s}: writing to NetCDF...")
-                if reduced:
-                    var[s, ...] = np.ascontiguousarray(np.transpose(buf, (2, 1, 0, 3)))
-                else:
-                    var[s, ...] = np.ascontiguousarray(np.transpose(buf, (3, 2, 1, 0, 4)))
-                del buf
-
-        else:
-            for s, (layout, blocks) in enumerate(zip(species_layouts, species_blocks)):
-                progress(f"  species {s}: reassembling fdistribu...")
-
-                def writer(r_slice, theta_slice, mu_index, block, s=s):
-                    block = reduce_phi(block, PHI_AXIS_IN_BLOCK, phi_mode, phi_index)
-                    if reduced:
-                        t = np.transpose(block, (2, 1, 0))
-                        var[s, r_slice, theta_slice, :, mu_index] = t
-                    else:
-                        t = np.transpose(block, (3, 2, 1, 0))
-                        var[s, r_slice, theta_slice, :, :, mu_index] = t
-
-                reassemble_fn(layout, blocks, writer, progress=progress)
+            progress(f"  species {s}: writing to NetCDF...")
+            if reduced:
+                var[s, ...] = np.ascontiguousarray(np.transpose(buf, (2, 1, 0, 3)))
+            else:
+                var[s, ...] = np.ascontiguousarray(np.transpose(buf, (3, 2, 1, 0, 4)))
+            del buf
 
     progress(f"  wrote {out_path}")

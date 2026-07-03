@@ -23,7 +23,6 @@ absent (Upar unavailable in that case).
 import argparse
 import glob
 import os
-from concurrent.futures import ThreadPoolExecutor
 
 import h5py
 import numpy as np
@@ -115,6 +114,25 @@ def convert_initconfig(species_dirs, mesh, out_dir, progress=print):
     with h5py.File(magnet_path) as f:
         safety_factor = np.asarray(f["safety_factor"][()]).reshape(-1)
         R_2d, Z_2d = f["R"][()], f["Z"][()]
+        B_2d = f["B"][()]
+        B_gradr_2d = f["B_gradr"][()]
+        B_gradtheta_2d = f["B_gradtheta"][()]
+        B_gradphi_2d = f["B_gradphi"][()]
+        g_2d = {c: f[c][()] for c in ("g11", "g12", "g13", "g21", "g22", "g23", "g31", "g32", "g33")}
+        gradx_2d = {
+            c: f[c][()]
+            for c in (
+                "gradx1gradx1",
+                "gradx1gradx2",
+                "gradx1gradx3",
+                "gradx2gradx1",
+                "gradx2gradx2",
+                "gradx2gradx3",
+                "gradx3gradx1",
+                "gradx3gradx2",
+                "gradx3gradx3",
+            )
+        }
 
     masses, charges, ns0, Ts0 = [], [], [], []
     for s_idx, species_dir in enumerate(species_dirs):
@@ -130,6 +148,7 @@ def convert_initconfig(species_dirs, mesh, out_dir, progress=print):
     write_initconfig.build_initconfig(
         rg=mesh["rg"],
         thetag=mesh["thetag"],
+        phig=mesh["phig"],
         vparg=mesh["vparg"],
         mug=mesh["mug"],
         minor_radius=minor_radius,
@@ -144,46 +163,17 @@ def convert_initconfig(species_dirs, mesh, out_dir, progress=print):
         Ts0=Ts0,
         R_2d=R_2d,
         Z_2d=Z_2d,
+        B_2d=B_2d,
+        B_gradr_2d=B_gradr_2d,
+        B_gradtheta_2d=B_gradtheta_2d,
+        B_gradphi_2d=B_gradphi_2d,
+        g_2d=g_2d,
+        gradx_2d=gradx_2d,
         time_init=time_init,
         out_path=out_path,
         progress=progress,
     )
     return minor_radius
-
-
-def _read_diag_fields_parallel(moment_files_list, phi3d_path):
-    """Read all moment3D fields and Phi3D for one timestep concurrently.
-
-    Returns (list_of_species_dicts, phi_data) where each species dict has
-    keys n, V, Ppar, Pperp.
-    """
-    n_species = len(moment_files_list)
-    field_names = ["n_GC_3D", "V_GC_3D", "Ppar_GC_3D", "Pperp_GC_3D"]
-
-    # Build task list: (species_idx, field_name, path)
-    tasks = [(s, fn, moment_files_list[s][fn]) for s in range(n_species) for fn in field_names]
-    tasks.append((-1, "Phi_3D", phi3d_path))
-
-    def _read(args):
-        s_idx, fname, path = args
-        data, rg, thetag, _ = sources.read_3d_field(path, fname)
-        return s_idx, fname, data, rg, thetag
-
-    results = {fn: {} for fn in field_names}
-    phi_data = None
-    rg = thetag = None
-
-    with ThreadPoolExecutor(max_workers=min(len(tasks), 16)) as ex:
-        for s_idx, fname, data, _rg, _thetag in ex.map(_read, tasks):
-            if s_idx == -1:
-                phi_data = data
-            else:
-                results[fname][s_idx] = data
-                if rg is None:
-                    rg, thetag = _rg, _thetag
-
-    species_data = [{fn: results[fn][s] for fn in field_names} for s in range(n_species)]
-    return species_data, phi_data, rg, thetag
 
 
 def convert_diags(species_dirs, minor_radius, mesh, out_dir, phi_mode, phi_index, max_timesteps=None, progress=print):
@@ -216,9 +206,6 @@ def convert_diags(species_dirs, minor_radius, mesh, out_dir, phi_mode, phi_index
         return len(common)
 
     progress("  no moment3D+Phi3D data; trying rprof_GC+Phi2D fallback (density/temperature only, no Upar)")
-    if phi_mode == "random":
-        progress("  phi_mode='random' has no Phi2D equivalent; falling back to 'mean'")
-        phi_mode = "mean"
 
     rprof_per_species = [sources.index_rprof_gc(d) for d in species_dirs]
     phi2d_map = sources.index_phi2d(species_dirs[0])
@@ -356,6 +343,7 @@ def convert_fdistribu(
             species_blocks=[],
             rg=mesh["rg"],
             thetag=mesh["thetag"],
+            phig=mesh["phig"],
             vparg=mesh["vparg"],
             mug=mesh["mug"],
             minor_radius=minor_radius,
@@ -376,7 +364,11 @@ def convert_fdistribu(
 def convert_f90(args):
     """Top-level conversion: initconfig, diagnostics, and fdistribu for one f90 GYSELA run."""
     os.makedirs(args.out_dir, exist_ok=True)
-    species_names = ["sp0", "sp1"]
+    # Species names order is inverted because:
+    # cpp wants : sp0 = electrons, sp1 = ions
+    # f90 gives : sp0 = ions, sp1 = electrons
+    # Will need to be more robust for the multi ionic species case
+    species_names = ["sp1", "sp0"]
 
     print("Discovering run layout...")
     species_dirs, data, mesh = discover(args.run_dir, species_names)
