@@ -11,6 +11,7 @@
 #include "ddc_alias_inline_functions.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "input.hpp"
+#include "io_helpers.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
@@ -52,11 +53,9 @@ int main(int argc, char** argv)
     // Initialisation of the IdxRange
     //----------------------------------------------
     // -- Read grid via PDI and deduce the IdxRange of each directions
-    IdxRangeTor1 const idxrange_glob_tor1 = init_spline_dependent_idx_range<
-            GridTor1,
-            BSplinesTor1,
-            SplineInterpPointsR>(conf_RZ, "tor1");
-    IdxRangeTor2 const idxrange_glob_tor2 = init_spline_dependent_idx_range<
+    IdxRangeTor1 const idxrange_glob_tor1
+            = init_bsplines_and_mesh<GridTor1, BSplinesTor1, SplineInterpPointsR>(conf_RZ, "tor1");
+    IdxRangeTor2 const idxrange_glob_tor2 = init_bsplines_and_mesh<
             GridTor2,
             BSplinesTor2,
             SplineInterpPointsTor2>(conf_RZ, "tor2");

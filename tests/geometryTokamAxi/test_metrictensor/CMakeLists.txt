@@ -10,6 +10,7 @@ target_link_libraries(test_tokamaxi_metrictensor
         gslx::utils
         gyselax::coord_transformations_tokamaxi
         gyselax::geometry_tokamaxi
+        gyselax::io_helpers
 )
 
 install(TARGETS test_tokamaxi_metrictensor)

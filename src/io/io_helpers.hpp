@@ -1,5 +1,6 @@
 #pragma once
 
+#include <iostream>
 #include <string>
 
 #include <ddc/ddc.hpp>
@@ -58,5 +59,60 @@ inline IdxRange<Grid1D> init_mesh_idx_range(
         ddc::init_discrete_space<Grid1D>(Grid1D::template init<Grid1D>(mesh));
     }
 
+    return interpolation_idx_range;
+}
+
+/**
+ * Initialise an index range which will serve as an interpolation index range for splines.
+ *
+ * The index range is initialised using information from an input yaml file.
+ * The information to be read is:
+ * - .SplineMesh.\<mesh_identifier\>_MeshFile
+ *
+ * This is used to extract uniform information when uniform splines are used.
+ *
+ * This string indicates the name of a file which contains the knots of the bspline.
+ *
+ * This information is used to initialise the B-splines. The interpolation index range
+ * is then created using the specified method.
+ */
+template <class Grid1D, class BSplines, class InterpPointInitMethod>
+inline IdxRange<Grid1D> init_bsplines_and_mesh(
+        PC_tree_t const& conf_gyselax,
+        std::string const& mesh_identifier)
+{
+    using Dim = typename Grid1D::continuous_dimension_type;
+    using Coord1D = Coord<Dim>;
+
+    std::vector<Coord1D> breakpoints;
+    std::vector<Coord1D> mesh;
+
+    std::string breakpoints_name = "breakpoints_" + mesh_identifier;
+    PDI_get_arrays("read_" + mesh_identifier, breakpoints_name, breakpoints, mesh_identifier, mesh);
+
+    if constexpr (BSplines::is_uniform()) {
+        // If uniform BSplines are used and interpolation points are calculated from them
+        Coord1D min(breakpoints.front());
+        Coord1D max(breakpoints.back());
+        IdxStep<Grid1D> ncells(breakpoints.size() - 1);
+        ddc::init_discrete_space<BSplines>(min, max, ncells);
+        using KnotGrid = ddc::UniformBsplinesKnots<BSplines>;
+        IdxRange<KnotGrid> idx_range_bp(ddc::discrete_space<BSplines>().break_point_domain());
+        for (Idx<KnotGrid> idx_bp : idx_range_bp) {
+            Coord1D provided = breakpoints[idx_bp - idx_range_bp.front()];
+            Coord1D calculated = ddc::coordinate(idx_bp);
+            if (std::fabs(provided - calculated) > 1e-14) {
+                std::cerr << "Expected breakpoint: " << calculated << std::endl;
+                std::cerr << "Received breakpoint: " << provided << std::endl;
+                throw std::runtime_error("Input breakpoints are not uniform but code was compiled "
+                                         "for uniform bsplines");
+            }
+        }
+    } else {
+        ddc::init_discrete_space<BSplines>(breakpoints);
+    }
+
+    ddc::init_discrete_space<Grid1D>(InterpPointInitMethod::template get_sampling<Grid1D>(mesh));
+    IdxRange<Grid1D> interpolation_idx_range(InterpPointInitMethod::template get_domain<Grid1D>());
     return interpolation_idx_range;
 }

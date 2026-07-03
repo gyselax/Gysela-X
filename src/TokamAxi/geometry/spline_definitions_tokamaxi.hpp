@@ -18,15 +18,24 @@
 int constexpr BSDegreeTor1 = 3;
 int constexpr BSDegreeTor2 = 3;
 int constexpr BSDegreeVpar = 3;
-int constexpr BSDegreeMu = 3;
 
-struct BSplinesTor1 : ddc::NonUniformBSplines<Tor1, BSDegreeTor1>
+bool constexpr BSUniformTor1 = false; //Polar splines require a closed knot sequence
+bool constexpr BSUniformTor2 = true;
+bool constexpr BSUniformVpar = true;
+
+template <class Dim, int BSDegree, bool Uniform>
+using BSplineSuperclass = std::conditional_t<
+        Uniform,
+        ddc::UniformBSplines<Dim, BSDegree>,
+        ddc::NonUniformBSplines<Dim, BSDegree>>;
+
+struct BSplinesTor1 : BSplineSuperclass<Tor1, BSDegreeTor1, BSUniformTor1>
 {
 };
-struct BSplinesTor2 : ddc::NonUniformBSplines<Tor2, BSDegreeTor2>
+struct BSplinesTor2 : BSplineSuperclass<Tor2, BSDegreeTor2, BSUniformTor2>
 {
 };
-struct BSplinesVpar : ddc::NonUniformBSplines<Vpar, BSDegreeVpar>
+struct BSplinesVpar : BSplineSuperclass<Vpar, BSDegreeVpar, BSUniformVpar>
 {
 };
 ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;

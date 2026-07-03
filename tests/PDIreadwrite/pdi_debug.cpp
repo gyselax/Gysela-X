@@ -62,15 +62,15 @@ int main(int argc, char** argv)
     // Initialisation of the IdxRanges
     //----------------------------------------------
     IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
-    IdxRangeTor1 const idxrange_glob_tor1 = init_spline_dependent_idx_range<
+    IdxRangeTor1 const idxrange_glob_tor1 = init_bsplines_and_mesh<
             GridTor1,
             BSplinesTor1,
             SplineInterpPointsR>(conf_gyselax, "tor1");
-    IdxRangeTor2 const idxrange_glob_tor2 = init_spline_dependent_idx_range<
+    IdxRangeTor2 const idxrange_glob_tor2 = init_bsplines_and_mesh<
             GridTor2,
             BSplinesTor2,
             SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    IdxRangeVpar const idxrange_glob_vpar = init_spline_dependent_idx_range<
+    IdxRangeVpar const idxrange_glob_vpar = init_bsplines_and_mesh<
             GridVpar,
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
