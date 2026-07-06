@@ -25,6 +25,7 @@
 #include "gradient_tokamaxi.hpp"
 #include "input.hpp"
 #include "io_helpers.hpp"
+#include "io_run_info.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "mapping_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
@@ -133,6 +134,10 @@ int main(int argc, char** argv)
     MPI_Init(&argc, &argv);
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    int nmpi;
+    MPI_Comm_size(MPI_COMM_WORLD, &nmpi);
+    write_run_info(rank, nmpi);
 
     PDI_init(conf_pdi);
 
@@ -661,6 +666,14 @@ int main(int argc, char** argv)
         print_timers("timestepper", timers_timestepper);
         print_timers("diagnostics", timers_diagnostics);
         std::cout << "============================================================" << std::endl;
+
+        write_timers_to_file(
+                rank,
+                id_run,
+                nbiter,
+                timers_init,
+                timers_timestepper,
+                timers_diagnostics);
     }
 
     PC_tree_destroy(&conf_pdi);
