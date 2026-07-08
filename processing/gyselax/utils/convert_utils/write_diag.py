@@ -51,7 +51,7 @@ def build_diag_dataset(
     """Reconstructs GyselaX_d<NNNNN>.nc from moment3D and Phi3D, and writes out the diagnostic files."""
     n_species = len(species_dirs)
     ref, rg, thetag, _, phig = sources.read_3d_field(moment_files[0]["n_GC_3D"], "n_GC_3D")
-    grid = grids.diag_grids(rg, thetag, minor_radius, phig=phig if phi_mode == "none" else None)
+    grid = grids.diag_grids(rg, thetag, phig=phig if phi_mode == "none" else None)
 
     ref_converted = _to_tor_dims(ref, phi_mode, phi_index)
     spatial_shape = ref_converted.shape  # (tor1, tor2) or (tor1, tor2, tor3)
@@ -119,14 +119,14 @@ def build_diag_dataset_fallback(
     n1 = rg0.size
 
     phi_data, thetag = sources.read_phi2d(phi2d_path, phi_mode, thetag)
-    grid = grids.diag_grids(rg0, thetag, minor_radius)
+    grid = grids.diag_grids(rg0, thetag)
     n2 = grid["tor2"].size
 
     if phi_data.shape[1] != n1:
         raise ValueError(
             f"rprof_GC rg size {n1} != Phi2D r-axis size {phi_data.shape[1]}; " "refusing to combine mismatched grids"
         )
-    tor1 = rg0 / minor_radius
+    tor1 = rg0
 
     density = np.empty((n_species, n1, n2))
     temperature = np.empty_like(density)

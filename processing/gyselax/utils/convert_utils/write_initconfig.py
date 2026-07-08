@@ -37,7 +37,7 @@ def build_initconfig(
 ):
     """R_2d, Z_2d on-disk shape (theta, r). ns0/Ts0: list per species, shape (Nr+1,)."""
     n_species = len(masses)
-    grid = grids.diag_grids(rg, thetag, minor_radius, phig=phig)
+    grid = grids.diag_grids(rg, thetag, phig=phig)
     n1, n2, n3 = grid["tor1"].size, grid["tor2"].size, grid["tor3"].size
 
     R_2d = R_2d[:-1, :]
