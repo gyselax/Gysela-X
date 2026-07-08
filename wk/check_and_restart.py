@@ -37,35 +37,36 @@ def check_and_restart(resudir, batch_script_path):
     """
     try:
         resudir_path = Path(resudir)
-        _, gysfdistribu_lastfile = run_ut.find_restart_files(resudir_path)
 
-        id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
-
-        yaml_files = list(resudir_path.glob("run_*.yaml"))
-        if not yaml_files:
-            print("No YAML file found. Stopping.")
+        run_yaml_tmp = resudir_path / "run_gysela_tmp.yaml"
+        if not run_yaml_tmp.exists():
+            print("No run_gysela_tmp.yaml found. Stopping.")
             return False
 
-        with open(yaml_files[0], "r", encoding="utf-8") as f:
+        with open(run_yaml_tmp, "r", encoding="utf-8") as f:
             run_data = yaml.safe_load(f)
             max_runs = run_data["Input"]["max_runs"]
+
+        gysfdistribu_prevfile = resudir_path / run_data["Input"]["fdistribu_filename"]
+        id_run = run_ut.extract_value_fromfile(gysfdistribu_prevfile, "id_run")
 
         print(f"Current run: {id_run} / {max_runs}")
 
         if int(id_run) < max_runs:
-            # Update run_gysela_tmp.yaml with the latest fdistribu_filename
-            run_yaml_tmp = resudir_path / "run_gysela_tmp.yaml"
-            if not run_yaml_tmp.exists():
-                print("No run_gysela_tmp.yaml found. Stopping.")
+            # Determine the new restart data
+            gysfdistribu_ext = run_data["Input"]["fdistribu_filename"].rsplit(".", maxsplit=1)[-1]
+            gysfdistribu_newfile = resudir_path / f"GyselaX_fdistribu_d{id_run+1:05}.{gysfdistribu_ext}"
+
+            if not gysfdistribu_newfile.exists():
+                print(f"No restart data from last run ('{gysfdistribu_newfile}' not found).")
+                print("Stopping.")
                 return False
 
-            with open(run_yaml_tmp, "r", encoding="utf-8") as f:
-                run_data_tmp = yaml.safe_load(f)
-
-            run_data_tmp["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
+            # Update run_gysela_tmp.yaml with the latest fdistribu_filename
+            run_data["Input"]["fdistribu_filename"] = gysfdistribu_newfile.name
 
             with open(run_yaml_tmp, "w", encoding="utf-8") as f:
-                yaml.dump(run_data_tmp, f)
+                yaml.dump(run_data, f)
 
             print(f"Restarting {batch_script_path}...")
             subprocess.run(["sbatch", batch_script_path], check=True)
