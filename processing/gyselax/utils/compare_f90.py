@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 import warnings
 import argparse
-from gyselax.diagnostics.Field import Field, _prompt_for_quantity, parse_str_select, _apply_selection
+from gyselax.diagnostics.Field import Field, parse_str_select, _apply_selection
 import matplotlib.pyplot as plt
 
 
@@ -37,6 +37,53 @@ def time_dependent_info(ds):
         td = tds[0]  # time dependent dim
         out[k] = (da, td, ds[td].values.tolist())
     return out
+
+
+def _common_quantities(ds_f90, ds_cpp):
+    """
+    Split the quantities available in both datasets into time-dependent
+    and time-independent (static) names, keeping only the ones common
+    to `ds_f90` and `ds_cpp`.
+    """
+    dynamic = [q for q in ds_f90.time_dep_keys if q in ds_cpp.time_dep_keys]
+    static = [k for k in time_independent_keys(ds_f90) if k in time_independent_keys(ds_cpp)]
+    return dynamic, static
+
+
+def _prompt_for_quantity(ds_f90, ds_cpp):
+    """
+    Prompt the user to select a quantity to compare among the ones common
+    to both datasets.
+    """
+    dynamic, static = _common_quantities(ds_f90, ds_cpp)
+    available = dynamic + static
+
+    print("\nAvailable quantities for diagnostics:")
+    for idx, q in enumerate(dynamic):
+        print(f" - [{idx}] : {q}")
+    for idx, q in enumerate(static, start=len(dynamic)):
+        print(f" - [{idx}] : {q} (static)")
+
+    while True:
+        try:
+            choice = int(input("Select the index of the quantity to use: "))
+            if 0 <= choice < len(available):
+                return available[choice]
+            print("Invalid index, try again.")
+        except ValueError:
+            print("Please enter a valid integer.")
+
+
+def is_time_dependent(field, quantity):
+    """
+    Return True if `quantity` has a time dimension in `field`, False if
+    it is time independent (static).
+    """
+    try:
+        field.time_dim_of(quantity)
+        return True
+    except ValueError:
+        return False
 
 
 def setup_compare_f90_parser(parser):
@@ -107,7 +154,7 @@ def main(args=None):
         setup_compare_f90_parser(parser)
         args = parser.parse_args()
 
-    cartesian_plot = not args.no_cart
+    cartesian_plot = args.no_cart
 
     if args.keys:
         ds_cpp = Field(args.cpp)
@@ -117,7 +164,7 @@ def main(args=None):
         keys2 = time_independent_keys(ds_f90)
         common_static = {k: keys1[k] for k in keys1 if k in keys2}
 
-        print("\nTime dependent keys:")
+        print("\nTime independent keys:")
         for key, da in common_static.items():
             dims_str = "{SCALAR}" if len(da.dims) == 0 else "{" + ", ".join(da.dims) + "}"
             print(f"/{key:<35} Variable {dims_str} Shape {da.shape}")
@@ -143,44 +190,68 @@ def main(args=None):
     ds_f90 = Field(args.f90)
 
     quantity = args.dataset or _prompt_for_quantity(ds_f90, ds_cpp)
+    time_dependent = is_time_dependent(ds_cpp, quantity)
 
     str_select = args.select.replace(" ", "")
     dict_select = parse_str_select(str_select) if str_select else {}
 
-    timestep = dict_select.pop("time", None)
+    time_name = None
+    timestep = None
+    time_value = None
+
+    if time_dependent:
+        time_name = ds_cpp.time_dim_of(quantity)
+        timestep = dict_select.pop("time", None)
+        if timestep is None:
+            raise ValueError(
+                f"{quantity!r} is time dependent; please provide a time selection, " 'e.g. -s "time=<index or value>".'
+            )
+        time_value = ds_cpp[time_name][timestep].values if isinstance(timestep, int) else timestep
+    elif "time" in dict_select:
+        warnings.warn(
+            f"{quantity!r} is time independent; ignoring the 'time' selection.",
+            UserWarning,
+        )
+        dict_select.pop("time", None)
+
     str_select_ok = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
-    time_name = ds_cpp.time_dim_of(quantity)
-    time_value = ds_cpp[time_name][timestep].values if isinstance(timestep, int) else timestep
 
     ds_cpp_slice = _apply_selection(ds_cpp[quantity], dict_select)
     ds_f90_slice = _apply_selection(ds_f90[quantity], dict_select)
 
     display_quantity = quantity
     if args.delta:
-        ds_f90_slice = ds_f90_slice - ds_f90_slice.isel({time_name: 0})
-        ds_cpp_slice = ds_cpp_slice - ds_cpp_slice.isel({time_name: 0})
-        display_quantity = rf"$\Delta$ {quantity}"
-
-    ds_cpp_slice = (
-        ds_cpp_slice.isel({time_name: timestep})
-        if isinstance(timestep, int)
-        else ds_cpp_slice.sel({time_name: timestep}, method="nearest")
-    )
-    ds_f90_slice = (
-        ds_f90_slice.isel({time_name: timestep})
-        if isinstance(timestep, int)
-        else ds_f90_slice.sel({time_name: timestep}, method="nearest")
-    )
+        if time_name is None:
+            warnings.warn(
+                f"{quantity!r} is time independent; '--delta' has no time axis to compare "
+                "against and will be ignored.",
+                UserWarning,
+            )
+        else:
+            ds_f90_slice = ds_f90_slice - ds_f90_slice.isel({time_name: 0})
+            ds_cpp_slice = ds_cpp_slice - ds_cpp_slice.isel({time_name: 0})
+            display_quantity = rf"$\Delta$ {quantity}"
+    if time_name is not None:
+        ds_cpp_slice = (
+            ds_cpp_slice.isel({time_name: timestep})
+            if isinstance(timestep, int)
+            else ds_cpp_slice.sel({time_name: timestep}, method="nearest")
+        )
+        ds_f90_slice = (
+            ds_f90_slice.isel({time_name: timestep})
+            if isinstance(timestep, int)
+            else ds_f90_slice.sel({time_name: timestep}, method="nearest")
+        )
 
     if cartesian_plot:
         if "tor1" not in dict_select and "tor2" not in dict_select:
             ds_cpp_slice = ds_cpp_slice.assign_coords(
-                R=(("tor1", "tor2"), ds_cpp_slice.ds["R_coord"].values),
-                Z=(("tor1", "tor2"), ds_cpp_slice.ds["Z_coord"].values),
+                R=(("tor1", "tor2"), ds_cpp["R_coord"].values),
+                Z=(("tor1", "tor2"), ds_cpp["Z_coord"].values),
             )
             ds_f90_slice = ds_f90_slice.assign_coords(
-                R=(("tor1", "tor2"), ds_f90_slice.ds["R_coord"].values),
-                Z=(("tor1", "tor2"), ds_f90_slice.ds["Z_coord"].values),
+                R=(("tor1", "tor2"), ds_f90["R_coord"].values),
+                Z=(("tor1", "tor2"), ds_f90["Z_coord"].values),
             )
         else:
             warnings.warn(
@@ -247,7 +318,12 @@ def main(args=None):
 
     if args.output is None:
         base_dir = Path(args.output_dir) if args.output_dir else Path(args.cpp)
-        filename = f"compare_f90_{quantity}_{str_select_ok}_t{time_value:.3f}.png"
+        parts = ["compare_f90", quantity]
+        if str_select_ok:
+            parts.append(str_select_ok)
+        if time_value is not None:
+            parts.append(f"t{time_value:.3f}")
+        filename = "_".join(parts) + ".png"
 
     else:
         output = Path(args.output)
@@ -265,7 +341,6 @@ def main(args=None):
     base_dir.mkdir(parents=True, exist_ok=True)
 
     figname = base_dir / filename
-
     plt.savefig(figname)
     print(f"--> Figure saved in: {figname.resolve()}")
 
