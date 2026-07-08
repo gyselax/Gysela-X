@@ -411,7 +411,7 @@ class Field:
         own_ax = ax is None
         if own_ax:
             ax = plt.axes()
-        da.plot(ax=ax)
+        da.plot(ax=ax, marker="+")
         ax.set_title(f"{display_quantity} at {sim_time:.3f}s{sel_str}", pad=10)
         ax.set_ylabel(display_quantity)
 
@@ -491,7 +491,7 @@ class Field:
         own_ax = ax is None
         if own_ax:
             ax = plt.axes()
-        ax.plot(da.values, time_values, marker="o")
+        ax.plot(da.values, time_values, marker="+")
         ax.set_ylabel("Time (s)")
         ax.set_xlabel(display_quantity)
         ax.set_title(f"Evolution of {display_quantity}{sel_str}", pad=12)
@@ -933,7 +933,10 @@ class Field:
             assert timestep_both <= min(n_timesteps_1, n_timesteps_2)
             timestep_1 = timestep_2 = timestep_both
         # Case timestep float
-        else:
+        elif (timestep_both is not None) and isinstance(timestep_both, float):
+            print(f"timestep_both : {timestep_both}")
+            print(f"final_t1 : {final_t_1}")
+            print(f"final_t_2 : {final_t_2}")
             assert timestep_both <= min(final_t_1, final_t_2)
             timestep_1 = timestep_2 = timestep_both
 

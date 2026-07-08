@@ -136,11 +136,12 @@ def convert_initconfig(species_dirs, mesh, out_dir, progress=print):
 
     masses, charges, ns0, Ts0 = [], [], [], []
     for s_idx, species_dir in enumerate(species_dirs):
+        real_sp_num = int(os.path.basename(species_dir.rstrip("/")).replace("sp", ""))
         sp_init = _first(os.path.join(species_dir, "init_state", "init_state_r*.h5"))
         with h5py.File(sp_init) as f:
             hat_As, hat_Zs = f["hat_As"][()], f["hat_Zs"][()]
-            masses.append(float(hat_As[s_idx]))
-            charges.append(float(hat_Zs[s_idx]))
+            masses.append(float(hat_As[real_sp_num]))
+            charges.append(float(hat_Zs[real_sp_num]))
             ns0.append(np.asarray(f["ns0"][()]).reshape(-1))
             Ts0.append(np.asarray(f["Ts0"][()]).reshape(-1))
 

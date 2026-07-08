@@ -75,7 +75,19 @@ def setup_compare_f90_parser(parser):
         "-d", "--dataset", action="store", nargs="?", default=None, type=str, help="Name of the dataset to plot"
     )
     parser.add_argument(
+        "--delta", action="store_true", help="Plot the variation (current-initial) instead of the absolute values."
+    )
+    parser.add_argument(
         "-o", "--output", action="store", nargs="?", default=None, type=str, help="output PNG/MP4 filename for the plot"
+    )
+    parser.add_argument(
+        "--output_dir",
+        action="store",
+        nargs="?",
+        default=None,
+        type=str,
+        required=False,
+        help="Output directory (default : input_dir)",
     )
     parser.add_argument("--keys", action="store_true", help="Shows the keys stored in the hdf5 file.")
     parser.add_argument(
@@ -134,19 +146,26 @@ def main(args=None):
 
     str_select = args.select.replace(" ", "")
     dict_select = parse_str_select(str_select) if str_select else {}
-    str_select_ok = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
 
     timestep = dict_select.pop("time", None)
+    str_select_ok = "_".join(f"{k}eq{v}" for k, v in dict_select.items())
     time_name = ds_cpp.time_dim_of(quantity)
     time_value = ds_cpp[time_name][timestep].values if isinstance(timestep, int) else timestep
 
     ds_cpp_slice = _apply_selection(ds_cpp[quantity], dict_select)
+    ds_f90_slice = _apply_selection(ds_f90[quantity], dict_select)
+
+    display_quantity = quantity
+    if args.delta:
+        ds_f90_slice = ds_f90_slice - ds_f90_slice.isel({time_name: 0})
+        ds_cpp_slice = ds_cpp_slice - ds_cpp_slice.isel({time_name: 0})
+        display_quantity = rf"$\Delta$ {quantity}"
+
     ds_cpp_slice = (
         ds_cpp_slice.isel({time_name: timestep})
         if isinstance(timestep, int)
         else ds_cpp_slice.sel({time_name: timestep}, method="nearest")
     )
-    ds_f90_slice = _apply_selection(ds_f90[quantity], dict_select)
     ds_f90_slice = (
         ds_f90_slice.isel({time_name: timestep})
         if isinstance(timestep, int)
@@ -194,22 +213,22 @@ def main(args=None):
             **plot_kwargs,
             cmap="viridis",
             add_colorbar=True,
-            cbar_kwargs={"label": quantity},
+            cbar_kwargs={"label": display_quantity},
         )
         cpp_data.plot.pcolormesh(
             ax=axs[row][1],
             **plot_kwargs,
             cmap="viridis",
             add_colorbar=True,
-            cbar_kwargs={"label": quantity},
+            cbar_kwargs={"label": display_quantity},
         )
         axs[row][0].set_title(_minmax_label(f"F90{title_suffix}", f90_data))
         axs[row][1].set_title(_minmax_label(f"C++{title_suffix}", cpp_data))
 
     def _plot_row_1d(row, f90_data, cpp_data, title_suffix=""):
         ax = axs[row][0]
-        f90_data.plot(ax=ax, label=_minmax_label("F90", f90_data))
-        cpp_data.plot(ax=ax, label=_minmax_label("C++", cpp_data))
+        f90_data.plot(ax=ax, label=_minmax_label("F90", f90_data), marker="+")
+        cpp_data.plot(ax=ax, label=_minmax_label("C++", cpp_data), marker="+")
         ax.set_title(f"{quantity}{title_suffix}")
         ax.legend()
 
@@ -226,8 +245,27 @@ def main(args=None):
     else:
         _plot_row(0, ds_f90_slice, ds_cpp_slice)
 
-    figname = f"./compare_f90_{quantity}_{str_select_ok}_t{time_value:.3f}.png" if args.output is None else args.output
-    figname = Path(figname)
+    if args.output is None:
+        base_dir = Path(args.output_dir) if args.output_dir else Path(args.cpp)
+        filename = f"compare_f90_{quantity}_{str_select_ok}_t{time_value:.3f}.png"
+
+    else:
+        output = Path(args.output)
+
+        if output.parent == Path("."):
+            base_dir = Path(args.output_dir) if args.output_dir else Path(args.cpp)
+            filename = output.name
+        else:
+            base_dir = output.parent
+            filename = output.name
+
+    if args.delta:
+        filename = f"delta_{filename}"
+
+    base_dir.mkdir(parents=True, exist_ok=True)
+
+    figname = base_dir / filename
+
     plt.savefig(figname)
     print(f"--> Figure saved in: {figname.resolve()}")
 

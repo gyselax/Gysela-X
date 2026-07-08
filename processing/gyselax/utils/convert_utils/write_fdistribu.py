@@ -243,7 +243,6 @@ def write_fdistribu_file(
         thetag,
         vparg,
         mug,
-        minor_radius,
         phig=None if reduced else phig,
     )
     reduced = phi_mode != "none"
