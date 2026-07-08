@@ -124,9 +124,6 @@ def submit_job(args):
             sys.exit(1)
 
     # Always prepare restart files and update run_gysela_tmp.yaml
-    [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
-        execfile, run_yaml, resudir, init_args
-    )
     id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
     print(f"Current run: {int(id_run) + 1} / {max_runs}")
 
