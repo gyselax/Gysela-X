@@ -107,6 +107,8 @@ def main(args=None):
         print("Choose a dataset contained in the NetCDF4 file. To list available quantities, use '--keys'")
         sys.exit(0)
 
+    output_dir = args.output_dir if args.output_dir is not None else args.input_dir
+
     if args.select is None:
         field = Field(args.input_dir)
         n_species = field["species"].shape[0]
@@ -160,33 +162,26 @@ def main(args=None):
             )
 
         output = f"combined_plot_{args.dataset}.png" if args.output is None else args.output
-        if os.path.dirname(output) == "":
-            base_dir = args.output_dir if args.output_dir is not None else args.input_dir
-            os.makedirs(base_dir, exist_ok=True)
-            output_path = os.path.join(base_dir, output)
-        else:
-            output_path = output
+        if os.path.dirname(output) != "":
+            output_dir, output = os.path.split(output)
+        os.makedirs(output_dir, exist_ok=True)
+        output_path = os.path.join(output_dir, output)
         fig.savefig(output_path)
         print(f"--> Subplots saved : {output_path}")
         sys.exit(0)
 
-    if args.output is None:
-        figname = None
-        base_dir = args.output_dir if args.output_dir is not None else args.input_dir
-    elif os.path.dirname(args.output) == "":
-        figname = args.output
-        base_dir = args.output_dir if args.output_dir is not None else args.input_dir
-    else:
-        base_dir, figname = os.path.split(args.output)
+    figname = args.output
+    if figname is not None and os.path.dirname(figname) != "":
+        output_dir, figname = os.path.split(figname)
 
-    os.makedirs(base_dir, exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True)
 
     field_diag = Field(args.input_dir)
     field_diag.plot_slice(
         args.dataset,
         str_select=args.select,
         figname=figname,
-        output_dir=base_dir,
+        output_dir=output_dir,
         cartesian_coords=args.no_cart,
         interpolation=args.interp,
         delta=args.delta,
