@@ -151,7 +151,12 @@ def main(args=None):
 
         for ax, str_select in zip(axs, str_selects):
             field.plot_slice(
-                args.dataset, str_select=str_select, ax=ax, cartesian_coords=args.no_cart, interpolation=args.interp
+                args.dataset,
+                str_select=str_select,
+                ax=ax,
+                cartesian_coords=args.no_cart,
+                interpolation=args.interp,
+                delta=args.delta,
             )
 
         output = f"combined_plot_{args.dataset}.png" if args.output is None else args.output
