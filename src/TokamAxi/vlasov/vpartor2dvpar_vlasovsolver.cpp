@@ -52,11 +52,6 @@ void VparTor2DVparVlasovSolver::operator()(
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
 
-    DFieldMemSpV2DTor2D advecfield_parallel_alloc(
-            "advecfield_parallel (VparTor2DVparSplitTor2DVlasovSolver::operator())",
-            idxrange_spv2Dtor2D_v2Dsplit);
-    DFieldSpV2DTor2D advecfield_parallel(get_field(advecfield_parallel_alloc));
-
     //------------------------------------------------------
     //  Advection in vpar direction on dt/2
     //------------------------------------------------------
@@ -93,7 +88,12 @@ void VparTor2DVparVlasovSolver::operator()(
         //------------------------------------------------------
         //  Advection in theta direction on dt/2 (only parallel advection)
         //------------------------------------------------------
-        // --> Computation of the advection field for vpar advection
+        DFieldMemSpV2DTor2D advecfield_parallel_alloc(
+                "advecfield_parallel (VparTor2DVparVlasovSolver::operator())",
+                idxrange_spv2Dtor2D_v2Dsplit);
+        DFieldSpV2DTor2D advecfield_parallel(get_field(advecfield_parallel_alloc));
+
+        // --> Computation of the advection field for the theta parallel advection
         Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
         start_timer = steady_clock::now();
         m_advectionfield_parallel(advecfield_parallel);
@@ -134,15 +134,6 @@ void VparTor2DVparVlasovSolver::operator()(
         //------------------------------------------------------
         //  Advection in theta direction on dt/2 (only parallel advection)
         //------------------------------------------------------
-        // --> Computation of the advection field for vpar advection
-        Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
-        start_timer = steady_clock::now();
-        m_advectionfield_parallel(advecfield_parallel);
-        timers["Vlasov equation/advection coeffs"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
-        Kokkos::Profiling::popRegion();
-
-        // --> Advection in theta parallel direction on dt/2
         Kokkos::Profiling::pushRegion("(GX) Advection parallel");
         start_timer = steady_clock::now();
         m_advection_parallel(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_parallel, 0.5 * dt);
