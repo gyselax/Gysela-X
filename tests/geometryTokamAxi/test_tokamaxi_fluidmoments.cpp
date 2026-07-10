@@ -21,9 +21,9 @@
 namespace {
 
 using ExampleSplineInterpPointsTor1
-        = ddc::GrevilleInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
+        = ddc::GrevilleInterpolationPoints<BSplinesTor1, SplineTor1Closure, SplineTor1Closure>;
 using ExampleSplineInterpPointsTor2
-        = ddc::GrevilleInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
+        = ddc::GrevilleInterpolationPoints<BSplinesTor2, SplineTor2Closure, SplineTor2Closure>;
 
 static IdxRangeSpTor2DV2D GetIdxRangeTokamAxi()
 {

@@ -43,21 +43,21 @@ struct BSplinesRUniformRefined : ddc::UniformBSplines<R, 3>
 };
 
 
-ddc::BoundCond constexpr SplineRBoundary = ddc::BoundCond::GREVILLE;
-ddc::BoundCond constexpr SplineThetaBoundary = ddc::BoundCond::PERIODIC;
+ddc::SplineBuilderClosure constexpr SplineRClosure = ddc::SplineBuilderClosure::GREVILLE;
+ddc::SplineBuilderClosure constexpr SplineThetaClosure = ddc::SplineBuilderClosure::PERIODIC;
 
 using SplineInterpPointsR
-        = ddc::GrevilleInterpolationPoints<BSplinesR, SplineRBoundary, SplineRBoundary>;
+        = ddc::GrevilleInterpolationPoints<BSplinesR, SplineRClosure, SplineRClosure>;
 using SplineInterpPointsTheta
-        = ddc::GrevilleInterpolationPoints<BSplinesTheta, SplineThetaBoundary, SplineThetaBoundary>;
+        = ddc::GrevilleInterpolationPoints<BSplinesTheta, SplineThetaClosure, SplineThetaClosure>;
 
 using SplineInterpPointsRRefined
-        = ddc::GrevilleInterpolationPoints<BSplinesRRefined, SplineRBoundary, SplineRBoundary>;
+        = ddc::GrevilleInterpolationPoints<BSplinesRRefined, SplineRClosure, SplineRClosure>;
 using SplineInterpPointsThetaRefined = ddc::
-        GrevilleInterpolationPoints<BSplinesThetaRefined, SplineThetaBoundary, SplineThetaBoundary>;
+        GrevilleInterpolationPoints<BSplinesThetaRefined, SplineThetaClosure, SplineThetaClosure>;
 
 using SplineInterpPointsRUniform
-        = ddc::GrevilleInterpolationPoints<BSplinesRUniform, SplineRBoundary, SplineRBoundary>;
+        = ddc::GrevilleInterpolationPoints<BSplinesRUniform, SplineRClosure, SplineRClosure>;
 
 // --- Discrete dimensions
 struct GridR : SplineInterpPointsR::interpolation_discrete_dimension_type
@@ -81,10 +81,10 @@ using SplineRThetaBuilder = ddc::SplineBuilder2D<
         BSplinesTheta,
         GridR,
         GridTheta,
-        SplineRBoundary, // boundary at r=0
-        SplineRBoundary, // boundary at rmax
-        SplineThetaBoundary,
-        SplineThetaBoundary,
+        SplineRClosure, // boundary at r=0
+        SplineRClosure, // boundary at rmax
+        SplineThetaClosure,
+        SplineThetaClosure,
         ddc::SplineSolver::LAPACK>;
 
 using SplineRThetaEvaluator = ddc::SplineEvaluator2D<
@@ -108,10 +108,10 @@ using SplineRThetaBuilderRefined = ddc::SplineBuilder2D<
         BSplinesThetaRefined,
         GridRRefined,
         GridThetaRefined,
-        SplineRBoundary, // boundary at r=0
-        SplineRBoundary, // boundary at rmax
-        SplineThetaBoundary,
-        SplineThetaBoundary,
+        SplineRClosure, // boundary at r=0
+        SplineRClosure, // boundary at rmax
+        SplineThetaClosure,
+        SplineThetaClosure,
         ddc::SplineSolver::LAPACK>;
 
 using SplineRThetaEvaluatorRefined = ddc::SplineEvaluator2D<
@@ -135,10 +135,10 @@ using SplineRThetaBuilderUniform = ddc::SplineBuilder2D<
         BSplinesTheta,
         GridR,
         GridTheta,
-        SplineRBoundary, // boundary at r=0
-        SplineRBoundary, // boundary at rmax
-        SplineThetaBoundary,
-        SplineThetaBoundary,
+        SplineRClosure, // boundary at r=0
+        SplineRClosure, // boundary at rmax
+        SplineThetaClosure,
+        SplineThetaClosure,
         ddc::SplineSolver::LAPACK>;
 
 using SplineRThetaEvaluatorUniform = ddc::SplineEvaluator2D<

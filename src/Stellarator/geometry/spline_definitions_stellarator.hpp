@@ -23,11 +23,11 @@ struct BSplinesTor3 : ddc::NonUniformBSplines<Tor3, BSDegreeTor3>
 };
 
 // Tor3 boundary condition
-ddc::BoundCond constexpr SplineTor3Boundary = ddc::BoundCond::PERIODIC;
+ddc::SplineBuilderClosure constexpr SplineTor3Closure = ddc::SplineBuilderClosure::PERIODIC;
 
 // Tor3 interpolation points
 using SplineInterpPointsTor3 = ddcHelper::
-        NonUniformInterpolationPoints<BSplinesTor3, SplineTor3Boundary, SplineTor3Boundary>;
+        NonUniformInterpolationPoints<BSplinesTor3, SplineTor3Closure, SplineTor3Closure>;
 
 // Tor3 BSpline index range
 using IdxRangeBSTor3 = IdxRange<BSplinesTor3>;

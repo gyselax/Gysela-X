@@ -38,18 +38,19 @@ struct BSplinesTor2 : BSplineSuperclass<Tor2, BSDegreeTor2, BSUniformTor2>
 struct BSplinesVpar : BSplineSuperclass<Vpar, BSDegreeVpar, BSUniformVpar>
 {
 };
-ddc::BoundCond constexpr SplineTor1Boundary = ddc::BoundCond::GREVILLE;
-ddc::BoundCond constexpr SplineTor2Boundary = ddc::BoundCond::PERIODIC;
-ddc::BoundCond constexpr SplineVparBoundary = ddc::BoundCond::HOMOGENEOUS_HERMITE;
+ddc::SplineBuilderClosure constexpr SplineTor1Closure = ddc::SplineBuilderClosure::GREVILLE;
+ddc::SplineBuilderClosure constexpr SplineTor2Closure = ddc::SplineBuilderClosure::PERIODIC;
+ddc::SplineBuilderClosure constexpr SplineVparClosure
+        = ddc::SplineBuilderClosure::HOMOGENEOUS_HERMITE;
 ExtrapolationRule constexpr SplineVparExtrapolation = ExtrapolationRule::CONSTANT;
 ExtrapolationRule constexpr SplineTor2Extrapolation = ExtrapolationRule::PERIODIC;
 
 using SplineInterpPointsR = ddcHelper::
-        NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Boundary, SplineTor1Boundary>;
+        NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Closure, SplineTor1Closure>;
 using SplineInterpPointsTor2 = ddcHelper::
-        NonUniformInterpolationPoints<BSplinesTor2, SplineTor2Boundary, SplineTor2Boundary>;
+        NonUniformInterpolationPoints<BSplinesTor2, SplineTor2Closure, SplineTor2Closure>;
 using SplineInterpPointsVpar = ddcHelper::
-        NonUniformInterpolationPoints<BSplinesVpar, SplineVparBoundary, SplineVparBoundary>;
+        NonUniformInterpolationPoints<BSplinesVpar, SplineVparClosure, SplineVparClosure>;
 
 // ---- BSplines ----
 using IdxRangeBSTor1 = IdxRange<BSplinesTor1>;
@@ -65,10 +66,10 @@ using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        SplineTor1Boundary, // boundary at rho=rhomin
-        SplineTor1Boundary, // boundary at rho=rhomax
-        SplineTor2Boundary,
-        SplineTor2Boundary,
+        SplineTor1Closure, // boundary at rho=rhomin
+        SplineTor1Closure, // boundary at rho=rhomax
+        SplineTor2Closure,
+        SplineTor2Closure,
         ddc::SplineSolver::LAPACK>;
 using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         Kokkos::DefaultExecutionSpace,
@@ -118,8 +119,8 @@ using SplineVparInterpolator = SplineInterpolator<
         GridVpar,
         SplineVparExtrapolation,
         SplineVparExtrapolation,
-        SplineVparBoundary,
-        SplineVparBoundary>;
+        SplineVparClosure,
+        SplineVparClosure>;
 
 // Tor2D spline representation
 using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
@@ -138,8 +139,8 @@ using SplineTor2Interpolator = SplineInterpolator<
         GridTor2,
         SplineTor2Extrapolation,
         SplineTor2Extrapolation,
-        SplineTor2Boundary,
-        SplineTor2Boundary>;
+        SplineTor2Closure,
+        SplineTor2Closure>;
 
 //-----------------------------------------------------
 // --> Mapping
