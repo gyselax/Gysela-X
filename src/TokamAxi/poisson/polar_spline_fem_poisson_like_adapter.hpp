@@ -40,10 +40,10 @@ private:
             BSplinesTor2,
             PolarGridTor1,
             GridTor2,
-            SplineTor1Boundary, // boundary at rho=rhomin
-            SplineTor1Boundary, // boundary at rho=rhomax
-            SplineTor2Boundary,
-            SplineTor2Boundary,
+            SplineTor1Closure, // boundary at rho=rhomin
+            SplineTor1Closure, // boundary at rho=rhomax
+            SplineTor2Closure,
+            SplineTor2Closure,
             ddc::SplineSolver::LAPACK>;
     using PolarSplineTor2DEvaluator = ddc::SplineEvaluator2D<
             Kokkos::DefaultExecutionSpace,
