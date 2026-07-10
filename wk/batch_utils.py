@@ -47,7 +47,6 @@ class ArchConfig:
             "extra_sbatch": ["#SBATCH --mem=0"],
             "extra_env": {
                 "MPICH_GPU_SUPPORT_ENABLED": "1",
-                "BINDING_VARIANT": "Adastra_MI250_8TasksWith16ThreadsAnd1GPU",
             },
         },
     }
@@ -92,7 +91,7 @@ def generate_batch_script(
             "ulimit -c 0",
             "",
             "export KOKKOS_TOOLS_TIMER_JSON=1",
-            "export KOKKOS_TOOLS_LIBS=libkp_memory_events.so",
+            "#export KOKKOS_TOOLS_LIBS=libkp_memory_events.so",
             "export KOKKOS_TOOLS_LIBS=libkp_kernel_timer.so",
         ]
     )
@@ -113,13 +112,13 @@ def generate_batch_script(
         [
             "set +v",
             "",
-            f"cp {args.run_yaml} {resudir}",
             f"cd {resudir}",
             run_cmd,
             "",
             "# Auto-restart check",
             f"cd {gyseladir}/wk",
             f"python3 check_and_restart.py {resudir} go_{resudir_name or resudir.name}.cmd",
+            "",
         ]
     )
     batch_script_lines = "\n".join(script_lines)
@@ -140,6 +139,8 @@ def submit_batch_script(args, batch_script_filepath):
     # Submit job
     print(f"Submitting job: sbatch {batch_script_filepath.name}")
     subprocess.run(["sbatch", batch_script_filepath.name], check=True)
-    print("\nJob submitted successfully!")
+    print()
+    print("Job submitted successfully!")
+    print("Do not recompile the executable before the job has started!")
     print("Watch your job with: squeue -u $USER")
     print("Delete your job with: scancel JOB_ID")

@@ -155,7 +155,8 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
             [gysfdistribu_lastfile, gysfdistribu_lasttime] = find_maxvalue(
                 f"{rundir}/GyselaX_fdistribu_d*{IOfile_suffix}", "time_fdistribu"
             )
-            print(f" - Last fdistribu file is = {gysfdistribu_lastfile} at time {gysfdistribu_lasttime}")
+            id_run = extract_value_fromfile(gysfdistribu_lastfile, "id_run")
+            print(f"Latest fdistribu file: {gysfdistribu_lastfile} at time {gysfdistribu_lasttime} for run {id_run}")
 
     except FileNotFoundError:
         print(f" -->> Error: Init config file {gysinitconfig_file} does not exist.", file=sys.stderr)
