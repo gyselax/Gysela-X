@@ -48,22 +48,27 @@ def check_and_restart(resudir, batch_script_path):
             max_runs = run_data["Input"]["max_runs"]
 
         gysfdistribu_prevfile = resudir_path / run_data["Input"]["fdistribu_filename"]
-        id_run = run_ut.extract_value_fromfile(gysfdistribu_prevfile, "id_run")
+        id_run = 1 + run_ut.extract_value_fromfile(gysfdistribu_prevfile, "id_run")
 
         print(f"Current run: {id_run} / {max_runs}")
 
         if int(id_run) < max_runs:
             # Determine the new restart data
-            gysfdistribu_ext = run_data["Input"]["fdistribu_filename"].rsplit(".", maxsplit=1)[-1]
-            gysfdistribu_newfile = resudir_path / f"GyselaX_fdistribu_d{id_run+1:05}.{gysfdistribu_ext}"
+            gysfdistribu_ext = "." + run_data["Input"]["fdistribu_filename"].rsplit(".", maxsplit=1)[-1]
+            [_, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir_path, gysfdistribu_ext)
 
-            if not gysfdistribu_newfile.exists():
-                print(f"No restart data from last run ('{gysfdistribu_newfile}' not found).")
-                print("Stopping.")
+            if not gysfdistribu_lastfile.exists():
+                print("No restart data found. Stopping.")
+                return False
+
+            id_run_rst = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
+
+            if id_run_rst != id_run:
+                print(f"This restart data was not written by the current run ({id_run_rst} != {id_run}). Stopping.")
                 return False
 
             # Update run_gysela_tmp.yaml with the latest fdistribu_filename
-            run_data["Input"]["fdistribu_filename"] = gysfdistribu_newfile.name
+            run_data["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
 
             with open(run_yaml_tmp, "w", encoding="utf-8") as f:
                 yaml.dump(run_data, f)

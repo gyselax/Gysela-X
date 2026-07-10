@@ -124,11 +124,13 @@ def submit_job(args):
             sys.exit(1)
 
     # Always prepare restart files and update run_gysela_tmp.yaml
-    id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
-    print(f"Current run: {int(id_run) + 1} / {max_runs}")
-
-    if id_run >= max_runs:
-        print(f" The maximum number of runs has been reached ({id_run} >= {max_runs}).")
+    id_run = 1 + run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
+    print(f"Current run: {id_run} / {max_runs}")
+    nb_restarts = max_runs - id_run
+    if nb_restarts > 0:
+        print(f" -->> The job will be automatically resubmitted {nb_restarts} time{'s' if nb_restarts>1 else ''}")
+    elif nb_restarts < 0:
+        print(f"The maximum number of runs has been reached ({id_run} >= {max_runs}).")
         return
 
     # Update run_gysela_tmp.yaml with the latest restart files
