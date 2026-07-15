@@ -4,7 +4,7 @@ import sys
 __all__ = ("get_greville_points", "get_n_break_points")
 
 
-def get_greville_points(breaks, boundary_conditions, spline_degree=3):
+def get_greville_points(breaks, boundary_conditions, spline_degree=3, *, upper_boundary_condition=None):
     """
     Calculate the Greville abcissae of splines defined over the cells described by the
     break points. Break points are the boundaries of the cells on which the splines are
@@ -27,26 +27,40 @@ def get_greville_points(breaks, boundary_conditions, spline_degree=3):
         - HERMITE  : If the splines have Hermite boundary conditions then the Greville
                      abcissae are used for the central points. Ncells+1 points are
                      returned.
+    spline_degree : int
+        The degree of the splines.
+    upper_boundary_condition : str
+        The boundary condition on the upper bound. If not provided then the same
+        boundary conditions are used on the upper and lower bound. If provided then
+        the lower boundary condition is provided by boundary_conditions.
 
     Returns
     -------
     np.array
         An array containing the interpolation points.
     """
+    if upper_boundary_condition is None:
+        upper_boundary_condition = boundary_conditions
 
     assert boundary_conditions in ("PERIODIC", "GREVILLE", "HERMITE")
+    assert upper_boundary_condition in ("PERIODIC", "GREVILLE", "HERMITE")
+
+    length = breaks[-1] - breaks[0]
+
     if boundary_conditions == "GREVILLE":
-        knots = [breaks[0]] * spline_degree + list(breaks) + [breaks[-1]] * spline_degree
+        knots = [breaks[0]] * spline_degree
     else:
-        length = breaks[-1] - breaks[0]
-        knots = (
-            list(breaks[-spline_degree - 1 : -1] - length) + list(breaks) + list(breaks[1 : spline_degree + 1] + length)
-        )
+        knots = list(breaks[-spline_degree - 1 : -1] - length)
+
+    knots += list(breaks)
+
+    if upper_boundary_condition == "GREVILLE":
+        knots += [breaks[-1]] * spline_degree
+    else:
+        knots += list(breaks[1 : spline_degree + 1] + length)
 
     # Calculate the moving average
     greville_pts = np.convolve(knots[1:-1], np.ones(spline_degree), "valid") / spline_degree
-
-    len(breaks) - (boundary_conditions != "PERIODIC") + (boundary_conditions == "GREVILLE") * ((spline_degree + 1) // 2)
 
     if boundary_conditions == "PERIODIC":
         idx = np.searchsorted(greville_pts, breaks[0])
@@ -55,20 +69,36 @@ def get_greville_points(breaks, boundary_conditions, spline_degree=3):
         greville_pts = greville_pts[idx : idx + len(breaks) - 1]
         greville_pts = ((greville_pts - breaks[0]) % (length)) + breaks[0]
         greville_pts = np.sort(greville_pts)
-    elif boundary_conditions == "HERMITE":
+
+    if boundary_conditions == "HERMITE":
         n_bcs = (spline_degree - 1) // 2
-        greville_pts = greville_pts[n_bcs:-n_bcs]
+        greville_pts = greville_pts[n_bcs:]
+
+    if upper_boundary_condition == "HERMITE":
+        n_bcs = (spline_degree - 1) // 2
+        greville_pts = greville_pts[:-n_bcs]
 
     return greville_pts
 
 
-def get_n_break_points(n_grid_points: int, boundary_conditions: str, spline_degree: int = 3):
+def get_n_break_points(
+    n_grid_points: int, boundary_conditions: str, spline_degree: int = 3, *, upper_boundary_condition=None
+):
     """
     Calculate the number of break points required in order to have the requested
     number of grid points given the requested boundary conditions and spline
     degree.
     """
+    if upper_boundary_condition is None:
+        upper_boundary_condition = boundary_conditions
+
     assert boundary_conditions in ("PERIODIC", "GREVILLE", "HERMITE")
-    bc_greville = boundary_conditions == "GREVILLE"
+    assert upper_boundary_condition in ("PERIODIC", "GREVILLE", "HERMITE")
     periodic = boundary_conditions == "PERIODIC"
-    return n_grid_points + int(periodic) - int(bc_greville) * (spline_degree - 1)
+    if periodic:
+        return n_grid_points + 1
+    else:
+        bc_l_hermite = boundary_conditions == "HERMITE"
+        bc_u_hermite = upper_boundary_condition == "HERMITE"
+        n_hermite_bcs = (spline_degree - 1) // 2
+        return n_grid_points + int(bc_l_hermite) * n_hermite_bcs + int(bc_u_hermite) * n_hermite_bcs - spline_degree + 1

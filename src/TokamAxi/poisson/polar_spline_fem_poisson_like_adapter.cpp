@@ -40,6 +40,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     IdxRangeTor2D original_interpolation_idx_range = spline_builder_tor2d.interpolation_domain();
     IdxRangeTor1 original_idx_range_tor1(original_interpolation_idx_range);
     IdxRangeTor2 idx_range_tor2(original_interpolation_idx_range);
+    tor1_break_points.push_back(CoordTor1(ddc::coordinate(original_idx_range_tor1.front()) / 3.0));
     for (IdxTor1 itor1 : original_idx_range_tor1) {
         tor1_break_points.push_back(ddc::coordinate(itor1));
     }
@@ -110,10 +111,8 @@ void PolarSplineFEMAdapter::update_coefficients(
             m_idx_range_interpolation_grid);
     DField<IdxRange<PolarGridTor1, GridTor2>> alpha_extended(alpha_extended_alloc);
     DField<IdxRange<PolarGridTor1, GridTor2>> beta_extended(beta_extended_alloc);
-    IdxRange<PolarGridTor1> duplicate_zone_idx_range
-            = ddc::select<PolarGridTor1>(m_idx_range_interpolation_grid)
-                      .remove_first(
-                              ddc::select<PolarGridTor1>(m_idxrange_glob_singular_point).extents());
+    IdxRange<PolarGridTor1, GridTor2> duplicate_zone_idx_range
+            = m_idx_range_interpolation_grid.remove_first(IdxStep<PolarGridTor1, GridTor2>(2, 0));
 
     // The interpolation points coincide outside r=0 so the data is copied
     Kokkos::deep_copy(
@@ -126,6 +125,8 @@ void PolarSplineFEMAdapter::update_coefficients(
     // alpha/beta at r=0 is the average of all alpha/beta at r_min
     Idx<PolarGridTor1> o_point(m_idxrange_glob_singular_point.front());
     Idx<PolarGridTor1> around_o_point(duplicate_zone_idx_range.front());
+    Idx<PolarGridTor1> greville_point(
+            m_idxrange_glob_singular_point.front() + IdxStep<PolarGridTor1>(1));
     IdxRange<GridTor2> interpolation_idx_range_theta(m_idx_range_interpolation_grid);
     const std::source_location location = std::source_location::current();
     double alpha_centre = ddc::parallel_transform_reduce(
@@ -157,6 +158,37 @@ void PolarSplineFEMAdapter::update_coefficients(
                 alpha_extended(o_point, idx) = alpha_centre;
                 beta_extended(o_point, idx) = beta_centre;
             });
+
+    // alpha at the second interpolation point can be found with spline interpolation.
+    // The second interpolation point is an additional interpolation point around r=r_min/3
+    // due to the use of Greville boundary conditions.
+    SplineTor2DMem coef_alloc(get_spline_idx_range(m_spline_builder_tor2d));
+    ConstSplineTor2D coef(coef_alloc);
+    m_spline_builder_tor2d(get_field(coef_alloc), alpha);
+
+    SplineTor2DEvaluator const& spline_evaluator_tor2d(m_spline_evaluator_tor2d);
+    ddc::parallel_for_each(
+            location.function_name(),
+            Kokkos::DefaultExecutionSpace(),
+            ddc::select<GridTor2>(m_idx_range_interpolation_grid),
+            KOKKOS_LAMBDA(Idx<GridTor2> const idx) {
+                CoordTor2D coord(ddc::coordinate(greville_point), ddc::coordinate(idx));
+                alpha_extended(greville_point, idx) = spline_evaluator_tor2d(coord, coef);
+            });
+
+    // beta at the second interpolation point can be found with spline interpolation
+    m_spline_builder_tor2d(get_field(coef_alloc), beta);
+
+    ddc::parallel_for_each(
+            location.function_name(),
+            Kokkos::DefaultExecutionSpace(),
+            ddc::select<GridTor2>(m_idx_range_interpolation_grid),
+            KOKKOS_LAMBDA(Idx<GridTor2> const idx) {
+                CoordTor2D coord(ddc::coordinate(greville_point), ddc::coordinate(idx));
+                beta_extended(greville_point, idx) = spline_evaluator_tor2d(coord, coef);
+            });
+
+
 
     // Update the coefficients in the Poisson solver
     m_poisson_solver
@@ -197,7 +229,7 @@ void PolarSplineFEMAdapter::get_RZ_on_polar_grid(
                               ddc::select<PolarGridTor1>(m_idxrange_glob_singular_point).extents());
     IdxRange<PolarGridTor1, GridTor2>
             duplicate_zone_idx_range(duplicate_zone_idx_range_r, interpolation_idx_range_theta);
-    // R/Z outside r=0 can be deduced from the mapping
+    // R/Z outside r=0 can be deduced from the mapping using the mapping extrapolation.
     ddc::parallel_for_each(
             location.function_name(),
             Kokkos::DefaultExecutionSpace(),

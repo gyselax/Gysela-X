@@ -31,11 +31,11 @@ def init_mesh(dic_mesh):
     """
 
     param_dims = {
-        "tor1": {"boundary": "GREVILLE", "spline_degree": 3},
-        "tor2": {"boundary": "PERIODIC", "spline_degree": 3},
-        "tor3": {"boundary": "PERIODIC", "spline_degree": 3},
-        "vpar": {"boundary": "HERMITE", "spline_degree": 3},
-        "mu": {"boundary": "HERMITE", "spline_degree": 3},
+        "tor1": {"boundary_conditions": "HERMITE", "spline_degree": 3, "upper_boundary_condition": "GREVILLE"},
+        "tor2": {"boundary_conditions": "PERIODIC", "spline_degree": 3},
+        "tor3": {"boundary_conditions": "PERIODIC", "spline_degree": 3},
+        "vpar": {"boundary_conditions": "HERMITE", "spline_degree": 3},
+        "mu": {"boundary_conditions": "HERMITE", "spline_degree": 3},
     }
     # Initialise lists for coordinates and their properties
     coords, nb_bkpoints = {}, {}
@@ -47,9 +47,7 @@ def init_mesh(dic_mesh):
             nb_bkpoints[name] = val + 1  # Store number of breakpoints
         elif "npts" in key:  # Check for number of cells
             name = key.split("npts_")[1]  # Extract coordinate name
-            nb_bkpoints[name] = mut.get_n_break_points(
-                val, param_dims[name]["boundary"], param_dims[name]["spline_degree"]
-            )
+            nb_bkpoints[name] = mut.get_n_break_points(val, **param_dims[name])
         elif "min_" in key:  # Check for minimym values
             name = key.split("min_")[1]  # Extract coordinate name
             coords[name] = {"min": val}  # Initialise min value
@@ -67,9 +65,7 @@ def init_mesh(dic_mesh):
             coord_info["breakpoints"] = 0.0 * sqrt_mu
         else:
             coord_info["breakpoints"] = np.linspace(coord_info["min"], coord_info["max"], nb_bkpoints[name])
-            coord_info["grid"] = mut.get_greville_points(
-                coord_info["breakpoints"], param_dims[name]["boundary"], spline_degree=param_dims[name]["spline_degree"]
-            )
+            coord_info["grid"] = mut.get_greville_points(coord_info["breakpoints"], **param_dims[name])
         # end if mu
     # Create the xarray Dataset with the extracted coordinates
     ds_mesh = xr.Dataset(

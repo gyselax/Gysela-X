@@ -11,7 +11,7 @@ target_link_libraries("geometry_stellarator" INTERFACE
     gslx::mpi_parallelisation
     gslx::polar_splines
     gslx::speciesinfo
-    gyselax::spline_extrapolation
+    gyselax::spline_helpers
     gyselax::geometry_tokamaxi
 )
 add_library("gyselax::geometry_stellarator" ALIAS "geometry_stellarator")

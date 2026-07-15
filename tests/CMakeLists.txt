@@ -4,4 +4,4 @@ include(GoogleTest)
 
 add_subdirectory(PDIreadwrite)
 add_subdirectory(geometryTokamAxi)
-add_subdirectory(spline_extrapolation)
+add_subdirectory(spline_helpers)

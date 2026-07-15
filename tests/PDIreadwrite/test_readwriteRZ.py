@@ -19,7 +19,7 @@ def compute_example_circular2D_RZ(verbose=True):
 
     # Definition of the grid points for tor1 and tor2
     spline_degree = 3
-    grid_tor1 = mut.get_greville_points(breakpoints_tor1, "GREVILLE", spline_degree)
+    grid_tor1 = mut.get_greville_points(breakpoints_tor1, "HERMITE", spline_degree, upper_boundary_condition="GREVILLE")
     grid_tor2 = mut.get_greville_points(breakpoints_tor2, "PERIODIC", spline_degree)
 
     # Create R, Z coordinates for a circular cross-section
