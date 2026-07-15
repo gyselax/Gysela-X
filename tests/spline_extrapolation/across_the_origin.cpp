@@ -189,7 +189,7 @@ void test_exact_for_polynomial()
             SplineInterpPointsR::template get_domain<GridR>(),
             SplineInterpPointsTheta::template get_domain<GridTheta>());
 
-    AcrossTheOriginExtrapolationRule<BSplinesR, BSplinesTheta> rmin_rule(Coord<R>(0.1));
+    AcrossTheOriginExtrapolationRule<BSplinesR, BSplinesTheta> rmin_rule;
     ddc::NullExtrapolationRule rmax_rule;
     ddc::PeriodicExtrapolationRule<Theta> theta_rule;
     SplineRThetaBuilder builder(idx_range);
@@ -259,7 +259,7 @@ void test_uniform_exact_for_polynomial()
             SplineInterpPointsRUniform::template get_domain<GridR>(),
             SplineInterpPointsTheta::template get_domain<GridTheta>());
 
-    AcrossTheOriginExtrapolationRule<BSplinesRUniform, BSplinesTheta> rmin_rule(Coord<R>(0.1));
+    AcrossTheOriginExtrapolationRule<BSplinesRUniform, BSplinesTheta> rmin_rule;
     ddc::NullExtrapolationRule rmax_rule;
     ddc::PeriodicExtrapolationRule<Theta> theta_rule;
     SplineRThetaBuilderUniform builder(idx_range);
@@ -336,7 +336,7 @@ void test_convergence()
             SplineInterpPointsR::template get_domain<GridR>(),
             SplineInterpPointsTheta::template get_domain<GridTheta>());
 
-    AcrossTheOriginExtrapolationRule<BSplinesR, BSplinesTheta> rmin_rule(r_breakpoints[0]);
+    AcrossTheOriginExtrapolationRule<BSplinesR, BSplinesTheta> rmin_rule;
     ddc::NullExtrapolationRule rmax_rule;
     ddc::PeriodicExtrapolationRule<Theta> theta_rule;
     SplineRThetaBuilder builder(idx_range);
@@ -377,8 +377,7 @@ void test_convergence()
             SplineInterpPointsRRefined::template get_domain<GridRRefined>(),
             SplineInterpPointsThetaRefined::template get_domain<GridThetaRefined>());
 
-    AcrossTheOriginExtrapolationRule<BSplinesRRefined, BSplinesThetaRefined> rmin_rule_refined(
-            r_breakpoints_refined[0]);
+    AcrossTheOriginExtrapolationRule<BSplinesRRefined, BSplinesThetaRefined> rmin_rule_refined;
     SplineRThetaBuilderRefined builder_refined(idx_range_refined);
     SplineRThetaEvaluatorRefined
             evaluator_refined(rmin_rule_refined, rmax_rule, theta_rule, theta_rule);

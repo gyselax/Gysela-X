@@ -245,8 +245,7 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
 SplineOperators initialise_splines(MeshData const& mesh)
 {
     // Extrapolation rules for (Tor1, Tor2) splines
-    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min(
-            ddc::coordinate(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).front()));
+    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
     ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
             ddc::coordinate(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).back()));
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
