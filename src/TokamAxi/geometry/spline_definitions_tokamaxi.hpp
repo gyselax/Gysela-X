@@ -8,6 +8,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "i_interpolation.hpp"
 #include "polar_bsplines.hpp"
+#include "polar_spline_builder_2d.hpp"
 #include "spline_interpolation.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 
@@ -38,15 +39,18 @@ struct BSplinesTor2 : BSplineSuperclass<Tor2, BSDegreeTor2, BSUniformTor2>
 struct BSplinesVpar : BSplineSuperclass<Vpar, BSDegreeVpar, BSUniformVpar>
 {
 };
-ddc::SplineBuilderClosure constexpr SplineTor1Closure = ddc::SplineBuilderClosure::GREVILLE;
+ddc::SplineBuilderClosure constexpr SplineTor1ClosureCentral = ddc::SplineBuilderClosure::HERMITE;
+ddc::SplineBuilderClosure constexpr SplineTor1ClosureOuter = ddc::SplineBuilderClosure::GREVILLE;
 ddc::SplineBuilderClosure constexpr SplineTor2Closure = ddc::SplineBuilderClosure::PERIODIC;
 ddc::SplineBuilderClosure constexpr SplineVparClosure
         = ddc::SplineBuilderClosure::HOMOGENEOUS_HERMITE;
 ExtrapolationRule constexpr SplineVparExtrapolation = ExtrapolationRule::CONSTANT;
 ExtrapolationRule constexpr SplineTor2Extrapolation = ExtrapolationRule::PERIODIC;
 
-using SplineInterpPointsR = ddcHelper::
-        NonUniformInterpolationPoints<BSplinesTor1, SplineTor1Closure, SplineTor1Closure>;
+using SplineInterpPointsR = ddcHelper::NonUniformInterpolationPoints<
+        BSplinesTor1,
+        SplineTor1ClosureCentral,
+        SplineTor1ClosureOuter>;
 using SplineInterpPointsTor2 = ddcHelper::
         NonUniformInterpolationPoints<BSplinesTor2, SplineTor2Closure, SplineTor2Closure>;
 using SplineInterpPointsVpar = ddcHelper::
@@ -59,18 +63,16 @@ using IdxRangeBSTor1Tor2 = IdxRange<BSplinesTor1, BSplinesTor2>;
 
 // 2D spline builder and evaluator in Tor2D assuming that:
 //  - Tor2D is (Tor1,Tor2)
-using SplineTor1Tor2Builder = ddc::SplineBuilder2D<
+using SplineTor1Tor2Builder = PolarSplineBuilder2D<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
         BSplinesTor1,
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        SplineTor1Closure, // boundary at rho=rhomin
-        SplineTor1Closure, // boundary at rho=rhomax
-        SplineTor2Closure,
-        SplineTor2Closure,
-        ddc::SplineSolver::LAPACK>;
+        SplineTor1ClosureOuter, // boundary at rho=rhomax
+        ddc::SplineSolver::LAPACK,
+        CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>>;
 using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,

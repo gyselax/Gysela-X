@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: MIT
 
-add_executable(test_spline_extrapolation
+add_executable(test_spline_helpers
     main.cpp
     across_the_origin.cpp
 )
 
-target_link_libraries(test_spline_extrapolation
+target_link_libraries(test_spline_helpers
     PUBLIC
         GTest::gmock
         gslx::math_tools
         gslx::utils
-        gyselax::spline_extrapolation
+        gyselax::spline_helpers
         DDC::core
 )
 
-gtest_discover_tests(test_spline_extrapolation
+gtest_discover_tests(test_spline_helpers
     DISCOVERY_MODE PRE_TEST
 )
 

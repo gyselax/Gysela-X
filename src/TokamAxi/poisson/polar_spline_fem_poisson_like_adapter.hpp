@@ -40,8 +40,8 @@ private:
             BSplinesTor2,
             PolarGridTor1,
             GridTor2,
-            SplineTor1Closure, // boundary at rho=rhomin
-            SplineTor1Closure, // boundary at rho=rhomax
+            ddc::SplineBuilderClosure::GREVILLE, // boundary at rho=rhomin
+            ddc::SplineBuilderClosure::GREVILLE, // boundary at rho=rhomax
             SplineTor2Closure,
             SplineTor2Closure,
             ddc::SplineSolver::LAPACK>;

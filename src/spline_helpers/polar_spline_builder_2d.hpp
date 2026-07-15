@@ -1,0 +1,256 @@
+#pragma once
+#include <ddc/kernels/splines.hpp>
+
+#include "central_fdm_partial_derivatives.hpp"
+#include "ddc_aliases.hpp"
+
+/**
+ * @brief Wrapper class around ddc::SplineBuilder2D to handle the boundary conditions.
+ *
+ * A class which wraps ddc::SplineBuilder2D for a polar domain. It uses periodic
+ * boundary conditions in the poloidal direction, and Hermite boundary conditions at
+ * r=r_min. The derivatives at r=r_min are calculated using the provided derivative
+ * method, using values from both sides of the O-point.
+ */
+template <
+        class ExecSpace,
+        class MemorySpace,
+        class BSpline1,
+        class BSpline2,
+        class GridTor1,
+        class GridTor2,
+        ddc::SplineBuilderClosure SBCUpper1,
+        ddc::SplineSolver Solver,
+        class DerivativeMethod>
+class PolarSplineBuilder2D
+{
+    static_assert(ddc::is_uniform_point_sampling_v<GridTor2>);
+    static_assert(BSpline1::degree() == 3);
+    static_assert(BSpline2::continuous_dimension_type::PERIODIC);
+    using InternalSplineBuilder2D = ddc::SplineBuilder2D<
+            ExecSpace,
+            MemorySpace,
+            BSpline1,
+            BSpline2,
+            GridTor1,
+            GridTor2,
+            ddc::SplineBuilderClosure::HERMITE,
+            SBCUpper1,
+            ddc::SplineBuilderClosure::PERIODIC,
+            ddc::SplineBuilderClosure::PERIODIC,
+            Solver>;
+
+    using Tor1 = typename GridTor1::continuous_dimension_type;
+
+public:
+    /// The type of the domain for the interpolation mesh in the 2D dimension.
+    using IdxRangeTor2D = typename InternalSplineBuilder2D::interpolation_domain_type;
+
+    /// The execution space (CPU/GPU).
+    using exec_space = ExecSpace;
+
+    /// The memory space (CPU/GPU).
+    using memory_space = MemorySpace;
+
+    /// The index range of the grid on which the interpolation points are defined.
+    using interpolation_domain_type = IdxRangeTor2D;
+
+    /// The 1D spline builder in the radial direction.
+    using builder_type1 = typename InternalSplineBuilder2D::builder_type1;
+
+    /// The 1D spline builder in the poloidal direction.
+    using builder_type2 = typename InternalSplineBuilder2D::builder_type2;
+
+    /// The bspline in the radial direction.
+    using bsplines_type1 = BSpline1;
+
+    /// The bspline in the poloidal direction.
+    using bsplines_type2 = BSpline2;
+
+    /**
+     * @brief The type of the whole spline domain (cartesian product of 2D spline domain
+     * and batch domain) preserving the order of dimensions.
+     *
+     * @tparam The batched discrete domain on which the interpolation points are defined.
+     *
+     * Example: For batched_interpolation_domain_type = DiscreteDomain<X,Y,Z> and dimensions of interest X and Y
+     * (associated to B-splines tags BSplinesX and BSplinesY), this is DiscreteDomain<BSplinesX, BSplinesY, Z>
+     */
+    template <ddc::concepts::discrete_domain BatchedInterpolationDDom>
+    using batched_spline_domain_type =
+            typename InternalSplineBuilder2D::template batched_spline_domain_type<
+                    BatchedInterpolationDDom>;
+
+    /**
+     * @brief The type of the whole Derivs domain (cartesian product of the 1D Deriv domain
+     * and the associated batch domain) in the first dimension, preserving the order of dimensions.
+     *
+     * @tparam The batched discrete domain on which the interpolation points are defined.
+     *
+     * Example: For batched_interpolation_domain_type = DiscreteDomain<X,Y,Z> and dimensions of interest X and Y,
+     * this is DiscreteDomain<Deriv<X>, Y, Z>.
+     */
+    template <ddc::concepts::discrete_domain BatchedInterpolationDDom>
+    using batched_derivs_domain_type1
+            = InternalSplineBuilder2D::template batched_derivs_domain_type1<
+                    BatchedInterpolationDDom>;
+
+    /**
+     * @brief The type of the whole Derivs domain (cartesian product of the 1D Deriv domain
+     * and the associated batch domain) in the second dimension, preserving the order of dimensions.
+     *
+     * @tparam The batched discrete domain on which the interpolation points are defined.
+     *
+     * Example: For batched_interpolation_domain_type = DiscreteDomain<X,Y,Z> and dimensions of interest X and Y,
+     * this is DiscreteDomain<Deriv<X>, Y, Z>.
+     */
+    template <ddc::concepts::discrete_domain BatchedInterpolationDDom>
+    using batched_derivs_domain_type2
+            = InternalSplineBuilder2D::template batched_derivs_domain_type2<
+                    BatchedInterpolationDDom>;
+
+
+private:
+    InternalSplineBuilder2D m_builder;
+
+public:
+    /**
+     * @brief Construct an instance of PolarSplineBuilder2D.
+     *
+     * @param[in] interpolation_domain
+     *              The index range of the grid on which the interpolation points are defined.
+     */
+    PolarSplineBuilder2D(IdxRangeTor2D const& interpolation_domain)
+        : m_builder(interpolation_domain)
+    {
+    }
+
+    /**
+     * @brief Get the domain for the 2D interpolation mesh used by this class.
+     *
+     * This is 2D because it is defined along the dimensions of interest.
+     *
+     * @return The 2D domain for the interpolation mesh.
+     */
+    interpolation_domain_type interpolation_domain() const noexcept
+    {
+        return m_builder.interpolation_domain();
+    }
+
+
+    /**
+     * @brief Get the 2D domain on which spline coefficients are defined.
+     *
+     * The 2D spline domain corresponding to the dimensions of interest.
+     *
+     * @return The 2D domain for the spline coefficients.
+     */
+    IdxRange<BSpline1, BSpline2> spline_domain() const noexcept
+    {
+        return m_builder.spline_domain();
+    }
+
+    /**
+     * @brief Get the whole domain on which spline coefficients are defined.
+     *      
+     * Spline approximations (spline-transformed functions) are computed on this domain.
+     *
+     * @param batched_interpolation_domain The whole domain on which the interpolation points are defined.
+     *
+     * @return The domain for the spline coefficients.
+     */
+    template <ddc::concepts::discrete_domain BatchedInterpolationDDom>
+    batched_spline_domain_type<BatchedInterpolationDDom> batched_spline_domain(
+            BatchedInterpolationDDom const& batched_interpolation_domain) const noexcept
+    {
+        return m_builder.batched_spline_domain(batched_interpolation_domain);
+    }
+
+    /**
+     * @brief Compute a 2D spline approximation of a function.
+     *
+     * Use the values of a function (defined on
+     * SplineBuilder2D::batched_interpolation_domain) and the derivatives of the
+     * function at the boundaries (in the case of SplineBuilderClosure::HERMITE only)
+     * to calculate a 2D spline approximation of this function.
+     *
+     * The spline approximation is stored as a ChunkSpan of coefficients
+     * associated with B-splines.
+     *
+     * @param[out] spline
+     *      The coefficients of the spline computed by this SplineBuilder.
+     * @param[in] vals
+     *      The values of the function at the interpolation mesh.
+     * @param[in] derivs_max1
+     *      The values of the derivatives at the upper boundary in the first dimension.
+     */
+    template <class Layout, class IdxRangeBatched>
+    void operator()(
+            DField<typename InternalSplineBuilder2D::template batched_spline_domain_type<
+                           IdxRangeBatched>,
+                   MemorySpace,
+                   Layout> spline,
+            DConstField<IdxRangeBatched, MemorySpace, Layout> vals,
+            std::optional<DConstField<
+                    typename InternalSplineBuilder2D::template batched_derivs_domain_type1<
+                            IdxRangeBatched>,
+                    MemorySpace,
+                    Layout>> derivs_max1
+            = std::nullopt) const
+    {
+        using IdxRangeDRBatch = batched_derivs_domain_type1<IdxRangeBatched>;
+        using IdxRangeBatch = InternalSplineBuilder2D::template batch_domain_type<IdxRangeBatched>;
+        using IdxBatch = typename IdxRangeBatch::discrete_element_type;
+
+        IdxRangeBatch idx_range_batch(get_idx_range(vals));
+        IdxRange<GridTor1> idx_range_r(get_idx_range(vals));
+        IdxRange<GridTor2> idx_range_theta(get_idx_range(vals));
+        IdxRange<ddc::Deriv<Tor1>>
+                idx_range_dr(Idx<ddc::Deriv<Tor1>> {1}, IdxStep<ddc::Deriv<Tor1>> {1});
+        IdxRangeDRBatch idx_range_batched_dr(idx_range_batch, idx_range_theta, idx_range_dr);
+
+        // Define the radial derivatives of the function at r=r_min
+        DFieldMem<IdxRangeDRBatch, MemorySpace> derivs_rmin_alloc(idx_range_batched_dr);
+        DField<IdxRangeDRBatch, MemorySpace> derivs_rmin(derivs_rmin_alloc);
+
+        IdxStep<GridTor2> idx_theta_offset(idx_range_theta.extents() / 2);
+        const std::source_location location = std::source_location::current();
+        ddc::parallel_for_each(
+                location.function_name(),
+                ExecSpace(),
+                idx_range_batched_dr,
+                KOKKOS_LAMBDA(typename IdxRangeDRBatch::discrete_element_type const idx) {
+                    IdxBatch batch_idx(idx);
+                    Idx<GridTor2> theta_idx(idx);
+                    Idx<GridTor2> symmetric_theta_idx(
+                            theta_idx >= idx_range_theta.front() + idx_theta_offset
+                                    ? theta_idx - idx_theta_offset
+                                    : theta_idx + idx_theta_offset);
+
+                    constexpr int n_local_points = DerivativeMethod::n_local_points();
+                    std::array<Coord<Tor1>, n_local_points> field_positions;
+                    std::array<double, n_local_points> field_elements;
+                    int centre_pt = n_local_points / 2;
+                    // Central point is found at r_min
+                    field_positions[centre_pt] = ddc::coordinate(idx_range_r.front());
+                    field_elements[centre_pt] = vals(batch_idx, theta_idx, idx_range_r.front());
+                    for (int i(0); i < n_local_points / 2; ++i) {
+                        // Previous points are found at -r_min, -r_2, etc
+                        field_positions[centre_pt - 1] = -ddc::coordinate(idx_range_r.front() + i);
+                        // Subsequent points are found at r_2, r_3, etc
+                        field_positions[centre_pt + 1]
+                                = ddc::coordinate(idx_range_r.front() + i + 1);
+                        // The values at -r_min, -r_2, etc are the values at (r_min, theta+pi), (r_2, theta+pi), etc
+                        field_elements[centre_pt - 1]
+                                = vals(batch_idx, symmetric_theta_idx, idx_range_r.front() + i);
+                        field_elements[centre_pt + 1]
+                                = vals(batch_idx, theta_idx, idx_range_r.front() + i + 1);
+                    }
+                    // Calculate the derivative from the provided points and values
+                    derivs_rmin(idx)
+                            = DerivativeMethod::get_derivative(field_positions, field_elements);
+                });
+
+        m_builder(spline, vals, std::optional(get_const_field(derivs_rmin)), derivs_max1);
+    }
+};

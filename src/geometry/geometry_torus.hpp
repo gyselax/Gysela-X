@@ -7,7 +7,7 @@
 struct GridTor1 : NonUniformGridBase<Tor1>
 {
 };
-struct GridTor2 : NonUniformGridBase<Tor2>
+struct GridTor2 : UniformGridBase<Tor2>
 {
 };
 struct GridTor3 : NonUniformGridBase<Tor3>

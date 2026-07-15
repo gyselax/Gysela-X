@@ -20,8 +20,8 @@
 
 namespace {
 
-using ExampleSplineInterpPointsTor1
-        = ddc::GrevilleInterpolationPoints<BSplinesTor1, SplineTor1Closure, SplineTor1Closure>;
+using ExampleSplineInterpPointsTor1 = ddc::
+        GrevilleInterpolationPoints<BSplinesTor1, SplineTor1ClosureOuter, SplineTor1ClosureOuter>;
 using ExampleSplineInterpPointsTor2
         = ddc::GrevilleInterpolationPoints<BSplinesTor2, SplineTor2Closure, SplineTor2Closure>;
 
