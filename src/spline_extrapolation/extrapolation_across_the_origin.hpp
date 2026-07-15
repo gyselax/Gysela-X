@@ -48,13 +48,11 @@ private:
 public:
     /**
      * @brief Construct an extrapolation rule to evaluate at r<rmin.
-     *
-     * @param[in] rmin The minimum radius of the ring where the spline is defined.
      */
-    AcrossTheOriginExtrapolationRule(Coord<R> rmin) : m_rmin(rmin)
+    AcrossTheOriginExtrapolationRule() : m_rmin(ddc::discrete_space<BSplinesR>().rmin())
     {
-        assert(rmin != -rmin);
-        std::vector<Coord<R>> r_break_points({Coord<R>(-rmin), Coord<R>(rmin)});
+        assert(m_rmin != -m_rmin);
+        std::vector<Coord<R>> r_break_points({Coord<R>(-m_rmin), Coord<R>(m_rmin)});
         ddc::init_discrete_space<BSplinesRAcrossOrigin>(r_break_points);
         m_idx_range_bspl_r = ddc::discrete_space<BSplinesRAcrossOrigin>().full_domain().take_first(
                 IdxStep<BSplinesRAcrossOrigin>((BSplinesR::degree() + 1) / 2));
