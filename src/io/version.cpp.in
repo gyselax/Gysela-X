@@ -1,0 +1,5 @@
+#include "version.hpp"
+
+const char* gyselax_branch = "@GYSELAX_BRANCH@";
+const char* gyselax_commit = "@GYSELAX_COMMIT@";
+const char* gyselalibxx_commit = "@GYSELALIBXX_COMMIT@";
