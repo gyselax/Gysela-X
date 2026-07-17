@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #include "io_run_info.hpp"
+#include "version.hpp"
 
 namespace {
 std::string cached_repo_root;
@@ -238,10 +239,10 @@ void write_run_info(int rank, int nmpi, const std::string& output_file)
     version_info << "MPI Processes: " << nmpi << "\n";
     version_info << "C++ Compiler: " << compiler << "\n";
     version_info << "Processor: " << processor << "\n\n";
-    version_info << "Git Branch: " << GYSELAX_BRANCH << "\n\n";
+    version_info << "Git Branch: " << gyselax_branch << "\n\n";
     version_info << "Git Commits:\n";
-    version_info << "- GyselaX: " << GYSELAX_COMMIT << "\n";
-    version_info << "- gyselalibxx: " << GYSELALIBXX_COMMIT << "\n";
+    version_info << "- GyselaX: " << gyselax_commit << "\n";
+    version_info << "- gyselalibxx: " << gyselalibxx_commit << "\n";
     version_info << "- gysela_magnet_conf: " << gysela_magnet_conf_commit << "\n";
     version_info << "============================================================\n";
 
