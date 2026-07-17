@@ -14,7 +14,6 @@ PredCorr::PredCorr(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
         IVlasovSolver const& vlasov_solver,
         IQNSolver const& qn_solver,
-        MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
         Diagnostics& diagnostics,
         double deltat,
         int64_t nbstep_collisions,
@@ -25,7 +24,6 @@ PredCorr::PredCorr(
     , m_collision_operator(collision_operator)
     , m_vlasov_solver(vlasov_solver)
     , m_qn_solver(qn_solver)
-    , m_transpose(transpose)
     , m_diagnostics(diagnostics)
 {
     assert((collision_operator == nullptr) || (m_nbstep_collisions != -1));
@@ -45,8 +43,6 @@ void PredCorr::operator()(
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
-    IdxRangeSpTor2DV2D idx_range_sptor2Dv2D_tor2Dsplit(
-            get_idx_range(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
             get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
     IdxRangeTor2D idxrange_tor2D(idxrange_spv2Dtor2D_v2Dsplit);

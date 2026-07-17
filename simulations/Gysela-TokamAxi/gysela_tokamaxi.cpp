@@ -181,6 +181,16 @@ int main(int argc, char** argv)
             = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection"));
     std::cout << "Separated parallel advection: "
               << (separated_parallel_advection ? "true" : "false") << std::endl;
+    // --> Check if the number of runs has been reached and stop the simulation if it is the case
+    if (separated_parallel_advection) {
+        if (rank == 0) {
+            cout << "\n ERROR: separated_parallel_advection not treated correctly" << endl;
+            cout << "There is a numerical crash when the distribution function is fixed at rmax "
+                    "that is still not understood"
+                 << endl;
+            std::exit(EXIT_FAILURE);
+        }
+    }
 
     // - Output info
     double const dt_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");
@@ -504,11 +514,16 @@ int main(int argc, char** argv)
             mapping_data.mapping_tor2d_to_RZ,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
+    IdxStepSpV2DTor2D strip_r_idx_step(0, 0, 0, 0, 0);
+    ddc::get<GridTor1>(strip_r_idx_step) = 1;
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_without_tor1max(
+            idxrange_spv2Dtor2D_v2Dsplit.remove_last(strip_r_idx_step));
     AdvectionTor2D advection_tor2d(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             find_feet,
-            mapping_data.mapping_tor2d_to_RZ);
+            mapping_data.mapping_tor2d_to_RZ,
+            idxrange_spv2Dtor2D_v2Dsplit_without_tor1max);
 
     // Create the operators to initialise the Vlasov solver with separated parallel advection.
     // These must be declared in the main scope so they don't get deleted before being used.
@@ -642,7 +657,6 @@ int main(int argc, char** argv)
             collision_operator,
             vlasov_solver,
             qn_solver,
-            transpose,
             diagnostics,
             deltat,
             nbstep_collisions);
