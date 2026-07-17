@@ -9,7 +9,6 @@
 #include "geometry_tokamaxi.hpp"
 #include "iqnsolver.hpp"
 #include "ivlasovsolver.hpp"
-#include "mpitransposealltoall.hpp"
 
 class PredCorr
 {
@@ -24,7 +23,6 @@ private:
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
     IVlasovSolver const& m_vlasov_solver;
     IQNSolver const& m_qn_solver;
-    MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
     Diagnostics& m_diagnostics;
 
 public:
@@ -32,7 +30,6 @@ public:
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
             IVlasovSolver const& vlasov_solver,
             IQNSolver const& qn_solver,
-            MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
             Diagnostics& diagnostics,
             double deltat,
             int64_t nbstep_collisions,
