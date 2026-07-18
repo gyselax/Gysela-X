@@ -40,7 +40,7 @@ struct BSplinesVpar : BSplineSuperclass<Vpar, BSDegreeVpar, BSUniformVpar>
 {
 };
 ddc::SplineBuilderClosure constexpr SplineTor1ClosureCentral = ddc::SplineBuilderClosure::HERMITE;
-ddc::SplineBuilderClosure constexpr SplineTor1ClosureOuter = ddc::SplineBuilderClosure::GREVILLE;
+ddc::SplineBuilderClosure constexpr SplineTor1ClosureOuter = ddc::SplineBuilderClosure::HERMITE;
 ddc::SplineBuilderClosure constexpr SplineTor2Closure = ddc::SplineBuilderClosure::PERIODIC;
 ddc::SplineBuilderClosure constexpr SplineVparClosure
         = ddc::SplineBuilderClosure::HOMOGENEOUS_HERMITE;
@@ -70,7 +70,6 @@ using SplineTor1Tor2Builder = PolarSplineBuilder2D<
         BSplinesTor2,
         GridTor1,
         GridTor2,
-        SplineTor1ClosureOuter, // boundary at rho=rhomax
         ddc::SplineSolver::LAPACK,
         CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>>;
 using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<

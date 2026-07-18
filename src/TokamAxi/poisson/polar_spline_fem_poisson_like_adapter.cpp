@@ -30,6 +30,8 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     // Initialise the radial component of the polar splines.
     ddc::init_discrete_space<PolarBSplinesTor1>(tor1_break_points);
 
+    double outer_greville_point(
+            (tor1_break_points.back() * 2 + *(tor1_break_points.end() - 2)) / 3.0);
     tor1_break_points.clear();
     // Calculate the interpolation points for the radial component of the polar splines.
     // These are equal to the interpolation points of the radial splines used in the rest
@@ -44,6 +46,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     for (IdxTor1 itor1 : original_idx_range_tor1) {
         tor1_break_points.push_back(ddc::coordinate(itor1));
     }
+    tor1_break_points.insert(tor1_break_points.end() - 1, CoordTor1(outer_greville_point));
     // Initialise the interpolation points of the radial component of the polar splines.
     ddc::init_discrete_space<PolarGridTor1>(tor1_break_points);
 
@@ -111,44 +114,47 @@ void PolarSplineFEMAdapter::update_coefficients(
             m_idx_range_interpolation_grid);
     DField<IdxRange<PolarGridTor1, GridTor2>> alpha_extended(alpha_extended_alloc);
     DField<IdxRange<PolarGridTor1, GridTor2>> beta_extended(beta_extended_alloc);
-    IdxRange<PolarGridTor1, GridTor2> duplicate_zone_idx_range
-            = m_idx_range_interpolation_grid.remove_first(IdxStep<PolarGridTor1, GridTor2>(2, 0));
+    IdxRange<PolarGridTor1, GridTor2> duplicate_zone_idx_range_extended
+            = m_idx_range_interpolation_grid
+                      .remove(IdxStep<PolarGridTor1, GridTor2>(2, 0),
+                              IdxStep<PolarGridTor1, GridTor2>(2, 0));
+    IdxRange<GridTor1, GridTor2> duplicate_zone_idx_range
+            = get_idx_range(alpha).remove_last(IdxStep<GridTor1, GridTor2>(1, 0));
 
     // The interpolation points coincide outside r=0 so the data is copied
     Kokkos::deep_copy(
-            alpha_extended[duplicate_zone_idx_range].allocation_kokkos_view(),
-            alpha.allocation_kokkos_view());
+            alpha_extended[duplicate_zone_idx_range_extended].allocation_kokkos_view(),
+            alpha[duplicate_zone_idx_range].allocation_kokkos_view());
     Kokkos::deep_copy(
-            beta_extended[duplicate_zone_idx_range].allocation_kokkos_view(),
-            beta.allocation_kokkos_view());
+            beta_extended[duplicate_zone_idx_range_extended].allocation_kokkos_view(),
+            beta[duplicate_zone_idx_range].allocation_kokkos_view());
 
     // alpha/beta at r=0 is the average of all alpha/beta at r_min
     Idx<PolarGridTor1> o_point(m_idxrange_glob_singular_point.front());
-    Idx<PolarGridTor1> around_o_point(duplicate_zone_idx_range.front());
-    Idx<PolarGridTor1> greville_point(
-            m_idxrange_glob_singular_point.front() + IdxStep<PolarGridTor1>(1));
+    Idx<GridTor1> around_o_point(get_idx_range<GridTor1>(alpha).front());
+    Idx<PolarGridTor1> greville_point_inner(o_point + IdxStep<PolarGridTor1>(1));
+    Idx<PolarGridTor1> idx_rmax(IdxRange<PolarGridTor1>(m_idx_range_interpolation_grid).back());
+    Idx<PolarGridTor1> greville_point_outer(idx_rmax - IdxStep<PolarGridTor1>(1));
     IdxRange<GridTor2> interpolation_idx_range_theta(m_idx_range_interpolation_grid);
     const std::source_location location = std::source_location::current();
-    double alpha_centre = ddc::parallel_transform_reduce(
-                                  location.function_name(),
-                                  Kokkos::DefaultExecutionSpace(),
-                                  ddc::select<GridTor2>(m_idx_range_interpolation_grid),
-                                  0.0,
-                                  ddc::reducer::sum<double>(),
-                                  KOKKOS_LAMBDA(Idx<GridTor2> const idx) {
-                                      return alpha_extended(around_o_point, idx);
-                                  })
-                          / interpolation_idx_range_theta.size();
-    double beta_centre = ddc::parallel_transform_reduce(
-                                 location.function_name(),
-                                 Kokkos::DefaultExecutionSpace(),
-                                 ddc::select<GridTor2>(m_idx_range_interpolation_grid),
-                                 0.0,
-                                 ddc::reducer::sum<double>(),
-                                 KOKKOS_LAMBDA(Idx<GridTor2> const idx) {
-                                     return beta_extended(around_o_point, idx);
-                                 })
-                         / interpolation_idx_range_theta.size();
+    double alpha_centre
+            = ddc::parallel_transform_reduce(
+                      location.function_name(),
+                      Kokkos::DefaultExecutionSpace(),
+                      ddc::select<GridTor2>(m_idx_range_interpolation_grid),
+                      0.0,
+                      ddc::reducer::sum<double>(),
+                      KOKKOS_LAMBDA(Idx<GridTor2> const idx) { return alpha(around_o_point, idx); })
+              / interpolation_idx_range_theta.size();
+    double beta_centre
+            = ddc::parallel_transform_reduce(
+                      location.function_name(),
+                      Kokkos::DefaultExecutionSpace(),
+                      ddc::select<GridTor2>(m_idx_range_interpolation_grid),
+                      0.0,
+                      ddc::reducer::sum<double>(),
+                      KOKKOS_LAMBDA(Idx<GridTor2> const idx) { return beta(around_o_point, idx); })
+              / interpolation_idx_range_theta.size();
 
     ddc::parallel_for_each(
             location.function_name(),
@@ -159,7 +165,8 @@ void PolarSplineFEMAdapter::update_coefficients(
                 beta_extended(o_point, idx) = beta_centre;
             });
 
-    // alpha at the second interpolation point can be found with spline interpolation.
+    // alpha at the second interpolation point and the outer interpolation points
+    // can be found with spline interpolation.
     // The second interpolation point is an additional interpolation point around r=r_min/3
     // due to the use of Greville boundary conditions.
     SplineTor2DMem coef_alloc(get_spline_idx_range(m_spline_builder_tor2d));
@@ -172,8 +179,12 @@ void PolarSplineFEMAdapter::update_coefficients(
             Kokkos::DefaultExecutionSpace(),
             ddc::select<GridTor2>(m_idx_range_interpolation_grid),
             KOKKOS_LAMBDA(Idx<GridTor2> const idx) {
-                CoordTor2D coord(ddc::coordinate(greville_point), ddc::coordinate(idx));
-                alpha_extended(greville_point, idx) = spline_evaluator_tor2d(coord, coef);
+                CoordTor2D coord(ddc::coordinate(greville_point_inner), ddc::coordinate(idx));
+                alpha_extended(greville_point_inner, idx) = spline_evaluator_tor2d(coord, coef);
+                coord = CoordTor2D(ddc::coordinate(greville_point_outer), ddc::coordinate(idx));
+                alpha_extended(greville_point_outer, idx) = spline_evaluator_tor2d(coord, coef);
+                coord = CoordTor2D(ddc::coordinate(idx_rmax), ddc::coordinate(idx));
+                alpha_extended(idx_rmax, idx) = spline_evaluator_tor2d(coord, coef);
             });
 
     // beta at the second interpolation point can be found with spline interpolation
@@ -184,8 +195,12 @@ void PolarSplineFEMAdapter::update_coefficients(
             Kokkos::DefaultExecutionSpace(),
             ddc::select<GridTor2>(m_idx_range_interpolation_grid),
             KOKKOS_LAMBDA(Idx<GridTor2> const idx) {
-                CoordTor2D coord(ddc::coordinate(greville_point), ddc::coordinate(idx));
-                beta_extended(greville_point, idx) = spline_evaluator_tor2d(coord, coef);
+                CoordTor2D coord(ddc::coordinate(greville_point_inner), ddc::coordinate(idx));
+                beta_extended(greville_point_inner, idx) = spline_evaluator_tor2d(coord, coef);
+                coord = CoordTor2D(ddc::coordinate(greville_point_outer), ddc::coordinate(idx));
+                beta_extended(greville_point_outer, idx) = spline_evaluator_tor2d(coord, coef);
+                coord = CoordTor2D(ddc::coordinate(idx_rmax), ddc::coordinate(idx));
+                beta_extended(idx_rmax, idx) = spline_evaluator_tor2d(coord, coef);
             });
 
 
@@ -223,17 +238,17 @@ void PolarSplineFEMAdapter::get_RZ_on_polar_grid(
 {
     const std::source_location location = std::source_location::current();
     IdxRange<GridTor2> interpolation_idx_range_theta(m_idx_range_interpolation_grid);
-    IdxRange<PolarGridTor1> duplicate_zone_idx_range_r
+    IdxRange<PolarGridTor1> non_singular_idx_range_r
             = ddc::select<PolarGridTor1>(m_idx_range_interpolation_grid)
                       .remove_first(
                               ddc::select<PolarGridTor1>(m_idxrange_glob_singular_point).extents());
     IdxRange<PolarGridTor1, GridTor2>
-            duplicate_zone_idx_range(duplicate_zone_idx_range_r, interpolation_idx_range_theta);
+            non_singular_idx_range(non_singular_idx_range_r, interpolation_idx_range_theta);
     // R/Z outside r=0 can be deduced from the mapping using the mapping extrapolation.
     ddc::parallel_for_each(
             location.function_name(),
             Kokkos::DefaultExecutionSpace(),
-            duplicate_zone_idx_range,
+            non_singular_idx_range,
             KOKKOS_LAMBDA(Idx<PolarGridTor1, GridTor2> const idx) {
                 Coord<R, Z> coord = mapping(ddc::coordinate(idx));
                 ddcHelper::get<R>(coords)(idx) = ddc::get<R>(coord);
