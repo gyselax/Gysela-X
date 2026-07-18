@@ -31,7 +31,7 @@ def init_mesh(dic_mesh):
     """
 
     param_dims = {
-        "tor1": {"boundary_conditions": "HERMITE", "spline_degree": 3, "upper_boundary_condition": "GREVILLE"},
+        "tor1": {"boundary_conditions": "HERMITE", "spline_degree": 3},
         "tor2": {"boundary_conditions": "PERIODIC", "spline_degree": 3},
         "tor3": {"boundary_conditions": "PERIODIC", "spline_degree": 3},
         "vpar": {"boundary_conditions": "HERMITE", "spline_degree": 3},

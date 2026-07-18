@@ -3,6 +3,9 @@
 
 #include "central_fdm_partial_derivatives.hpp"
 #include "ddc_aliases.hpp"
+#include "lagrange_basis_non_uniform.hpp"
+#include "lagrange_basis_uniform.hpp"
+#include "lagrange_evaluator.hpp"
 
 /**
  * @brief Wrapper class around ddc::SplineBuilder2D to handle the boundary conditions.
@@ -19,9 +22,9 @@ template <
         class BSpline2,
         class GridTor1,
         class GridTor2,
-        ddc::SplineBuilderClosure SBCUpper1,
         ddc::SplineSolver Solver,
-        class DerivativeMethod>
+        class DerivativeMethod,
+        std::size_t LagrangeDegree = 3>
 class PolarSplineBuilder2D
 {
     static_assert(ddc::is_uniform_point_sampling_v<GridTor2>);
@@ -35,12 +38,22 @@ class PolarSplineBuilder2D
             GridTor1,
             GridTor2,
             ddc::SplineBuilderClosure::HERMITE,
-            SBCUpper1,
+            ddc::SplineBuilderClosure::HERMITE,
             ddc::SplineBuilderClosure::PERIODIC,
             ddc::SplineBuilderClosure::PERIODIC,
             Solver>;
 
     using Tor1 = typename GridTor1::continuous_dimension_type;
+
+public:
+    /// A structure for the Lagrange basis for the outer region. This should be private but can't be due to cuda restrictions.
+    struct RMaxLagrange
+        : std::conditional_t<
+                  ddc::is_uniform_point_sampling_v<GridTor1>,
+                  UniformLagrangeBasis<Tor1, LagrangeDegree, double>,
+                  NonUniformLagrangeBasis<Tor1, LagrangeDegree, double>>
+    {
+    };
 
 public:
     /// The type of the domain for the interpolation mesh in the 2D dimension.
@@ -123,6 +136,10 @@ public:
     PolarSplineBuilder2D(IdxRangeTor2D const& interpolation_domain)
         : m_builder(interpolation_domain)
     {
+        IdxRange<GridTor1> idx_range_r(interpolation_domain);
+        IdxRange<GridTor1> lagrange_idx_range_r(
+                idx_range_r.take_last(IdxStep<GridTor1>(LagrangeDegree + 1)));
+        init_discrete_space<RMaxLagrange>(lagrange_idx_range_r);
     }
 
     /**
@@ -190,23 +207,19 @@ public:
                            IdxRangeBatched>,
                    MemorySpace,
                    Layout> spline,
-            DConstField<IdxRangeBatched, MemorySpace, Layout> vals,
-            std::optional<DConstField<
-                    typename InternalSplineBuilder2D::template batched_derivs_domain_type1<
-                            IdxRangeBatched>,
-                    MemorySpace,
-                    Layout>> derivs_max1
-            = std::nullopt) const
+            DConstField<IdxRangeBatched, MemorySpace, Layout> vals) const
     {
         using IdxRangeDRBatch = batched_derivs_domain_type1<IdxRangeBatched>;
         using IdxRangeBatch = InternalSplineBuilder2D::template batch_domain_type<IdxRangeBatched>;
+        using IdxRangeRBatch = ddc::remove_dims_of_t<IdxRangeBatched, GridTor1>;
         using IdxBatch = typename IdxRangeBatch::discrete_element_type;
+        using IdxRBatch = typename IdxRangeRBatch::discrete_element_type;
 
         IdxRangeBatch idx_range_batch(get_idx_range(vals));
         IdxRange<GridTor1> idx_range_r(get_idx_range(vals));
         IdxRange<GridTor2> idx_range_theta(get_idx_range(vals));
-        IdxRange<ddc::Deriv<Tor1>>
-                idx_range_dr(Idx<ddc::Deriv<Tor1>> {1}, IdxStep<ddc::Deriv<Tor1>> {1});
+        Idx<ddc::Deriv<Tor1>> dr(1);
+        IdxRange<ddc::Deriv<Tor1>> idx_range_dr(dr, IdxStep<ddc::Deriv<Tor1>> {1});
         IdxRangeDRBatch idx_range_batched_dr(idx_range_batch, idx_range_theta, idx_range_dr);
 
         // Define the radial derivatives of the function at r=r_min
@@ -251,6 +264,56 @@ public:
                             = DerivativeMethod::get_derivative(field_positions, field_elements);
                 });
 
-        m_builder(spline, vals, std::optional(get_const_field(derivs_rmin)), derivs_max1);
+        // Define the radial derivatives of the function at r=r_max
+        DFieldMem<IdxRangeDRBatch, MemorySpace> derivs_rmax_alloc(idx_range_batched_dr);
+        DField<IdxRangeDRBatch, MemorySpace> derivs_rmax(derivs_rmax_alloc);
+
+        IdxRange<GridTor1> lagrange_idx_range_r(
+                idx_range_r.take_last(IdxStep<GridTor1>(LagrangeDegree + 1)));
+
+        ddc::NullExtrapolationRule extrapol_rule;
+        using LagrangeEval = LagrangeEvaluator<
+                Kokkos::DefaultExecutionSpace,
+                Kokkos::DefaultExecutionSpace::memory_space,
+                double,
+                RMaxLagrange,
+                GridTor1,
+                ddc::NullExtrapolationRule,
+                ddc::NullExtrapolationRule>;
+        LagrangeEval lagrange(extrapol_rule, extrapol_rule);
+
+        Coord<Tor1> r_max(ddc::coordinate(idx_range_r.back()));
+
+        ddc::parallel_for_each(
+                location.function_name(),
+                ExecSpace(),
+                idx_range_batched_dr,
+                KOKKOS_LAMBDA(typename IdxRangeDRBatch::discrete_element_type const idx) {
+                    IdxRBatch batch_idx(idx);
+                    std::array<double, (LagrangeDegree + 1) * 2> derivs_ptr;
+                    Kokkos::mdspan<
+                            double,
+                            Kokkos::extents<std::size_t, LagrangeDegree + 1, 2>> const
+                            derivs(derivs_ptr.data());
+
+                    ddc::discrete_space<RMaxLagrange>().eval_basis_and_n_derivs(
+                            derivs,
+                            r_max,
+                            ddc::discrete_space<RMaxLagrange>().full_domain().front(),
+                            1);
+
+                    derivs_rmax(idx) = 0;
+                    ddc::device_for_each(lagrange_idx_range_r, [&](Idx<GridTor1> idx_r) {
+                        derivs_rmax(idx)
+                                += vals(batch_idx, idx_r)
+                                   * derivs((idx_r - lagrange_idx_range_r.front()).value(), 1);
+                    });
+                });
+
+        m_builder(
+                spline,
+                vals,
+                std::optional(get_const_field(derivs_rmin)),
+                std::optional(get_const_field(derivs_rmax)));
     }
 };
