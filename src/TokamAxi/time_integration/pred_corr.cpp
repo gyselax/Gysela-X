@@ -4,11 +4,10 @@
 #include <pdi.h>
 
 #include "pred_corr.hpp"
+#include "timers.hpp"
 
-using std::cerr;
 using std::cout;
 using std::endl;
-using std::chrono::steady_clock;
 
 PredCorr::PredCorr(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
@@ -37,8 +36,8 @@ void PredCorr::operator()(
         int64_t& iter_globsimu,
         double& time_globsimu,
         int64_t const nbiter,
-        std::unordered_map<std::string, double>& timers_timestepper,
-        std::unordered_map<std::string, double>& timers_diagnostics)
+        Timers& timers_timestepper,
+        Timers& timers_diagnostics)
 {
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
@@ -61,14 +60,13 @@ void PredCorr::operator()(
     //---------------------------------------------------------------------
 
     //--> Poisson solver
-    steady_clock::time_point start_timer = steady_clock::now();
+    auto wtime = Timers::get_time();
     m_qn_solver(
             electrostatic_potential,
             gradPhi_cov,
             get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
             timers_timestepper);
-    timers_timestepper["QN equation"]
-            += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+    timers_timestepper.log("QN equation", wtime);
 
     //--> Diagnostics which do not write restart data
     m_diagnostics(
@@ -96,12 +94,10 @@ void PredCorr::operator()(
             double const effectivedt = predratio * m_deltat;
 
             //--> Copy f(tn) into f(tn+1)
-            start_timer = steady_clock::now();
             ddc::parallel_deepcopy(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_tn_sptor2Dv2D_tor2Dsplit);
-            timers_timestepper["Copy of f"]
-                    += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+            timers_timestepper.log("Copy of f", wtime);
 
             // --> Collision operator on nbstep_collision * dt
             if (m_nbstep_collisions != -1) {
@@ -109,18 +105,14 @@ void PredCorr::operator()(
                     if (rank == 0) {
                         std::cout << iter_run << "- Collision operator" << std::endl;
                     }
-                    start_timer = steady_clock::now();
                     (*m_collision_operator)(
                             fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                             m_nbstep_collisions * m_deltat);
-                    timers_timestepper["Collisions"]
-                            += std::chrono::duration<double>(steady_clock::now() - start_timer)
-                                       .count();
+                    timers_timestepper.log("Collisions", wtime);
                 }
             }
 
             // --> Solve Vlasov
-            start_timer = steady_clock::now();
             m_vlasov_solver(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_buffer_spv2Dtor2D_v2Dsplit,
@@ -128,27 +120,22 @@ void PredCorr::operator()(
                     get_const_field(gradPhi_cov),
                     effectivedt,
                     timers_timestepper);
-            timers_timestepper["Vlasov equation"]
-                    += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+            timers_timestepper.log("Vlasov equation", wtime);
 
             //--> Poisson solver
-            start_timer = steady_clock::now();
             m_qn_solver(
                     electrostatic_potential,
                     gradPhi_cov,
                     get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
                     timers_timestepper);
-            timers_timestepper["QN equation"]
-                    += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+            timers_timestepper.log("QN equation", wtime);
         }
 
         //--> Copy f(tn) into f(tn+1)
-        start_timer = steady_clock::now();
         ddc::parallel_deepcopy(
                 fdistribu_tn_sptor2Dv2D_tor2Dsplit,
                 fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
-        timers_timestepper["Copy of f"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        timers_timestepper.log("Copy of f", wtime);
 
         //----------------------------------------------
         // Save in I/O file

@@ -16,3 +16,5 @@ Algorithm:
 Output:
   dt_diag: 0.2
   dt_fdistribu: 0.4
+  timers_sync: false
+

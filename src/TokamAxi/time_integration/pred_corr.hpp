@@ -43,6 +43,6 @@ public:
             int64_t& iter_globsimu,
             double& time_globsimu,
             int64_t const nbiter,
-            std::unordered_map<std::string, double>& timers_timestepper,
-            std::unordered_map<std::string, double>& timers_diagnostics);
+            Timers& timers_timestepper,
+            Timers& timers_diagnostics);
 };

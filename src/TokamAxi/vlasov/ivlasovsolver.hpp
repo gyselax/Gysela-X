@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "geometry_tokamaxi.hpp"
+#include "timers.hpp"
 
 /**
  * @brief An abstract class for solving a Vlasov equation.
@@ -34,5 +35,5 @@ public:
             DConstFieldTor2D const electrostatic_potential,
             DVectorConstFieldTor2D_cov const gradPhi_cov,
             double dt,
-            std::unordered_map<std::string, double>& timers) const = 0;
+            Timers& timers) const = 0;
 };

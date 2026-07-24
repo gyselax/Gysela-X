@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include <cmath>
 #include <iostream>
-#include <sstream>
-#include <unordered_map>
 
 #include <ddc/ddc.hpp>
 
@@ -40,6 +38,7 @@
 #include "species_init.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
+#include "timers.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
 #include "vpartor2dvpar_vlasovsolver.hpp"
@@ -47,7 +46,6 @@
 using std::cerr;
 using std::cout;
 using std::endl;
-using std::chrono::steady_clock;
 using namespace vlasov_vpar2dvpar;
 namespace fs = std::filesystem;
 
@@ -70,45 +68,6 @@ char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
     return input_yaml_path;
 }
 
-// Pretty-print the timers for a given section (init, timestepper, etc)
-void print_timers(
-        std::string const& section_name,
-        std::unordered_map<std::string, double> const& timers)
-{
-    // Get the total time for the section
-    double total = 0.;
-    if (timers.find("TOTAL") != timers.end())
-        total = timers.at("TOTAL");
-    else {
-        // Compute it if not available
-        for (auto timer : timers) {
-            // Only consider first-level timers (not xxx/yyy)
-            if (timer.first.find("/") == std::string::npos)
-                total += timer.second;
-        }
-    }
-
-    std::cout << "Time for " << section_name << " = " << total << " s" << std::endl;
-    for (auto timer : timers) {
-        // Exclude TOTAL for the section
-        if (timer.first.compare("TOTAL") == 0)
-            continue;
-        // Only count first-level timers (not xxx/yyy)
-        if (timer.first.find("/") == std::string::npos) {
-            cout << " - " << std::setw(25) << std::left << timer.first << " = " << timer.second
-                 << " s" << endl;
-            // Look for second-level timers (xxx/yyy) for the current timer
-            for (auto subtimer : timers) {
-                if (subtimer.first.find(timer.first + "/") == 0) {
-                    size_t istart = timer.first.length() + 1;
-                    cout << "    | " << std::setw(25) << std::left << subtimer.first.substr(istart)
-                         << " = " << subtimer.second << " s" << endl;
-                }
-            }
-        }
-    }
-}
-
 
 
 //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -116,10 +75,9 @@ void print_timers(
 //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 int main(int argc, char** argv)
 {
-    std::unordered_map<std::string, double> timers_init;
-    std::unordered_map<std::string, double> timers_timestepper;
-    std::unordered_map<std::string, double> timers_diagnostics;
-    steady_clock::time_point const start_init = steady_clock::now();
+    Timers timers_init;
+    Timers timers_timestepper;
+    Timers timers_diagnostics;
 
     if (argc != 3) {
         display_help(argv[0]);
@@ -140,6 +98,7 @@ int main(int argc, char** argv)
 
     PDI_init(conf_pdi);
 
+    auto wtime_init = Timers::get_time();
 
     //----------------------------------------------
     // Extract information from the YAML file
@@ -179,11 +138,10 @@ int main(int argc, char** argv)
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
     bool const separated_parallel_advection
             = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection"));
-    std::cout << "Separated parallel advection: "
-              << (separated_parallel_advection ? "true" : "false") << std::endl;
-    // --> Check if the number of runs has been reached and stop the simulation if it is the case
-    if (separated_parallel_advection) {
-        if (rank == 0) {
+    if (rank == 0) {
+        std::cout << "Separated parallel advection: "
+                  << (separated_parallel_advection ? "true" : "false") << std::endl;
+        if (separated_parallel_advection) {
             cout << "\n ERROR: separated_parallel_advection not treated correctly" << endl;
             cout << "There is a numerical crash when the distribution function is fixed at rmax "
                     "that is still not understood"
@@ -195,11 +153,14 @@ int main(int argc, char** argv)
     // - Output info
     double const dt_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");
     double const dt_fdistribu = PCpp_double(conf_gyselax, ".Output.dt_fdistribu");
+    bool const timers_sync = static_cast<bool>(PCpp_bool(conf_gyselax, ".Output.timers_sync"));
+
+    Timers::set_sync_mode(timers_sync);
 
     //----------------------------------------------
     // Read information from the HDF5 file read_input_filename
     //----------------------------------------------
-    steady_clock::time_point const start_magnetconf = steady_clock::now();
+    auto wtime_step = Timers::get_time();
 
     // - Read species info
     IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
@@ -398,16 +359,13 @@ int main(int argc, char** argv)
                 ddcHelper::get<Phi>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Phi>(B_contra)(idx_B);
             });
 
-    timers_init["Magnetic configuration"]
-            = std::chrono::duration<double>(steady_clock::now() - start_magnetconf).count();
+    timers_init.log("Magnetic configuration", wtime_step);
 
 
     //----------------------------------------------
     // - Read the distribution function (sp, tor1, tor2, vpar, mu)
     // [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
     //----------------------------------------------
-    steady_clock::time_point const start_init_fdistribu = steady_clock::now();
-
     int64_t iter_globsimu;
     double time_globsimu;
     int64_t id_run;
@@ -462,8 +420,7 @@ int main(int argc, char** argv)
     DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
             = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
-    timers_init["Distribution functions"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_fdistribu).count();
+    timers_init.log("Distribution functions", wtime_step);
 
     //----------------------------------------------
     // - Poloidal cross-section of the density and temperature
@@ -487,7 +444,6 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
     //-------------------------------------------------------------------
-    steady_clock::time_point const start_init_vlasov = steady_clock::now();
 
     // Initialisation of the advection field operators
     AdvecFieldVpar advection_field_vpar(
@@ -547,13 +503,12 @@ int main(int argc, char** argv)
             mapping_data.mapping_tor2d_to_RZ,
             separated_parallel_advection);
 
-    timers_init["Vlasov solver"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_vlasov).count();
+    timers_init.log("Vlasov solver", wtime_step);
 
     //----------------------------------------------
     // Initialisation of the collision operator
     //----------------------------------------------
-    steady_clock::time_point const start_init_collisions = steady_clock::now();
+
     // Create and initialise a collision operator
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
@@ -587,15 +542,14 @@ int main(int argc, char** argv)
         collision_operator = std::make_unique<CollisionOperator<CollisionConfigurationSpTor2DV2D>>(
                 collision_configuration);
     }
-    timers_init["Collisions"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_collisions).count();
+
+    timers_init.log("Collisions", wtime_step);
 
     //----------------------------------------------
     // Initialisation of the poisson solver for kinetic electrons
     //----------------------------------------------
-    steady_clock::time_point const start_init_poisson = steady_clock::now();
     //--> Initialisation of the Poisson solver LHS
-    steady_clock::time_point const start_init_poisson_lhs = steady_clock::now();
+    auto wtime_substep = Timers::get_time();
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
     FKEQNSolver::compute_alpha_beta(
@@ -612,24 +566,21 @@ int main(int argc, char** argv)
     poisson_solver.update_coefficients(
             get_const_field(coeff_alpha_alloc),
             get_const_field(coeff_beta_alloc));
-    timers_init["QN equation/solver_lhs"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_poisson_lhs).count();
+    timers_init.log("QN equation/solver_lhs", wtime_substep);
 
     //--> Initialisation of the Poisson solver RHS
-    steady_clock::time_point const start_init_poisson_rhs = steady_clock::now();
     DFieldMemV2D const quadrature_coeffs(
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
     ChargeDensityCalculator const
             compute_rhs(MPI_COMM_WORLD, get_const_field(quadrature_coeffs), Bstars_QNrhs_builder);
-    timers_init["QN equation/solver_rhs"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_poisson_rhs).count();
+    timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
     FKEQNSolver qn_solver(poisson_solver, compute_rhs, gradient_cov);
-    timers_init["QN equation"]
-            = std::chrono::duration<double>(steady_clock::now() - start_init_poisson).count();
+
+    timers_init.log("QN equation", wtime_step);
 
     //--> Initialisation of the fluid moments
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
@@ -637,7 +588,7 @@ int main(int argc, char** argv)
     FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D>
             fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
 
-    timers_init["TOTAL"] = std::chrono::duration<double>(steady_clock::now() - start_init).count();
+    timers_init.log("Fluid moments", wtime_step);
 
     //----------------------------------------------
     // Initialisation of the diagnostics
@@ -650,6 +601,11 @@ int main(int argc, char** argv)
             dt_diag,
             id_fdistribu,
             dt_fdistribu);
+
+    timers_init.log("Diagnostics", wtime_step);
+
+    timers_init.log("TOTAL", wtime_init);
+    Timers::sync_point();
 
     //---------------------------------------------------------------------
     //-- Global algorithm in time
@@ -675,9 +631,9 @@ int main(int argc, char** argv)
 
     if (rank == 0) {
         std::cout << "============================================================" << std::endl;
-        print_timers("initialisation", timers_init);
-        print_timers("timestepper", timers_timestepper);
-        print_timers("diagnostics", timers_diagnostics);
+        print_timers(std::cout, "initialisation", timers_init);
+        print_timers(std::cout, "timestepper", timers_timestepper);
+        print_timers(std::cout, "diagnostics", timers_diagnostics);
         std::cout << "============================================================" << std::endl;
 
         write_timers_to_file(
