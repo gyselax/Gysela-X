@@ -33,7 +33,9 @@ def run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, n
     Returns:
         None
     """
-    while int(id_run) < max_runs:
+
+    while id_run <= max_runs:
+
         # Run Gysela
         run_cmd = f"{arch_config['run_cmd']} {nmpi} {execfile} run_gysela_tmp.yaml {pdi_yaml.name}"
         subprocess.run(run_cmd.split(), check=True)
@@ -52,12 +54,10 @@ def run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, n
             yaml.dump(run_data_tmp, f)
 
         # Update id_run for the next iteration
-        [_, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir, IOfile_suffix)
-        id_run = run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
-        print(f"Current run: {int(id_run) + 1} / {max_runs}")
+        id_run = 1 + run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
 
-        if int(id_run) < max_runs:
-            print(f"Restarting run {int(id_run) + 1}/{max_runs}...")
+        if id_run < max_runs:
+            print(f"Restarting run {id_run}/{max_runs}...")
 
 
 def submit_job(args):
