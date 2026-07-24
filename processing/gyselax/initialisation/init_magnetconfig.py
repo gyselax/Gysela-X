@@ -152,9 +152,9 @@ def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=Non
     # --> Save fluid moments in a Xarray.Dataset
     ds_fluidmoments = xr.Dataset(
         data_vars={
-            "density": density_full,
-            "temperature": temp_full,
-            "Upar": Upar_da,
+            "density_equil": density_full,
+            "temperature_equil": temp_full,
+            "Upar_equil": Upar_da,
         },
         coords=coords,
     )
@@ -171,8 +171,8 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
     q_tor1 = fut.parabolic_prof(q0, qa, tor1_values)
 
     # Deduce the averaged pressure (p) profile
-    density = ds_fluidmoments.density
-    temp = ds_fluidmoments.temperature
+    density = ds_fluidmoments.density_equil
+    temp = ds_fluidmoments.temperature_equil
 
     # Get dimensions to average over (all except species and tor1)
     dims_to_average = [dim for dim in density.dims if dim not in ["species", "tor1"]]

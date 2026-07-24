@@ -134,7 +134,7 @@ def perturbation_initialisation(ds_magnetconf, ds_poloidalCSprofiles, inputYAMLf
     # Computes alpha while assuming 1 index corresponds to ions (with 2 species).
     # TODO: makes it a sum on all ion species, i.e. sum on species other than electrons
     B_norm = ds_magnetconf.B_norm
-    density = ds_poloidalCSprofiles.density.isel(species=1)
+    density = ds_poloidalCSprofiles.density_equil.isel(species=1)
     mass = ds_magnetconf.masses.isel(species=1)
     alpha = mass * density / B_norm**2
 

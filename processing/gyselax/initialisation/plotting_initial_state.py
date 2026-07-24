@@ -39,23 +39,23 @@ def plot_init_profiles(ds_magnetconf, ds_fluidmoments, save_folder="."):
 
     # Densities
     # Average over tor2 and tor3 (if present) dimensions
-    dims_to_average = [dim for dim in ds_fluidmoments.density.dims if dim not in ["species", "tor1"]]
-    N_sp_meantor2 = ds_fluidmoments.density.mean(dim=dims_to_average)
+    dims_to_average = [dim for dim in ds_fluidmoments.density_equil.dims if dim not in ["species", "tor1"]]
+    N_sp_meantor2 = ds_fluidmoments.density_equil.mean(dim=dims_to_average)
     N_sp_meantor2.plot(ax=axs[1][0], x="tor1", hue="species", marker="o")
     axs[1][0].set_ylabel(r"$<N_s>_\theta$")
 
     # Parallel velocity
     # Average over tor2 and tor3 (if present) dimensions
-    dims_to_average = [dim for dim in ds_fluidmoments.Upar.dims if dim not in ["species", "tor1"]]
-    Upar_sp_meantor2 = ds_fluidmoments.Upar.mean(dim=dims_to_average)
+    dims_to_average = [dim for dim in ds_fluidmoments.Upar_equil.dims if dim not in ["species", "tor1"]]
+    Upar_sp_meantor2 = ds_fluidmoments.Upar_equil.mean(dim=dims_to_average)
     Upar_sp_meantor2.plot(ax=axs[1][1], x="tor1", hue="species", marker="o")
     axs[1][1].set_xlabel("$r/a$")
     axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")
 
     # Temperature
     # Average over tor2 and tor3 (if present) dimensions
-    dims_to_average = [dim for dim in ds_fluidmoments.temperature.dims if dim not in ["species", "tor1"]]
-    T_sp_meantor2 = ds_fluidmoments.temperature.mean(dim=dims_to_average)
+    dims_to_average = [dim for dim in ds_fluidmoments.temperature_equil.dims if dim not in ["species", "tor1"]]
+    T_sp_meantor2 = ds_fluidmoments.temperature_equil.mean(dim=dims_to_average)
     T_sp_meantor2.plot(ax=axs[1][2], x="tor1", hue="species", marker="o")
     axs[1][2].set_xlabel("$r/a$")
     axs[1][2].set_ylabel(r"$<T_{s}>_\theta$")

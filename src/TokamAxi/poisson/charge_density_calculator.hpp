@@ -26,6 +26,9 @@ class ChargeDensityCalculator
 private:
     MPI_Comm m_comm;
     Quadrature<IdxRangeV2D, IdxRangeTor2DV2D> m_quadrature;
+    DConstFieldSpTor2D m_density_equil;
+    DConstFieldSpTor2D m_temperature_equil;
+    DConstFieldSpTor2D m_Upar_equil;
     BstarTokamAxi m_Bstars_op;
 
 public:
@@ -33,11 +36,17 @@ public:
      * @brief Create a MpiChargeDensityCalculator object.
      * @param[in] comm The MPI communicator across which the calculation is carried out.
      * @param[in] quadrature_coeffs Coefficients of the quadrature.
+     * @param[in] density_equil The equilibrium density of the species.
+     * @param[in] temperature_equil The equilibrium temperature of the species.
+     * @param[in] Upar_equil The equilibrium parallel velocity of the species.
      */
     //VG//*/ @param[in] Bstar_s @f$ \Bparstar @f$ values.
     explicit ChargeDensityCalculator(
             MPI_Comm comm,
             DConstFieldV2D quadrature_coeffs,
+            DConstFieldSpTor2D density_equil,
+            DConstFieldSpTor2D temperature_equil,
+            DConstFieldSpTor2D Upar_equil,
             BstarTokamAxi Bstars_op);
 
     /**
