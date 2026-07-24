@@ -12,6 +12,7 @@
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
 #include "polar_foot_finder.hpp"
+#include "rk2.hpp"
 #include "spline_definitions_tokamaxi.hpp"
 
 namespace vlasov_vpar2dvpar {
@@ -46,7 +47,7 @@ using SplineTor2DFootFinder = PolarFootFinder<
         AdvectionFieldSpace::LOGICAL,
         Mapping2D,
         IdxRangeAdvecTor2D,
-        EulerBuilder,
+        RK2Builder,
         SplineTor2DBuilder,
         SplineTor2DEvaluator>;
 using AdvectionTor2D = BslAdvectionPolar<
@@ -66,7 +67,7 @@ using AdvectionParallel = BslAdvection1D<
         IdxRangeSpV2DTor2D,
         SplineTor2Interpolator,
         SplineTor2Interpolator,
-        EulerBuilder>;
+        RK2Builder>;
 } // namespace vlasov_vpar2dvpar
 
 /**

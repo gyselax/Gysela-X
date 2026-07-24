@@ -18,7 +18,6 @@
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "discrete_poloidal_cs_spline_mapping.hpp"
-#include "euler.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
@@ -35,6 +34,7 @@
 #include "polar_foot_finder.hpp"
 #include "polar_spline_fem_poisson_like_adapter.hpp"
 #include "pred_corr.hpp"
+#include "rk2.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
@@ -502,15 +502,16 @@ int main(int argc, char** argv)
             get_const_field(gradB_cov));
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
-    EulerBuilder characteristic_timestepper;
+    EulerBuilder characteristic_timestepper_euler;
+    RK2Builder characteristic_timestepper_rk2;
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
-    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper);
+    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper_euler);
 
     // Create a (tor1,tor2) advection operator
     SplineTor2DFootFinder find_feet(
-            characteristic_timestepper,
+            characteristic_timestepper_rk2,
             mapping_data.mapping_tor2d_to_RZ,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
@@ -532,7 +533,7 @@ int main(int argc, char** argv)
     AdvecFieldParallel advection_field_parallel(
             mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra));
-    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper);
+    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper_rk2);
 
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
