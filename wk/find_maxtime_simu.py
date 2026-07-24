@@ -7,8 +7,9 @@ Usage:
 """
 
 import glob
-import h5py
 import sys
+
+import h5py
 
 
 def find_maxtime_file(file_pattern):

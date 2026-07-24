@@ -1,16 +1,16 @@
 # Remove file locking for faster file access
-import os
 import glob
+import os
 import warnings
-from typing import Any, Dict, List, Optional
+from typing import Any
 
-os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
-
-import numpy as np
-import xarray as xr
 import dask
 import matplotlib.pyplot as plt
+import numpy as np
+import xarray as xr
 from matplotlib import animation
+
+os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 
 TIME_DIAG = "time_diag"
 TIME_FDISTRIBU = "time_fdistribu"
@@ -24,7 +24,7 @@ _FILE_PATTERNS = {
 _BOOKKEEPING_NAME_MARKERS = ("iter", "nb")
 _BOOKKEEPING_NAMES = {"id_run"}
 
-_DEFAULT_CHUNKS_BY_FAMILY: Dict[str, Dict[str, Any]] = {
+_DEFAULT_CHUNKS_BY_FAMILY: dict[str, dict[str, Any]] = {
     TIME_DIAG: {
         TIME_DIAG: 1,
         "species": "auto",
@@ -56,7 +56,7 @@ def _preprocess_time_family(ds: xr.Dataset, time_var: str) -> xr.Dataset:
     return ds
 
 
-def _open_time_family(data_dir: str, time_var: str) -> Optional[xr.Dataset]:
+def _open_time_family(data_dir: str, time_var: str) -> xr.Dataset | None:
     """
     Open every file belonging to one time family (time_diag or
     time_fdistribu) as a dask-backed Dataset concatenated along
@@ -129,10 +129,10 @@ class Field:
         self.data_dir = data_dir if data_dir.endswith("/") else data_dir + "/"
         self.ds: xr.Dataset = load_simulation_dataset(self.data_dir)
 
-        self._spatial_dim_cache: Optional[int] = None
-        self._time_dep_keys_cache: Optional[List[str]] = None
-        self._keys_summary_cache: Optional[str] = None
-        self._time_coord_cache: Dict[str, np.ndarray] = {}
+        self._spatial_dim_cache: int | None = None
+        self._time_dep_keys_cache: list[str] | None = None
+        self._keys_summary_cache: str | None = None
+        self._time_coord_cache: dict[str, np.ndarray] = {}
 
     def __getitem__(self, key):
         return self.ds[key]
@@ -183,7 +183,7 @@ class Field:
         return self._spatial_dim_cache
 
     @property
-    def time_dep_keys(self) -> List[str]:
+    def time_dep_keys(self) -> list[str]:
         """
         Names of physical time-dependent variables.
         """
@@ -302,15 +302,15 @@ class Field:
         if cartesian_coords:
             da, pcolormesh_dict = self._maybe_convert_cartesian(da, sel)
 
-        return dict(
-            data=da,
-            sim_time=sim_time,
-            display_quantity=display_quantity,
-            sel_str=title_str,
-            figname=figname,
-            dims=dims,
-            pcolormesh_dict=pcolormesh_dict,
-        )
+        return {
+            "data": da,
+            "sim_time": sim_time,
+            "display_quantity": display_quantity,
+            "sel_str": title_str,
+            "figname": figname,
+            "dims": dims,
+            "pcolormesh_dict": pcolormesh_dict,
+        }
 
     def _prepare_dynamic_slice(self, quantity, select_dict, cartesian_coords, delta=False):
         """
@@ -346,17 +346,17 @@ class Field:
         if cartesian_coords:
             da, pcolormesh_dict = self._maybe_convert_cartesian(da, select_dict)
 
-        return dict(
-            data=da,
-            time_name=time_name,
-            time_values=time_values,
-            display_quantity=display_quantity,
-            sel_str=title_str,
-            figname=figname,
-            dims=non_time_dims,
-            ndim=ndim,
-            pcolormesh_dict=pcolormesh_dict,
-        )
+        return {
+            "data": da,
+            "time_name": time_name,
+            "time_values": time_values,
+            "display_quantity": display_quantity,
+            "sel_str": title_str,
+            "figname": figname,
+            "dims": non_time_dims,
+            "ndim": ndim,
+            "pcolormesh_dict": pcolormesh_dict,
+        }
 
     def _make_tor2_periodic_cartesian(self, da):
         """
@@ -582,7 +582,7 @@ class Field:
         from concurrent.futures import ThreadPoolExecutor
 
         _PREFETCH_DEPTH = 3
-        _frame_cache: Dict[int, Any] = {}
+        _frame_cache: dict[int, Any] = {}
         _cache_lock = threading.Lock()
         _executor = ThreadPoolExecutor(max_workers=1)
 
@@ -693,9 +693,9 @@ class Field:
         quantity: str,
         *,
         str_select: str = "",
-        figname: Optional[str] = None,
-        output_dir: Optional[str] = None,
-        ax: Optional[Any] = None,
+        figname: str | None = None,
+        output_dir: str | None = None,
+        ax: Any | None = None,
         cartesian_coords: bool = False,
         cmap: str = "hot",
         interpolation: str = "None",
@@ -743,7 +743,7 @@ class Field:
             )
         return plotter(self, quantity, meta, figname, ax=ax, cmap=cmap, interpolation=interpolation)
 
-    def export_dataset(self, quantity: str, str_select: Optional[str] = None, filename: Optional[str] = None):
+    def export_dataset(self, quantity: str, str_select: str | None = None, filename: str | None = None):
         """
         Export a subset (or whole) dataset to a NetCDF4/HDF5 file using xarray's to_netcdf.
         """
@@ -785,7 +785,7 @@ class Field:
         y = -R_coord * np.sin(phi)
         return x, y, Z_coord
 
-    def export_to_vtk(self, quantity: str, filename: Optional[str] = None, timestep: int = 0):
+    def export_to_vtk(self, quantity: str, filename: str | None = None, timestep: int = 0):
         """
         Export a field (one timestep, selected species/vpar/mu) to a VTK structured grid file.
         Requires vtk and vtk.util.numpy_support available at runtime.
@@ -989,7 +989,7 @@ class Field:
 
         own_axs = axs is None
         if own_axs:
-            fig, axs = plt.subplots(1, 3, figsize=(24, 6))
+            _fig, axs = plt.subplots(1, 3, figsize=(24, 6))
 
         plot_kwargs = {"x": "R", "y": "Z"} if cartesian_coords else {}
         if cartesian_coords:

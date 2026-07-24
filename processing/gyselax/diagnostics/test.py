@@ -5,6 +5,7 @@ Field Diagnostic tests.
 import argparse
 import time
 import tracemalloc
+
 from gyselax.diagnostics.Field import Field
 
 
@@ -44,7 +45,7 @@ def main(args=None):
         "fdistribu", str_select="species=0,vpar=0,mu=0.19", cartesian_coords=True, interpolation=args.interp
     )
     t2 = time.perf_counter()
-    current, peak = tracemalloc.get_traced_memory()
+    _current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
     print(f"[PERF] Initialisation time : {t1 - t0:.3f} s")

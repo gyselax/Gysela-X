@@ -14,15 +14,15 @@ Created on 2023-11-17
 import time
 from pathlib import Path
 
-import numpy as np
-import gyselax.utils.function_utils as fut
-import gyselax.utils.math_utils as mut
 import dask.array as da
+import numpy as np
 import xarray as xr
 import yaml
+from gysmc import CulhamMagnetConfig, GvecMagnetConfig, PressureProfile, QProfile
 from yaml.loader import SafeLoader
 
-from gysmc import GvecMagnetConfig, CulhamMagnetConfig, QProfile, PressureProfile
+import gyselax.utils.function_utils as fut
+import gyselax.utils.math_utils as mut
 
 
 def init_mesh(dic_mesh):

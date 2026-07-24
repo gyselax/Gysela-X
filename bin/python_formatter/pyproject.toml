@@ -7,7 +7,10 @@ line-length = 120                # same as Black
 
 [tool.ruff.lint]
 
-ignore = []
+ignore = [
+	"N999", #invalid-module-name
+	"RUF012" #mutable-class-default (this is dangerous but difficult to avoid for dicts)
+	]
 
 [tool.ruff.format]
 # Like Black, use double quotes for strings.

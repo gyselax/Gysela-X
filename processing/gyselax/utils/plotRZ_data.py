@@ -5,9 +5,9 @@ Usage :
         python plot_2d_var.py <filename> <variable_name>
 """
 
+import argparse
 import os
 
-import argparse
 import h5py
 import matplotlib.pyplot as plt
 

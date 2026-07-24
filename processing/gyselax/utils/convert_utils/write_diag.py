@@ -1,9 +1,9 @@
 """Write GyselaX_d<NNNNN>.nc: density, temperature, Upar, electrostatic_potential."""
 
-import numpy as np
 import netCDF4 as nc
+import numpy as np
 
-from gyselax.utils.convert_utils import sources, grids
+from gyselax.utils.convert_utils import grids, sources
 from gyselax.utils.convert_utils.reduction import reduce_phi
 
 PHI_AXIS = 0  # source arrays are (phi, theta, r)

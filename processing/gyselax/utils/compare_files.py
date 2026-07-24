@@ -5,7 +5,6 @@ Compare two HDF5 files.
 import sys
 from argparse import ArgumentParser
 
-
 import h5py
 import numpy as np
 

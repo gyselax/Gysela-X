@@ -3,9 +3,9 @@
 Script to generate DDC shortcuts that depend on index ranges.
 """
 
+import subprocess
 from argparse import ArgumentParser
 from pathlib import Path
-import subprocess
 
 parser = ArgumentParser("Generate DDC shortcuts that depend on index ranges")
 parser.add_argument(
@@ -24,9 +24,7 @@ idx_range_filename = Path(args.input_file)
 ddc_alias_filename = Path(args.output_file)
 
 with open(idx_range_filename, "r", encoding="utf-8") as fp:
-    lines = "\n".join(line for line in fp.readlines() if not line.startswith("//") and not line.startswith("#")).split(
-        ";"
-    )
+    lines = "\n".join(line for line in fp if not line.startswith("//") and not line.startswith("#")).split(";")
 
 lines = [line.strip() for line in lines]
 lines = [line for line in lines if line.startswith("using IdxRange")]
@@ -65,16 +63,14 @@ with open(ddc_alias_filename, "w", encoding="utf-8") as fp:
     fp.write("// Define all Idx types for each IdxRange\n")
     fp.write("//-----------------------------------------------------\n\n")
 
-    for k, ir in zip(keys, idx_ranges):
-        fp.write(f"using Idx{k} = typename {ir}::discrete_element_type;\n")
+    fp.writelines(f"using Idx{k} = typename {ir}::discrete_element_type;\n" for k, ir in zip(keys, idx_ranges))
 
     fp.write("\n")
     fp.write("//-----------------------------------------------------\n")
     fp.write("// Define all IdxStep types for each IdxRange\n")
     fp.write("//-----------------------------------------------------\n\n")
 
-    for k, ir in zip(keys, idx_ranges):
-        fp.write(f"using IdxStep{k} = typename {ir}::discrete_vector_type;\n")
+    fp.writelines(f"using IdxStep{k} = typename {ir}::discrete_vector_type;\n" for k, ir in zip(keys, idx_ranges))
 
     fp.write("\n")
     fp.write("//-----------------------------------------------------\n")

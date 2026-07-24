@@ -27,7 +27,7 @@ import os
 import h5py
 import numpy as np
 
-from gyselax.utils.convert_utils import decomposition, sources, write_initconfig, write_diag, write_fdistribu
+from gyselax.utils.convert_utils import decomposition, sources, write_diag, write_fdistribu, write_initconfig
 
 
 def setup_convert_f90_parser(parser):

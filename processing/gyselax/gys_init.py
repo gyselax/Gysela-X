@@ -14,8 +14,10 @@ Example commands that could be added:
 """
 
 from argparse import ArgumentParser
-from gyselax.initialisation.gyselaX_init import setup_init_parser, main as init_main
+
 from gyselax.common import run
+from gyselax.initialisation.gyselaX_init import main as init_main
+from gyselax.initialisation.gyselaX_init import setup_init_parser
 
 
 def main():

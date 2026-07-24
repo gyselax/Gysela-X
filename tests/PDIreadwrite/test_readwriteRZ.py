@@ -1,9 +1,8 @@
-import numpy as np
-import xarray as xr
-
 from argparse import ArgumentParser
 
 import gyselax.utils.math_utils as mut
+import numpy as np
+import xarray as xr
 
 
 def compute_example_circular2D_RZ(verbose=True):

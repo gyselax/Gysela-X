@@ -13,12 +13,12 @@ Usage:
     python check_and_restart.py <resudir> <batch_script_path>
 """
 
-from pathlib import Path
 import subprocess
 import sys
-import yaml
+from pathlib import Path
 
 import rungys_utils as run_ut
+import yaml
 
 
 def check_and_restart(resudir, batch_script_path):

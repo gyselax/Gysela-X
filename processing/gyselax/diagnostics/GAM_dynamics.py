@@ -1,10 +1,12 @@
 """Diagnostic script for plotting the electrostatic potential."""
 
-import os
-from gyselax.diagnostics.Field import Field
 import argparse
+import os
+
 import matplotlib.pyplot as plt
 import numpy as np
+
+from gyselax.diagnostics.Field import Field
 
 
 def int_or_float(value: str) -> int | float:
@@ -98,7 +100,7 @@ def main(args=None):
     c = ax.pcolormesh(R_coord, Z_coord, electrostatic_potential_final, cmap="viridis")
     ax.set_xlabel("$R/a$")
     ax.set_ylabel("$Z/a$")
-    ax.set_title(r"$\phi$ at time t={}".format(final_time))
+    ax.set_title(rf"$\phi$ at time t={final_time}")
     fig.colorbar(c, ax=ax)
 
     # Adjust layout

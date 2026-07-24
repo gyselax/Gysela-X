@@ -18,24 +18,31 @@ Example commands that could be added:
 import argparse
 from argparse import ArgumentParser
 
-from gyselax.diagnostics.extract_slice import (
-    setup_extract_slice_parser,
-    main as extract_main,
+from gyselax.common import run
+from gyselax.diagnostics.compare_slice import (
+    main as compare_main,
 )
 from gyselax.diagnostics.compare_slice import (
     setup_compare_slice_parser,
-    main as compare_main,
 )
-from gyselax.utils.compare_f90 import (
-    setup_compare_f90_parser,
-    main as compare_f90_main,
+from gyselax.diagnostics.extract_slice import (
+    main as extract_main,
+)
+from gyselax.diagnostics.extract_slice import (
+    setup_extract_slice_parser,
+)
+from gyselax.diagnostics.GAM_dynamics import (
+    main as GAM_dynamics_main,
 )
 from gyselax.diagnostics.GAM_dynamics import (
     setup_GAM_dynamics_parser,
-    main as GAM_dynamics_main,
 )
-
-from gyselax.common import run
+from gyselax.utils.compare_f90 import (
+    main as compare_f90_main,
+)
+from gyselax.utils.compare_f90 import (
+    setup_compare_f90_parser,
+)
 
 
 def main():

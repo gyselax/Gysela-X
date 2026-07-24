@@ -2,8 +2,8 @@
 Discover and time-match moment3D / Phi3D diagnostic files.
 """
 
-import os
 import glob
+import os
 
 import h5py
 import numpy as np

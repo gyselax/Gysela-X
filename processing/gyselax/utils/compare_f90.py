@@ -5,12 +5,14 @@ Usage :
     TBD
 """
 
-import sys
-from pathlib import Path
-import warnings
 import argparse
-from gyselax.diagnostics.Field import Field, parse_str_select, _apply_selection
+import sys
+import warnings
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+
+from gyselax.diagnostics.Field import Field, _apply_selection, parse_str_select
 
 
 def time_independent_keys(ds):

@@ -2,8 +2,8 @@
 In-situ debugging utilities for GyselaX.
 """
 
-import xarray as xr
 import matplotlib.pyplot as plt
+import xarray as xr
 
 
 def plot_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name):

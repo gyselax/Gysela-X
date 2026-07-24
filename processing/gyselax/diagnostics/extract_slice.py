@@ -5,12 +5,14 @@ Usage :
         python extract_slice.py -i <input_file>  -s <select> -o <output> -d <dataset>
 """
 
+import argparse
 import os
 import sys
-import argparse
+
 import matplotlib.pyplot as plt
-from gyselax.diagnostics.Field import Field
 import numpy as np
+
+from gyselax.diagnostics.Field import Field
 
 
 def setup_extract_slice_parser(parser):

@@ -6,6 +6,7 @@ Script to check that the current python environment satistifes the minimum requi
 import importlib.util
 import os
 import sys
+
 import tomllib
 
 module_names = {
