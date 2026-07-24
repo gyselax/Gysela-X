@@ -630,10 +630,14 @@ int main(int argc, char** argv)
             timers_diagnostics);
 
     if (rank == 0) {
+        double total
+                = timers_init.total() + timers_timestepper.total() + timers_diagnostics.total();
         std::cout << "============================================================" << std::endl;
         print_timers(std::cout, "initialisation", timers_init);
         print_timers(std::cout, "timestepper", timers_timestepper);
         print_timers(std::cout, "diagnostics", timers_diagnostics);
+        std::cout << "============================================================" << std::endl;
+        std::cout << "Total runtime = " << total << " s" << std::endl;
         std::cout << "============================================================" << std::endl;
 
         write_timers_to_file(
