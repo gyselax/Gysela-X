@@ -63,10 +63,12 @@ def compute_maxwellian_np_numexpr(n_np, t_np, upar_np, b_norm_np, vpar_np, mu_np
         ndarray: The value of the Maxwellian distribution at the given coordinates.
     """
     pi = np.pi  # noqa: F841 # pylint: disable=unused-variable
-    return ne.evaluate("n_np / (2.0 * pi * t_np)**1.5 * exp(-(0.5 * (vpar_np - upar_np)**2 + mu_np * b_norm_np))")
+    return ne.evaluate(
+        "n_np / (2.0 * pi * t_np)**1.5 * exp(-(0.5 * (vpar_np - upar_np)**2 + mu_np * b_norm_np) / t_np)"
+    )
 
 
-def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct, chunks):
+def init_distribution_function(ds_initconfig, ds_fluidmoments, chunks):
     """
     Initialise the distribution function as a Maxwellian + a perturbation using dask.
     """
@@ -95,9 +97,9 @@ def init_Maxwellian(ds_initconfig, ds_fluidmoments, da_density_fluct, chunks):
         relevant_chunks = {k: v for k, v in chunks.items() if k in da_obj.dims}
         return da_obj.chunk(relevant_chunks)
 
-    density = _ensure_chunked(ds_fluidmoments["density"])
-    temp = _ensure_chunked(ds_fluidmoments["temperature"])
-    Upar = _ensure_chunked(ds_fluidmoments["Upar"])
+    density = _ensure_chunked(ds_fluidmoments["density_equil"] + ds_fluidmoments["density_fluct"])
+    temp = _ensure_chunked(ds_fluidmoments["temperature_equil"])
+    Upar = _ensure_chunked(ds_fluidmoments["Upar_equil"])
     B_norm = _ensure_chunked(ds_initconfig["B_norm"])
     vpar = _ensure_chunked(ds_initconfig["vpar"])
     mu = _ensure_chunked(ds_initconfig["mu"])

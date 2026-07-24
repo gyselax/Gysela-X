@@ -282,6 +282,8 @@ int main(int argc, char** argv)
     DFieldMemSpTor2D_host temperature_initconfig_sptor2D_alloc_host(
             "temperature_initconfig_sptor2D",
             idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host
+            Upar_initconfig_sptor2D_alloc_host("Upar_initconfig_sptor2D", idxrange_glob_sptor2d);
     ddc::PdiEvent("read_initial_config")
             .with("R_coord", R_coord_alloc_host)
             .with("Z_coord", Z_coord_alloc_host)
@@ -289,8 +291,9 @@ int main(int argc, char** argv)
             .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_alloc_host))
             .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host))
             .with("safety_factor_tor1", safety_factor_tor1_alloc_host)
-            .with("density", density_initconfig_sptor2D_alloc_host)
-            .with("temperature", temperature_initconfig_sptor2D_alloc_host);
+            .with("density_equil", density_initconfig_sptor2D_alloc_host)
+            .with("temperature_equil", temperature_initconfig_sptor2D_alloc_host)
+            .with("Upar_equil", Upar_initconfig_sptor2D_alloc_host);
     auto B_contra_alloc = ddcHelper::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(B_contra_alloc_host));
@@ -423,7 +426,7 @@ int main(int argc, char** argv)
     timers_init.log("Distribution functions", wtime_step);
 
     //----------------------------------------------
-    // - Poloidal cross-section of the density and temperature
+    // Equilibrium density, temperature and parallel velocity
     // (required for Poisson solver)
     //----------------------------------------------
     auto density_initconfig_sptor2D_alloc = ddc::create_mirror_view_and_copy(
@@ -434,6 +437,10 @@ int main(int argc, char** argv)
             Kokkos::DefaultExecutionSpace(),
             get_field(temperature_initconfig_sptor2D_alloc_host));
     DFieldSpTor2D temperature_initconfig_sptor2D(get_field(temperature_initconfig_sptor2D_alloc));
+    auto Upar_initconfig_sptor2D_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(Upar_initconfig_sptor2D_alloc_host));
+    DFieldSpTor2D Upar_initconfig_sptor2D(get_field(Upar_initconfig_sptor2D_alloc));
 
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
@@ -559,8 +566,8 @@ int main(int argc, char** argv)
             get_const_field(density_initconfig_sptor2D));
     //EB//Constructor is currently causing memory issues
     PolarSplineFEMAdapter poisson_solver(
-            mapping_data
-                    .mapping_tor2d_to_RZ, //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
+            //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
+            mapping_data.mapping_tor2d_to_RZ,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
     poisson_solver.update_coefficients(
@@ -573,8 +580,13 @@ int main(int argc, char** argv)
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
 
     BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
-    ChargeDensityCalculator const
-            compute_rhs(MPI_COMM_WORLD, get_const_field(quadrature_coeffs), Bstars_QNrhs_builder);
+    ChargeDensityCalculator const compute_rhs(
+            MPI_COMM_WORLD,
+            get_const_field(quadrature_coeffs),
+            get_const_field(density_initconfig_sptor2D),
+            get_const_field(temperature_initconfig_sptor2D),
+            get_const_field(Upar_initconfig_sptor2D),
+            Bstars_QNrhs_builder);
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver

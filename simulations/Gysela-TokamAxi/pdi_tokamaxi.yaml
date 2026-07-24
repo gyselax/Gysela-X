@@ -97,15 +97,12 @@ metadata:
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1: tor1_double
 
-data:
-  #-- Fluid moments
-  density_sptor2D: sptor1tor2_double
-  temperature_sptor2D: sptor1tor2_double
-  Upar_sptor2D: sptor1tor2_double
-  
-  #-- Electrostatic potential
-  electrostatic_potential_tor2D: tor1tor2_double
+  #-- Initial equilibrium fluid moments
+  density_equil: sptor1tor2_double
+  temperature_equil: sptor1tor2_double
+  Upar_equil: sptor1tor2_double
 
+data:
   #-- Distribution function
   fdistribu_sptor2Dv2D:
     type: array
@@ -179,7 +176,7 @@ plugins:
       read:
         mu: ~
 
-    #-- Read magnetic config
+    #-- Read initial configuration
     - file: '${initconfig_filename}'
       on_event: [read_initial_config]
       read:
@@ -189,10 +186,9 @@ plugins:
         B_tor2_contra: ~
         B_tor3_contra: ~
         safety_factor_tor1: ~
-        density:
-          variable: density_init
-        temperature:
-          variable: temperature_init
+        density_equil: ~
+        temperature_equil: ~
+        Upar_equil: ~
 
     # -- Read distribution functions of all kinetic species
     - file: '${fdistribu_filename}'

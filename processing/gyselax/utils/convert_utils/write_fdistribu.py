@@ -224,7 +224,6 @@ def write_fdistribu_file(
     iter_glob=0,
     id_run=0,
     iter_fdistribu=0,
-    restart_number=0,
     id_diag=0,
     id_fdistribu=0,
     n_read_workers=_MAX_READ_WORKERS,
@@ -271,7 +270,6 @@ def write_fdistribu_file(
             ("iter_glob", iter_glob),
             ("id_run", id_run),
             ("iter_fdistribu", iter_fdistribu),
-            ("restart_number", restart_number),
             ("id_diag", id_diag),
             ("id_fdistribu", id_fdistribu),
         ]:
