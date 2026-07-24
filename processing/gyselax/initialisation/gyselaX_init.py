@@ -18,16 +18,16 @@ import xarray as xr
 import yaml
 from yaml.loader import SafeLoader
 
+from gyselax.initialisation import init_distribution_function as init_fdistribu
+from gyselax.initialisation import init_electric_potential as init_potential
+from gyselax.initialisation import init_magnetconfig
+from gyselax.initialisation import plotting_initial_state as plotting
 from gyselax.utils.function_utils import (
+    align_chunks,
     save_xarray_dataset,
     save_xarray_dataset_localcluster,
     save_xarray_dataset_threads,
-    align_chunks,
 )
-from gyselax.initialisation import init_magnetconfig
-from gyselax.initialisation import init_distribution_function as init_fdistribu
-from gyselax.initialisation import init_electric_potential as init_potential
-from gyselax.initialisation import plotting_initial_state as plotting
 
 os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 

@@ -12,8 +12,8 @@ Created on 2023-11-17
 """
 
 import matplotlib.pyplot as plt
-import matplotlib.cm as cm
 import numpy as np
+from matplotlib import cm
 
 
 def plot_init_profiles(ds_magnetconf, ds_fluidmoments, save_folder="."):

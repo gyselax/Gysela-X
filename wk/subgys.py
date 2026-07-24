@@ -6,14 +6,14 @@ Supports both interactive and batch modes for running Gysela jobs.
 
 import argparse
 import os
-import sys
 import shutil
 import subprocess
-import yaml
+import sys
 from pathlib import Path
 
-import rungys_utils as run_ut
 import batch_utils as sub_ut
+import rungys_utils as run_ut
+import yaml
 
 
 def run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, nmpi, max_runs, id_run):
@@ -41,7 +41,7 @@ def run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, n
         subprocess.run(run_cmd.split(), check=True)
 
         # Update restart files for next iteration
-        [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+        [_IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
             execfile, run_yaml, resudir, resudir
         )
 
@@ -100,7 +100,7 @@ def submit_job(args):
     run_ut.create_resu_folder(gyseladir, resudir)
 
     # Prepare the restart files (to start or restart a simulation)
-    [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+    [_IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
         execfile, run_yaml, resudir, init_args
     )
 
@@ -199,8 +199,7 @@ Examples:
     # --> Extracting the architecture from GX_ARCH is available
     if os.getenv("GX_ARCH") is not None:
         default_arch = os.getenv("GX_ARCH").replace("/", "_")
-        if default_arch.endswith(".spack"):
-            default_arch = default_arch[:-6]
+        default_arch = default_arch.removesuffix(".spack")
         if "." in default_arch:
             parts = default_arch.split(".")
             default_arch = parts[-1] + "_" + parts[0]

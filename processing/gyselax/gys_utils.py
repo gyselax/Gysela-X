@@ -15,21 +15,27 @@ Example commands that could be added:
 
 from argparse import ArgumentParser
 
-from gyselax.diagnostics.copy_to_netcdf import (
-    setup_copy_to_netcdf_parser,
-    main as copy_to_netcdf_main,
+from gyselax.common import run
+from gyselax.diagnostics.copy_to_hdf5 import (
+    main as copy_to_hdf5_main,
 )
 from gyselax.diagnostics.copy_to_hdf5 import (
     setup_copy_to_hdf5_parser,
-    main as copy_to_hdf5_main,
+)
+from gyselax.diagnostics.copy_to_netcdf import (
+    main as copy_to_netcdf_main,
+)
+from gyselax.diagnostics.copy_to_netcdf import (
+    setup_copy_to_netcdf_parser,
+)
+from gyselax.utils.compare_files import (
+    main as compare_hdf5_main,
 )
 from gyselax.utils.compare_files import (
     setup_compare_hdf5_parser,
-    main as compare_hdf5_main,
 )
-from gyselax.utils.convert_f90 import setup_convert_f90_parser, main as convert_f90_main
-
-from gyselax.common import run
+from gyselax.utils.convert_f90 import main as convert_f90_main
+from gyselax.utils.convert_f90 import setup_convert_f90_parser
 
 
 def main():

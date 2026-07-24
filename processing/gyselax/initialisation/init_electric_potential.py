@@ -61,7 +61,7 @@ def compute_curl(da_V_tor1, da_V_tor2, ds_magnetconf):
         input_core_dims=[["metric1", "metric2"]],
         output_core_dims=[[]],
         vectorize=False,
-        exclude_dims=set(("metric1", "metric2")),
+        exclude_dims={"metric1", "metric2"},
         dask="parallelized",
         output_dtypes=[float],
     )

@@ -4,6 +4,7 @@ on a MR are due to active issues.
 """
 
 import os
+
 import requests
 
 if __name__ == "__main__":

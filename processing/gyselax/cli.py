@@ -19,22 +19,23 @@ Example commands that could be added:
 
 import argparse
 from argparse import ArgumentParser
-from gyselax.initialisation.gyselaX_init import setup_init_parser
-from gyselax.initialisation.gyselaX_init import main as init_main
-from gyselax.diagnostics.compare_slice import setup_compare_slice_parser
+
 from gyselax.diagnostics.compare_slice import main as compare_main
-from gyselax.diagnostics.extract_slice import setup_extract_slice_parser
-from gyselax.diagnostics.extract_slice import main as extract_main
-from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
-from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
-from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
+from gyselax.diagnostics.compare_slice import setup_compare_slice_parser
 from gyselax.diagnostics.copy_to_hdf5 import main as copy_to_hdf5_main
-from gyselax.diagnostics.GAM_dynamics import setup_GAM_dynamics_parser
+from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
+from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
+from gyselax.diagnostics.copy_to_netcdf import setup_copy_to_netcdf_parser
+from gyselax.diagnostics.extract_slice import main as extract_main
+from gyselax.diagnostics.extract_slice import setup_extract_slice_parser
 from gyselax.diagnostics.GAM_dynamics import main as GAM_dynamics_main
-from gyselax.utils.convert_f90 import setup_convert_f90_parser
-from gyselax.utils.convert_f90 import main as convert_f90_main
-from gyselax.utils.compare_f90 import setup_compare_f90_parser
+from gyselax.diagnostics.GAM_dynamics import setup_GAM_dynamics_parser
+from gyselax.initialisation.gyselaX_init import main as init_main
+from gyselax.initialisation.gyselaX_init import setup_init_parser
 from gyselax.utils.compare_f90 import main as compare_f90_main
+from gyselax.utils.compare_f90 import setup_compare_f90_parser
+from gyselax.utils.convert_f90 import main as convert_f90_main
+from gyselax.utils.convert_f90 import setup_convert_f90_parser
 
 
 def main():

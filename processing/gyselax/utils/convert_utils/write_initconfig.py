@@ -1,7 +1,7 @@
 """Write GyselaX_initconfig.nc."""
 
-import numpy as np
 import netCDF4 as nc
+import numpy as np
 
 from gyselax.utils.convert_utils import grids
 

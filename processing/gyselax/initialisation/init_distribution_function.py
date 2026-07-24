@@ -10,9 +10,9 @@ Created on 2024-01-04
 
 import time
 
+import numexpr as ne
 import numpy as np
 import xarray as xr
-import numexpr as ne
 
 
 # Construct a Maxwellian distribution function

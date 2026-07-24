@@ -7,8 +7,10 @@ Usage :
 
 import argparse
 import sys
-from gyselax.diagnostics.Field import Field
+
 import matplotlib.pyplot as plt
+
+from gyselax.diagnostics.Field import Field
 
 
 def time_independent_keys(field):
@@ -112,7 +114,7 @@ def main(args=None):
         print("\nTime dependent keys:")
         for k in common_dep_keys:
             da1, td1, ts1 = dep1[k]
-            _, td2, ts2 = dep2[k]
+            _, _td2, ts2 = dep2[k]
             common_ts = sorted(set(ts1).intersection(ts2))
             time_dim = td1
             other_dims = [d for d in da1.dims if d != time_dim]

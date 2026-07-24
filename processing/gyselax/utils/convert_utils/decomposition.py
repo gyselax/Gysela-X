@@ -2,9 +2,9 @@
 Parallel decomposition, file discovery, and 5D reassembly.
 """
 
+import glob
 import os
 import re
-import glob
 
 F5D_RANK_RE = re.compile(r"f5D_(\d+)_(\d+)-(\d+)-0-0-(\d+)\.h5$")
 RST_RANK_RE = re.compile(r"gys_rst\.sp\d+\.mu(\d+)\.n(\d+)\.fn\.p(\d+)\.h5$")

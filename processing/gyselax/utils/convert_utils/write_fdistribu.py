@@ -7,8 +7,8 @@ to keep the full 5D (species, tor1, tor2, tor3, vpar, mu).
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import numpy as np
 import netCDF4 as nc
+import numpy as np
 
 from . import decomposition, grids
 from .reduction import reduce_phi

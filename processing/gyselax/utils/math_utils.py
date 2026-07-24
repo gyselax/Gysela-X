@@ -1,5 +1,6 @@
-import numpy as np
 import sys
+
+import numpy as np
 
 __all__ = ("get_greville_points", "get_n_break_points")
 

@@ -4,19 +4,19 @@ Utility functions for Gysela-X processing.
 
 import os
 import re
-import time
-from typing import Dict, Any
 import threading
-import psutil
+import time
+from typing import Any
 
-import h5py
-from netCDF4 import Dataset
-import matplotlib.pyplot as plt
-import numpy as np
-import xarray as xr
 import dask
 import dask.array as da
+import h5py
+import matplotlib.pyplot as plt
+import numpy as np
+import psutil
+import xarray as xr
 from dask.distributed import Client, LocalCluster  # pylint: disable=no-name-in-module
+from netCDF4 import Dataset
 
 
 class MemoryMonitor:
@@ -129,27 +129,30 @@ def create_Xarray_from_hdf5_restartfile(hdf5_restart_file):
         ds_gysela = xr.open_dataset(hdf5_restart_file)
     elif hdf5_restart_file.suffix == ".h5":
         with h5py.File(hdf5_restart_file, "r") as h5f:
-            if "species_name" in h5f.keys():
+            if "species_name" in h5f:
                 species_name = h5f["species_name"][()]
-                for i in range(0, len(species_name)):
-                    species_name[i] = species_name[i].decode("utf-8")
+                for i, s_name in enumerate(species_name):
+                    species_name[i] = s_name.decode("utf-8")
             # [TODO] Treat the 5D case with tor3
             ds_gysela = xr.Dataset(
-                data_vars=dict(
-                    electrostatic_potential_tor2D=(["tor1", "tor2"], h5f["electrostatic_potential_tor2D"][()]),
-                    density_sptor2D=(["species", "tor1", "tor2"], h5f["density_sptor2D"][()]),
-                    Upar_sptor2D=(["species", "tor1", "tor2"], h5f["Upar_sptor2D"][()]),
-                    temperature_sptor2D=(["species", "tor1", "tor2"], h5f["temperature_sptor2D"][()]),
-                    fdistribu_sptor2Dv2D=(["species", "tor1", "tor2", "vpar", "mu"], h5f["fdistribu_sptor2Dv2D"][()]),
-                ),
-                coords=dict(
-                    tor1=h5f["tor1"][()],
-                    tor2=h5f["tor2"][()],
-                    vpar=h5f["vpar"][()],
-                    mu=h5f["mu"][()],
-                    species=h5f["species"][()],
-                ),
-                attrs=dict(description="Mesh and initial profiles of GyselaX"),
+                data_vars={
+                    "electrostatic_potential_tor2D": (["tor1", "tor2"], h5f["electrostatic_potential_tor2D"][()]),
+                    "density_sptor2D": (["species", "tor1", "tor2"], h5f["density_sptor2D"][()]),
+                    "Upar_sptor2D": (["species", "tor1", "tor2"], h5f["Upar_sptor2D"][()]),
+                    "temperature_sptor2D": (["species", "tor1", "tor2"], h5f["temperature_sptor2D"][()]),
+                    "fdistribu_sptor2Dv2D": (
+                        ["species", "tor1", "tor2", "vpar", "mu"],
+                        h5f["fdistribu_sptor2Dv2D"][()],
+                    ),
+                },
+                coords={
+                    "tor1": h5f["tor1"][()],
+                    "tor2": h5f["tor2"][()],
+                    "vpar": h5f["vpar"][()],
+                    "mu": h5f["mu"][()],
+                    "species": h5f["species"][()],
+                },
+                attrs={"description": "Mesh and initial profiles of GyselaX"},
             )
 
     return ds_gysela
@@ -315,28 +318,30 @@ def save_xarray_dataset_localcluster(ds, filename, threads=2, max_mem="16GB"):
 
     print(f"--> Computing with {threads} threads and {max_mem} memory threshold")
     dashboard_addr = ":8787"
-    with dask.config.set({"distributed.scheduler.worker-saturation": 1.0}):
-        with LocalCluster(
+    with (
+        dask.config.set({"distributed.scheduler.worker-saturation": 1.0}),
+        LocalCluster(
             n_workers=1, threads_per_worker=threads, memory_limit=max_mem, dashboard_address=dashboard_addr
-        ) as cluster:
-            with Client(cluster) as client:
-                print("\n" + "=" * 70)
-                print(" LIVE DASK DASHBOARD AVAILABLE")
-                print("=" * 70)
-                print("To watch the memory and CPU usage live, follow these 3 steps:\n")
-                print("  STEP 1: Open a NEW terminal on your LOCAL computer (your laptop).")
-                print("  STEP 2: Copy and paste this exact command to create a secure tunnel")
-                print("          (Replace with your actual username and cluster address):")
-                print("          ssh -L 8787:localhost:8787 your_username@cluster_address")
-                print("\n  STEP 3: Open your web browser and go to this link:")
-                print("          http://localhost:8787")
-                print("=" * 70 + "\n")
-                start = time.time()
-                ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
-                end = time.time()
-                write_time = end - start
-                client.close()
-            cluster.close()
+        ) as cluster,
+    ):
+        with Client(cluster) as client:
+            print("\n" + "=" * 70)
+            print(" LIVE DASK DASHBOARD AVAILABLE")
+            print("=" * 70)
+            print("To watch the memory and CPU usage live, follow these 3 steps:\n")
+            print("  STEP 1: Open a NEW terminal on your LOCAL computer (your laptop).")
+            print("  STEP 2: Copy and paste this exact command to create a secure tunnel")
+            print("          (Replace with your actual username and cluster address):")
+            print("          ssh -L 8787:localhost:8787 your_username@cluster_address")
+            print("\n  STEP 3: Open your web browser and go to this link:")
+            print("          http://localhost:8787")
+            print("=" * 70 + "\n")
+            start = time.time()
+            ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+            end = time.time()
+            write_time = end - start
+            client.close()
+        cluster.close()
 
     # --------------------------------------------------------------------------------------
     # Not usable for the moment (jinja2 Template not Found Error : index.html)
@@ -371,9 +376,8 @@ def save_xarray_dataset_threads(ds, filename, threads=2):
 
     start = time.time()
 
-    with dask.config.set(scheduler="threads", num_workers=threads):
-        with MemoryMonitor(interval=0.1) as monitor:
-            ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
+    with dask.config.set(scheduler="threads", num_workers=threads), MemoryMonitor(interval=0.1) as monitor:
+        ds.to_netcdf(filename, compute=True, mode="w", engine="netcdf4", encoding=encoding)
 
     end = time.time()
     write_time = end - start
@@ -393,7 +397,7 @@ def save_xarray_dataset_threads(ds, filename, threads=2):
 def _clean_hdf5_attributes(filename):
     """Helper to remove annoying DIMENSION_LIST attributes."""
     with h5py.File(filename, "r+") as f:
-        for name, dataset in f.items():
+        for dataset in f.values():
             if "DIMENSION_LIST" in dataset.attrs:
                 del dataset.attrs["DIMENSION_LIST"]
 
@@ -406,7 +410,7 @@ def _parse_gb(mem_str: str) -> float:
     return 0.0
 
 
-def align_chunks(mesh_data: Dict[str, Any], chunks: Dict[str, int]) -> Dict[str, int]:
+def align_chunks(mesh_data: dict[str, Any], chunks: dict[str, int]) -> dict[str, int]:
     """
     Adjusts chunk sizes to divide the mesh dimension sizes.
     If a chunk size is not a perfect divisor, it finds the closest perfect
