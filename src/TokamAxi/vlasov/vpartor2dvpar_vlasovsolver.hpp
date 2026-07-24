@@ -8,7 +8,6 @@
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
-#include "geometry_tokamaxi.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
 #include "polar_foot_finder.hpp"
@@ -123,6 +122,8 @@ public:
      * @param[in] electrostatic_potential The electrostatic potential.
      * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential
      * @param[in] dt The timestep.
+     * @param[inout] dt The timestep.
+     * @param[in, out] timers An object containing timers.
      *
      */
     void operator()(
@@ -131,5 +132,5 @@ public:
             DConstFieldTor2D const electrostatic_potential,
             DVectorConstFieldTor2D_cov const gradPhi_cov,
             double dt,
-            std::unordered_map<std::string, double>& timers) const override;
+            Timers& timers) const override;
 };

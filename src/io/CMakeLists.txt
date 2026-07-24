@@ -17,19 +17,19 @@ add_custom_command(
         ${PROJECT_SOURCE_DIR}/.git/HEAD
 )
 
-add_library(gyselax_io_helpers io_helpers.cpp io_run_info.cpp "${VERSION_CPP}")
+add_library(gyselax_io_helpers STATIC io_helpers.cpp io_run_info.cpp "${VERSION_CPP}")
 
 target_include_directories(gyselax_io_helpers PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(gyselax_io_helpers
     PUBLIC
-        DDC::core
-        DDC::pdi
-        gslx::mpi_parallelisation
-        gslx::utils
-        gyselax::geometry_tokamaxi
+    DDC::pdi
+    gslx::mpi_parallelisation
+    gslx::utils
+    gyselax::geometry_tokamaxi
+    gyselax::timers_gyselax
 
-        PDI::PDI_C
+    PDI::PDI_C
 )
 
 target_compile_definitions(gyselax_io_helpers PRIVATE CMAKE_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}")

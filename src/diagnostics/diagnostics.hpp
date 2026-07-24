@@ -10,8 +10,7 @@
 
 #include "BstarTokamAxi.hpp"
 #include "fluid_moments.hpp"
-
-using std::chrono::steady_clock;
+#include "timers.hpp"
 
 /**
  * @brief A class that computes and writes the diagnostics and checkpointing data.
@@ -84,7 +83,7 @@ public:
      * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit The distribution function of all species, distributed in space.
      * @param[in] electrostatic_potential The electrostatic potential.
      * @param[in] is_forced_checkpoint A flag used to force checkpointing after the last iteration of a run.
-     * @param[inout] timers_diagnostics A map containing timers.
+     * @param[in, out] timers An object containing timers.
      */
     template <class IdxRangeFdistribu>
     void operator()(
@@ -94,7 +93,7 @@ public:
             ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,
             ConstField<double, IdxRangeTor2D> const electrostatic_potential,
             bool const force_save,
-            std::unordered_map<std::string, double>& timers_diagnostics)
+            Timers& timers)
     {
         // Write fluid moment diagnostics every `m_dt_diag_fluid_moments` iterations
         if (time_globsimu >= m_next_diag_fluid_moments - 1e-6 * m_dt_diag_fluid_moments) {
@@ -103,7 +102,7 @@ public:
                     time_globsimu,
                     fdistribu_sptor2Dv2D_tor2Dsplit,
                     electrostatic_potential,
-                    timers_diagnostics);
+                    timers);
             m_id_diag_fluid_moments += 1;
             m_next_diag_fluid_moments += m_dt_diag_fluid_moments;
         }
@@ -114,7 +113,7 @@ public:
                     iter_globsimu,
                     time_globsimu,
                     fdistribu_sptor2Dv2D_tor2Dsplit,
-                    timers_diagnostics);
+                    timers);
             m_id_checkpointing += 1;
             m_next_checkpointing += m_dt_checkpointing;
         }
@@ -129,7 +128,7 @@ private:
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
      * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit The distribution function of all species, distributed in space.
      * @param[in] electrostatic_potential The electrostatic potential.
-     * @param[inout] timers_diagnostics A Map containing timers.
+     * @param[in, out] timers An object containing timers.
      */
     template <class IdxRangeFdistribu>
     void diag_fluid_moments(
@@ -137,13 +136,11 @@ private:
             double const time_globsimu,
             ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,
             ConstField<double, IdxRangeTor2D> const electrostatic_potential,
-            std::unordered_map<std::string, double>& timers_diagnostics)
+            Timers& timers)
     {
-        steady_clock::time_point const start_diag_moments = steady_clock::now();
-
         int rank;
         MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-        steady_clock::time_point start_timer;
+        auto wtime = Timers::get_time();
 
         IdxRangeSpTor2D idxrange_glob_sptor2d(
                 IdxRangeSp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)),
@@ -161,9 +158,9 @@ private:
         DFieldSpTor2D temperature_sptor2D(temperature_sptor2D_alloc);
         DFieldSpTor2D Upar_sptor2D(Upar_sptor2D_alloc);
 
+        auto wtime_step = Timers::get_time();
 
         Kokkos::Profiling::pushRegion("(GX) ComputeDiagnostics");
-        start_timer = steady_clock::now();
         // --> Compute Fluid moments and transfer them to Host
         m_fluid_moments.compute_all_moments(
                 MPI_COMM_WORLD,
@@ -171,11 +168,9 @@ private:
                 Upar_sptor2D,
                 temperature_sptor2D,
                 get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
-        timers_diagnostics["Moments/computation"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        timers.log("Moments/computation", wtime_step);
 
         // --> Transfer the fluid moments
-        start_timer = steady_clock::now();
         auto density_sptor2D_host_alloc = ddc::create_mirror_view_and_copy(density_sptor2D);
         auto temperature_sptor2D_host_alloc = ddc::create_mirror_view_and_copy(temperature_sptor2D);
         auto Upar_sptor2D_host_alloc = ddc::create_mirror_view_and_copy(Upar_sptor2D);
@@ -188,12 +183,10 @@ private:
                 = ddc::create_mirror_view_and_copy(electrostatic_potential);
         DConstFieldTor2D_host electrostatic_potential_host(electrostatic_potential_host_alloc);
 
-        timers_diagnostics["Moments/GPU-CPU transfers"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        timers.log("Moments/GPU-CPU transfers", wtime_step);
         Kokkos::Profiling::popRegion();
 
         Kokkos::Profiling::pushRegion("(GX) WriteDiagnostics");
-        start_timer = steady_clock::now();
 
         if (rank == 0) {
             std::cout << " ---> Save diagnostic " << m_id_diag_fluid_moments << " at iteration "
@@ -208,12 +201,10 @@ private:
                     .with("electrostatic_potential", electrostatic_potential_host);
         }
 
-        timers_diagnostics["Moments/file writing"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        timers.log("Moments/file writing", wtime_step);
         Kokkos::Profiling::popRegion();
 
-        timers_diagnostics["Moments"]
-                += std::chrono::duration<double>(steady_clock::now() - start_diag_moments).count();
+        timers.log("Moments", wtime);
     }
 
     /**
@@ -222,31 +213,28 @@ private:
      * @param[in] iter_globsimu Number of the current iteration including all past restarts.
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
      * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit The distribution function of all species, distributed in space.
-     * @param[inout] timers_diagnostics A Map containing timers.
+     * @param[in, out] timers An object containing timers.
      */
     template <class IdxRangeFdistribu>
     void diag_checkpointing(
             int64_t const iter_globsimu,
             double const time_globsimu,
             ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,
-            std::unordered_map<std::string, double>& timers_diagnostics)
+            Timers& timers)
     {
-        steady_clock::time_point const start_diag_restart = steady_clock::now();
-
         int rank;
         MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-        steady_clock::time_point start_timer;
+        auto wtime = Timers::get_time();
+        auto wtime_step = Timers::get_time();
 
         // --> Transfer the distribution function
         Kokkos::Profiling::pushRegion("(GX) ComputeCheckpointing");
-        start_timer = steady_clock::now();
         auto fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc
                 = ddc::create_mirror_view_and_copy(fdistribu_sptor2Dv2D_tor2Dsplit);
         DConstFieldSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
                 fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc);
 
-        timers_diagnostics["Checkpointing/GPU-CPU transfers"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        timers.log("Checkpointing/GPU-CPU transfers", wtime_step);
         Kokkos::Profiling::popRegion();
 
         if (rank == 0) {
@@ -255,7 +243,6 @@ private:
         }
 
         Kokkos::Profiling::pushRegion("(GX) WriteCheckpointing");
-        start_timer = steady_clock::now();
 
         // ID of the last diagnostics
         int64_t const id_diag_last_fluid_moments = m_id_diag_fluid_moments - 1;
@@ -267,11 +254,9 @@ private:
                 .with("id_run", m_id_run)
                 .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
 
-        timers_diagnostics["Checkpointing/file writing"]
-                += std::chrono::duration<double>(steady_clock::now() - start_timer).count();
+        timers.log("Checkpointing/file writing", wtime_step);
         Kokkos::Profiling::popRegion();
 
-        timers_diagnostics["Checkpointing"]
-                += std::chrono::duration<double>(steady_clock::now() - start_diag_restart).count();
+        timers.log("Checkpointing", wtime);
     }
 };

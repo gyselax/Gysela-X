@@ -2,7 +2,11 @@
 
 #pragma once
 
+#include <iomanip>
+#include <iostream>
 #include <string>
+
+#include "timers.hpp"
 
 /**
  * @brief Get git branch and commit for a repository.
@@ -93,7 +97,40 @@ void write_timers_to_file(
         int rank,
         int64_t run_number,
         int64_t nbiter,
-        const std::unordered_map<std::string, double>& timers_init,
-        const std::unordered_map<std::string, double>& timers_timestepper,
-        const std::unordered_map<std::string, double>& timers_diagnostics,
-        const std::string& output_file = "Gysela_info.out");
+        Timers const& timers_init,
+        Timers const& timers_timestepper,
+        Timers const& timers_diagnostics,
+        std::string const& output_file = "Gysela_info.out");
+
+/**
+ * @brief Write results for a given timer in a stream.
+ *
+ * @param sout Out stream to write in.
+ * @param section_name Name of the timer section.
+ * @param timers Timers object.
+ */
+void print_timers(auto& sout, std::string const& section_name, Timers const& timers)
+{
+    // Get the total time for the section
+    double total = timers.total();
+
+    sout << "Time for " << section_name << " = " << total << " s" << std::endl;
+    for (auto const& [name, time] : timers) {
+        // Exclude TOTAL for the section
+        if (name.compare("TOTAL") == 0)
+            continue;
+        // Only count first-level timers (not xxx/yyy)
+        if (name.find("/") == std::string::npos) {
+            sout << " - " << std::setw(25) << std::left << name << " = " << time << " s"
+                 << std::endl;
+            // Look for second-level timers (xxx/yyy) for the current timer
+            for (auto const& [name_sub, time_sub] : timers) {
+                if (name_sub.find(name + "/") == 0) {
+                    size_t istart = name.length() + 1;
+                    sout << "    | " << std::setw(25) << std::left << name_sub.substr(istart)
+                         << " = " << time_sub << " s" << std::endl;
+                }
+            }
+        }
+    }
+}

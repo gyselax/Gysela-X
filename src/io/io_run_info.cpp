@@ -10,7 +10,6 @@
 #include <memory>
 #include <sstream>
 #include <string>
-#include <unordered_map>
 
 #include <libgen.h>
 #include <limits.h>
@@ -230,21 +229,23 @@ void write_run_info(int rank, int nmpi, const std::string& output_file)
     std::string processor = get_processor_info();
 
     std::ostringstream version_info;
-    version_info << "============================================================\n";
-    version_info << "GyselaX Simulation - Version Information\n";
-    version_info << "============================================================\n";
-    version_info << "Date: " << timestamp << "\n";
-    version_info << "Hostname: " << hostname << "\n";
-    version_info << "User: " << username << "\n";
-    version_info << "MPI Processes: " << nmpi << "\n";
-    version_info << "C++ Compiler: " << compiler << "\n";
-    version_info << "Processor: " << processor << "\n\n";
-    version_info << "Git Branch: " << gyselax_branch << "\n\n";
-    version_info << "Git Commits:\n";
-    version_info << "- GyselaX: " << gyselax_commit << "\n";
-    version_info << "- gyselalibxx: " << gyselalibxx_commit << "\n";
-    version_info << "- gysela_magnet_conf: " << gysela_magnet_conf_commit << "\n";
-    version_info << "============================================================\n";
+    version_info << "============================================================" << std::endl;
+    version_info << "GyselaX Simulation - Version Information" << std::endl;
+    version_info << "============================================================" << std::endl;
+    version_info << "Date: " << timestamp << std::endl;
+    version_info << "Hostname: " << hostname << std::endl;
+    version_info << "User: " << username << std::endl;
+    version_info << "MPI Processes: " << nmpi << std::endl;
+    version_info << "C++ Compiler: " << compiler << std::endl;
+    version_info << "Processor: " << processor << std::endl;
+    version_info << std::endl;
+    version_info << "Git Branch: " << gyselax_branch << std::endl;
+    version_info << std::endl;
+    version_info << "Git Commits:" << std::endl;
+    version_info << "- GyselaX: " << gyselax_commit << std::endl;
+    version_info << "- gyselalibxx: " << gyselalibxx_commit << std::endl;
+    version_info << "- gysela_magnet_conf: " << gysela_magnet_conf_commit << std::endl;
+    version_info << "============================================================" << std::endl;
 
     std::cout << version_info.str() << std::flush;
 
@@ -258,10 +259,10 @@ void write_timers_to_file(
         int rank,
         int64_t run_number,
         int64_t nbiter,
-        const std::unordered_map<std::string, double>& timers_init,
-        const std::unordered_map<std::string, double>& timers_timestepper,
-        const std::unordered_map<std::string, double>& timers_diagnostics,
-        const std::string& output_file)
+        Timers const& timers_init,
+        Timers const& timers_timestepper,
+        Timers const& timers_diagnostics,
+        std::string const& output_file)
 {
     if (rank != 0) {
         return;
@@ -272,38 +273,11 @@ void write_timers_to_file(
         return;
     }
 
-    info_file << "\n--- Run " << run_number << " (" << nbiter << " iterations) ---\n";
+    info_file << std::endl;
+    info_file << "--- Run " << run_number << " (" << nbiter << " iterations) ---";
+    info_file << std::endl;
 
-    auto print_section = [&](const std::string& section_name,
-                             const std::unordered_map<std::string, double>& timers) {
-        double total = 0.;
-        if (timers.find("TOTAL") != timers.end())
-            total = timers.at("TOTAL");
-        else {
-            for (auto timer : timers) {
-                if (timer.first.find("/") == std::string::npos)
-                    total += timer.second;
-            }
-        }
-
-        info_file << "Timers for " << section_name << " = " << total << " s\n";
-        for (auto timer : timers) {
-            if (timer.first.compare("TOTAL") == 0)
-                continue;
-            if (timer.first.find("/") == std::string::npos) {
-                info_file << " - " << timer.first << " = " << timer.second << " s\n";
-                for (auto subtimer : timers) {
-                    if (subtimer.first.find(timer.first + "/") == 0) {
-                        size_t istart = timer.first.length() + 1;
-                        info_file << "    | " << subtimer.first.substr(istart) << " = "
-                                  << subtimer.second << " s\n";
-                    }
-                }
-            }
-        }
-    };
-
-    print_section("initialisation", timers_init);
-    print_section("timestepper", timers_timestepper);
-    print_section("diagnostics", timers_diagnostics);
+    print_timers(info_file, "initialisation", timers_init);
+    print_timers(info_file, "timestepper", timers_timestepper);
+    print_timers(info_file, "diagnostics", timers_diagnostics);
 }

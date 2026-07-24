@@ -10,17 +10,18 @@ target_include_directories("time_integration_tokamaxi"
 
 target_link_libraries("time_integration_tokamaxi"
     PUBLIC
-        DDC::core
-        DDC::pdi
-        gslx::mpi_parallelisation
-        gslx::speciesinfo
-        gslx::utils
-        gyselax::collisions_tokamaxi
-        gyselax::fluidmoments_gyselax
-        gyselax::diagnostics_gyselax
-        gyselax::gyrokinetic_tokamaxi
-        gyselax::poisson_tokamaxi
-        gyselax::vlasov_tokamaxi
+    DDC::core
+    DDC::pdi
+    gslx::mpi_parallelisation
+    gslx::speciesinfo
+    gslx::utils
+    gyselax::collisions_tokamaxi
+    gyselax::fluidmoments_gyselax
+    gyselax::diagnostics_gyselax
+    gyselax::gyrokinetic_tokamaxi
+    gyselax::poisson_tokamaxi
+    gyselax::timers_gyselax
+    gyselax::vlasov_tokamaxi
 )
 
 add_library("gyselax::time_integration_tokamaxi" ALIAS "time_integration_tokamaxi")
