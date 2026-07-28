@@ -123,7 +123,7 @@ data:
   electrostatic_potential_tor3D: tor3D_double
 
   #-- Distribution function
-  fdistribu_sptor3Dv2D:
+  fdistribu:
     type: array
     subtype: double
     size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
