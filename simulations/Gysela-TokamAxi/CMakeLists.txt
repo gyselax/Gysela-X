@@ -24,7 +24,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselax::coord_transformations_tokamaxi
     gyselax::fluidmoments_gyselax
     gyselax::geometry_tokamaxi
-    gyselax::gyrokinetic_tokamaxi
+    gyselax::gyrokinetic
     gyselax::math_tools_tokamaxi
     gyselax::poisson_tokamaxi
     gyselax::time_integration_tokamaxi

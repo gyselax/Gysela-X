@@ -6,11 +6,12 @@
 
 #include <ddc/ddc.hpp>
 
-#include "BstarTokamAxi.hpp"
+#include "Bstar.hpp"
 #include "ddc_helper.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "quadrature.hpp"
+#include "spline_definitions_tokamaxi.hpp"
 
 /**
  * @brief A class which computes charges density required for RHS of Quasi-neutrality solver.
@@ -29,7 +30,9 @@ private:
     DConstFieldSpTor2D m_density_equil;
     DConstFieldSpTor2D m_temperature_equil;
     DConstFieldSpTor2D m_Upar_equil;
-    BstarTokamAxi m_Bstars_op;
+
+    using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+    BstarType m_Bstars_op;
 
 public:
     /**
@@ -47,7 +50,7 @@ public:
             DConstFieldSpTor2D density_equil,
             DConstFieldSpTor2D temperature_equil,
             DConstFieldSpTor2D Upar_equil,
-            BstarTokamAxi Bstars_op);
+            BstarType Bstars_op);
 
     /**
      * @brief Computes the charge density from the distribution function.

@@ -14,7 +14,7 @@ ChargeDensityCalculator::ChargeDensityCalculator(
         DConstFieldSpTor2D density_equil,
         DConstFieldSpTor2D temperature_equil,
         DConstFieldSpTor2D Upar_equil,
-        BstarTokamAxi Bstars_op)
+        BstarType Bstars_op)
     : m_comm(comm)
     , m_quadrature(quadrature_coeffs)
     , m_density_equil(density_equil)
@@ -28,7 +28,7 @@ void ChargeDensityCalculator::operator()(
         DFieldTor2D charge_density,
         DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const
 {
-    DConstFieldTor2D magnetic_field_proxy = m_Bstars_op.get_magnetic_field();
+    BstarType const Bstars_op_proxy = m_Bstars_op;
     DConstFieldSpTor2D const density_equil_proxy = get_const_field(m_density_equil);
     DConstFieldSpTor2D const temperature_equil_proxy = get_const_field(m_temperature_equil);
     DConstFieldSpTor2D const Upar_equil_proxy = get_const_field(m_Upar_equil);
@@ -69,15 +69,14 @@ void ChargeDensityCalculator::operator()(
                     double const inv_2piT = 1. / (2. * M_PI * temperature_equil_s);
                     double const coeff_maxw = Kokkos::sqrt(inv_2piT) * inv_2piT;
                     double const energy = (0.5 * (vpar - Upar_equil_s) * (vpar - Upar_equil_s)
-                                           + mu * magnetic_field_proxy(idx_tor2d))
+                                           + mu * Bstars_op_proxy.get_B_norm(idx_tor2d))
                                           / temperature_equil_s;
                     double const fequil_s = coeff_maxw * density_equil_s * Kokkos::exp(-energy);
 
                     // Computation of sum_s int_{vpar} int_{mu} J_v q_s (f_s-f_{s,equil}) dvpar dmu
                     // [TODO] Add gyroaverage operator
                     double const twopi_Bstar_s
-                            = 2. * M_PI
-                              * BstarTokamAxi::compute_bstar(idx_sptor2dvpar, magnetic_field_proxy);
+                            = 2. * M_PI * Bstars_op_proxy.get_Bstar_parallel(idx_sptor2dvpar);
                     sum += kinetic_charges(isp) * twopi_Bstar_s
                            * (allfdistribu_tor2Dsplit(isp, idx_tor2dv2d) - fequil_s);
                 }

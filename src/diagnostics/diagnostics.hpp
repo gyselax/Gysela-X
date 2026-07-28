@@ -8,17 +8,18 @@
 
 #include <ddc/ddc.hpp>
 
-#include "BstarTokamAxi.hpp"
+#include "Bstar.hpp"
 #include "fluid_moments.hpp"
 #include "timers.hpp"
 
 /**
  * @brief A class that computes and writes the diagnostics and checkpointing data.
  */
+template <class BstarOp>
 class Diagnostics
 {
 private:
-    FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D> m_fluid_moments;
+    FluidMoments<BstarOp, IdxRangeSpTor2DV2D> m_fluid_moments;
     int64_t m_id_run;
     int64_t m_id_diag_fluid_moments;
     double m_dt_diag_fluid_moments;
@@ -40,7 +41,7 @@ public:
      * @param[in] dt_checkpointing Simulation time between calls to the checkpointing.
      */
     Diagnostics(
-            FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D> fluid_moments,
+            FluidMoments<BstarOp, IdxRangeSpTor2DV2D> fluid_moments,
             int64_t const id_run,
             double const time_start_run,
             int64_t const id_diag_fluid_moments,

@@ -94,6 +94,11 @@ metadata:
   B_tor2_contra: tor1tor2_double
   B_tor3_contra: tor1tor2_double
 
+  #-- Magnetic config: mu0J_contra
+  mu0J_tor1_contra: tor1tor2_double
+  mu0J_tor2_contra: tor1tor2_double
+  mu0J_tor3_contra: tor1tor2_double
+
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1: tor1_double
 
@@ -185,6 +190,9 @@ plugins:
         B_tor1_contra: ~
         B_tor2_contra: ~
         B_tor3_contra: ~
+        mu0J_tor1_contra: ~
+        mu0J_tor2_contra: ~
+        mu0J_tor3_contra: ~
         safety_factor_tor1: ~
         density_equil: ~
         temperature_equil: ~

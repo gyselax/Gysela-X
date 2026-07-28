@@ -13,7 +13,7 @@ PredCorr::PredCorr(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
         IVlasovSolver const& vlasov_solver,
         IQNSolver const& qn_solver,
-        Diagnostics& diagnostics,
+        Diagnostics<BstarType>& diagnostics,
         double deltat,
         int64_t nbstep_collisions,
         int64_t max_iter_pred_corr)
