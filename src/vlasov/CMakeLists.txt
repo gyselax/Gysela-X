@@ -12,6 +12,7 @@ target_link_libraries(vlasov_gyselax INTERFACE
 	gslx::utils
 	gyselax::coord_transformations_tokamaxi
 	gyselax::coord_transformations_gyselax
+	gyselax::gyrokinetic
 )
 add_library(gyselax::vlasov_gyselax ALIAS vlasov_gyselax)
 

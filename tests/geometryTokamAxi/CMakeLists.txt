@@ -14,7 +14,7 @@ target_link_libraries(unit_tests_geometryTokamAxi
         gslx::utils
         gyselax::fluidmoments_gyselax
         gyselax::geometry_tokamaxi
-	gyselax::gyrokinetic_tokamaxi
+	    gyselax::gyrokinetic
         gyselax::initialisation_tokamaxi
 )
 

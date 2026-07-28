@@ -350,6 +350,11 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             raise ValueError(
                 f"I have been, and always shall be, your friend. But you have chosen an invalid magnet configuration type: {magnet_cnfg_type}"
             )
+        # If Bstar=B, mu0.J_contra = 0.
+        if dic_geom.get("BstarEqB"):
+            ds_magnetfield["mu0J_tor1_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor1_contra"])
+            ds_magnetfield["mu0J_tor2_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor2_contra"])
+            ds_magnetfield["mu0J_tor3_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor3_contra"])
 
         # Normalisation with rhostar
         length_normalisation = dic_geom["rhostar"]
@@ -415,6 +420,10 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         ds_magnetfield["B_tor1_contra"] = ds_magnetfield["B_tor1_contra"] * unit_inv_length
         ds_magnetfield["B_tor2_contra"] = ds_magnetfield["B_tor2_contra"] * unit_inv_length
         ds_magnetfield["B_tor3_contra"] = ds_magnetfield["B_tor3_contra"] * unit_inv_length
+
+        ds_magnetfield["mu0J_tor1_contra"] = ds_magnetfield["mu0J_tor1_contra"] * unit_inv_length
+        ds_magnetfield["mu0J_tor2_contra"] = ds_magnetfield["mu0J_tor2_contra"] * unit_inv_length_square
+        ds_magnetfield["mu0J_tor3_contra"] = ds_magnetfield["mu0J_tor3_contra"] * unit_inv_length_square
 
         ds_radialprofiles.coords["tor1"] = ds_radialprofiles.coords["tor1"] * unit_length
         ds_fluidmoments.coords["tor1"] = ds_fluidmoments.coords["tor1"] * unit_length

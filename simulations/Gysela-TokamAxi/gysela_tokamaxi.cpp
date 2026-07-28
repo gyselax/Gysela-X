@@ -7,7 +7,7 @@
 #include <paraconf.h>
 #include <pdi.h>
 
-#include "BstarTokamAxi.hpp"
+#include "Bstar.hpp"
 #include "advection_field_tor2d.hpp"
 #include "advection_field_vpar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -51,6 +51,7 @@ namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
+using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
 
 void display_help(std::string const& exe)
 {
@@ -267,29 +268,37 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read magnetic and initial configuration
     // -- Read R_coord and Z_coord
-    // -- Read B contravariant component
+    // -- Read B contravariant components
+    // -- Read mu0J contravariant components
     // -- Read safety factor
     // -- Read density (defined externally)
     // -- Read temperature (defined externally)
     //----------------------------------------------
-    DFieldMemTor2D_host R_coord_alloc_host("R_coord", idxrange_glob_tor2d);
-    DFieldMemTor2D_host Z_coord_alloc_host("Z_coord", idxrange_glob_tor2d);
-    DFieldMemTor1_host safety_factor_tor1_alloc_host("safety_factor_tor1", idxrange_glob_tor1);
-    DVectorFieldMemTor2D_host<Rho, Theta, Phi> B_contra_alloc_host("B_contra", idxrange_glob_tor2d);
+    DFieldMemTor2D_host R_coord_alloc_host("R_coord_host", idxrange_glob_tor2d);
+    DFieldMemTor2D_host Z_coord_alloc_host("Z_coord_host", idxrange_glob_tor2d);
+    DFieldMemTor1_host safety_factor_tor1_alloc_host("safety_factor_tor1_host", idxrange_glob_tor1);
+    DVectorFieldMemTor2D_host<Rho, Theta, Phi>
+            B_contra_alloc_host("B_contra_host", idxrange_glob_tor2d);
+    DVectorFieldMemTor2D_host<Rho, Theta, Phi>
+            mu0J_contra_alloc_host("mu0J_contra_host", idxrange_glob_tor2d);
     DFieldMemSpTor2D_host density_initconfig_sptor2D_alloc_host(
-            "density_initconfig_sptor2D",
+            "density_initconfig_sptor2D_host",
             idxrange_glob_sptor2d);
     DFieldMemSpTor2D_host temperature_initconfig_sptor2D_alloc_host(
-            "temperature_initconfig_sptor2D",
+            "temperature_initconfig_sptor2D_host",
             idxrange_glob_sptor2d);
-    DFieldMemSpTor2D_host
-            Upar_initconfig_sptor2D_alloc_host("Upar_initconfig_sptor2D", idxrange_glob_sptor2d);
+    DFieldMemSpTor2D_host Upar_initconfig_sptor2D_alloc_host(
+            "Upar_initconfig_sptor2D_host",
+            idxrange_glob_sptor2d);
     ddc::PdiEvent("read_initial_config")
             .with("R_coord", R_coord_alloc_host)
             .with("Z_coord", Z_coord_alloc_host)
             .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_alloc_host))
             .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_alloc_host))
             .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host))
+            .with("mu0J_tor1_contra", ddcHelper::get<Rho>(mu0J_contra_alloc_host))
+            .with("mu0J_tor2_contra", ddcHelper::get<Theta>(mu0J_contra_alloc_host))
+            .with("mu0J_tor3_contra", ddcHelper::get<Phi>(mu0J_contra_alloc_host))
             .with("safety_factor_tor1", safety_factor_tor1_alloc_host)
             .with("density_equil", density_initconfig_sptor2D_alloc_host)
             .with("temperature_equil", temperature_initconfig_sptor2D_alloc_host)
@@ -298,6 +307,10 @@ int main(int argc, char** argv)
             Kokkos::DefaultExecutionSpace(),
             get_field(B_contra_alloc_host));
     DVectorFieldTor2D<Rho, Theta, Phi> B_contra(get_field(B_contra_alloc));
+    auto mu0J_contra_alloc = ddcHelper::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(mu0J_contra_alloc_host));
+    DVectorFieldTor2D<Rho, Theta, Phi> mu0J_contra(get_field(mu0J_contra_alloc));
 
     //-------------------------------------------------------------------
     // Definition of the 3D mapping and the metric tensor evaluator
@@ -342,28 +355,16 @@ int main(int argc, char** argv)
     gradient_cov(gradB_cov, get_const_field(B_norm));
 
     //-------------------------------------------------------------
-    // Computation of Bstar contravariant components
+    // Initialisation of Bstar operator for Bstar_parallel and Bstar
+    //  contravariant component computation
     //-------------------------------------------------------------
-    IdxRangeSpTor2DVpar idxrange_glob_Bstar(idxrange_glob_sptor2Dv2D);
-    DVectorFieldMemSpTor2DVpar<Rho, Theta, Phi>
-            Bstar_contra_alloc("gradB_cov", idxrange_glob_Bstar);
-    DVectorFieldSpTor2DVpar<Rho, Theta, Phi> Bstar_contra(get_field(Bstar_contra_alloc));
-    //[TODO] Replace by the computation of Bstar contravariant components in a more general case
-    const std::source_location location = std::source_location::current();
-    ddc::parallel_for_each(
-            location.function_name(),
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_Bstar,
-            KOKKOS_LAMBDA(IdxSpTor2DVpar const idx_Bstar) {
-                IdxTor2D idx_B(idx_Bstar);
-                ddcHelper::get<Rho>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Rho>(B_contra)(idx_B);
-                ddcHelper::get<Theta>(Bstar_contra)(idx_Bstar)
-                        = ddcHelper::get<Theta>(B_contra)(idx_B);
-                ddcHelper::get<Phi>(Bstar_contra)(idx_Bstar) = ddcHelper::get<Phi>(B_contra)(idx_B);
-            });
+    BstarType Bstars_op(
+            mapping_data.mapping_tor3d_to_cartesian,
+            get_const_field(B_contra),
+            get_const_field(B_norm),
+            get_const_field(mu0J_contra));
 
     timers_init.log("Magnetic configuration", wtime_step);
-
 
     //----------------------------------------------
     // - Read the distribution function (sp, tor1, tor2, vpar, mu)
@@ -456,13 +457,13 @@ int main(int argc, char** argv)
     AdvecFieldVpar advection_field_vpar(
             mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
-            get_const_field(Bstar_contra),
-            get_const_field(gradB_cov));
+            get_const_field(gradB_cov),
+            Bstars_op);
     AdvecFieldTor2D advection_field_tor2d(
             mapping_data.mapping_tor3d_to_cartesian,
             get_const_field(B_contra),
-            get_const_field(Bstar_contra),
-            get_const_field(gradB_cov));
+            get_const_field(gradB_cov),
+            Bstars_op);
 
     // Create a timestepper to calculate the foot of the characteristics in the advection
     EulerBuilder characteristic_timestepper_euler;
@@ -532,8 +533,12 @@ int main(int argc, char** argv)
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc("Bstars_coll", idxrange_Bstar_coll);
     DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
-    BstarTokamAxi Bstars_coll_builder(get_const_field(Bnorm_coll_alloc));
-    Bstars_coll_builder(Bstars_coll);
+    BstarType Bstars_coll_op(
+            mapping_data.mapping_tor3d_to_cartesian,
+            get_const_field(B_contra),
+            get_const_field(Bnorm_coll_alloc),
+            get_const_field(mu0J_contra));
+    Bstars_coll_op(Bstars_coll);
 
     CollisionConfigurationSpTor2DV2D const collision_configuration(
             conf_gyselax,
@@ -579,14 +584,13 @@ int main(int argc, char** argv)
     DFieldMemV2D const quadrature_coeffs(
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
 
-    BstarTokamAxi Bstars_QNrhs_builder(get_const_field(B_norm));
     ChargeDensityCalculator const compute_rhs(
             MPI_COMM_WORLD,
             get_const_field(quadrature_coeffs),
             get_const_field(density_initconfig_sptor2D),
             get_const_field(temperature_initconfig_sptor2D),
             get_const_field(Upar_initconfig_sptor2D),
-            Bstars_QNrhs_builder);
+            Bstars_op);
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
@@ -597,8 +601,7 @@ int main(int argc, char** argv)
     //--> Initialisation of the fluid moments
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs));
-    FluidMoments<BstarTokamAxi, IdxRangeSpTor2DV2D>
-            fluid_moments_op(integrate_v2d, Bstars_QNrhs_builder);
+    FluidMoments<BstarType, IdxRangeSpTor2DV2D> fluid_moments_op(integrate_v2d, Bstars_op);
 
     timers_init.log("Fluid moments", wtime_step);
 
