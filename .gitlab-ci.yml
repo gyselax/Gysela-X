@@ -71,7 +71,7 @@ cppcheck_static_analysis:
   script: |
     export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/serial
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
-    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake src simulations tests --disable-style 2> >(tee err.txt)
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake src simulations tests --disable-style -j 4 2> >(tee err.txt)
     n_src_errors=$(grep "${CI_PROJECT_DIR}/src" err.txt -c || true)
     n_simu_errors=$(grep "${CI_PROJECT_DIR}/simulations" err.txt -c || true)
     n_test_errors=$(grep "${CI_PROJECT_DIR}/tests" err.txt -c || true)
