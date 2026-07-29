@@ -6,8 +6,6 @@ project(gyselaX C CXX)
 ## Use CTest for running tests
 include(CTest)
 
-find_package(GTest "1.12" QUIET)
-
 ## Look for a pre-installed paraconf
 find_package(paraconf REQUIRED COMPONENTS C)
 
@@ -17,7 +15,6 @@ find_package(paraconf REQUIRED COMPONENTS C)
 set(GYSELALIBXX_BUILD_TESTING OFF)
 set(GYSELALIBXX_BUILD_SIMULATIONS OFF)
 set(GYSELALIBXX_BUILD_DOCUMENTATION OFF)
-set(GYSELALIBXX_INCLUDE_TESTING_DEPENDENCIES ON)
 
 
 ###############################################################################################
@@ -63,12 +60,8 @@ endif()
 
 ## if tests are enabled, build the tests in `tests/`
 if("${GYSELAX_BUILD_TESTING}")
-    if(NOT "${GYSELALIBXX_INCLUDE_TESTING_DEPENDENCIES}")
-      find_package(GTest "1.12")
-      if(NOT "${GTest_FOUND}")
-        add_subdirectory("gyselalibxx/vendor/googletest/" "googletest") # SYSTEM)
-      endif()
-    endif()
+    find_package(GTest "1.12")
+
     add_subdirectory(tests/)
 endif()
 
