@@ -41,9 +41,6 @@ if("${GYSELAX_BUILD_DOCUMENTATION}")
   add_subdirectory(docs/)
 endif()
 
-## Turn off documentation for subpackages
-set(BUILD_DOCUMENTATION OFF)
-
 
 ###############################################################################################
 #                              Build libraries and executables
@@ -55,9 +52,6 @@ set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
 
 ## Link to Gyselalibxx++ library
 add_subdirectory(gyselalibxx EXCLUDE_FROM_ALL)
-
-## Change the C++ flags to the Gysela-X++ specific ones
-set(CMAKE_CXX_FLAGS "${GYSELAX_DEFAULT_CXX_FLAGS} ${CMAKE_CXX_FLAGS}")
 
 ## Get the main code in `src/`
 add_subdirectory(src/)
