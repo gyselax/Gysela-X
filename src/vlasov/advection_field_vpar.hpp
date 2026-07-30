@@ -98,10 +98,11 @@ public:
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
         //--> vE.gradx^i = 1/Bstars [Tor3,x^i]
         DVector<Tor1, Tor2, Tor3> vE_contra_point = m_calculate_poisson_bracket(
-                gradPhi_cov_point,
-                id,
-                m_B_contra(itor2d),
-                coord_point);
+                                                            gradPhi_cov_point,
+                                                            id,
+                                                            m_B_contra(itor2d),
+                                                            coord_point)
+                                                    / Bstar_parallel_point;
         //--> vE.gradB
         double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
         //--> Return:  - mus / sqrt(hat_As) * bstars.gradB -
