@@ -44,8 +44,8 @@ ddc::SplineBuilderClosure constexpr SplineTor1ClosureOuter = ddc::SplineBuilderC
 ddc::SplineBuilderClosure constexpr SplineTor2Closure = ddc::SplineBuilderClosure::PERIODIC;
 ddc::SplineBuilderClosure constexpr SplineVparClosure
         = ddc::SplineBuilderClosure::HOMOGENEOUS_HERMITE;
-ExtrapolationRule constexpr SplineVparExtrapolation = ExtrapolationRule::CONSTANT;
-ExtrapolationRule constexpr SplineTor2Extrapolation = ExtrapolationRule::PERIODIC;
+using SplineVparExtrapolation = ExtrapolationRule::Constant;
+using SplineTor2Extrapolation = ExtrapolationRule::Periodic;
 
 using SplineInterpPointsR = ddcHelper::NonUniformInterpolationPoints<
         BSplinesTor1,
