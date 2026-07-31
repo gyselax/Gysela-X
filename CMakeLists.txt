@@ -1,13 +1,10 @@
 # SPDX-License-Identifier: MIT
 
 cmake_minimum_required(VERSION 3.25)
-project(gyselaX C CXX)
+project(gyselaX LANGUAGES CXX)
 
 ## Use CTest for running tests
 include(CTest)
-
-## Look for a pre-installed paraconf
-find_package(paraconf REQUIRED COMPONENTS C)
 
 ###############################################################################################
 #                           List of options for Gyselalib++ library
@@ -60,7 +57,7 @@ endif()
 
 ## if tests are enabled, build the tests in `tests/`
 if("${GYSELAX_BUILD_TESTING}")
-    find_package(GTest "1.12")
+    find_package(GTest 1.12 REQUIRED)
 
     add_subdirectory(tests/)
 endif()
