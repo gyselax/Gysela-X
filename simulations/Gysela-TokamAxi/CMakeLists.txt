@@ -8,18 +8,18 @@ add_executable(Gysela-TokamAxi
 target_link_libraries(Gysela-TokamAxi PUBLIC
     DDC::core
     DDC::pdi
-    gslx::advection
-    gslx::collisions
-    gslx::coord_transformations
-    gslx::interpolation
-    gslx::io
-    gslx::mpi_parallelisation
-    gslx::paraconfpp
-    gslx::pde_solvers
-    gslx::quadrature
-    gslx::speciesinfo
-    gslx::timestepper
-    gslx::utils
+    gyselalibxx::advection
+    gyselalibxx::collisions
+    gyselalibxx::coord_transformations
+    gyselalibxx::interpolation
+    gyselalibxx::io
+    gyselalibxx::mpi_parallelisation
+    gyselalibxx::paraconfpp
+    gyselalibxx::pde_solvers
+    gyselalibxx::quadrature
+    gyselalibxx::speciesinfo
+    gyselalibxx::timestepper
+    gyselalibxx::utils
     gyselax::collisions_tokamaxi
     gyselax::coord_transformations_tokamaxi
     gyselax::fluidmoments_gyselax

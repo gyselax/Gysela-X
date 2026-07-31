@@ -9,10 +9,10 @@ target_include_directories("coord_transformations_gyselax"
 target_link_libraries("coord_transformations_gyselax"
     INTERFACE
         DDC::core
-        gslx::coord_transformations
-        gslx::data_types
-        gslx::math_tools
-        gslx::utils
+        gyselalibxx::coord_transformations
+        gyselalibxx::data_types
+        gyselalibxx::math_tools
+        gyselalibxx::utils
 )
 
 add_library("gyselax::coord_transformations_gyselax" ALIAS "coord_transformations_gyselax")

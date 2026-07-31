@@ -9,7 +9,7 @@ target_link_libraries(unit_tests_geometryTokamAxi
     PUBLIC
         GTest::gtest
         GTest::gmock
-        gslx::utils
+        gyselalibxx::utils
         gyselax::geometry_tokamaxi
 	    gyselax::gyrokinetic
         gyselax::initialisation_tokamaxi

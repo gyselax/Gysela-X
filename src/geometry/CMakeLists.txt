@@ -7,8 +7,8 @@ target_include_directories(geometry_gyselax
 )
 target_link_libraries(geometry_gyselax INTERFACE
     DDC::core
-    gslx::data_types
-    gslx::speciesinfo
+    gyselalibxx::data_types
+    gyselalibxx::speciesinfo
 )
 add_library(gyselax::geometry_gyselax ALIAS geometry_gyselax)
 

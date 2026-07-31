@@ -7,9 +7,9 @@ target_include_directories(vlasov_gyselax
 )
 target_link_libraries(vlasov_gyselax INTERFACE
     DDC::core
-    gslx::data_types
-    gslx::speciesinfo
-	gslx::utils
+    gyselalibxx::data_types
+    gyselalibxx::speciesinfo
+	gyselalibxx::utils
 	gyselax::coord_transformations_tokamaxi
 	gyselax::coord_transformations_gyselax
 	gyselax::gyrokinetic

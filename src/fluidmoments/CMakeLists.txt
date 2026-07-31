@@ -10,8 +10,8 @@ target_include_directories("fluidmoments_gyselax"
 target_link_libraries("fluidmoments_gyselax"
 	INTERFACE
 	DDC::core
-        gslx::quadrature
-        gslx::speciesinfo
+        gyselalibxx::quadrature
+        gyselalibxx::speciesinfo
 )
 
 add_library("gyselax::fluidmoments_gyselax" ALIAS "fluidmoments_gyselax")

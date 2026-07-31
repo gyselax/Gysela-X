@@ -8,8 +8,8 @@ add_executable(test_spline_helpers
 target_link_libraries(test_spline_helpers
     PUBLIC
         GTest::gmock
-        gslx::math_tools
-        gslx::utils
+        gyselalibxx::math_tools
+        gyselalibxx::utils
         gyselax::spline_helpers
         DDC::core
 )
