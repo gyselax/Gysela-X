@@ -540,19 +540,20 @@ int main(int argc, char** argv)
             get_const_field(mu0J_contra));
     Bstars_coll_op(Bstars_coll);
 
-    CollisionConfigurationSpTor2DV2D const collision_configuration(
-            conf_gyselax,
-            idxrange_sptor2Dv2D_tor2Dsplit,
-            get_const_field(coeff_intdmu),
-            get_const_field(coeff_intdvpar),
-            get_const_field(Bnorm_coll_alloc),
-            get_const_field(Bstars_coll_alloc));
+    std::unique_ptr<CollisionConfigurationSpTor2DV2D const> collision_configuration;
 
     std::unique_ptr<CollisionOperator<CollisionConfigurationSpTor2DV2D>> collision_operator(
             nullptr);
     if (nbstep_collisions != -1) {
+        collision_configuration = std::make_unique<CollisionConfigurationSpTor2DV2D const>(
+                conf_gyselax,
+                idxrange_sptor2Dv2D_tor2Dsplit,
+                get_const_field(coeff_intdmu),
+                get_const_field(coeff_intdvpar),
+                get_const_field(Bnorm_coll_alloc),
+                get_const_field(Bstars_coll_alloc));
         collision_operator = std::make_unique<CollisionOperator<CollisionConfigurationSpTor2DV2D>>(
-                collision_configuration);
+                *collision_configuration);
     }
 
     timers_init.log("Collisions", wtime_step);
