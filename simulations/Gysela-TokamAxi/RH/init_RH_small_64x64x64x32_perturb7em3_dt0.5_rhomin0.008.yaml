@@ -29,7 +29,7 @@ Geometry:
 SpeciesInfo:
   - name: 'electron'
     charge: -1.
-    mass: 0.0005
+    mass: 0.000625 
     N_min : 1.0      # minimum density, assuming a parabolic decreasing profile
     T_min : 1.0      # minimum temperature, assuming a parabolic decreasing profile
   - name: 'ion'
