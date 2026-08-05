@@ -21,5 +21,5 @@ trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
 
-gys-init -i ${INPUT_YAML} -o ${TMPDIR}
+python3 ${GYSELAX_SRCDIR}/processing/gyselax/gys_init.py -i ${INPUT_YAML} -o ${TMPDIR}
 ${TEST_EXEC} ${CONFIG_YAML} ${PDI_YAML}
