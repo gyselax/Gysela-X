@@ -165,7 +165,10 @@ int main(int argc, char** argv)
             idx_range_glob_singular_point);
     using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
     ToroidalAxiToCartesianMapping mapping(mapping_2d);
-    MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta>> get_metric(mapping);
+    MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta>>::StorageMemType
+            metric_precomp_alloc("metric_precomp", idxrange_glob_tor2d);
+    MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta>>
+            get_metric(mapping, metric_precomp_alloc);
 
     //----------------------------------------------
     // Check computation of the magnetic field

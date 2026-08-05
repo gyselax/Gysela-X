@@ -12,11 +12,13 @@ using std::cerr;
 using std::cout;
 using std::endl;
 
+
 MappingData initialise_mapping_and_metric(
         SplineTor2DBuilder const& spline_builder_tor2d,
         SplineTor2DEvaluator const& spline_evaluator_tor2d,
         DConstFieldTor2D_host const& R_coord_alloc_host,
-        DConstFieldTor2D_host const& Z_coord_alloc_host)
+        DConstFieldTor2D_host const& Z_coord_alloc_host,
+        ToroidalToCartesianMetricTensorEvaluator::StorageMemType& precomputed_metric_alloc)
 {
     SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
     SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
@@ -45,8 +47,8 @@ MappingData initialise_mapping_and_metric(
             idxrange_glob_singular_point);
 
     ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
-    ToroidalToCartesianMetricTensorEvaluator get_metric_tor3d_to_cartesian(
-            mapping_tor3d_to_cartesian);
+    ToroidalToCartesianMetricTensorEvaluator
+            get_metric_tor3d_to_cartesian(mapping_tor3d_to_cartesian, precomputed_metric_alloc);
 
     return {std::move(spline_R_alloc),
             std::move(spline_Z_alloc),
@@ -138,10 +140,10 @@ void io_mapping(MappingData const& mapping_data)
     DFieldTor2D ContravariantMetricTensor_32(ContravariantMetricTensor_32_alloc);
     DFieldTor2D ContravariantMetricTensor_33(ContravariantMetricTensor_33_alloc);
 
-    ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian_proxy
+    ToroidalAxiToCartesianMapping const& mapping_tor3d_to_cartesian_proxy
             = mapping_data.mapping_tor3d_to_cartesian;
-    MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D> get_metric(
-            mapping_tor3d_to_cartesian_proxy);
+    ToroidalToCartesianMetricTensorEvaluator const& get_metric
+            = mapping_data.get_metric_tor3d_to_cartesian;
 
     const std::source_location location = std::source_location::current();
     ddc::parallel_for_each(

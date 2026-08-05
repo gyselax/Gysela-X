@@ -55,9 +55,10 @@ private:
 public:
     explicit AdvectionFieldParallel(
             Toroidal3DToCartesianMapping const& mapping,
+            ToroidalToCartesianMetricTensorEvaluator const& get_metric,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra)
         : m_mapping(mapping)
-        , m_get_metric(mapping)
+        , m_get_metric(get_metric)
         , m_B_contra(B_contra)
     {
     }
@@ -65,14 +66,15 @@ public:
     KOKKOS_FUNCTION double operator()(IdxFull const ispv2dtor2d) const
     {
         IdxSpatial ispatial(ispv2dtor2d);
-        CoordSpatial coord_point = ddc::coordinate(ispatial);
+
         //--> b.gradtheta
-        double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(ispatial));
-        DVector<Tor1, Tor2, Tor3> b_contra_point = m_B_contra(ispatial) / Bnorm_point;
+        double B_norm_point = norm(m_get_metric(ispatial), m_B_contra(ispatial));
+        DVector<Tor1, Tor2, Tor3> b_contra_point = m_B_contra(ispatial) / B_norm_point;
         double b_gradtheta_point = ddcHelper::get<Tor2>(b_contra_point);
         double hat_As = mass(IdxSp(ispv2dtor2d));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
+
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * b.gradtheta
         double advectionfield_theta_point = inv_sqrt_hatAs * vpars * b_gradtheta_point;
         return advectionfield_theta_point;

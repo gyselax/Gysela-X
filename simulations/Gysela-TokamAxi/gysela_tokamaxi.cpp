@@ -316,11 +316,17 @@ int main(int argc, char** argv)
     // Definition of the 3D mapping and the metric tensor evaluator
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
+
+    ToroidalToCartesianMetricTensorEvaluator::StorageMemType
+            metric_precomp_alloc("metric_precomp", idxrange_glob_tor2d);
+
     MappingData mapping_data = initialise_mapping_and_metric(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             get_const_field(R_coord_alloc_host),
-            get_const_field(Z_coord_alloc_host));
+            get_const_field(Z_coord_alloc_host),
+            metric_precomp_alloc);
+
     io_mapping(mapping_data);
 
     // Maths operators
@@ -328,6 +334,20 @@ int main(int argc, char** argv)
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
     GradientCovTokamAxi
             gradient_cov(creator_partial_derivative_rho, creator_partial_derivative_theta);
+
+    // Pre-computed Jacobian
+    DFieldMemTor2D jacobian_alloc("jacobian", idxrange_glob_tor2d);
+    DFieldTor2D jacobian = get_field(jacobian_alloc);
+    auto const& mapping_tor3d_to_cartesian = mapping_data.mapping_tor3d_to_cartesian;
+    const std::source_location location = std::source_location::current();
+    ddc::parallel_for_each(
+            location.function_name(),
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_glob_tor2d,
+            KOKKOS_LAMBDA(IdxTor2D const idx_B) {
+                auto const coord_point = ddc::coordinate(idx_B);
+                jacobian(idx_B) = mapping_tor3d_to_cartesian.jacobian(coord_point);
+            });
 
     //-------------------------------------------------------------------
     // Computation of norm of B
@@ -347,9 +367,8 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Computation of Grad B
     //-------------------------------------------------------------------
-    IdxRangeTor2D idxrange_tor2D(idxrange_glob_sptor2Dv2D);
     DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-            gradB_cov_alloc("gradB_cov", idxrange_tor2D);
+            gradB_cov_alloc("gradB_cov", idxrange_glob_tor2d);
     DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov
             = get_field(gradB_cov_alloc);
     gradient_cov(gradB_cov, get_const_field(B_norm));
@@ -360,6 +379,7 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------
     BstarType Bstars_op(
             mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra),
             get_const_field(B_norm),
             get_const_field(mu0J_contra));
@@ -456,12 +476,16 @@ int main(int argc, char** argv)
     // Initialisation of the advection field operators
     AdvecFieldVpar advection_field_vpar(
             mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra),
+            get_const_field(jacobian),
             get_const_field(gradB_cov),
             Bstars_op);
     AdvecFieldTor2D advection_field_tor2d(
             mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra),
+            get_const_field(jacobian),
             get_const_field(gradB_cov),
             Bstars_op);
 
@@ -496,6 +520,7 @@ int main(int argc, char** argv)
     SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
     AdvecFieldParallel advection_field_parallel(
             mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra));
     AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper_rk2);
 
@@ -528,15 +553,16 @@ int main(int argc, char** argv)
                     Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
 
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
-    DFieldMemTor2D Bnorm_coll_alloc("Bnorm_coll", idxrange_tor2Dsplit);
-    ddc::parallel_deepcopy(get_field(Bnorm_coll_alloc), B_norm[idxrange_tor2Dsplit]);
+    DFieldMemTor2D B_norm_coll_alloc("B_norm_coll", idxrange_tor2Dsplit);
+    ddc::parallel_deepcopy(get_field(B_norm_coll_alloc), B_norm[idxrange_tor2Dsplit]);
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc("Bstars_coll", idxrange_Bstar_coll);
     DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
     BstarType Bstars_coll_op(
             mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra),
-            get_const_field(Bnorm_coll_alloc),
+            get_const_field(B_norm_coll_alloc),
             get_const_field(mu0J_contra));
     Bstars_coll_op(Bstars_coll);
 
@@ -550,7 +576,7 @@ int main(int argc, char** argv)
                 idxrange_sptor2Dv2D_tor2Dsplit,
                 get_const_field(coeff_intdmu),
                 get_const_field(coeff_intdvpar),
-                get_const_field(Bnorm_coll_alloc),
+                get_const_field(B_norm_coll_alloc),
                 get_const_field(Bstars_coll_alloc));
         collision_operator = std::make_unique<CollisionOperator<CollisionConfigurationSpTor2DV2D>>(
                 *collision_configuration);

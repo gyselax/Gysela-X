@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+
 #include <type_traits>
 
 #include "coord_transformation_tools.hpp"
@@ -68,15 +69,14 @@ class MetricTensorEvaluator<
             "The metric tensor can only be calculated from the Jacobian for coordinate "
             "transformations which map to the Cartesian space.");
 
-    using Dims = typename Mapping::Dims;
-    using Dims_cov = typename Mapping::Dims_cov;
     using Dims2D = typename Mapping::Dims2D;
     using Dims2D_cov = typename Mapping::Dims2D_cov;
-    using Rho_cov = typename Mapping::Rho_cov;
-    using Theta_cov = typename Mapping::Theta_cov;
-    using Phi_cov = typename Mapping::Phi_cov;
 
 public:
+    /// Contra- and covariant dimensions of the tensor
+    using Dims = typename Mapping::Dims;
+    using Dims_cov = typename Mapping::Dims_cov;
+
     /// The type of a contravariant vector associated with this mapping.
     using ContravariantVectorType = DTensor<Dims>;
 
@@ -86,20 +86,52 @@ public:
     /// The type of a coordinate associated with this mapping (assumed to be 2D due to the axisymmetry)
     using CoordArg = CoordArg2D;
 
+    // Types used to store the pre-computed metric
+    struct DimStorage
+    {
+        double coeff_11, coeff_12, coeff_22, coeff_33;
+    };
+    using IdxRangePrecomp = IdxRangeTor2D;
+    using IdxPrecomp = IdxTor2D;
+    using StorageType = Field<DimStorage, IdxRangePrecomp>;
+    using StorageMemType = FieldMem<DimStorage, IdxRangePrecomp>;
+
 private:
     Toroidal2DToRZ m_mapping_rhotheta_to_RZ;
     MetricTensorEvaluator<Toroidal2DToRZ, CoordArg2D> m_metric_tensor_rhotheta_to_RZ;
+    StorageType m_precomputed;
 
 public:
     /**
-     * @brief A constructor for the metric tensor operator.
+     * @brief A constructor for the metric tensor operator with caching.
      *
      * @param[in] mapping The mapping which can be used to calculate the Jacobian.
+     * @param[in] precompute_alloc Memory to store the pre-compute the metric tensor.
      */
-    explicit KOKKOS_FUNCTION MetricTensorEvaluator(Mapping mapping)
+    explicit MetricTensorEvaluator(Mapping mapping, StorageMemType& precompute_alloc)
         : m_mapping_rhotheta_to_RZ(mapping.get_mapping_rhotheta_to_RZ())
         , m_metric_tensor_rhotheta_to_RZ(m_mapping_rhotheta_to_RZ)
+        , m_precomputed(precompute_alloc)
     {
+        (*this)(m_precomputed);
+    }
+
+    void operator()(StorageType& metric)
+    {
+        const std::source_location location = std::source_location::current();
+        ddc::parallel_for_each(
+                location.function_name(),
+                Kokkos::DefaultExecutionSpace(),
+                get_idx_range(metric),
+                KOKKOS_CLASS_LAMBDA(IdxPrecomp const idx) {
+                    CoordArg const coord_point = ddc::coordinate(idx);
+                    DTensor<Dims_cov, Dims_cov> const metric_point = (*this)(coord_point);
+                    // Only store the 4 distinct non-zero terms
+                    metric(idx).coeff_11 = ddcHelper::get<Rho_cov, Rho_cov>(metric_point);
+                    metric(idx).coeff_12 = ddcHelper::get<Rho_cov, Theta_cov>(metric_point);
+                    metric(idx).coeff_22 = ddcHelper::get<Theta_cov, Theta_cov>(metric_point);
+                    metric(idx).coeff_33 = ddcHelper::get<Phi_cov, Phi_cov>(metric_point);
+                });
     }
 
     /**
@@ -148,6 +180,26 @@ public:
         ddcHelper::get<Phi_cov, Theta_cov>(G) = 0.;
         double const varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(CoordArg2D(coord)));
         ddcHelper::get<Phi_cov, Phi_cov>(G) = varR * varR;
+        return G;
+    }
+
+    /**
+     * @brief Accessor for the pre-computed metric tensor.
+     * 
+     * @param[in] idx Mesh index to be fetched.
+     */
+    KOKKOS_FUNCTION DTensor<Dims_cov, Dims_cov> const operator()(IdxPrecomp const& idx) const
+    {
+        DTensor<Dims_cov, Dims_cov> G;
+        ddcHelper::get<Rho_cov, Rho_cov>(G) = m_precomputed(idx).coeff_11;
+        ddcHelper::get<Rho_cov, Theta_cov>(G) = m_precomputed(idx).coeff_12;
+        ddcHelper::get<Rho_cov, Phi_cov>(G) = 0.;
+        ddcHelper::get<Theta_cov, Rho_cov>(G) = m_precomputed(idx).coeff_12;
+        ddcHelper::get<Theta_cov, Theta_cov>(G) = m_precomputed(idx).coeff_22;
+        ddcHelper::get<Theta_cov, Phi_cov>(G) = 0.;
+        ddcHelper::get<Phi_cov, Rho_cov>(G) = 0.;
+        ddcHelper::get<Phi_cov, Theta_cov>(G) = 0.;
+        ddcHelper::get<Phi_cov, Phi_cov>(G) = m_precomputed(idx).coeff_33;
         return G;
     }
 
