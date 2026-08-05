@@ -115,6 +115,7 @@ cmake_debug_tests:
       - '**/CMakeLists.txt'
       - 'CMakeLists.txt'
       - 'gyselalibxx'
+      - 'tests/**/*.sh'
       - '.gitlab-ci.yml'
   stage: test
   interruptible: true
@@ -160,6 +161,7 @@ cmake_gpu_debug_tests:
       - '**/CMakeLists.txt'
       - 'CMakeLists.txt'
       - 'gyselalibxx'
+      - 'tests/**/*.sh'
       - '.gitlab-ci.yml'
   stage: test
   interruptible: true
