@@ -51,11 +51,12 @@ public:
      * @param[in] mu0J_contra The current density contravariant components
      */
     Bstar(Toroidal3DToCartesianMapping const& mapping,
+          ToroidalToCartesianMetricTensorEvaluator const& get_metric,
           DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
           DConstField<IdxRangeB> B_norm,
           DVectorConstField<IdxRangeB, Tor3DBasis> const& mu0J_contra)
         : m_mapping(mapping)
-        , m_get_metric(mapping)
+        , m_get_metric(get_metric)
         , m_B_contra(B_contra)
         , m_B_norm(B_norm)
         , m_mu0J_contra(mu0J_contra) {};
@@ -95,16 +96,16 @@ public:
         IdxVpar idx_vpar(idx_Bstar);
         double hat_Zs = charge(idx_kinsp);
         double hat_As = mass(idx_kinsp);
-        double Bij = m_B_norm(idx_spatial);
-        CoordSpatial coord_point = ddc::coordinate(idx_spatial);
+        double B_norm_point = m_B_norm(idx_spatial);
+        double coeff_mu0J
+                = Kokkos::sqrt(hat_As) * ddc::coordinate(idx_vpar) / (hat_Zs * B_norm_point);
         double mu0_vecb_cdot_vecJ_point = scalar_product(
-                                                  m_get_metric(coord_point),
+                                                  m_get_metric(idx_spatial),
                                                   m_mu0J_contra(idx_spatial),
                                                   m_B_contra(idx_spatial))
                                           / m_B_norm(idx_spatial);
-        CoordVpar const vpars = ddc::coordinate(idx_vpar);
         // Bstar_parallel = B + sqrt(As)/Zs * vpar/B * b.mu0 J
-        return Bij + Kokkos::sqrt(hat_As) * vpars * mu0_vecb_cdot_vecJ_point / (hat_Zs * Bij);
+        return B_norm_point + coeff_mu0J * mu0_vecb_cdot_vecJ_point;
     }
 
 

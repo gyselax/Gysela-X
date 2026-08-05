@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+
 #include <ddc/ddc.hpp>
 
 #include "Bstar.hpp"
@@ -10,7 +11,6 @@
 #include "deriv_details.hpp"
 #include "geometry_torus.hpp"
 #include "geometry_velocity.hpp"
-#include "lie_poisson_bracket.hpp"
 #include "metric_tensor_evaluator.hpp"
 #include "species_info.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
@@ -52,22 +52,25 @@ public:
 private:
     Toroidal3DToCartesianMapping m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
-    LiePoissonBracket<Toroidal3DToCartesianMapping, CoordSpatial> m_calculate_poisson_bracket;
 
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
+    DConstFieldTor2D m_jacobian;
     DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
     BstarType m_Bstar_op;
+
 
 public:
     explicit AdvectionFieldVpar(
             Toroidal3DToCartesianMapping const& mapping,
+            ToroidalToCartesianMetricTensorEvaluator const& get_metric,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
+            DConstFieldTor2D const& jacobian,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
             BstarType Bstar_op)
         : m_mapping(mapping)
-        , m_get_metric(mapping)
-        , m_calculate_poisson_bracket(mapping)
+        , m_get_metric(get_metric)
         , m_B_contra(B_contra)
+        , m_jacobian(jacobian)
         , m_gradB_cov(gradB_cov)
         , m_Bstar_op(Bstar_op)
     {
@@ -75,58 +78,87 @@ public:
         assert(ddc::coordinate(get_idx_range<GridTor1>(B_contra).front()) > 1e-15);
     }
 
+    /**
+     * @brief Computes the coefficient for the advection in vpar at a given mesh point.
+     *
+     * @param[in] isptor2dv2d Index of that point.
+     * @param[in] gradPhi_cov Covariant gradient of Phi.
+     *
+     * @return advecfield_point Advection coefficient.
+     */
     KOKKOS_FUNCTION double operator()(
             IdxFull const isptor2dv2d,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
-
     {
         IdxSpatial itor2d(isptor2dv2d);
         IdxBstar idx_Bstar(isptor2dv2d);
-        IdentityTensor<double, Tor3DBasis, Tor3DBasis_cov> id;
-        DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_op.get_Bstar_contra(idx_Bstar);
-        CoordSpatial coord_point = ddc::coordinate(itor2d);
+
+        DTensor<Tor3DBasis_cov, Tor3DBasis_cov> const metric = m_get_metric(itor2d);
+        double const jacobian = m_jacobian(itor2d);
+        double const B_norm_point = norm(metric, m_B_contra(itor2d));
+        double const Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const B_cov_point
+                = tensor_mul(index<'i', 'j'>(metric), index<'j'>(m_B_contra(itor2d)));
+
         //--> bstars.gradx^i
-        double Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
+        DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_op.get_Bstar_contra(idx_Bstar);
         DVector<Tor1, Tor2, Tor3> bstar_contra_point = Bstar_contra_point / Bstar_parallel_point;
+
         //--> bstar.gradB
-        DVector<Tor1_cov, Tor2_cov, Tor3_cov> gradB_cov_point = m_gradB_cov(itor2d);
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const gradB_cov_point = m_gradB_cov(itor2d);
         double bstars_dot_gradB
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradB_cov_point));
         //--> bstar.gradPhi
-        DVector<Tor1_cov, Tor2_cov, Tor3_cov> gradPhi_cov_point = gradPhi_cov(itor2d);
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const gradPhi_cov_point = gradPhi_cov(itor2d);
         double bstars_dot_gradPhi
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
-        //--> vE.gradx^i = 1/Bstars [Tor3,x^i]
-        DVector<Tor1, Tor2, Tor3> vE_contra_point = m_calculate_poisson_bracket(
-                                                            gradPhi_cov_point,
-                                                            id,
-                                                            m_B_contra(itor2d),
-                                                            coord_point)
-                                                    / Bstar_parallel_point;
+
         //--> vE.gradB
-        double vE_dot_gradB = tensor_mul(index<'i'>(vE_contra_point), index<'i'>(gradB_cov_point));
+        double const coeff = 1 / (B_norm_point * jacobian * Bstar_parallel_point);
+        double const vE_dot_gradB
+                = coeff
+                  * (ddcHelper::get<Tor1_cov>(gradB_cov_point)
+                             * (ddcHelper::get<Tor2_cov>(B_cov_point)
+                                        * ddcHelper::get<Tor3_cov>(gradPhi_cov_point)
+                                - ddcHelper::get<Tor3_cov>(B_cov_point)
+                                          * ddcHelper::get<Tor2_cov>(gradPhi_cov_point))
+                     + ddcHelper::get<Tor2_cov>(gradB_cov_point)
+                               * (ddcHelper::get<Tor3_cov>(B_cov_point)
+                                          * ddcHelper::get<Tor1_cov>(gradPhi_cov_point)
+                                  - ddcHelper::get<Tor1_cov>(B_cov_point)
+                                            * ddcHelper::get<Tor3_cov>(gradPhi_cov_point))
+                     + ddcHelper::get<Tor3_cov>(gradB_cov_point)
+                               * (ddcHelper::get<Tor1_cov>(B_cov_point)
+                                          * ddcHelper::get<Tor2_cov>(gradPhi_cov_point)
+                                  - ddcHelper::get<Tor2_cov>(B_cov_point)
+                                            * ddcHelper::get<Tor1_cov>(gradPhi_cov_point)));
+
         //--> Return:  - mus / sqrt(hat_As) * bstars.gradB -
-        //             hat_Zs / sqrt(hat_As) * bstars.gradPhi + vpars * vE.gradB / Bnorm
+        //             hat_Zs / sqrt(hat_As) * bstars.gradPhi + vpars * vE.gradB / B_norm
         double vpars = ddc::coordinate(IdxVpar(idx_Bstar));
         double mus = ddc::coordinate(IdxMu(isptor2dv2d));
         double hat_Zs = charge(IdxSp(idx_Bstar));
         double hat_As = mass(IdxSp(idx_Bstar));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
-        double Bnorm_point = norm(m_get_metric(coord_point), m_B_contra(itor2d));
         double advecfield_point = -mus * inv_sqrt_hatAs * bstars_dot_gradB
                                   - hat_Zs * inv_sqrt_hatAs * bstars_dot_gradPhi
-                                  + vpars * vE_dot_gradB / Bnorm_point;
+                                  + vpars * vE_dot_gradB / B_norm_point;
+
         return advecfield_point;
     }
 
-
+    /**
+     * @brief Computes the coefficient for the advection in vpar on the whole mesh.
+     *
+     * @param[out] advectionfield_vpar Field to be filled.
+     * @param[in] gradPhi_cov Covariant gradient of Phi.
+     */
     void operator()(
             Field<double, IdxRangeAdvecFieldVpar> advectionfield_vpar,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
 
-        IdxRangeTor1 idxrange_tor1(idxrange_advecvpar);
         const std::source_location location = std::source_location::current();
         ddc::parallel_for_each(
                 location.function_name(),

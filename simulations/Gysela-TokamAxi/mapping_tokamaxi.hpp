@@ -34,6 +34,7 @@ MappingData initialise_mapping_and_metric(
         SplineTor2DBuilder const& spline_builder_tor2d,
         SplineTor2DEvaluator const& spline_evaluator_tor2d,
         DConstFieldTor2D_host const& R_coord_alloc_host,
-        DConstFieldTor2D_host const& Z_coord_alloc_host);
+        DConstFieldTor2D_host const& Z_coord_alloc_host,
+        ToroidalToCartesianMetricTensorEvaluator::StorageMemType& precomputed_metric_alloc);
 
 void io_mapping(MappingData const& mapping_data);
