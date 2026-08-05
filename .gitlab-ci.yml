@@ -3,6 +3,32 @@ stages:
   - static_analysis
   - test
 
+clean_mr_description:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: static_analysis
+  needs: []
+  interruptible: true
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
+  script: |
+    # Check MR description placeholder has been replaced
+    base_message="$(head -1 .gitlab/merge_request_templates/default.md)"
+    if [[ "${CI_MERGE_REQUEST_DESCRIPTION}" == *"${base_message}"* ]]
+    then
+      echo "Merge request has not been described"
+      exit 1
+    fi
+    # Check that at least 1 element of the checklist has been checked
+    checked_element="- [x]"
+    CHECKED_ELEMENT="- [X]"
+    if [[ "${CI_MERGE_REQUEST_DESCRIPTION}" != *"${checked_element}"* ]] && [[ "${CI_MERGE_REQUEST_DESCRIPTION}" != *"${CHECKED_ELEMENT}"* ]]
+    then
+      echo "Merge request checklist has not been completed"
+      exit 1
+    fi
+
 indentation:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
