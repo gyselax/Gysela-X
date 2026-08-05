@@ -44,7 +44,7 @@ ddc::SplineBuilderClosure constexpr SplineTor1ClosureOuter = ddc::SplineBuilderC
 ddc::SplineBuilderClosure constexpr SplineTor2Closure = ddc::SplineBuilderClosure::PERIODIC;
 ddc::SplineBuilderClosure constexpr SplineVparClosure
         = ddc::SplineBuilderClosure::HOMOGENEOUS_HERMITE;
-using SplineVparExtrapolation = ExtrapolationRule::Constant;
+using SplineVparExtrapolation = ExtrapolationRule::Constant_Constant;
 using SplineTor2Extrapolation = ExtrapolationRule::Periodic;
 
 using SplineInterpPointsR = ddcHelper::NonUniformInterpolationPoints<
@@ -119,9 +119,7 @@ using SplineVparInterpolator = SplineInterpolator<
         BSplinesVpar,
         GridVpar,
         SplineVparExtrapolation,
-        SplineVparExtrapolation,
-        SplineVparClosure,
-        SplineVparClosure>;
+        SplineBoundaryClosures<SplineVparClosure, SplineVparClosure>>;
 
 // Tor2D spline representation
 using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
@@ -139,9 +137,7 @@ using SplineTor2Interpolator = SplineInterpolator<
         BSplinesTor2,
         GridTor2,
         SplineTor2Extrapolation,
-        SplineTor2Extrapolation,
-        SplineTor2Closure,
-        SplineTor2Closure>;
+        SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
 
 //-----------------------------------------------------
 // --> Mapping
