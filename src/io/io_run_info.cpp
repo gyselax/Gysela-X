@@ -280,4 +280,9 @@ void write_timers_to_file(
     print_timers(info_file, "initialisation", timers_init);
     print_timers(info_file, "timestepper", timers_timestepper);
     print_timers(info_file, "diagnostics", timers_diagnostics);
+
+    double total = timers_init.total() + timers_timestepper.total() + timers_diagnostics.total();
+    info_file << "============================================================" << std::endl;
+    info_file << "Total runtime = " << total << " s" << std::endl;
+    info_file << "============================================================" << std::endl;
 }
