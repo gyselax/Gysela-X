@@ -37,8 +37,8 @@ endif()
 
 # Get the latest abbreviated commit hash of the gyselalibxx submodule
 execute_process(
-    COMMAND git log -1 --format=%h ${GYSELAX_DIR}/gyselalibxx
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+  COMMAND git log -1 --format=%h
+  WORKING_DIRECTORY ${GYSELAX_DIR}/gyselalibxx
   OUTPUT_VARIABLE GYSELALIBXX_COMMIT
   OUTPUT_STRIP_TRAILING_WHITESPACE
   RESULT_VARIABLE FAILURE
