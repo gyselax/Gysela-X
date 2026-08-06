@@ -30,6 +30,8 @@ else:
 # Go through the dependencies and see which one can be loaded
 failed_imports = []
 for lib in dependencies:
+    if lib.startswith("clang-format"):
+        continue
     # ... remove version specifiers etc from the module names
     for c in "<> [":
         if c in lib:
