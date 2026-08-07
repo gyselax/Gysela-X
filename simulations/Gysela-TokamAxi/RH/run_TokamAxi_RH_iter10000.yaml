@@ -11,7 +11,8 @@ Collisions:
 Algorithm:
   deltat: 0.5
   nbiter: 10000
-  separated_parallel_advection: false  
+  separated_parallel_advection: false
+  flux_driven: false
 
 Output:
   dt_diag: 50.

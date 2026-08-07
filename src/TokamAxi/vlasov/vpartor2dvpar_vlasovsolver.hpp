@@ -89,6 +89,7 @@ class VparTor2DVparVlasovSolver : public IVlasovSolver
     vlasov_vpar2dvpar::AdvectionParallel const& m_advection_parallel;
     Curvilinear2DToRZ m_mapping_tor2d_to_RZ;
     bool const& m_separated_parallel_advection;
+    IdxRangeTor1 m_idx_range_tor1adv;
 
 public:
     /**
@@ -101,6 +102,7 @@ public:
      * @param[in] advection_tor2d Advection operator in (tor1,tor2) direction.
      * @param[in] advectionfield_parallel Advection field operator in parallel direction.
      * @param[in] advection_parallel Advection operator in parallel direction.
+     * @param[in] idx_range_tor1adv The toroidal index range of the advected elements of the distribution function.
      */
     VparTor2DVparVlasovSolver(
             vlasov_vpar2dvpar::AdvecFieldVpar const& advectionfield_vpar,
@@ -111,7 +113,8 @@ public:
             vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel,
             vlasov_vpar2dvpar::AdvectionParallel const& advection_parallel,
             Curvilinear2DToRZ const& mapping_tor2d_to_RZ,
-            bool const& separated_parallel_advection);
+            bool const& separated_parallel_advection,
+            IdxRangeTor1 idx_range_tor1adv);
 
     ~VparTor2DVparVlasovSolver() override = default;
 

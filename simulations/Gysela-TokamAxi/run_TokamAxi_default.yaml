@@ -12,6 +12,7 @@ Algorithm:
   deltat: 0.1
   nbiter: 4
   separated_parallel_advection: false
+  flux_driven: false
 
 Output:
   dt_diag: 0.2
