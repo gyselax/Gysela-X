@@ -601,7 +601,10 @@ int main(int argc, char** argv)
             //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
             mapping_data.mapping_tor2d_to_RZ,
             spline_builder_tor2d,
-            spline_evaluator_tor2d);
+            spline_evaluator_tor2d,
+            std::optional(1000), // Max iterations
+            std::optional(1.e-8), // Max tolerance
+            std::optional(false)); // Logging
     poisson_solver.update_coefficients(
             get_const_field(coeff_alpha_alloc),
             get_const_field(coeff_beta_alloc));
