@@ -24,6 +24,7 @@ template <
         class GridTor2,
         ddc::SplineSolver Solver,
         class DerivativeMethod,
+        ddc::SplineBuilderClosure SplineTor1ClosureCentral,
         std::size_t LagrangeDegree = 3>
 class PolarSplineBuilder2D
 {
@@ -37,7 +38,7 @@ class PolarSplineBuilder2D
             BSpline2,
             GridTor1,
             GridTor2,
-            ddc::SplineBuilderClosure::HERMITE,
+            SplineTor1ClosureCentral,
             ddc::SplineBuilderClosure::HERMITE,
             ddc::SplineBuilderClosure::PERIODIC,
             ddc::SplineBuilderClosure::PERIODIC,
@@ -139,7 +140,17 @@ public:
         IdxRange<GridTor1> idx_range_r(interpolation_domain);
         IdxRange<GridTor1> lagrange_idx_range_r(
                 idx_range_r.take_last(IdxStep<GridTor1>(LagrangeDegree + 1)));
-        init_discrete_space<RMaxLagrange>(lagrange_idx_range_r);
+        if (!ddc::is_discrete_space_initialized<RMaxLagrange>()) {
+            ddc::init_discrete_space<RMaxLagrange>(lagrange_idx_range_r);
+        } else {
+            // Check that the class has not been used twice with incompatible interpolation domains.
+            for (int i(0); i < lagrange_idx_range_r.size(); ++i) {
+                Coord<Tor1> expected_grid_point(ddc::coordinate(lagrange_idx_range_r.front() + i));
+                Coord<Tor1> initialised_grid_point(ddc::coordinate(
+                        ddc::discrete_space<RMaxLagrange>().break_point_domain().front() + i));
+                assert(expected_grid_point == initialised_grid_point);
+            }
+        }
     }
 
     /**
@@ -223,46 +234,54 @@ public:
         IdxRangeDRBatch idx_range_batched_dr(idx_range_batch, idx_range_theta, idx_range_dr);
 
         // Define the radial derivatives of the function at r=r_min
-        DFieldMem<IdxRangeDRBatch, MemorySpace> derivs_rmin_alloc(idx_range_batched_dr);
-        DField<IdxRangeDRBatch, MemorySpace> derivs_rmin(derivs_rmin_alloc);
+        DFieldMem<IdxRangeDRBatch, MemorySpace> derivs_rmin_alloc;
+        std::optional<DConstField<IdxRangeDRBatch, MemorySpace>> derivs_rmin_optional
+                = std::nullopt;
 
-        IdxStep<GridTor2> idx_theta_offset(idx_range_theta.extents() / 2);
         const std::source_location location = std::source_location::current();
-        ddc::parallel_for_each(
-                location.function_name(),
-                ExecSpace(),
-                idx_range_batched_dr,
-                KOKKOS_LAMBDA(typename IdxRangeDRBatch::discrete_element_type const idx) {
-                    IdxBatch batch_idx(idx);
-                    Idx<GridTor2> theta_idx(idx);
-                    Idx<GridTor2> symmetric_theta_idx(
-                            theta_idx >= idx_range_theta.front() + idx_theta_offset
-                                    ? theta_idx - idx_theta_offset
-                                    : theta_idx + idx_theta_offset);
+        if constexpr (SplineTor1ClosureCentral == ddc::SplineBuilderClosure::HERMITE) {
+            derivs_rmin_alloc = DFieldMem<IdxRangeDRBatch, MemorySpace>(idx_range_batched_dr);
+            DField<IdxRangeDRBatch, MemorySpace> derivs_rmin(derivs_rmin_alloc);
+            derivs_rmin_optional = get_const_field(derivs_rmin);
 
-                    constexpr int n_local_points = DerivativeMethod::n_local_points();
-                    std::array<Coord<Tor1>, n_local_points> field_positions;
-                    std::array<double, n_local_points> field_elements;
-                    int centre_pt = n_local_points / 2;
-                    // Central point is found at r_min
-                    field_positions[centre_pt] = ddc::coordinate(idx_range_r.front());
-                    field_elements[centre_pt] = vals(batch_idx, theta_idx, idx_range_r.front());
-                    for (int i(0); i < n_local_points / 2; ++i) {
-                        // Previous points are found at -r_min, -r_2, etc
-                        field_positions[centre_pt - 1] = -ddc::coordinate(idx_range_r.front() + i);
-                        // Subsequent points are found at r_2, r_3, etc
-                        field_positions[centre_pt + 1]
-                                = ddc::coordinate(idx_range_r.front() + i + 1);
-                        // The values at -r_min, -r_2, etc are the values at (r_min, theta+pi), (r_2, theta+pi), etc
-                        field_elements[centre_pt - 1]
-                                = vals(batch_idx, symmetric_theta_idx, idx_range_r.front() + i);
-                        field_elements[centre_pt + 1]
-                                = vals(batch_idx, theta_idx, idx_range_r.front() + i + 1);
-                    }
-                    // Calculate the derivative from the provided points and values
-                    derivs_rmin(idx)
-                            = DerivativeMethod::get_derivative(field_positions, field_elements);
-                });
+            IdxStep<GridTor2> idx_theta_offset(idx_range_theta.extents() / 2);
+            ddc::parallel_for_each(
+                    location.function_name(),
+                    ExecSpace(),
+                    idx_range_batched_dr,
+                    KOKKOS_LAMBDA(typename IdxRangeDRBatch::discrete_element_type const idx) {
+                        IdxBatch batch_idx(idx);
+                        Idx<GridTor2> theta_idx(idx);
+                        Idx<GridTor2> symmetric_theta_idx(
+                                theta_idx >= idx_range_theta.front() + idx_theta_offset
+                                        ? theta_idx - idx_theta_offset
+                                        : theta_idx + idx_theta_offset);
+
+                        constexpr int n_local_points = DerivativeMethod::n_local_points();
+                        std::array<Coord<Tor1>, n_local_points> field_positions;
+                        std::array<double, n_local_points> field_elements;
+                        int centre_pt = n_local_points / 2;
+                        // Central point is found at r_min
+                        field_positions[centre_pt] = ddc::coordinate(idx_range_r.front());
+                        field_elements[centre_pt] = vals(batch_idx, theta_idx, idx_range_r.front());
+                        for (int i(0); i < n_local_points / 2; ++i) {
+                            // Previous points are found at -r_min, -r_2, etc
+                            field_positions[centre_pt - 1]
+                                    = -ddc::coordinate(idx_range_r.front() + i);
+                            // Subsequent points are found at r_2, r_3, etc
+                            field_positions[centre_pt + 1]
+                                    = ddc::coordinate(idx_range_r.front() + i + 1);
+                            // The values at -r_min, -r_2, etc are the values at (r_min, theta+pi), (r_2, theta+pi), etc
+                            field_elements[centre_pt - 1]
+                                    = vals(batch_idx, symmetric_theta_idx, idx_range_r.front() + i);
+                            field_elements[centre_pt + 1]
+                                    = vals(batch_idx, theta_idx, idx_range_r.front() + i + 1);
+                        }
+                        // Calculate the derivative from the provided points and values
+                        derivs_rmin(idx)
+                                = DerivativeMethod::get_derivative(field_positions, field_elements);
+                    });
+        }
 
         // Define the radial derivatives of the function at r=r_max
         DFieldMem<IdxRangeDRBatch, MemorySpace> derivs_rmax_alloc(idx_range_batched_dr);
@@ -310,10 +329,6 @@ public:
                     });
                 });
 
-        m_builder(
-                spline,
-                vals,
-                std::optional(get_const_field(derivs_rmin)),
-                std::optional(get_const_field(derivs_rmax)));
+        m_builder(spline, vals, derivs_rmin_optional, std::optional(get_const_field(derivs_rmax)));
     }
 };
