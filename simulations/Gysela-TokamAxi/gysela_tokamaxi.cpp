@@ -139,9 +139,11 @@ int main(int argc, char** argv)
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
     bool const separated_parallel_advection
             = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection"));
+    bool const flux_driven = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.flux_driven"));
     if (rank == 0) {
         std::cout << "Separated parallel advection: "
                   << (separated_parallel_advection ? "true" : "false") << std::endl;
+        std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
         if (separated_parallel_advection) {
             cout << "\n ERROR: separated_parallel_advection not treated correctly" << endl;
             cout << "There is a numerical crash when the distribution function is fixed at rmax "
@@ -503,16 +505,19 @@ int main(int argc, char** argv)
             mapping_data.mapping_tor2d_to_RZ,
             spline_builder_tor2d,
             spline_evaluator_tor2d);
-    IdxStepSpV2DTor2D strip_r_idx_step(0, 0, 0, 0, 0);
-    ddc::get<GridTor1>(strip_r_idx_step) = 1;
-    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_without_tor1max(
-            idxrange_spv2Dtor2D_v2Dsplit.remove_last(strip_r_idx_step));
+    IdxRangeTor1 idx_range_tor1_adv(
+            idxrange_glob_tor1
+                    .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
+                            IdxStepTor1(1))); // Don't advect at r=rmax
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_adv(
+            ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, idxrange_glob_tor1),
+            idx_range_tor1_adv);
     AdvectionTor2D advection_tor2d(
             spline_builder_tor2d,
             spline_evaluator_tor2d,
             find_feet,
             mapping_data.mapping_tor2d_to_RZ,
-            idxrange_spv2Dtor2D_v2Dsplit_without_tor1max);
+            idxrange_spv2Dtor2D_v2Dsplit_adv);
 
     // Create the operators to initialise the Vlasov solver with separated parallel advection.
     // These must be declared in the main scope so they don't get deleted before being used.
@@ -534,7 +539,8 @@ int main(int argc, char** argv)
             advection_field_parallel,
             advection_parallel,
             mapping_data.mapping_tor2d_to_RZ,
-            separated_parallel_advection);
+            separated_parallel_advection,
+            idx_range_tor1_adv);
 
     timers_init.log("Vlasov solver", wtime_step);
 
