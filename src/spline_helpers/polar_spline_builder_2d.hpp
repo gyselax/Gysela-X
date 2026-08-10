@@ -332,3 +332,65 @@ public:
         m_builder(spline, vals, derivs_rmin_optional, std::optional(get_const_field(derivs_rmax)));
     }
 };
+
+template <
+        class ExecSpace,
+        class MemorySpace,
+        class BSpline1,
+        class BSpline2,
+        class GridTor1,
+        class GridTor2,
+        ddc::SplineSolver Solver,
+        class DerivativeMethod,
+        ddc::SplineBuilderClosure SplineTor1ClosureCentral,
+        std::size_t LagrangeDegree>
+struct InterpolationBuilderTraits<PolarSplineBuilder2D<
+        ExecSpace,
+        MemorySpace,
+        BSpline1,
+        BSpline2,
+        GridTor1,
+        GridTor2,
+        Solver,
+        DerivativeMethod,
+        SplineTor1ClosureCentral,
+        LagrangeDegree>>
+{
+private:
+    using Builder = PolarSplineBuilder2D<
+            ExecSpace,
+            MemorySpace,
+            BSpline1,
+            BSpline2,
+            GridTor1,
+            GridTor2,
+            Solver,
+            DerivativeMethod,
+            SplineTor1ClosureCentral,
+            LagrangeDegree>;
+
+public:
+    /// @brief The data type that the data is saved on.
+    using data_type = double;
+
+    /// @brief The 1D index range for the interpolation mesh.
+    using interpolation_idx_range_type = IdxRange<GridTor1, GridTor2>;
+
+    /// @brief The discrete dimension for the B-spline coefficients.
+    using coeff_idx_range_type = IdxRange<BSpline1, BSpline2>;
+
+    /// @brief The number of interpolation dimensions (always 1 for SplineBuilder).
+    static constexpr std::size_t rank()
+    {
+        return 2;
+    }
+
+    /// @brief Batched domain with InterpolationDDim replaced by BSplines.
+    template <class IdxRangeBatchedInterpolation>
+    using batched_basis_idx_range_type =
+            typename Builder::template batched_spline_domain_type<IdxRangeBatchedInterpolation>;
+
+    /// @brief Batched domain with InterpolationDDim replaced by deriv_type.
+    template <class IdxRangeBatchedInterpolation>
+    using batched_derivs_idx_range_type = IdxRange<>;
+};
