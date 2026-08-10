@@ -52,8 +52,7 @@ using SplineTor2DFootFinder = PolarFootFinder<
 using AdvectionTor2D = BslAdvectionPolar<
         SplineTor2DFootFinder,
         Mapping2D,
-        SplineTor2DFDistribBuilder,
-        SplineTor2DEvaluator>;
+        SplineTor2DFDistribInterpolator>;
 
 using AdvecFieldParallel = AdvectionFieldParallel<
         ToroidalAxiToCartesianMapping,
