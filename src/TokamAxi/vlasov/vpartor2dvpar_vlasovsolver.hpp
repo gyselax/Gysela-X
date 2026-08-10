@@ -8,11 +8,11 @@
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 #include "ivlasovsolver.hpp"
 #include "mpitransposealltoall.hpp"
 #include "polar_foot_finder.hpp"
 #include "rk2.hpp"
-#include "spline_definitions_tokamaxi.hpp"
 
 namespace vlasov_vpar2dvpar {
 using Mapping2D = Curvilinear2DToRZ;
@@ -30,8 +30,8 @@ using AdvectionVpar = BslAdvection1D<
         GridVpar,
         IdxRangeSpTor2DV2D,
         IdxRangeSpTor2DV2D,
-        SplineVparInterpolator,
-        SplineVparInterpolator,
+        VparInterpolator,
+        VparInterpolator,
         EulerBuilder>;
 
 using AdvecFieldTor2D = AdvectionFieldTor2D<
@@ -41,13 +41,13 @@ using AdvecFieldTor2D = AdvectionFieldTor2D<
         IdxRangeTor2D>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
-using SplineTor2DFootFinder = PolarFootFinder<
+using Tor2DFootFinder = PolarFootFinder<
         FootFindingSpace::LOGICAL,
         AdvectionFieldSpace::LOGICAL,
         Mapping2D,
         IdxRangeAdvecTor2D,
         RK2Builder,
-        SplineTor2DInterpolator>;
+        Tor2DInterpolator>;
 using AdvectionTor2D
         = BslAdvectionPolar<SplineTor2DFootFinder, Mapping2D, SplineTor2DFDistribInterpolator>;
 
@@ -60,8 +60,8 @@ using AdvectionParallel = BslAdvection1D<
         GridTor2,
         IdxRangeSpV2DTor2D,
         IdxRangeSpV2DTor2D,
-        SplineTor2Interpolator,
-        SplineTor2Interpolator,
+        Tor2Interpolator,
+        Tor2Interpolator,
         RK2Builder>;
 } // namespace vlasov_vpar2dvpar
 

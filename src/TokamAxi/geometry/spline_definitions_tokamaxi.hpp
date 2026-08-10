@@ -2,8 +2,6 @@
 #pragma once
 #include <ddc/kernels/splines.hpp>
 
-#include "coordinates_cartesian.hpp"
-#include "coordinates_cylindrical.hpp"
 #include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "i_interpolation.hpp"
@@ -11,7 +9,6 @@
 #include "polar_spline_builder_2d.hpp"
 #include "polar_spline_interpolator.hpp"
 #include "spline_interpolation.hpp"
-#include "toroidal_axi_to_cartesian.hpp"
 
 //-----------------------------------------------------
 // --> Splines definition
@@ -120,9 +117,3 @@ using SplineTor2Interpolator = SplineInterpolator<
         IdxRangeTor2,
         SplineTor2Extrapolation,
         SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
-
-//-----------------------------------------------------
-// --> Mapping
-//-----------------------------------------------------
-using Curvilinear2DToRZ = DiscretePoloidalCSSplineMapping<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
-using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;

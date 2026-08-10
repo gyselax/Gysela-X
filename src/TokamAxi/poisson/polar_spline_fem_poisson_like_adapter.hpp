@@ -2,9 +2,9 @@
 #include <ddc/kernels/splines.hpp>
 
 #include "discrete_poloidal_cs_spline_mapping.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 #include "ipolar_poisson_like_solver.hpp"
 #include "polar_spline_fem_poisson_like_solver.hpp"
-#include "spline_definitions_tokamaxi.hpp"
 #include "spline_interpolation.hpp"
 
 /**
@@ -36,17 +36,14 @@ public:
 private:
     using PolarSplineTor2DInterpolator = SplineInterpolator<
             Kokkos::DefaultExecutionSpace,
-            IdxRange<PolarBSplinesTor1,
-            BSplinesTor2>,
-            IdxRange<PolarGridTor1,
-            GridTor2>,
+            IdxRange<PolarBSplinesTor1, BSplinesTor2>,
+            IdxRange<PolarGridTor1, GridTor2>,
             ddc::detail::TypeSeq<
-            ddc::NullExtrapolationRule, // boundary at rho=rhomin
-            ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax
+                    ddc::NullExtrapolationRule, // boundary at rho=rhomin
+                    ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax
             ExtrapolationRule::Periodic,
             SplineBoundaryClosure::Greville_Greville, // boundaries at rho=rhomin, rhomax
-            SplineBoundaryClosures<SplineTor2Closure,
-            SplineTor2Closure>>;
+            SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
     using PolarSplineTor2DBuilder = typename PolarSplineTor2DInterpolator::BuilderType;
     using PolarSplineTor2DEvaluator = typename PolarSplineTor2DInterpolator::EvaluatorType;
     using PolarCurvilinear2DToRZ

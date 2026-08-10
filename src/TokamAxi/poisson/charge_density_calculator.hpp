@@ -12,6 +12,7 @@
 #include "mpitransposealltoall.hpp"
 #include "quadrature.hpp"
 #include "spline_definitions_tokamaxi.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 
 /**
  * @brief A class which computes charges density required for RHS of Quasi-neutrality solver.
