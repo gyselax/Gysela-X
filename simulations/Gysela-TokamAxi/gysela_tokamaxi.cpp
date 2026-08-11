@@ -144,13 +144,6 @@ int main(int argc, char** argv)
         std::cout << "Separated parallel advection: "
                   << (separated_parallel_advection ? "true" : "false") << std::endl;
         std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
-        if (separated_parallel_advection) {
-            cout << "\n ERROR: separated_parallel_advection not treated correctly" << endl;
-            cout << "There is a numerical crash when the distribution function is fixed at rmax "
-                    "that is still not understood"
-                 << endl;
-            std::exit(EXIT_FAILURE);
-        }
     }
 
     // - Output info

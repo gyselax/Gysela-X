@@ -38,13 +38,13 @@ void VparTor2DVparVlasovSolver::operator()(
         Timers& timers) const
 {
     //-- Define the index ranges excluding the edge point in tor1
-    IdxRangeTor1 idxrange_tor1glob(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
+    IdxRangeTor1 idxrange_tor1glob(get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
     IdxRangeTor1 idxrange_tor1split(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
     IdxStepTor1 n_local_pts_to_remove_at_tor1min(
             max(m_idx_range_tor1adv.front(), idxrange_tor1split.front())
-            - idxrange_tor1glob.front());
+            - idxrange_tor1split.front());
     IdxStepTor1 n_local_pts_to_remove_at_tor1max(
-            idxrange_tor1glob.back() - min(m_idx_range_tor1adv.back(), idxrange_tor1split.back()));
+            idxrange_tor1split.back() - min(m_idx_range_tor1adv.back(), idxrange_tor1split.back()));
     IdxRangeTor1 idxrange_tor1split_advect(
             idxrange_tor1split.remove_first(n_local_pts_to_remove_at_tor1min)
                     .remove_last(n_local_pts_to_remove_at_tor1max));
@@ -112,12 +112,12 @@ void VparTor2DVparVlasovSolver::operator()(
         //------------------------------------------------------
         // Advection field for the advection in parallel direction does not need edge point in tor1
         // as distribution function is constant at tor1max
-        IdxStepSpV2DTor2D npts_to_remove_v2Dsplit_tor1min(npts_to_remove_tor2Dsplit_tor1min);
-        IdxStepSpV2DTor2D npts_to_remove_v2Dsplit_tor1max(npts_to_remove_tor2Dsplit_tor1max);
+        IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_adv(
+                ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, idxrange_tor1glob),
+                m_idx_range_tor1adv);
         DFieldMemSpV2DTor2D advecfield_parallel_alloc(
                 "advecfield_parallel (VparTor2DVparVlasovSolver::operator())",
-                idxrange_spv2Dtor2D_v2Dsplit
-                        .remove(npts_to_remove_v2Dsplit_tor1min, npts_to_remove_v2Dsplit_tor1max));
+                idxrange_spv2Dtor2D_v2Dsplit_adv);
         DFieldSpV2DTor2D advecfield_parallel(get_field(advecfield_parallel_alloc));
 
         // --> Computation of the advection field for the theta parallel advection
@@ -129,7 +129,7 @@ void VparTor2DVparVlasovSolver::operator()(
         // --> Advection in theta parallel direction on dt/2
         Kokkos::Profiling::pushRegion("(GX) Advection parallel");
         m_advection_parallel(
-                fdistribu_buffer_spv2Dtor2D_v2Dsplit[idxrange_tor1split_advect],
+                fdistribu_buffer_spv2Dtor2D_v2Dsplit[m_idx_range_tor1adv],
                 advecfield_parallel,
                 0.5 * dt);
         timers.log("Vlasov equation/advection parallel", wtime);
@@ -158,7 +158,7 @@ void VparTor2DVparVlasovSolver::operator()(
         //------------------------------------------------------
         Kokkos::Profiling::pushRegion("(GX) Advection parallel");
         m_advection_parallel(
-                fdistribu_buffer_spv2Dtor2D_v2Dsplit[idxrange_tor1split_advect],
+                fdistribu_buffer_spv2Dtor2D_v2Dsplit[m_idx_range_tor1adv],
                 advecfield_parallel,
                 0.5 * dt);
         timers.log("Vlasov equation/advection parallel", wtime);
