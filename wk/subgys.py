@@ -119,7 +119,7 @@ def submit_job(args):
     # TODO: Expand this, add colours, etc
     deltat = run_data["Algorithm"]["deltat"]
     for varname, value in run_data["Output"].items():
-        if (deltat - 1e-6) > (value % deltat) > 1e-6:
+        if isinstance(value, (int, float)) and type(value) not in (bool,) and (deltat - 1e-6) > (value % deltat) > 1e-6:
             print(f" The period {varname} must be a multiple of {deltat=}")
             sys.exit(1)
 
