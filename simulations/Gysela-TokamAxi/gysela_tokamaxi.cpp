@@ -229,18 +229,8 @@ int main(int argc, char** argv)
     ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
     SplineTor2DBuilder const spline_builder_tor2d(idxrange_glob_tor2d);
-    SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(
-            idxrange_glob_tor2d,
-            extrapolation_tor1_min,
-            extrapolation_tor1_max,
-            extrapolation_tor2,
-            extrapolation_tor2);
+    SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
     SplineTor2DEvaluator spline_evaluator_tor2d(
-            extrapolation_tor1_min,
-            extrapolation_tor1_max,
-            extrapolation_tor2,
-            extrapolation_tor2);
-    SplineTor2DEvaluator_host spline_evaluator_tor2d_host(
             extrapolation_tor1_min,
             extrapolation_tor1_max,
             extrapolation_tor2,
