@@ -88,7 +88,7 @@ using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         GridTor2,
         AcrossTheOriginExtrapolationRule<
                 BSplinesTor1,
-                BSplinesTor2>, // boundary at rho=rmin
+                BSplinesTor2>, // boundary at rho=rhomin
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
@@ -101,7 +101,7 @@ using SplineTor1Tor2Evaluator_host = ddc::SplineEvaluator2D<
         GridTor2,
         AcrossTheOriginExtrapolationRule<
                 BSplinesTor1,
-                BSplinesTor2>, // boundary at rho=rhomin
+                BSplinesTor2>, // boundary at rho=rmin
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
