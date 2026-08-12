@@ -19,6 +19,7 @@
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
+#include "gmg_polar_poisson_like_solver.hpp"
 #include "gradient_tokamaxi.hpp"
 #include "io_helpers.hpp"
 #include "io_run_info.hpp"
@@ -52,6 +53,16 @@ namespace fs = std::filesystem;
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+using GMGSolver = GMGPolarPoissonLikeSolver<
+        Curvilinear2DToRZ,
+        GridTor1,
+        GridTor2,
+        BSplinesTor1,
+        BSplinesTor2,
+        SplineTor2DBuilder,
+        SplineTor2DEvaluator>;
+
+enum class PoissonSolverType { POLAR_SPLINE_FEM, GMGPOLAR };
 
 void display_help(std::string const& exe)
 {
@@ -69,6 +80,19 @@ char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
     return input_yaml_path;
 }
 
+PoissonSolverType to_poisson_solver_type(std::string const& solver)
+{
+    if (solver == "PolarSplineFEM")
+        return PoissonSolverType::POLAR_SPLINE_FEM;
+    else if (solver == "GMGPolar")
+        return PoissonSolverType::GMGPOLAR;
+    else {
+        cerr << "ERROR: poisson_solver must be one of :" << endl;
+        cerr << " - PolarSplineFEM" << endl;
+        cerr << " - GMGPolar" << endl;
+        std::exit(EXIT_FAILURE);
+    }
+}
 
 
 //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -138,19 +162,14 @@ int main(int argc, char** argv)
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
     bool const separated_parallel_advection
-            = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection"));
-    bool const flux_driven = static_cast<bool>(PCpp_bool(conf_gyselax, ".Algorithm.flux_driven"));
+            = PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection");
+    bool const flux_driven = PCpp_bool(conf_gyselax, ".Algorithm.flux_driven");
+    PoissonSolverType const poisson_solver_type
+            = to_poisson_solver_type(PCpp_string(conf_gyselax, ".Algorithm.poisson_solver"));
     if (rank == 0) {
         std::cout << "Separated parallel advection: "
                   << (separated_parallel_advection ? "true" : "false") << std::endl;
         std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
-        if (separated_parallel_advection) {
-            cout << "\n ERROR: separated_parallel_advection not treated correctly" << endl;
-            cout << "There is a numerical crash when the distribution function is fixed at rmax "
-                    "that is still not understood"
-                 << endl;
-            std::exit(EXIT_FAILURE);
-        }
     }
 
     // - Output info
@@ -597,16 +616,30 @@ int main(int argc, char** argv)
             get_field(coeff_beta_alloc),
             get_const_field(B_norm),
             get_const_field(density_initconfig_sptor2D));
-    //EB//Constructor is currently causing memory issues
-    PolarSplineFEMAdapter poisson_solver(
-            //VG??: It should be mapping_tor3d_to_cartesian but does not work for the moment
-            mapping_data.mapping_tor2d_to_RZ,
-            spline_builder_tor2d,
-            spline_evaluator_tor2d,
-            std::optional(1000), // Max iterations
-            std::optional(1.e-8), // Max tolerance
-            std::optional(false)); // Logging
-    poisson_solver.update_coefficients(
+
+    std::unique_ptr<IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D>> poisson_solver;
+    switch (poisson_solver_type) {
+    case PoissonSolverType::POLAR_SPLINE_FEM: {
+        poisson_solver = std::make_unique<PolarSplineFEMAdapter>(
+                mapping_data.mapping_tor2d_to_RZ,
+                spline_builder_tor2d,
+                spline_evaluator_tor2d,
+                std::optional(1000), // Max iterations
+                std::optional(1.e-8), // Max tolerance
+                std::optional(false)); // Logging
+    }
+    case PoissonSolverType::GMGPOLAR: {
+        poisson_solver = std::make_unique<GMGSolver>(
+                mapping_data.mapping_tor2d_to_RZ,
+                spline_builder_tor2d,
+                spline_evaluator_tor2d,
+                ExtrapolationType::NONE,
+                std::optional(1000), // Max iterations
+                std::optional(1.e-8), // Max tolerance
+                std::optional(false)); // Logging
+    }
+    }
+    poisson_solver->update_coefficients(
             get_const_field(coeff_alpha_alloc),
             get_const_field(coeff_beta_alloc));
     timers_init.log("QN equation/solver_lhs", wtime_substep);
@@ -625,7 +658,7 @@ int main(int argc, char** argv)
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolver qn_solver(poisson_solver, compute_rhs, gradient_cov);
+    FKEQNSolver qn_solver(*poisson_solver, compute_rhs, gradient_cov);
 
     timers_init.log("QN equation", wtime_step);
 
