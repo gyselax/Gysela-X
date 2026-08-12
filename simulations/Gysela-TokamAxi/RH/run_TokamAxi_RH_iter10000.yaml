@@ -13,6 +13,7 @@ Algorithm:
   nbiter: 10000
   separated_parallel_advection: false
   flux_driven: false
+  poisson_solver: PolarSplineFEM
 
 Output:
   dt_diag: 50.
