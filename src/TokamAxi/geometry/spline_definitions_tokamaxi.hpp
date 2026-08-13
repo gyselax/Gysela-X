@@ -101,6 +101,7 @@ using SplineVparInterpolator = SplineInterpolator<
         IdxRangeVpar,
         SplineVparExtrapolation,
         SplineBoundaryClosures<SplineVparClosure, SplineVparClosure>>;
+using SplineVparBuilder = typename SplineVparInterpolator::BuilderType;
 
 // Tor2D spline representation
 using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;

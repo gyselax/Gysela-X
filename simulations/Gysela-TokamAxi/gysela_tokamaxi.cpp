@@ -191,9 +191,9 @@ int main(int argc, char** argv)
     // Initialisation of the IdxRange
     //----------------------------------------------
     // -- Read breakpoints and grid via PDI and deduce the IdxRange of each directions
-    IdxRangeTor1 const idxrange_glob_tor1;
-    IdxRangeTor2 const idxrange_glob_tor2;
-    IdxRangeVpar const idxrange_glob_vpar;
+    IdxRangeTor1 idxrange_glob_tor1;
+    IdxRangeTor2 idxrange_glob_tor2;
+    IdxRangeVpar idxrange_glob_vpar;
     if constexpr (is_spline_interpolation) {
         idxrange_glob_tor1 = init_bsplines_and_mesh<
                 GridTor1,
@@ -258,7 +258,7 @@ int main(int argc, char** argv)
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create builder and evaluator
-    SplineVparInterpolator spline_interpolator_vpar(idxrange_glob_vpar);
+    VparInterpolator interpolator_vpar(idxrange_glob_vpar);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
@@ -515,10 +515,10 @@ int main(int argc, char** argv)
 
     // Create a vpar advection operator
     // --> Create a spline interpolator in vpar direction
-    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper_euler);
+    AdvectionVpar advection_vpar(interpolator_vpar, characteristic_timestepper_euler);
 
     // Create a (tor1,tor2) advection operator
-    SplineTor2DFootFinder find_feet(
+    Tor2DFootFinder find_feet(
             characteristic_timestepper_rk2,
             mapping_data.mapping_tor2d_to_RZ,
             spline_interpolator_tor2d);
@@ -538,12 +538,12 @@ int main(int argc, char** argv)
     // Create the operators to initialise the Vlasov solver with separated parallel advection.
     // These must be declared in the main scope so they don't get deleted before being used.
     // Create a theta advection field and advection operators
-    SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
+    Tor2Interpolator interpolator_tor2(idxrange_glob_tor2);
     AdvecFieldParallel advection_field_parallel(
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra));
-    AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper_rk2);
+    AdvectionParallel advection_parallel(interpolator_tor2, characteristic_timestepper_rk2);
 
     //--> Initialisation of the Vlasov solver
     VparTor2DVparVlasovSolver vlasov_solver(
@@ -565,10 +565,13 @@ int main(int argc, char** argv)
     //----------------------------------------------
 
     // Create and initialise a collision operator
-    DFieldMemVpar const coeff_intdvpar(
-            neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
-                    idxrange_glob_vpar,
-                    spline_interpolator_vpar.get_builder()));
+    DFieldMemVpar coeff_intdvpar;
+    {
+        SplineVparBuilder spline_builder_vpar(idxrange_glob_vpar);
+        coeff_intdvpar = std::move(
+                neumann_spline_quadrature_coefficients<
+                        Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar, spline_builder_vpar));
+    }
     //VG// [QUESTION] Why do we use trapezoid quadrature and not spline here ?
     DFieldMemMu const coeff_intdmu(
             simpson_trapezoid_quadrature_coefficients_1d<
