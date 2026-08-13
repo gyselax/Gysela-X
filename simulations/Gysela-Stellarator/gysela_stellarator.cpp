@@ -101,7 +101,6 @@ struct SplineOperators
 {
     SplineTor2DBuilder spline_builder_tor2d;
     SplineTor2DEvaluator spline_evaluator_tor2d;
-    SplineTor2DEvaluator_host spline_evaluator_tor2d_host;
     SplineVparInterpolator spline_interpolator_vpar;
 };
 
@@ -256,11 +255,6 @@ SplineOperators initialise_splines(MeshData const& mesh)
     return SplineOperators {
             SplineTor2DBuilder(IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
             SplineTor2DEvaluator(
-                    extrapolation_tor1_min,
-                    extrapolation_tor1_max,
-                    extrapolation_tor2,
-                    extrapolation_tor2),
-            SplineTor2DEvaluator_host(
                     extrapolation_tor1_min,
                     extrapolation_tor1_max,
                     extrapolation_tor2,

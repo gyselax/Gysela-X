@@ -254,11 +254,6 @@ int main(int argc, char** argv)
             extrapolation_tor1_max,
             extrapolation_tor2,
             extrapolation_tor2);
-    SplineTor2DEvaluator_host spline_evaluator_tor2d_host(
-            extrapolation_tor1_min,
-            extrapolation_tor1_max,
-            extrapolation_tor2,
-            extrapolation_tor2);
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create builder and evaluator
