@@ -510,8 +510,7 @@ int main(int argc, char** argv)
     SplineTor2DFootFinder find_feet(
             characteristic_timestepper_rk2,
             mapping_data.mapping_tor2d_to_RZ,
-            spline_builder_tor2d,
-            spline_evaluator_tor2d);
+            spline_interpolator_tor2d);
     IdxRangeTor1 idx_range_tor1_adv(
             idxrange_glob_tor1
                     .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
@@ -614,8 +613,7 @@ int main(int argc, char** argv)
     case PoissonSolverType::POLAR_SPLINE_FEM: {
         poisson_solver = std::make_unique<PolarSplineFEMAdapter>(
                 mapping_data.mapping_tor2d_to_RZ,
-                spline_builder_tor2d,
-                spline_evaluator_tor2d,
+                spline_interpolator_tor2d,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false)); // Logging

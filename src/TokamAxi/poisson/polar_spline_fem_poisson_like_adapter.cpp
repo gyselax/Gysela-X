@@ -2,20 +2,19 @@
 
 PolarSplineFEMAdapter::PolarSplineFEMAdapter(
         Curvilinear2DToRZ const& mapping,
-        SplineTor1Tor2Builder const& spline_builder_tor2d,
-        SplineTor1Tor2Evaluator const& spline_evaluator_tor2d,
+        SplineTor2DInterpolator const& spline_interpolator_tor2d,
         std::optional<int> max_iter,
         std::optional<double> res_tol,
         std::optional<bool> batch_solver_logger,
         std::optional<int> preconditioner_max_block_size)
-    : m_spline_builder_tor2d(spline_builder_tor2d)
-    , m_spline_evaluator_tor2d(spline_evaluator_tor2d)
+    : m_spline_builder_tor2d(spline_interpolator_tor2d.get_builder())
+    , m_spline_evaluator_tor2d(spline_interpolator_tor2d.get_evaluator())
     , m_polar_spline_evaluator(m_centre_bound)
     , m_polar_spline_evaluator_tor2d(
               m_centre_bound,
-              spline_evaluator_tor2d.upper_extrapolation_rule_dim_1(),
-              spline_evaluator_tor2d.lower_extrapolation_rule_dim_2(),
-              spline_evaluator_tor2d.upper_extrapolation_rule_dim_2())
+              spline_interpolator_tor2d.get_evaluator().upper_extrapolation_rule_dim_1(),
+              spline_interpolator_tor2d.get_evaluator().lower_extrapolation_rule_dim_2(),
+              spline_interpolator_tor2d.get_evaluator().upper_extrapolation_rule_dim_2())
 {
     // Calculate the break points for the radial component of the polar splines.
     // These are equal to the break points of the radial splines used in the rest
@@ -39,7 +38,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     // BEWARE: This avoids a call to the builder when updating alpha/beta but the points
     // near the centre are not close to the Greville abcissae.
     tor1_break_points.push_back(CoordTor1(0));
-    IdxRangeTor2D original_interpolation_idx_range = spline_builder_tor2d.interpolation_domain();
+    IdxRangeTor2D original_interpolation_idx_range = m_spline_builder_tor2d.interpolation_domain();
     IdxRangeTor1 original_idx_range_tor1(original_interpolation_idx_range);
     IdxRangeTor2 idx_range_tor2(original_interpolation_idx_range);
     tor1_break_points.push_back(CoordTor1(ddc::coordinate(original_idx_range_tor1.front()) / 3.0));

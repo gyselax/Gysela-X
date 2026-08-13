@@ -47,8 +47,7 @@ using SplineTor2DFootFinder = PolarFootFinder<
         Mapping2D,
         IdxRangeAdvecTor2D,
         RK2Builder,
-        SplineTor2DBuilder,
-        SplineTor2DEvaluator>;
+        SplineTor2DInterpolator>;
 using AdvectionTor2D
         = BslAdvectionPolar<SplineTor2DFootFinder, Mapping2D, SplineTor2DFDistribInterpolator>;
 
