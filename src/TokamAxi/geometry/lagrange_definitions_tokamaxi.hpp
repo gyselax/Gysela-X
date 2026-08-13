@@ -1,10 +1,10 @@
 #pragma once
+#include "geometry_tokamaxi.hpp"
 #include "lagrange_basis_non_uniform.hpp"
 #include "lagrange_basis_uniform.hpp"
 #include "lagrange_interpolation.hpp"
 #include "nd_identity_interpolation_builder.hpp"
 #include "nd_lagrange_evaluator.hpp"
-#include "geometry_tokamaxi.hpp"
 
 //-----------------------------------------------------
 // --> Lagranges definition
