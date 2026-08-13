@@ -4,6 +4,7 @@
 
 #include "coordinates_cartesian.hpp"
 #include "coordinates_cylindrical.hpp"
+#include "discrete_mapping.hpp"
 #include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "i_interpolation.hpp"
@@ -159,8 +160,13 @@ using SplineTor2Interpolator = SplineInterpolator<
         SplineTor2Extrapolation,
         SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
 
+template<class... Dims>
+using VectorSplineTor2DMem = DVectorFieldMem<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;
+template<class... Dims>
+using VectorSplineTor2D = DVectorField<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;
+
 //-----------------------------------------------------
 // --> Mapping
 //-----------------------------------------------------
-using Curvilinear2DToRZ = DiscretePoloidalCSSplineMapping<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+using Curvilinear2DToRZ = DiscreteMapping<Coord<Tor1, Tor2>, Coord<R, Z>, SplineTor2DEvaluator>;
 using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
