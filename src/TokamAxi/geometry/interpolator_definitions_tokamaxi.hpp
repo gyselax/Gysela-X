@@ -5,7 +5,7 @@
 #include "spline_definitions_tokamaxi.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 
-constexpr bool is_spline_interpolation = true;
+constexpr bool is_spline_interpolation = false;
 
 
 using Tor2DInterpolator = std::

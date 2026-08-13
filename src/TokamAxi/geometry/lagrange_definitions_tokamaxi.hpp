@@ -45,6 +45,7 @@ using IdxRangeLTor1Tor2 = IdxRange<LagrangeBasisTor1, LagrangeBasisTor2>;
 using DataType = double;
 using LagrangeTor2DInterpolator = LagrangeInterpolator<
         Kokkos::DefaultExecutionSpace,
+        DataType,
         IdxRange<LagrangeBasisTor1, LagrangeBasisTor2>,
         IdxRangeTor2D,
         ExtrapolationRule::Null_Null,
@@ -52,32 +53,21 @@ using LagrangeTor2DInterpolator = LagrangeInterpolator<
 using LagrangeTor1Tor2Builder = typename LagrangeTor2DInterpolator::BuilderType;
 using LagrangeTor1Tor2Evaluator = typename LagrangeTor2DInterpolator::EvaluatorType;
 
-using SplineTor2DFDistribInterpolator = PolarSplineInterpolator<
-        Kokkos::DefaultExecutionSpace,
-        IdxRange<BSplinesTor1, BSplinesTor2>,
-        IdxRangeTor2D,
-        CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>,
-        FDistribSplineTor1ClosureCentral,
-        ddc::detail::TypeSeq<
-                AcrossTheOriginExtrapolationRule<
-                        BSplinesTor1,
-                        BSplinesTor2>, // boundary at rho=rhomin
-                ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax>>;
-        ExtrapolationRule::Periodic>;
-
 using LagrangeTor2DBuilder = LagrangeTor1Tor2Builder;
 using LagrangeTor2DEvaluator = LagrangeTor1Tor2Evaluator;
 
 // 1D builder and evaluator in Tor2:
 using LagrangeTor2Interpolator = LagrangeInterpolator<
         Kokkos::DefaultExecutionSpace,
-        LagrangeBasisTor2,
-        GridTor2,
+        DataType,
+        IdxRange<LagrangeBasisTor2>,
+        IdxRange<GridTor2>,
         LagrangeTor2Extrapolation>;
 
 // 1D builder and evaluator in Vpar:
 using LagrangeVparInterpolator = LagrangeInterpolator<
         Kokkos::DefaultExecutionSpace,
-        LagrangeBasisVpar,
-        GridVpar,
+        DataType,
+        IdxRange<LagrangeBasisVpar>,
+        IdxRange<GridVpar>,
         LagrangeVparExtrapolation>;
