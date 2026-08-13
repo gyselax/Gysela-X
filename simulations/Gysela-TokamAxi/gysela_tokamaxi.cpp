@@ -191,18 +191,27 @@ int main(int argc, char** argv)
     // Initialisation of the IdxRange
     //----------------------------------------------
     // -- Read breakpoints and grid via PDI and deduce the IdxRange of each directions
-    IdxRangeTor1 const idxrange_glob_tor1 = init_bsplines_and_mesh<
-            GridTor1,
-            BSplinesTor1,
-            SplineInterpPointsR>(conf_gyselax, "tor1");
-    IdxRangeTor2 const idxrange_glob_tor2 = init_bsplines_and_mesh<
-            GridTor2,
-            BSplinesTor2,
-            SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    IdxRangeVpar const idxrange_glob_vpar = init_bsplines_and_mesh<
-            GridVpar,
-            BSplinesVpar,
-            SplineInterpPointsVpar>(conf_gyselax, "vpar");
+    IdxRangeTor1 const idxrange_glob_tor1;
+    IdxRangeTor2 const idxrange_glob_tor2;
+    IdxRangeVpar const idxrange_glob_vpar;
+    if constexpr (is_spline_interpolation) {
+        idxrange_glob_tor1 = init_bsplines_and_mesh<
+                GridTor1,
+                BSplinesTor1,
+                SplineInterpPointsR>(conf_gyselax, "tor1");
+        idxrange_glob_tor2 = init_bsplines_and_mesh<
+                GridTor2,
+                BSplinesTor2,
+                SplineInterpPointsTor2>(conf_gyselax, "tor2");
+        idxrange_glob_vpar = init_bsplines_and_mesh<
+                GridVpar,
+                BSplinesVpar,
+                SplineInterpPointsVpar>(conf_gyselax, "vpar");
+    } else {
+        idxrange_glob_tor1 = init_mesh_idx_range<GridTor1>(conf_gyselax, "tor1");
+        idxrange_glob_tor2 = init_mesh_idx_range<GridTor2>(conf_gyselax, "tor2");
+        idxrange_glob_vpar = init_mesh_idx_range<GridVpar>(conf_gyselax, "vpar");
+    }
     IdxRangeMu const idxrange_glob_mu = init_mesh_idx_range<GridMu>(conf_gyselax, "mu");
     if (ddc::coordinate(idxrange_glob_tor1.front()) < 1e-12) {
         std::cout << "The simulation is assumed to have no grid point at r=0." << std::endl;
@@ -254,9 +263,17 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
     //----------------------------------------------
-    expose_mesh_to_pdi(
-            "breakpoints_tor1",
-            ddc::discrete_space<BSplinesTor1>().break_point_domain());
+    if constexpr (is_spline_interpolation) {
+        expose_mesh_to_pdi(
+                "breakpoints_tor1",
+                ddc::discrete_space<BSplinesTor1>().break_point_domain());
+        expose_mesh_to_pdi(
+                "breakpoints_tor2",
+                ddc::discrete_space<BSplinesTor2>().break_point_domain());
+        expose_mesh_to_pdi(
+                "breakpoints_vpar",
+                ddc::discrete_space<BSplinesVpar>().break_point_domain());
+    }
     expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
     double coord_tor1_min = ddc::coordinate(idxrange_glob_tor1.front());
     if (coord_tor1_min < 1.e-15) {
@@ -264,13 +281,7 @@ int main(int argc, char** argv)
                   << " must be greater than 1.e-15." << std::endl;
         std::exit(EXIT_FAILURE);
     }
-    expose_mesh_to_pdi(
-            "breakpoints_tor2",
-            ddc::discrete_space<BSplinesTor2>().break_point_domain());
     expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
-    expose_mesh_to_pdi(
-            "breakpoints_vpar",
-            ddc::discrete_space<BSplinesVpar>().break_point_domain());
     expose_mesh_to_pdi("grid_vpar", idxrange_glob_vpar);
     expose_mesh_to_pdi("grid_mu", idxrange_glob_mu);
 

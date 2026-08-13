@@ -43,80 +43,41 @@ using IdxRangeLTor2 = IdxRange<LagrangeBasisTor2>;
 using IdxRangeLTor1Tor2 = IdxRange<LagrangeBasisTor1, LagrangeBasisTor2>;
 
 using DataType = double;
-using LagrangeTor1Tor2Builder = NDIdentityInterpolationBuilder<
+using LagrangeTor2DInterpolator = LagrangeInterpolator<
         Kokkos::DefaultExecutionSpace,
-        Kokkos::DefaultExecutionSpace::memory_space,
-        DataType,
+        IdxRange<LagrangeBasisTor1, LagrangeBasisTor2>,
         IdxRangeTor2D,
-        IdxRangeLTor1Tor2>;
-using LagrangeTor1Tor2FDistribBuilder = LagrangeTor1Tor2Builder;
-using LagrangeTor1Tor2Evaluator = NDLagrangeEvaluator<
-        LagrangeEvaluator<
-                Kokkos::DefaultExecutionSpace,
-                Kokkos::DefaultExecutionSpace::memory_space,
-                DataType,
-                LagrangeBasisTor1,
-                GridTor1,
-                ddc::ConstantExtrapolationRule<Tor1>,
-                ddc::ConstantExtrapolationRule<Tor1>>,
-        LagrangeEvaluator<
-                Kokkos::DefaultExecutionSpace,
-                Kokkos::DefaultExecutionSpace::memory_space,
-                DataType,
-                LagrangeBasisTor2,
-                GridTor2,
-                ddc::PeriodicExtrapolationRule<Tor2>,
-                ddc::PeriodicExtrapolationRule<Tor2>>>;
-using LagrangeTor1Tor2Evaluator_host = NDLagrangeEvaluator<
-        LagrangeEvaluator<
-                Kokkos::DefaultHostExecutionSpace,
-                typename Kokkos::HostSpace,
-                DataType,
-                LagrangeBasisTor1,
-                GridTor1,
-                ddc::ConstantExtrapolationRule<Tor1>,
-                ddc::ConstantExtrapolationRule<Tor1>>,
-        LagrangeEvaluator<
-                Kokkos::DefaultHostExecutionSpace,
-                typename Kokkos::HostSpace,
-                DataType,
-                LagrangeBasisTor2,
-                GridTor2,
-                ddc::PeriodicExtrapolationRule<Tor2>,
-                ddc::PeriodicExtrapolationRule<Tor2>>>;
-using LagrangeTor1Tor2EvaluatorNullBound = NDLagrangeEvaluator<
-        LagrangeEvaluator<
-                Kokkos::DefaultExecutionSpace,
-                Kokkos::DefaultExecutionSpace::memory_space,
-                DataType,
-                LagrangeBasisTor1,
-                GridTor1,
-                ddc::NullExtrapolationRule,
-                ddc::NullExtrapolationRule>,
-        LagrangeEvaluator<
-                Kokkos::DefaultExecutionSpace,
-                Kokkos::DefaultExecutionSpace::memory_space,
-                DataType,
-                LagrangeBasisTor2,
-                GridTor2,
-                ddc::PeriodicExtrapolationRule<Tor2>,
-                ddc::PeriodicExtrapolationRule<Tor2>>>;
-using LagrangeVparInterpolator = LagrangeInterpolator<
+        ExtrapolationRule::Null_Null,
+        ExtrapolationRule::Periodic>;
+using LagrangeTor1Tor2Builder = typename LagrangeTor2DInterpolator::BuilderType;
+using LagrangeTor1Tor2Evaluator = typename LagrangeTor2DInterpolator::EvaluatorType;
+
+using SplineTor2DFDistribInterpolator = PolarSplineInterpolator<
         Kokkos::DefaultExecutionSpace,
-        LagrangeBasisVpar,
-        GridVpar,
-        LagrangeVparExtrapolation>;
+        IdxRange<BSplinesTor1, BSplinesTor2>,
+        IdxRangeTor2D,
+        CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>,
+        FDistribSplineTor1ClosureCentral,
+        ddc::detail::TypeSeq<
+                AcrossTheOriginExtrapolationRule<
+                        BSplinesTor1,
+                        BSplinesTor2>, // boundary at rho=rhomin
+                ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax>>;
+        ExtrapolationRule::Periodic>;
 
-// Tor2D spline representation
 using LagrangeTor2DBuilder = LagrangeTor1Tor2Builder;
-using LagrangeTor2DFDistribBuilder = LagrangeTor1Tor2FDistribBuilder;
 using LagrangeTor2DEvaluator = LagrangeTor1Tor2Evaluator;
-using LagrangeTor2DEvaluator_host = LagrangeTor1Tor2Evaluator_host;
-using LagrangeTor2DEvaluatorNullBound = LagrangeTor1Tor2EvaluatorNullBound;
 
-// 1D spline builder and evaluator in Tor2:
+// 1D builder and evaluator in Tor2:
 using LagrangeTor2Interpolator = LagrangeInterpolator<
         Kokkos::DefaultExecutionSpace,
         LagrangeBasisTor2,
         GridTor2,
         LagrangeTor2Extrapolation>;
+
+// 1D builder and evaluator in Vpar:
+using LagrangeVparInterpolator = LagrangeInterpolator<
+        Kokkos::DefaultExecutionSpace,
+        LagrangeBasisVpar,
+        GridVpar,
+        LagrangeVparExtrapolation>;

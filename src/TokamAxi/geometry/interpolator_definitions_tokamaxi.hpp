@@ -5,35 +5,36 @@
 #include "spline_definitions_tokamaxi.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 
-using Tor1Tor2FDistribBuilder = SplineTor1Tor2FDistribBuilder;
-using Tor1Tor2Builder = SplineTor1Tor2Builder;
-using Tor1Tor2Evaluator = SplineTor1Tor2Evaluator;
-using Tor1Tor2Evaluator_host = SplineTor1Tor2Evaluator_host;
-using Tor1Tor2EvaluatorNullBound = SplineTor1Tor2EvaluatorNullBound;
-//using VparInterpolator = SplineVparInterpolator;
-using Tor2Interpolator = SplineTor2Interpolator;
-using Tor2DBuilder = SplineTor2DBuilder;
-using Tor2DFDistribBuilder = SplineTor2DFDistribBuilder;
-using Tor2DEvaluator = SplineTor2DEvaluator;
-using Tor2DEvaluator_host = SplineTor2DEvaluator_host;
-using Tor2DEvaluatorNullBound = SplineTor2DEvaluatorNullBound;
-//
+constexpr bool is_spline_interpolation = true;
+
+
+using Tor2DInterpolator = std::
+        conditional_t<is_spline_interpolation, SplineTor2DInterpolator, LagrangeTor2DInterpolator>;
+using Tor2DFDistribInterpolator = std::
+        conditional_t<is_spline_interpolation, SplineTor2DFDistribInterpolator, LagrangeTor2DInterpolator>;
+using Tor1Tor2Builder = std::
+        conditional_t<is_spline_interpolation, SplineTor1Tor2Builder, LagrangeTor1Tor2Builder>;
+using Tor1Tor2Evaluator = std::
+        conditional_t<is_spline_interpolation, SplineTor1Tor2Evaluator, LagrangeTor1Tor2Evaluator>;
+using Tor2DBuilder
+        = std::conditional_t<is_spline_interpolation, SplineTor2DBuilder, LagrangeTor2DBuilder>;
+using Tor2DEvaluator
+        = std::conditional_t<is_spline_interpolation, SplineTor2DEvaluator, LagrangeTor2DEvaluator>;
+using Tor2Interpolator = std::
+        conditional_t<is_spline_interpolation, SplineTor2Interpolator, LagrangeTor2Interpolator>;
+using VparInterpolator = std::
+        conditional_t<is_spline_interpolation, SplineVparInterpolator, LagrangeVparInterpolator>;
+
 //using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
 //using SplineTor2D = DField<IdxRangeBSTor2D>;
 //using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
 
-//using Tor1Tor2FDistribBuilder = LagrangeTor1Tor2FDistribBuilder;
 //using Tor1Tor2Builder = LagrangeTor1Tor2Builder;
 //using Tor1Tor2Evaluator = LagrangeTor1Tor2Evaluator;
-//using Tor1Tor2Evaluator_host = LagrangeTor1Tor2Evaluator_host;
-//using Tor1Tor2EvaluatorNullBound = LagrangeTor1Tor2EvaluatorNullBound;
-using VparInterpolator = LagrangeVparInterpolator;
 //using Tor2Interpolator = LagrangeTor2Interpolator;
 //using Tor2DBuilder = LagrangeTor2DBuilder;
-//using Tor2DFDistribBuilder = LagrangeTor2DFDistribBuilder;
 //using Tor2DEvaluator = LagrangeTor2DEvaluator;
-//using Tor2DEvaluator_host = LagrangeTor2DEvaluator_host;
-//using Tor2DEvaluatorNullBound = LagrangeTor2DEvaluatorNullBound;
+//using VparInterpolator = LagrangeVparInterpolator;
 
 //-----------------------------------------------------
 // --> Mapping
