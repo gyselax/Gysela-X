@@ -101,33 +101,6 @@ using SplineTor1Tor2Evaluator = ddc::SplineEvaluator2D<
         ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
         ddc::PeriodicExtrapolationRule<Tor2>,
         ddc::PeriodicExtrapolationRule<Tor2>>;
-using SplineTor1Tor2Evaluator_host = ddc::SplineEvaluator2D<
-        Kokkos::DefaultHostExecutionSpace,
-        typename Kokkos::HostSpace,
-        BSplinesTor1,
-        BSplinesTor2,
-        GridTor1,
-        GridTor2,
-        AcrossTheOriginExtrapolationRule<
-                BSplinesTor1,
-                BSplinesTor2>, // boundary at rho=rmin
-        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>>;
-
-using SplineTor1Tor2EvaluatorNullBound = ddc::SplineEvaluator2D<
-        Kokkos::DefaultExecutionSpace,
-        typename Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesTor1,
-        BSplinesTor2,
-        GridTor1,
-        GridTor2,
-        AcrossTheOriginExtrapolationRule<
-                BSplinesTor1,
-                BSplinesTor2>, // boundary at rho=rhomin
-        ddc::NullExtrapolationRule, // boundary at rho=rhomax
-        ddc::PeriodicExtrapolationRule<Tor2>,
-        ddc::PeriodicExtrapolationRule<Tor2>>;
 
 // 1D spline builder and evaluator in vpar direction
 using SplineVparInterpolator = SplineInterpolator<
@@ -142,8 +115,6 @@ using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
 using SplineTor2DBuilder = SplineTor1Tor2Builder;
 using SplineTor2DFDistribBuilder = SplineTor1Tor2FDistribBuilder;
 using SplineTor2DEvaluator = SplineTor1Tor2Evaluator;
-using SplineTor2DEvaluator_host = SplineTor1Tor2Evaluator_host;
-using SplineTor2DEvaluatorNullBound = SplineTor1Tor2EvaluatorNullBound;
 using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
 using SplineTor2D = DField<IdxRangeBSTor2D>;
 using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
