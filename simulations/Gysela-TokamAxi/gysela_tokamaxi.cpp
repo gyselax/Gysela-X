@@ -243,7 +243,8 @@ int main(int argc, char** argv)
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create builder and evaluator
     SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
-    SplineTor2DBuilder const& spline_builder_tor2d(spline_interpolator_fdistrib_tor2d.get_builder());
+    SplineTor2DBuilder const& spline_builder_tor2d(
+            spline_interpolator_fdistrib_tor2d.get_builder());
     SplineTor2DEvaluator spline_evaluator_tor2d(spline_interpolator_fdistrib_tor2d.get_evaluator());
 
     // Create splines operators in vpar direction batched over all other directions
