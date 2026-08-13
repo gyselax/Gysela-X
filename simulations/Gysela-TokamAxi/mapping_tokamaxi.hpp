@@ -8,7 +8,7 @@
 #include <ddc/ddc.hpp>
 
 #include "geometry_tokamaxi.hpp"
-#include "spline_definitions_tokamaxi.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 

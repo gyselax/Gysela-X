@@ -8,6 +8,7 @@
 #include "collision_operator.hpp"
 #include "diagnostics.hpp"
 #include "geometry_tokamaxi.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 #include "iqnsolver.hpp"
 #include "ivlasovsolver.hpp"
 
