@@ -70,8 +70,7 @@ private:
     SplineTor2DBuilder const& m_spline_builder_tor2d;
     SplineTor2DEvaluator const& m_spline_evaluator_tor2d;
     PolarSplineEval m_polar_spline_evaluator;
-    std::unique_ptr<PolarSplineTor2DBuilder> m_polar_spline_builder_tor2d;
-    PolarSplineTor2DEvaluator m_polar_spline_evaluator_tor2d;
+    std::unique_ptr<PolarSplineTor2DInterpolator> m_polar_spline_interpolator_tor2d;
     IdxRange<PolarGridTor1, GridTor2> m_idx_range_interpolation_grid;
     IdxRange<PolarGridTor1, GridTor2> m_idxrange_glob_singular_point;
     std::unique_ptr<PoissonSolver> m_poisson_solver;

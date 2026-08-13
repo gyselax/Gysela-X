@@ -10,11 +10,6 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     : m_spline_builder_tor2d(spline_interpolator_tor2d.get_builder())
     , m_spline_evaluator_tor2d(spline_interpolator_tor2d.get_evaluator())
     , m_polar_spline_evaluator(m_centre_bound)
-    , m_polar_spline_evaluator_tor2d(
-              m_centre_bound,
-              spline_interpolator_tor2d.get_evaluator().upper_extrapolation_rule_dim_1(),
-              spline_interpolator_tor2d.get_evaluator().lower_extrapolation_rule_dim_2(),
-              spline_interpolator_tor2d.get_evaluator().upper_extrapolation_rule_dim_2())
 {
     // Calculate the break points for the radial component of the polar splines.
     // These are equal to the break points of the radial splines used in the rest
@@ -60,8 +55,12 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
                     .take_first(IdxStep<PolarGridTor1> {1}),
             ddc::select<GridTor2>(m_idx_range_interpolation_grid));
 
-    m_polar_spline_builder_tor2d
-            = std::make_unique<PolarSplineTor2DBuilder>(m_idx_range_interpolation_grid);
+    m_polar_spline_interpolator_tor2d = std::make_unique<PolarSplineTor2DInterpolator>(
+            m_idx_range_interpolation_grid,
+            m_centre_bound,
+            m_spline_evaluator_tor2d.upper_extrapolation_rule_dim_1(),
+            m_spline_evaluator_tor2d.lower_extrapolation_rule_dim_2(),
+            m_spline_evaluator_tor2d.upper_extrapolation_rule_dim_2());
 
     // Find R/Z at the interpolation points that are relevant for the polar splines
     DVectorFieldMem<IdxRange<PolarGridTor1, GridTor2>, VectorIndexSet<R, Z>> coord_alloc(
@@ -75,10 +74,10 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     m_RZ_spline_coord_alloc
             = DVectorFieldMem<IdxRange<PolarBSplinesTor1, BSplinesTor2>, VectorIndexSet<R, Z>>(
                     spline_idx_range);
-    (*m_polar_spline_builder_tor2d)(
+    m_polar_spline_interpolator_tor2d->get_builder()(
             ddcHelper::get<R>(m_RZ_spline_coord_alloc),
             get_const_field(ddcHelper::get<R>(coord_alloc)));
-    (*m_polar_spline_builder_tor2d)(
+    m_polar_spline_interpolator_tor2d->get_builder()(
             ddcHelper::get<Z>(m_RZ_spline_coord_alloc),
             get_const_field(ddcHelper::get<Z>(coord_alloc)));
 
@@ -86,7 +85,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     DiscretePoloidalCSSplineMapping<R, Z, PolarSplineTor2DEvaluator> to_centre_mapping_tor2d_to_RZ(
             get_const_field(ddcHelper::get<R>(m_RZ_spline_coord_alloc)),
             get_const_field(ddcHelper::get<Z>(m_RZ_spline_coord_alloc)),
-            m_polar_spline_evaluator_tor2d,
+            m_polar_spline_interpolator_tor2d->get_evaluator(),
             m_idxrange_glob_singular_point);
 
     // Initialise the polar bsplines
@@ -95,8 +94,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     // Create the Poisson solver based on the polar bsplines
     m_poisson_solver = std::make_unique<PoissonSolver>(
             to_centre_mapping_tor2d_to_RZ,
-            *m_polar_spline_builder_tor2d,
-            m_polar_spline_evaluator_tor2d,
+            *m_polar_spline_interpolator_tor2d,
             max_iter,
             res_tol,
             batch_solver_logger,
