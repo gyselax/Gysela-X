@@ -241,19 +241,10 @@ int main(int argc, char** argv)
     // Initialisation of the splines operators
     //----------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
-    // --> Create extrapolation rules
-    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
-            ddc::coordinate(idxrange_glob_tor1.back()));
-    ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
-    SplineTor2DBuilder const spline_builder_tor2d(idxrange_glob_tor2d);
     SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
-    SplineTor2DEvaluator spline_evaluator_tor2d(
-            extrapolation_tor1_min,
-            extrapolation_tor1_max,
-            extrapolation_tor2,
-            extrapolation_tor2);
+    SplineTor2DBuilder const& spline_builder_tor2d(spline_interpolator_fdistrib_tor2d.get_builder());
+    SplineTor2DEvaluator spline_evaluator_tor2d(spline_interpolator_fdistrib_tor2d.get_evaluator());
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create builder and evaluator
