@@ -89,13 +89,18 @@ public:
      */
     KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> compute_vpar_gradtor3d(
             IdxFull const ispv2dtor2d,
-            double const Bstar_parallel_point) const
+            double const Bstar_parallel_point,
+            bool const parallel_drift = true) const
     {
-        IdxSpatial idx_spatial(ispv2dtor2d);
+        IdxB idx_B(ispv2dtor2d);
         IdxBstar idx_Bstar(ispv2dtor2d);
-        DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_op.get_Bstar_contra(idx_Bstar);
+        DVector<Tor1, Tor2, Tor3> Bstar_perp_contra_point
+                = m_Bstar_op.get_Bstar_perp_contra(idx_Bstar);
         //--> bstars.gradx^i with x^i = (rho,theta)
-        DVector<Tor1, Tor2, Tor3> bstar_gradtor3d_point = Bstar_contra_point / Bstar_parallel_point;
+        double coeff_parallel_drift = parallel_drift ? 1.0 : 0.0;
+        DVector<Tor1, Tor2, Tor3> bstar_gradtor3d_point
+                = (coeff_parallel_drift * m_B_contra(idx_B) + Bstar_perp_contra_point)
+                  / Bstar_parallel_point;
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradxi
         double hat_As = mass(IdxSp(ispv2dtor2d));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
@@ -113,12 +118,15 @@ public:
      * @return vpar_gradtor3d_point Advection coefficient.
      */
     KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> compute_vpar_gradtor3d(
-            IdxFull const ispv2dtor2d) const
+            IdxFull const ispv2dtor2d,
+            bool const parallel_drift = true) const
     {
         IdxBstar idx_Bstar(ispv2dtor2d);
         double const Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
-        return compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point);
+        return compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point, parallel_drift);
     }
+
+
 
     /**
      * @brief Computes the ExB term of the 2D advection at a given mesh point.
@@ -287,10 +295,9 @@ public:
         double const jacobian_point = m_jacobian(idx_spatial);
 
         //--> vpar.gradx^i = 1/sqrt(hat_As) * vpars * bstars.gradx^i with x^i = (rho,theta)
-        DVector<Tor1, Tor2, Tor3> vpar_gradtor3d_point(0., 0., 0.);
-        if (parallel_drift) {
-            vpar_gradtor3d_point = compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point);
-        }
+        DVector<Tor1, Tor2, Tor3> vpar_gradtor3d_point
+                = compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point, parallel_drift);
+
         //--> vE.gradx^i = 1/Bstars [Tor3, x^i] with x^i = (rho,theta)
         DVector<Tor1, Tor2, Tor3> vExB_gradtor3d_point = compute_vExB_gradtor3d(
                 ispv2dtor2d,
@@ -308,8 +315,6 @@ public:
                 jacobian_point);
         //--> Compute Adv(rho,theta) = vpar.gradxi + vE.gradxi + vD.gradxi
         //    with gradxi=(gradrho,gradtheta)
-        //VG// [TODO] Attention the last term of eq (49) of Peter's Note is missing in the case of
-        //VG// not(parallel_drift) i.e: (m_s vpar^2) / (q_s B Bstar) * mu0 J_perp · gradx^i
         DVector<Tor1, Tor2, Tor3> advectionfield_gradtor3d_point
                 = vpar_gradtor3d_point + vExB_gradtor3d_point + vD_gradtor3d_point;
         DVector<Tor1, Tor2> advectionfield_point(
