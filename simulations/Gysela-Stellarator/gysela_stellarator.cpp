@@ -125,8 +125,7 @@ using ToroidalToCartesianMetricTensorEvaluator
 
 struct MappingData
 {
-    SplineTor2DMem spline_R_alloc;
-    SplineTor2DMem spline_Z_alloc;
+    VectorSplineTor2DMem<R, Z> spline_RZ_alloc;
     Curvilinear2DToRZ mapping_2d;
     ToroidalAxiToCartesianMapping mapping;
     ToroidalToCartesianMetricTensorEvaluator get_metric;
@@ -315,11 +314,8 @@ MappingData initialise_mapping_and_metric(
         SplineOperators const& splines,
         MagneticConfigData const& mag_config)
 {
-    // Build 2D spline coefficients for R and Z
-    SplineTor2DMem spline_R_alloc(get_spline_idx_range(splines.spline_builder_tor2d));
-    SplineTor2DMem spline_Z_alloc(get_spline_idx_range(splines.spline_builder_tor2d));
-    SplineTor2D spline_R = get_field(spline_R_alloc);
-    SplineTor2D spline_Z = get_field(spline_Z_alloc);
+    // Build 3D interpolation coefficients for R, Z and Zeta
+    VectorSplineTor2DMem<R, Z> spline_RZ_alloc(get_spline_idx_range(splines.spline_builder_tor2d));
 
     // R_coord and Z_coord are 3D (rho, theta, phi).
     // Take a 2D (rho, theta) slice at the first toroidal angle for the 2D mapping.
@@ -342,8 +338,13 @@ MappingData initialise_mapping_and_metric(
             Kokkos::DefaultExecutionSpace(),
             get_field(Z_coord_2d_host));
 
-    splines.spline_builder_tor2d(spline_R, get_const_field(R_coord_alloc));
-    splines.spline_builder_tor2d(spline_Z, get_const_field(Z_coord_alloc));
+    VectorSplineTor2D<R, Z> spline_RZ = get_field(spline_RZ_alloc);
+    splines.spline_builder_tor2d(
+            ddcHelper::get<R>(spline_RZ_alloc),
+            get_const_field(R_coord_alloc));
+    splines.spline_builder_tor2d(
+            ddcHelper::get<Z>(spline_RZ_alloc),
+            get_const_field(Z_coord_alloc));
 
     IdxRangeTor1 idx_range_tor1_centre(
             IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).front(),
@@ -353,16 +354,13 @@ MappingData initialise_mapping_and_metric(
             IdxRangeTor2(mesh.idxrange_glob_sptor3Dv2D));
 
     Curvilinear2DToRZ mapping_2d(
-            get_const_field(spline_R_alloc),
-            get_const_field(spline_Z_alloc),
-            splines.spline_evaluator_tor2d,
-            idx_range_glob_singular_point);
+            get_const_field(spline_RZ_alloc),
+            splines.spline_evaluator_tor2d);
 
     ToroidalAxiToCartesianMapping mapping(mapping_2d);
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
-    return {std::move(spline_R_alloc),
-            std::move(spline_Z_alloc),
+    return {std::move(spline_RZ_alloc),
             std::move(mapping_2d),
             std::move(mapping),
             std::move(get_metric)};
