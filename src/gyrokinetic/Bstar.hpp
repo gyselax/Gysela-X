@@ -143,6 +143,37 @@ public:
 
 
     /**
+     * @brief Computes the contravariant components of the perpendicular part of Bstar at a specific position, i.e
+     *   Bstar_perp_contra = \sqrt(As)/Zs * vpar/B * mu0J_contra
+     * @param[in] idx_Bstar Index where Bstar is computed.
+     * @return Value of Bstar contravariant components at asked position.
+     */
+    KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> get_Bstar_perp_contra(IdxBstar idx_Bstar) const
+    {
+        IdxB idx_B(idx_Bstar);
+        IdxSp idx_kinsp(idx_Bstar);
+        IdxTor2D idx_tor2D(idx_Bstar);
+        IdxVpar idx_vpar(idx_Bstar);
+        double hat_Zs = charge(idx_kinsp);
+        double hat_As = mass(idx_kinsp);
+        double B_norm_point = m_B_norm(idx_tor2D);
+        double coeff_mu0J
+                = Kokkos::sqrt(hat_As) * ddc::coordinate(idx_vpar) / (hat_Zs * B_norm_point);
+        DVector<Tor1, Tor2, Tor3> mu0J_contra_point = m_mu0J_contra(idx_B);
+        DVector<Tor1, Tor2, Tor3> Bstar_perp_contra_point;
+        // Bstar_perp_contra = \sqrt(As)/Zs * vpar/B * mu0J_contra
+        ddcHelper::get<Tor1>(Bstar_perp_contra_point)
+                = coeff_mu0J * ddcHelper::get<Tor1>(mu0J_contra_point);
+        ddcHelper::get<Tor2>(Bstar_perp_contra_point)
+                = coeff_mu0J * ddcHelper::get<Tor2>(mu0J_contra_point);
+        ddcHelper::get<Tor3>(Bstar_perp_contra_point)
+                = coeff_mu0J * ddcHelper::get<Tor3>(mu0J_contra_point);
+
+        return Bstar_perp_contra_point;
+    }
+
+
+    /**
      * @brief Computes Bstar_parallel for each species @f$ s @f$
      * @param[inout] Bstar_parallel Field containing Bstar_parallel = Bstar(species, tor2D, vpar).
      * @return A Field containing Bstar_parallel(species, tor2D, vpar).

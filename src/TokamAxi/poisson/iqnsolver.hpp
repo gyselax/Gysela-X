@@ -33,23 +33,3 @@ public:
             DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit,
             Timers& timers) const = 0;
 };
-
-class EvaluatorCallTor2D
-{
-    SplineTor2DEvaluator m_spline_eval_tor2d;
-    ConstSplineTor2D m_rhs_spline;
-
-public:
-    EvaluatorCallTor2D(SplineTor2DEvaluator const& spline_eval_tor2d, ConstSplineTor2D rhs_spline)
-        : m_spline_eval_tor2d(spline_eval_tor2d)
-        , m_rhs_spline(rhs_spline)
-    {
-    }
-
-    KOKKOS_DEFAULTED_FUNCTION EvaluatorCallTor2D(EvaluatorCallTor2D const&) = default;
-
-    KOKKOS_FUNCTION double operator()(CoordTor2D const& coord) const
-    {
-        return m_spline_eval_tor2d(coord, get_const_field(m_rhs_spline));
-    }
-};

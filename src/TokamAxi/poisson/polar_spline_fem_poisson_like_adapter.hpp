@@ -5,6 +5,7 @@
 #include "ipolar_poisson_like_solver.hpp"
 #include "polar_spline_fem_poisson_like_solver.hpp"
 #include "spline_definitions_tokamaxi.hpp"
+#include "spline_interpolation.hpp"
 
 /**
  * @brief A class to encapsulate the objects necessary for polar splines.
@@ -33,37 +34,25 @@ public:
     };
 
 private:
-    using PolarSplineTor2DBuilder = ddc::SplineBuilder2D<
+    using PolarSplineTor2DInterpolator = SplineInterpolator<
             Kokkos::DefaultExecutionSpace,
-            typename Kokkos::DefaultExecutionSpace::memory_space,
-            PolarBSplinesTor1,
-            BSplinesTor2,
-            PolarGridTor1,
-            GridTor2,
-            ddc::SplineBuilderClosure::GREVILLE, // boundary at rho=rhomin
-            ddc::SplineBuilderClosure::GREVILLE, // boundary at rho=rhomax
-            SplineTor2Closure,
-            SplineTor2Closure,
-            ddc::SplineSolver::LAPACK>;
-    using PolarSplineTor2DEvaluator = ddc::SplineEvaluator2D<
-            Kokkos::DefaultExecutionSpace,
-            typename Kokkos::DefaultExecutionSpace::memory_space,
-            PolarBSplinesTor1,
-            BSplinesTor2,
-            PolarGridTor1,
-            GridTor2,
-            ddc::NullExtrapolationRule, // boundary at rho=rhomin
-            ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomax
-            ddc::PeriodicExtrapolationRule<Tor2>,
-            ddc::PeriodicExtrapolationRule<Tor2>>;
+            IdxRange<PolarBSplinesTor1, BSplinesTor2>,
+            IdxRange<PolarGridTor1, GridTor2>,
+            ddc::detail::TypeSeq<
+                    ddc::NullExtrapolationRule, // boundary at rho=rhomin
+                    ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax
+            ExtrapolationRule::Periodic,
+            SplineBoundaryClosure::Greville_Greville, // boundaries at rho=rhomin, rhomax
+            SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
+    using PolarSplineTor2DBuilder = typename PolarSplineTor2DInterpolator::BuilderType;
+    using PolarSplineTor2DEvaluator = typename PolarSplineTor2DInterpolator::EvaluatorType;
     using PolarCurvilinear2DToRZ
             = DiscretePoloidalCSSplineMapping<R, Z, PolarSplineTor2DEvaluator, Tor1, Tor2>;
     using PoissonSolver = PolarSplineFEMPoissonLikeSolver<
             PolarGridTor1,
             GridTor2,
             PolarBSplinesTor1Tor2,
-            PolarSplineTor2DBuilder,
-            PolarSplineTor2DEvaluator,
+            PolarSplineTor2DInterpolator,
             PolarCurvilinear2DToRZ>;
 
     using PolarSplineEval = PolarSplineEvaluator<
@@ -78,8 +67,7 @@ private:
     SplineTor2DBuilder const& m_spline_builder_tor2d;
     SplineTor2DEvaluator const& m_spline_evaluator_tor2d;
     PolarSplineEval m_polar_spline_evaluator;
-    std::unique_ptr<PolarSplineTor2DBuilder> m_polar_spline_builder_tor2d;
-    PolarSplineTor2DEvaluator m_polar_spline_evaluator_tor2d;
+    std::unique_ptr<PolarSplineTor2DInterpolator> m_polar_spline_interpolator_tor2d;
     IdxRange<PolarGridTor1, GridTor2> m_idx_range_interpolation_grid;
     IdxRange<PolarGridTor1, GridTor2> m_idxrange_glob_singular_point;
     std::unique_ptr<PoissonSolver> m_poisson_solver;
@@ -93,10 +81,8 @@ public:
      *
      * @param[in] mapping
      *      The mapping from tor1/tor2 to R/Z.
-     * @param[in] spline_builder_tor2d
-     *      A spline builder on the simulation grid.
-     * @param[in] spline_evaluator_tor2d
-     *      A spline evaluator on the simulation grid.
+     * @param[in] spline_interpolator_tor2d
+     *      A spline interpolator on the simulation grid.
      * @param[in] max_iter
      *      The maximum number of iterations possible for the batched CSR solver.
      * @param[in] res_tol
@@ -110,8 +96,7 @@ public:
      */
     PolarSplineFEMAdapter(
             Curvilinear2DToRZ const& mapping,
-            SplineTor2DBuilder const& spline_builder_tor2d,
-            SplineTor2DEvaluator const& spline_evaluator_tor2d,
+            SplineTor2DInterpolator const& spline_interpolator_tor2d,
             std::optional<int> max_iter = std::nullopt,
             std::optional<double> res_tol = std::nullopt,
             std::optional<bool> batch_solver_logger = std::nullopt,

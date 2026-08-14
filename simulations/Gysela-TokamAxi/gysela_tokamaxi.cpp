@@ -52,14 +52,8 @@ namespace fs = std::filesystem;
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
-using GMGSolver = GMGPolarPoissonLikeSolver<
-        Curvilinear2DToRZ,
-        GridTor1,
-        GridTor2,
-        BSplinesTor1,
-        BSplinesTor2,
-        SplineTor2DBuilder,
-        SplineTor2DEvaluator>;
+using GMGSolver
+        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
 
 enum class PoissonSolverType { POLAR_SPLINE_FEM, GMGPOLAR };
 
@@ -240,19 +234,11 @@ int main(int argc, char** argv)
     // Initialisation of the splines operators
     //----------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
-    // --> Create extrapolation rules
-    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
-    ddc::ConstantExtrapolationRule<Tor1, Tor2> extrapolation_tor1_max(
-            ddc::coordinate(idxrange_glob_tor1.back()));
-    ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
     // --> Create builder and evaluator
-    SplineTor2DBuilder const spline_builder_tor2d(idxrange_glob_tor2d);
     SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
-    SplineTor2DEvaluator spline_evaluator_tor2d(
-            extrapolation_tor1_min,
-            extrapolation_tor1_max,
-            extrapolation_tor2,
-            extrapolation_tor2);
+    SplineTor2DInterpolator const spline_interpolator_tor2d(idxrange_glob_tor2d);
+    SplineTor2DBuilder const& spline_builder_tor2d(spline_interpolator_tor2d.get_builder());
+    SplineTor2DEvaluator spline_evaluator_tor2d(spline_interpolator_tor2d.get_evaluator());
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create builder and evaluator
@@ -517,8 +503,7 @@ int main(int argc, char** argv)
     SplineTor2DFootFinder find_feet(
             characteristic_timestepper_rk2,
             mapping_data.mapping_tor2d_to_RZ,
-            spline_builder_tor2d,
-            spline_evaluator_tor2d);
+            spline_interpolator_tor2d);
     IdxRangeTor1 idx_range_tor1_adv(
             idxrange_glob_tor1
                     .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
@@ -621,8 +606,7 @@ int main(int argc, char** argv)
     case PoissonSolverType::POLAR_SPLINE_FEM: {
         poisson_solver = std::make_unique<PolarSplineFEMAdapter>(
                 mapping_data.mapping_tor2d_to_RZ,
-                spline_builder_tor2d,
-                spline_evaluator_tor2d,
+                spline_interpolator_tor2d,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false)); // Logging
@@ -630,8 +614,7 @@ int main(int argc, char** argv)
     case PoissonSolverType::GMGPOLAR: {
         poisson_solver = std::make_unique<GMGSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
-                spline_builder_tor2d,
-                spline_evaluator_tor2d,
+                spline_interpolator_tor2d,
                 ExtrapolationType::NONE,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance

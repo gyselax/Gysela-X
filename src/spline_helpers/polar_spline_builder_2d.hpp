@@ -14,6 +14,17 @@
  * boundary conditions in the poloidal direction, and Hermite boundary conditions at
  * r=r_min. The derivatives at r=r_min are calculated using the provided derivative
  * method, using values from both sides of the O-point.
+ *
+ * @tparam ExecSpace The space (CPU/GPU) where the calculations are carried out.
+ * @tparam MemorySpace The memory space (CPU/GPU).
+ * @tparam BSpline1 The basis spline in the first dimension.
+ * @tparam BSpline2 The basis spline in the second dimension.
+ * @tparam GridTor1 The grid dimension in the first dimension.
+ * @tparam GridTor2 The grid dimension in the second dimension.
+ * @tparam Solver The SplineSolver giving the backend used to perform the spline approximation.
+ * @tparam DerivativeMethod The class used to approximate the derivative at rmin using a centred method.
+ * @tparam SplineTor1ClosureCentral The spline closure applied at r=rmin.
+ * @tparam LagrangeDegree The degree of the Lagrange interpolation used to approximate the derivative at rmax.
  */
 template <
         class ExecSpace,
@@ -333,6 +344,7 @@ public:
     }
 };
 
+/// A specialisation of InterpolationBuilderTraits for PolarSplineBuilder2D
 template <
         class ExecSpace,
         class MemorySpace,
