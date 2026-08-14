@@ -53,14 +53,8 @@ namespace fs = std::filesystem;
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
-using GMGSolver = GMGPolarPoissonLikeSolver<
-        Curvilinear2DToRZ,
-        GridTor1,
-        GridTor2,
-        BSplinesTor1,
-        BSplinesTor2,
-        SplineTor2DBuilder,
-        SplineTor2DEvaluator>;
+using GMGSolver
+        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
 
 enum class PoissonSolverType { POLAR_SPLINE_FEM, GMGPOLAR };
 
@@ -635,8 +629,7 @@ int main(int argc, char** argv)
     case PoissonSolverType::GMGPOLAR: {
         poisson_solver = std::make_unique<GMGSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
-                spline_builder_tor2d,
-                spline_evaluator_tor2d,
+                spline_interpolator_tor2d,
                 ExtrapolationType::NONE,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
