@@ -3,7 +3,6 @@
 
 #include "circular_to_cartesian.hpp"
 #include "coordinates_cylindrical.hpp"
-#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "inverse_jacobian_matrix.hpp"
 #include "tensor.hpp"
 
@@ -87,7 +86,8 @@ private:
     /// @brief Indicate the second cartesian coordinate.
     using cartesian_tag_y = Y;
     /// @brief Indicate the third cartesian coordinate.
-    using cartesian_tag_z = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim1, RZDim2>;
+    using cartesian_tag_z
+            = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim1, RZDim2>;
 
     /// @brief Indicate the first logical coordinate.
     using toroidal_tag_rho = typename CoordWithOPoint<

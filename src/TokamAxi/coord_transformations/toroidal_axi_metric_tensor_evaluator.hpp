@@ -60,7 +60,6 @@ class MetricTensorEvaluator<
 
     static_assert(is_mapping_v<Mapping>);
     static_assert(is_mapping_v<Toroidal2DToRZ>);
-    static_assert(is_coord_transform_with_o_point_v<Toroidal2DToRZ>);
     static_assert(has_jacobian_v<Toroidal2DToRZ>);
     static_assert(
             (is_covariant_vector_index_set_v<ddc::to_type_seq_t<typename Mapping::CoordResult>>)&&(

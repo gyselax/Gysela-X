@@ -15,7 +15,6 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
@@ -54,7 +53,7 @@ using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
 using GMGSolver
-        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
+        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, Tor2DInterpolator>;
 
 enum class PoissonSolverType { POLAR_SPLINE_FEM, GMGPOLAR };
 
@@ -246,8 +245,6 @@ int main(int argc, char** argv)
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create builder and evaluator
     SplineTor2DInterpolator const spline_interpolator_tor2d(idxrange_glob_tor2d);
-    SplineTor2DBuilder const& spline_builder_tor2d(spline_interpolator_tor2d.get_builder());
-    SplineTor2DEvaluator spline_evaluator_tor2d(spline_interpolator_tor2d.get_evaluator());
 
     Tor2DFDistribInterpolator const interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
     Tor2DInterpolator const interpolator_tor2d(idxrange_glob_tor2d);
@@ -337,8 +334,7 @@ int main(int argc, char** argv)
             metric_precomp_alloc("metric_precomp", idxrange_glob_tor2d);
 
     MappingData mapping_data = initialise_mapping_and_metric(
-            spline_builder_tor2d,
-            spline_evaluator_tor2d,
+            interpolator_tor2d,
             get_const_field(R_coord_alloc_host),
             get_const_field(Z_coord_alloc_host),
             metric_precomp_alloc);
@@ -631,7 +627,7 @@ int main(int argc, char** argv)
     case PoissonSolverType::GMGPOLAR: {
         poisson_solver = std::make_unique<GMGSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
-                spline_interpolator_tor2d,
+                interpolator_tor2d,
                 ExtrapolationType::NONE,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
