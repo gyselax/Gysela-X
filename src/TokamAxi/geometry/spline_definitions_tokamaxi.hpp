@@ -98,19 +98,6 @@ using SplineTor2DFDistribInterpolator = PolarSplineInterpolator<
                 ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax>>;
         ExtrapolationRule::Periodic>;
 
-using SplineTor2DFDistribInterpolator = PolarSplineInterpolator<
-        Kokkos::DefaultExecutionSpace,
-        IdxRange<BSplinesTor1, BSplinesTor2>,
-        IdxRangeTor2D,
-        CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>,
-        FDistribSplineTor1ClosureCentral,
-        ddc::detail::TypeSeq<
-                AcrossTheOriginExtrapolationRule<
-                        BSplinesTor1,
-                        BSplinesTor2>, // boundary at rho=rhomin
-                ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax>>;
-        ExtrapolationRule::Periodic>;
-
 // 1D spline builder and evaluator in vpar direction
 using SplineVparInterpolator = SplineInterpolator<
         Kokkos::DefaultExecutionSpace,
