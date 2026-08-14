@@ -353,9 +353,7 @@ MappingData initialise_mapping_and_metric(
             idx_range_tor1_centre,
             IdxRangeTor2(mesh.idxrange_glob_sptor3Dv2D));
 
-    Curvilinear2DToRZ mapping_2d(
-            get_const_field(spline_RZ_alloc),
-            splines.spline_evaluator_tor2d);
+    Curvilinear2DToRZ mapping_2d(get_const_field(spline_RZ_alloc), splines.spline_evaluator_tor2d);
 
     ToroidalAxiToCartesianMapping mapping(mapping_2d);
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
