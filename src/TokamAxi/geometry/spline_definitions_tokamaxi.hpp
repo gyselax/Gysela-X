@@ -122,7 +122,3 @@ using SplineTor2Interpolator = SplineInterpolator<
         SplineTor2Extrapolation,
         SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
 
-template <class... Dims>
-using VectorSplineTor2DMem = DVectorFieldMem<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;
-template <class... Dims>
-using VectorSplineTor2D = DVectorField<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;
