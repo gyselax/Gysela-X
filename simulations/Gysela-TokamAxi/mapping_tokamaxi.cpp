@@ -44,8 +44,7 @@ MappingData initialise_mapping_and_metric(
     ToroidalToCartesianMetricTensorEvaluator
             get_metric_tor3d_to_cartesian(mapping_tor3d_to_cartesian, precomputed_metric_alloc);
 
-    return {std::move(spline_R_alloc),
-            std::move(spline_Z_alloc),
+    return {std::move(spline_RZ_alloc),
             std::move(idxrange_RZ_tor2d),
             std::move(mapping_tor2d_to_RZ),
             std::move(mapping_tor3d_to_cartesian),
