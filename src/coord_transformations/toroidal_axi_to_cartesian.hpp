@@ -87,7 +87,8 @@ private:
     /// @brief Indicate the second cartesian coordinate.
     using cartesian_tag_y = Y;
     /// @brief Indicate the third cartesian coordinate.
-    using cartesian_tag_z = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim1, RZDim2>;
+    using cartesian_tag_z
+            = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim1, RZDim2>;
 
     /// @brief Indicate the first logical coordinate.
     using toroidal_tag_rho = typename CoordWithOPoint<
