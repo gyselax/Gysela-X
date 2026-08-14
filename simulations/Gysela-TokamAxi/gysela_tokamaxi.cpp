@@ -53,7 +53,7 @@ using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
 using GMGSolver
-        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, Tor2DInterpolator>;
+        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
 
 enum class PoissonSolverType { POLAR_SPLINE_FEM, GMGPOLAR };
 
@@ -187,24 +187,25 @@ int main(int argc, char** argv)
     IdxRangeTor1 idxrange_glob_tor1;
     IdxRangeTor2 idxrange_glob_tor2;
     IdxRangeVpar idxrange_glob_vpar;
-    if constexpr (is_spline_interpolation) {
-        idxrange_glob_tor1 = init_bsplines_and_mesh<
-                GridTor1,
-                BSplinesTor1,
-                SplineInterpPointsR>(conf_gyselax, "tor1");
-        idxrange_glob_tor2 = init_bsplines_and_mesh<
-                GridTor2,
-                BSplinesTor2,
-                SplineInterpPointsTor2>(conf_gyselax, "tor2");
-        idxrange_glob_vpar = init_bsplines_and_mesh<
-                GridVpar,
-                BSplinesVpar,
-                SplineInterpPointsVpar>(conf_gyselax, "vpar");
-    } else {
-        idxrange_glob_tor1 = init_mesh_idx_range<GridTor1>(conf_gyselax, "tor1");
-        idxrange_glob_tor2 = init_mesh_idx_range<GridTor2>(conf_gyselax, "tor2");
-        idxrange_glob_vpar = init_mesh_idx_range<GridVpar>(conf_gyselax, "vpar");
-    }
+    //TODO: Uncomment if Poisson can avoid splines
+    //if constexpr (is_spline_interpolation) {
+    idxrange_glob_tor1 = init_bsplines_and_mesh<
+            GridTor1,
+            BSplinesTor1,
+            SplineInterpPointsR>(conf_gyselax, "tor1");
+    idxrange_glob_tor2 = init_bsplines_and_mesh<
+            GridTor2,
+            BSplinesTor2,
+            SplineInterpPointsTor2>(conf_gyselax, "tor2");
+    idxrange_glob_vpar = init_bsplines_and_mesh<
+            GridVpar,
+            BSplinesVpar,
+            SplineInterpPointsVpar>(conf_gyselax, "vpar");
+    //} else {
+    //    idxrange_glob_tor1 = init_mesh_idx_range<GridTor1>(conf_gyselax, "tor1");
+    //    idxrange_glob_tor2 = init_mesh_idx_range<GridTor2>(conf_gyselax, "tor2");
+    //    idxrange_glob_vpar = init_mesh_idx_range<GridVpar>(conf_gyselax, "vpar");
+    //}
     IdxRangeMu const idxrange_glob_mu = init_mesh_idx_range<GridMu>(conf_gyselax, "mu");
     if (ddc::coordinate(idxrange_glob_tor1.front()) < 1e-12) {
         std::cout << "The simulation is assumed to have no grid point at r=0." << std::endl;
@@ -627,7 +628,7 @@ int main(int argc, char** argv)
     case PoissonSolverType::GMGPOLAR: {
         poisson_solver = std::make_unique<GMGSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
-                interpolator_tor2d,
+                spline_interpolator_tor2d,
                 ExtrapolationType::NONE,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
