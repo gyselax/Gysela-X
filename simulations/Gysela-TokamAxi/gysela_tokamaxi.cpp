@@ -245,10 +245,12 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // Create splines operators in (rho,theta) direction for metric tensor construction
     // --> Create builder and evaluator
-    SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
     SplineTor2DInterpolator const spline_interpolator_tor2d(idxrange_glob_tor2d);
     SplineTor2DBuilder const& spline_builder_tor2d(spline_interpolator_tor2d.get_builder());
     SplineTor2DEvaluator spline_evaluator_tor2d(spline_interpolator_tor2d.get_evaluator());
+
+    Tor2DFDistribInterpolator const interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
+    Tor2DInterpolator const interpolator_tor2d(idxrange_glob_tor2d);
 
     // Create splines operators in vpar direction batched over all other directions
     // --> Create builder and evaluator
@@ -515,7 +517,7 @@ int main(int argc, char** argv)
     Tor2DFootFinder find_feet(
             characteristic_timestepper_rk2,
             mapping_data.mapping_tor2d_to_RZ,
-            spline_interpolator_tor2d);
+            interpolator_tor2d);
     IdxRangeTor1 idx_range_tor1_adv(
             idxrange_glob_tor1
                     .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
@@ -524,7 +526,7 @@ int main(int argc, char** argv)
             ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, idxrange_glob_tor1),
             idx_range_tor1_adv);
     AdvectionTor2D advection_tor2d(
-            spline_interpolator_fdistrib_tor2d,
+            interpolator_fdistrib_tor2d,
             find_feet,
             mapping_data.mapping_tor2d_to_RZ,
             idxrange_spv2Dtor2D_v2Dsplit_adv);

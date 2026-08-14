@@ -5,7 +5,7 @@
 #include "spline_definitions_tokamaxi.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 
-constexpr bool is_spline_interpolation = true;
+constexpr bool is_spline_interpolation = false;
 
 
 using Tor2DInterpolator = std::
@@ -23,24 +23,10 @@ using Tor2DBuilder
 using Tor2DEvaluator
         = std::conditional_t<is_spline_interpolation, SplineTor2DEvaluator, LagrangeTor2DEvaluator>;
 
-//using Tor2Interpolator = std::
-//        conditional_t<is_spline_interpolation, SplineTor2Interpolator, LagrangeTor2Interpolator>;
-//using VparInterpolator = std::
-//        conditional_t<is_spline_interpolation, SplineVparInterpolator, LagrangeVparInterpolator>;
-
-using Tor2Interpolator = LagrangeTor2Interpolator;
-using VparInterpolator = LagrangeVparInterpolator;
-
-//using SplineTor2DMem = DFieldMem<IdxRangeBSTor2D>;
-//using SplineTor2D = DField<IdxRangeBSTor2D>;
-//using ConstSplineTor2D = DConstField<IdxRangeBSTor2D>;
-
-//using Tor1Tor2Builder = LagrangeTor1Tor2Builder;
-//using Tor1Tor2Evaluator = LagrangeTor1Tor2Evaluator;
-//using Tor2Interpolator = LagrangeTor2Interpolator;
-//using Tor2DBuilder = LagrangeTor2DBuilder;
-//using Tor2DEvaluator = LagrangeTor2DEvaluator;
-//using VparInterpolator = LagrangeVparInterpolator;
+using Tor2Interpolator = std::
+        conditional_t<is_spline_interpolation, SplineTor2Interpolator, LagrangeTor2Interpolator>;
+using VparInterpolator = std::
+        conditional_t<is_spline_interpolation, SplineVparInterpolator, LagrangeVparInterpolator>;
 
 //-----------------------------------------------------
 // --> Mapping
