@@ -53,7 +53,19 @@ public:
     {
         assert(m_rmin != -m_rmin);
         std::vector<Coord<R>> r_break_points({Coord<R>(-m_rmin), Coord<R>(m_rmin)});
-        ddc::init_discrete_space<BSplinesRAcrossOrigin>(r_break_points);
+        if (!ddc::is_discrete_space_initialized<BSplinesRAcrossOrigin>()) {
+            ddc::init_discrete_space<BSplinesRAcrossOrigin>(r_break_points);
+        } else {
+            // Check that the class has not been used twice with incompatible interpolation domains.
+            assert(Coord<R>(-m_rmin)
+                   == ddc::coordinate(ddc::discrete_space<BSplinesRAcrossOrigin>()
+                                              .break_point_domain()
+                                              .front()));
+            assert(Coord<R>(m_rmin)
+                   == ddc::coordinate(
+                           ddc::discrete_space<BSplinesRAcrossOrigin>().break_point_domain().front()
+                           + 1));
+        }
         m_idx_range_bspl_r = ddc::discrete_space<BSplinesRAcrossOrigin>().full_domain().take_first(
                 IdxStep<BSplinesRAcrossOrigin>((BSplinesR::degree() + 1) / 2));
         m_idx_range_bspl_theta = ddc::discrete_space<BSplinesTheta>().full_domain();

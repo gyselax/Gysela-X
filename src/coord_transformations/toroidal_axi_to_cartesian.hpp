@@ -124,8 +124,6 @@ public:
     /// The type of 2D transformation from (tor1,tor2) to (R,Z)
     using Toroidal2DToRZ = Curvilinear2DToCartesian;
 
-    using IdxRangeEvaluator = typename Curvilinear2DToCartesian::IdxRangeRTheta;
-
 private:
     Toroidal2DToRZ m_mapping_rhotheta_to_RZ;
 

@@ -14,6 +14,17 @@
  * boundary conditions in the poloidal direction, and Hermite boundary conditions at
  * r=r_min. The derivatives at r=r_min are calculated using the provided derivative
  * method, using values from both sides of the O-point.
+ *
+ * @tparam ExecSpace The space (CPU/GPU) where the calculations are carried out.
+ * @tparam MemorySpace The memory space (CPU/GPU).
+ * @tparam BSpline1 The basis spline in the first dimension.
+ * @tparam BSpline2 The basis spline in the second dimension.
+ * @tparam GridTor1 The grid dimension in the first dimension.
+ * @tparam GridTor2 The grid dimension in the second dimension.
+ * @tparam Solver The SplineSolver giving the backend used to perform the spline approximation.
+ * @tparam DerivativeMethod The class used to approximate the derivative at rmin using a centred method.
+ * @tparam SplineTor1ClosureCentral The spline closure applied at r=rmin.
+ * @tparam LagrangeDegree The degree of the Lagrange interpolation used to approximate the derivative at rmax.
  */
 template <
         class ExecSpace,
@@ -331,4 +342,67 @@ public:
 
         m_builder(spline, vals, derivs_rmin_optional, std::optional(get_const_field(derivs_rmax)));
     }
+};
+
+/// A specialisation of InterpolationBuilderTraits for PolarSplineBuilder2D
+template <
+        class ExecSpace,
+        class MemorySpace,
+        class BSpline1,
+        class BSpline2,
+        class GridTor1,
+        class GridTor2,
+        ddc::SplineSolver Solver,
+        class DerivativeMethod,
+        ddc::SplineBuilderClosure SplineTor1ClosureCentral,
+        std::size_t LagrangeDegree>
+struct InterpolationBuilderTraits<PolarSplineBuilder2D<
+        ExecSpace,
+        MemorySpace,
+        BSpline1,
+        BSpline2,
+        GridTor1,
+        GridTor2,
+        Solver,
+        DerivativeMethod,
+        SplineTor1ClosureCentral,
+        LagrangeDegree>>
+{
+private:
+    using Builder = PolarSplineBuilder2D<
+            ExecSpace,
+            MemorySpace,
+            BSpline1,
+            BSpline2,
+            GridTor1,
+            GridTor2,
+            Solver,
+            DerivativeMethod,
+            SplineTor1ClosureCentral,
+            LagrangeDegree>;
+
+public:
+    /// @brief The data type that the data is saved on.
+    using data_type = double;
+
+    /// @brief The 1D index range for the interpolation mesh.
+    using interpolation_idx_range_type = IdxRange<GridTor1, GridTor2>;
+
+    /// @brief The discrete dimension for the B-spline coefficients.
+    using coeff_idx_range_type = IdxRange<BSpline1, BSpline2>;
+
+    /// @brief The number of interpolation dimensions (always 1 for SplineBuilder).
+    static constexpr std::size_t rank()
+    {
+        return 2;
+    }
+
+    /// @brief Batched domain with InterpolationDDim replaced by BSplines.
+    template <class IdxRangeBatchedInterpolation>
+    using batched_basis_idx_range_type =
+            typename Builder::template batched_spline_domain_type<IdxRangeBatchedInterpolation>;
+
+    /// @brief Batched domain with InterpolationDDim replaced by deriv_type.
+    template <class IdxRangeBatchedInterpolation>
+    using batched_derivs_idx_range_type = IdxRange<>;
 };
