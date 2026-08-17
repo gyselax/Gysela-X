@@ -52,7 +52,6 @@ namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
-using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
 using GMGSolver
         = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
 
@@ -380,7 +379,7 @@ int main(int argc, char** argv)
     // Initialisation of Bstar operator for Bstar_parallel and Bstar
     //  contravariant component computation
     //-------------------------------------------------------------
-    BstarType Bstars_op(
+    BstarOp Bstars_op(
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra),
@@ -563,7 +562,7 @@ int main(int argc, char** argv)
     IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemSpTor2DVpar Bstars_coll_alloc("Bstars_coll", idxrange_Bstar_coll);
     DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
-    BstarType Bstars_coll_op(
+    BstarOp Bstars_coll_op(
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(B_contra),
@@ -648,7 +647,7 @@ int main(int argc, char** argv)
     //--> Initialisation of the fluid moments
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs));
-    FluidMoments<BstarType, IdxRangeSpTor2DV2D> fluid_moments_op(integrate_v2d, Bstars_op);
+    FluidMoments<BstarOp, IdxRangeSpTor2DV2D> fluid_moments_op(integrate_v2d, Bstars_op);
 
     timers_init.log("Fluid moments", wtime_step);
 

@@ -41,7 +41,7 @@ private:
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
-    using BstarType = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
+    using BstarOp = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
 
     using ToroidalToCartesianMetricTensorEvaluator
             = MetricTensorEvaluator<Toroidal3DToCartesianMapping, CoordSpatial>;
@@ -56,7 +56,7 @@ private:
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
     DConstFieldTor2D m_jacobian;
     DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
-    BstarType m_Bstar_op;
+    BstarOp m_Bstar_op;
 
 
 public:
@@ -66,7 +66,7 @@ public:
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
             DConstFieldTor2D const& jacobian,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
-            BstarType Bstar_op)
+            BstarOp Bstar_op)
         : m_mapping(mapping)
         , m_get_metric(get_metric)
         , m_B_contra(B_contra)

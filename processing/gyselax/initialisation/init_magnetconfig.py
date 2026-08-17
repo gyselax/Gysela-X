@@ -350,11 +350,6 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             raise ValueError(
                 f"I have been, and always shall be, your friend. But you have chosen an invalid magnet configuration type: {magnet_cnfg_type}"
             )
-        # If Bstar=B, mu0.J_contra = 0.
-        if dic_geom.get("BstarEqB"):
-            ds_magnetfield["mu0J_tor1_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor1_contra"])
-            ds_magnetfield["mu0J_tor2_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor2_contra"])
-            ds_magnetfield["mu0J_tor3_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor3_contra"])
 
         # Normalisation with rhostar
         length_normalisation = dic_geom["rhostar"]

@@ -14,7 +14,7 @@ ChargeDensityCalculator::ChargeDensityCalculator(
         DConstFieldSpTor2D density_equil,
         DConstFieldSpTor2D temperature_equil,
         DConstFieldSpTor2D Upar_equil,
-        BstarType Bstars_op)
+        BstarOp Bstars_op)
     : m_comm(comm)
     , m_quadrature(quadrature_coeffs)
     , m_density_equil(density_equil)
@@ -28,7 +28,7 @@ void ChargeDensityCalculator::operator()(
         DFieldTor2D charge_density,
         DConstFieldSpTor2DV2D const& allfdistribu_tor2Dsplit) const
 {
-    BstarType const Bstars_op_proxy = m_Bstars_op;
+    BstarOp const Bstars_op_proxy = m_Bstars_op;
     DConstFieldSpTor2D const density_equil_proxy = get_const_field(m_density_equil);
     DConstFieldSpTor2D const temperature_equil_proxy = get_const_field(m_temperature_equil);
     DConstFieldSpTor2D const Upar_equil_proxy = get_const_field(m_Upar_equil);

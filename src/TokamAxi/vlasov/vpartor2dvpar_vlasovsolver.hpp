@@ -5,6 +5,7 @@
 #include "advection_field_parallel.hpp"
 #include "advection_field_tor2d.hpp"
 #include "advection_field_vpar.hpp"
+#include "aliases_coordtransform_tokamaxi.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
@@ -12,7 +13,6 @@
 #include "mpitransposealltoall.hpp"
 #include "polar_foot_finder.hpp"
 #include "rk2.hpp"
-#include "spline_definitions_tokamaxi.hpp"
 
 namespace vlasov_vpar2dvpar {
 using Mapping2D = Curvilinear2DToRZ;
