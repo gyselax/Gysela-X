@@ -78,17 +78,24 @@ class ToroidalAxiToCartesian
 
 
 private:
+    using RZBasis = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordResult>;
+    using RZDim1 = ddc::type_seq_element_t<0, RZBasis>;
+    using RZDim2 = ddc::type_seq_element_t<1, RZBasis>;
+
     /// @brief Indicate the first cartesian coordinate.
     using cartesian_tag_x = X;
     /// @brief Indicate the second cartesian coordinate.
     using cartesian_tag_y = Y;
     /// @brief Indicate the third cartesian coordinate.
-    using cartesian_tag_z = typename Curvilinear2DToCartesian::cartesian_tag_y;
+    using cartesian_tag_z
+            = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim1, RZDim2>;
 
     /// @brief Indicate the first logical coordinate.
-    using toroidal_tag_rho = typename Curvilinear2DToCartesian::curvilinear_tag_r;
+    using toroidal_tag_rho = typename CoordWithOPoint<
+            typename Curvilinear2DToCartesian::CoordArg>::curvilinear_tag_r;
     /// @brief Indicate the second logical coordinate.
-    using toroidal_tag_theta = typename Curvilinear2DToCartesian::curvilinear_tag_theta;
+    using toroidal_tag_theta = typename CoordWithOPoint<
+            typename Curvilinear2DToCartesian::CoordArg>::curvilinear_tag_theta;
     /// @brief Indicate the third logical coordinate.
     using toroidal_tag_phi = Tor3;
 
@@ -101,8 +108,8 @@ public:
     using Rho_cov = typename Rho::Dual;
     using Theta_cov = typename Theta::Dual;
     using Phi_cov = typename Phi::Dual;
-    using R = typename Curvilinear2DToCartesian::cartesian_tag_x;
-    using Z = typename Curvilinear2DToCartesian::cartesian_tag_y;
+    using R = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim2, RZDim1>;
+    using Z = cartesian_tag_z;
     using R_cov = typename R::Dual;
     using Z_cov = typename Z::Dual;
 
