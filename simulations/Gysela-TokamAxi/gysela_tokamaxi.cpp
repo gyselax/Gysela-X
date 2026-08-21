@@ -603,15 +603,15 @@ int main(int argc, char** argv)
 
     std::unique_ptr<IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D>> poisson_solver;
     switch (poisson_solver_type) {
-    case PoissonSolverType::POLAR_SPLINE_FEM: {
+    case PoissonSolverType::POLAR_SPLINE_FEM:
         poisson_solver = std::make_unique<PolarSplineFEMAdapter>(
                 mapping_data.mapping_tor2d_to_RZ,
                 spline_interpolator_tor2d,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false)); // Logging
-    }
-    case PoissonSolverType::GMGPOLAR: {
+        break;
+    case PoissonSolverType::GMGPOLAR:
         poisson_solver = std::make_unique<GMGSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
                 spline_interpolator_tor2d,
@@ -619,7 +619,7 @@ int main(int argc, char** argv)
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false)); // Logging
-    }
+        break;
     }
     poisson_solver->update_coefficients(
             get_const_field(coeff_alpha_alloc),
