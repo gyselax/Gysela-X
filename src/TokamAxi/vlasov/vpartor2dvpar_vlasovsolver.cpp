@@ -140,10 +140,7 @@ void VparTor2DVparVlasovSolver::operator()(
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
         Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
-        m_advectionfield_tor2d(
-                advecfield_tor2d,
-                gradPhi_cov,
-                false); // false: parallel drift is not included
+        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov, m_separated_parallel_advection);
         timers.log("Vlasov equation/advection coeffs", wtime);
         Kokkos::Profiling::popRegion();
 
@@ -169,10 +166,7 @@ void VparTor2DVparVlasovSolver::operator()(
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
         Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
-        m_advectionfield_tor2d(
-                advecfield_tor2d,
-                gradPhi_cov,
-                true); // true: parallel drift is included
+        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov, m_separated_parallel_advection);
         timers.log("Vlasov equation/advection coeffs (2D)", wtime);
         Kokkos::Profiling::popRegion();
 
