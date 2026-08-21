@@ -83,6 +83,35 @@ public:
 
 
     /**
+     * @brief Computes the contravariant components of mu0J_perp at a specific position
+     * @param[in] idx_spatial Index of the spatial location where the components are computed.
+     * @return Value of mu0J_perp contravariant components at the asked position.
+     */
+    KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> get_mu0Jperp_contra(IdxSpatial idx_spatial) const
+    {
+        IdxB idx_B(idx_spatial);
+        double const inv_B_norm_point = 1. / m_B_norm(idx_B);
+        //--> mu0J_parallel = mu0J.vec_b
+        double const mu0Jparallel_contra_point = scalar_product(
+                                                         m_get_metric(idx_spatial),
+                                                         m_mu0J_contra(idx_spatial),
+                                                         m_B_contra(idx_spatial))
+                                                 * inv_B_norm_point;
+        //--> mu0J_perp.gradxi = mu0J.gradxi - mu0J_parallel * b.gradxi
+        DVector<Tor1, Tor2, Tor3> mu0Jperp_contra_point(
+                ddcHelper::get<Tor1>(m_mu0J_contra(idx_B)),
+                ddcHelper::get<Tor2>(m_mu0J_contra(idx_B))
+                        - mu0Jparallel_contra_point * ddcHelper::get<Tor2>(m_B_contra(idx_B))
+                                  * inv_B_norm_point,
+                ddcHelper::get<Tor3>(m_mu0J_contra(idx_B))
+                        - mu0Jparallel_contra_point * ddcHelper::get<Tor3>(m_B_contra(idx_B))
+                                  * inv_B_norm_point);
+
+        return mu0Jperp_contra_point;
+    }
+
+
+    /**
      * @brief Computes Bstar_parallel for each species @f$ s @f$ as,
      *  @f$\hatBparstar(r,\theta,\vpar) = \hatB(r,\theta) + 
      *      \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
@@ -94,16 +123,16 @@ public:
         IdxSp idx_kinsp(idx_Bstar);
         IdxSpatial idx_spatial(idx_Bstar);
         IdxVpar idx_vpar(idx_Bstar);
-        double hat_Zs = charge(idx_kinsp);
-        double hat_As = mass(idx_kinsp);
-        double B_norm_point = m_B_norm(idx_spatial);
-        double coeff_mu0J
-                = Kokkos::sqrt(hat_As) * ddc::coordinate(idx_vpar) / (hat_Zs * B_norm_point);
-        double mu0_vecb_cdot_vecJ_point = scalar_product(
-                                                  m_get_metric(idx_spatial),
-                                                  m_mu0J_contra(idx_spatial),
-                                                  m_B_contra(idx_spatial))
-                                          / m_B_norm(idx_spatial);
+        double const hat_Zs = charge(idx_kinsp);
+        double const hat_As = mass(idx_kinsp);
+        double const vpar = ddc::coordinate(idx_vpar);
+        double const B_norm_point = m_B_norm(idx_spatial);
+        double const coeff_mu0J = Kokkos::sqrt(hat_As) * vpar / (hat_Zs * B_norm_point);
+        double const mu0_vecb_cdot_vecJ_point = scalar_product(
+                                                        m_get_metric(idx_spatial),
+                                                        m_mu0J_contra(idx_spatial),
+                                                        m_B_contra(idx_spatial))
+                                                / m_B_norm(idx_spatial);
         // Bstar_parallel = B + sqrt(As)/Zs * vpar/B * b.mu0 J
         return B_norm_point + coeff_mu0J * mu0_vecb_cdot_vecJ_point;
     }
@@ -120,11 +149,11 @@ public:
         IdxSp idx_kinsp(idx_Bstar);
         IdxTor2D idx_tor2D(idx_Bstar);
         IdxVpar idx_vpar(idx_Bstar);
-        double hat_Zs = charge(idx_kinsp);
-        double hat_As = mass(idx_kinsp);
-        double B_norm_point = m_B_norm(idx_tor2D);
-        double coeff_mu0J
-                = Kokkos::sqrt(hat_As) * ddc::coordinate(idx_vpar) / (hat_Zs * B_norm_point);
+        double const hat_Zs = charge(idx_kinsp);
+        double const hat_As = mass(idx_kinsp);
+        double const vpar = ddc::coordinate(idx_vpar);
+        double const B_norm_point = m_B_norm(idx_tor2D);
+        double const coeff_mu0J = Kokkos::sqrt(hat_As) * vpar / (hat_Zs * B_norm_point);
         DVector<Tor1, Tor2, Tor3> mu0J_contra_point = m_mu0J_contra(idx_B);
         DVector<Tor1, Tor2, Tor3> Bstar_contra_point;
         // Bstar_contra = B_contra + \sqrt(As)/Zs * vpar/B * mu0J_contra
@@ -139,37 +168,6 @@ public:
                   + coeff_mu0J * ddcHelper::get<Tor3>(mu0J_contra_point);
 
         return Bstar_contra_point;
-    }
-
-
-    /**
-     * @brief Computes the contravariant components of the perpendicular part of Bstar at a specific position, i.e
-     *   Bstar_perp_contra = \sqrt(As)/Zs * vpar/B * mu0J_contra
-     * @param[in] idx_Bstar Index where Bstar is computed.
-     * @return Value of Bstar contravariant components at asked position.
-     */
-    KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> get_Bstar_perp_contra(IdxBstar idx_Bstar) const
-    {
-        IdxB idx_B(idx_Bstar);
-        IdxSp idx_kinsp(idx_Bstar);
-        IdxTor2D idx_tor2D(idx_Bstar);
-        IdxVpar idx_vpar(idx_Bstar);
-        double hat_Zs = charge(idx_kinsp);
-        double hat_As = mass(idx_kinsp);
-        double B_norm_point = m_B_norm(idx_tor2D);
-        double coeff_mu0J
-                = Kokkos::sqrt(hat_As) * ddc::coordinate(idx_vpar) / (hat_Zs * B_norm_point);
-        DVector<Tor1, Tor2, Tor3> mu0J_contra_point = m_mu0J_contra(idx_B);
-        DVector<Tor1, Tor2, Tor3> Bstar_perp_contra_point;
-        // Bstar_perp_contra = \sqrt(As)/Zs * vpar/B * mu0J_contra
-        ddcHelper::get<Tor1>(Bstar_perp_contra_point)
-                = coeff_mu0J * ddcHelper::get<Tor1>(mu0J_contra_point);
-        ddcHelper::get<Tor2>(Bstar_perp_contra_point)
-                = coeff_mu0J * ddcHelper::get<Tor2>(mu0J_contra_point);
-        ddcHelper::get<Tor3>(Bstar_perp_contra_point)
-                = coeff_mu0J * ddcHelper::get<Tor3>(mu0J_contra_point);
-
-        return Bstar_perp_contra_point;
     }
 
 
