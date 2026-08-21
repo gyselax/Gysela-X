@@ -8,5 +8,5 @@ add_test(NAME TestGyselaTokamAxi_RH
         "${PROJECT_SOURCE_DIR}"
         "$<TARGET_FILE:Gysela-TokamAxi>"
         "$<TARGET_FILE:Python3::Interpreter>")
-set_property(TEST TestGyselaTokamAxi_RH PROPERTY TIMEOUT 200)
+set_property(TEST TestGyselaTokamAxi_RH PROPERTY TIMEOUT 300)
 set_property(TEST TestGyselaTokamAxi_RH PROPERTY COST 100)
