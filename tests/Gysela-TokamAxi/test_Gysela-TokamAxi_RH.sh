@@ -27,6 +27,7 @@ sed -i \
   -e 's/npts_tor1: *[0-9]\+/npts_tor1: 32/' \
   -e 's/npts_tor2: *[0-9]\+/npts_tor2: 32/' \
   -e 's/npts_vpar: *[0-9]\+/npts_vpar: 64/' \
+  -e 's/min_tor1: *[0-9.]\+/min_tor1: 0.01538462/' \
   init_test_RH.yaml
 
 cp ${INPUT_RUNFILE} run_test_RH.yaml
