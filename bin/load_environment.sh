@@ -87,25 +87,5 @@ fi
 echo -e ".. \033[0;32mOK\033[0m"
 
 
-
-# Step 3: PDI
-echo -e "\033[0;35mChecking PDI python module\033[0m"
-python bin/check_python.py pdi
-status=$?
-if [ $status -ne 0 ]; then
-    echo "  Setting path"
-    source bin/set_pdi_pythonpath.sh
-    python bin/check_python.py pdi
-    status=$?
-    if [ $status -ne 0 ]; then
-        echo -e "\033[0;31mError\033[0m: unable to setup the pdi path"
-        cd "${path_backup}"
-        return 1
-    fi
-fi
-
-echo -e ".. \033[0;32mOK\033[0m"
-
-
 cd "${path_backup}"
 return 0
