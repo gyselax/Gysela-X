@@ -27,14 +27,9 @@ void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name)
         auto field_host_alloc = ddc::create_mirror_view_and_copy(field);
         DFieldTor12_host field_host(field_host_alloc);
 
-        // Expose the field name length
-        int64_t field_name_size = static_cast<int64_t>(field_name.size());
-        PDI_expose("field_name_size", &field_name_size, PDI_OUT);
-
-        // Expose the field name string
-        PDI_expose("field_name", field_name.c_str(), PDI_OUT);
-
         // Trigger the PDI event with the field
-        ddc::PdiEvent("Plot_CS").with("data_tor2D", field_host);
+        ddc::PdiEvent("Plot_CS")
+                .with("field_name", field_name.c_str())
+                .with("data_tor2D", field_host);
     }
 }
