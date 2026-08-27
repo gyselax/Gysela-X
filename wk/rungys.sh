@@ -28,7 +28,7 @@ then
 	python -m venv ${PY_GYS_ENV}
 	source ${PY_GYS_ENV}/bin/activate
 	python -m pip install --upgrade pip
-	python -m pip install -e processing/
+	python -m pip install -e processing/[devel-tools]
 else
 	source ${PY_GYS_ENV}/bin/activate
 fi
