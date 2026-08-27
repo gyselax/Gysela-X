@@ -74,7 +74,7 @@ else
     source py_gyselax_env/bin/activate
     echo "  Installing required modules"
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
 fi
 python bin/check_python.py
 status=$?

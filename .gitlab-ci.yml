@@ -137,7 +137,7 @@ cmake_debug_tests:
     python -m venv venv --system-site-packages
     source venv/bin/activate
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
     rm -rf build || true
     mkdir build
     cd build
@@ -184,7 +184,7 @@ cmake_gpu_debug_tests:
     python -m venv venv --system-site-packages
     source venv/bin/activate
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
     rm -rf build || true
     mkdir build
     cd build
@@ -216,7 +216,7 @@ python_formatting:
     python -m venv venv --system-site-packages
     source venv/bin/activate
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
   script: |
     echo "Checking Python code formatting..."
     echo "Running format_python_files.py in dry-run mode..."
@@ -249,7 +249,7 @@ python_best_practices:
     python -m venv venv --system-site-packages
     source venv/bin/activate
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
     python -m pip install pylint-gitlab
     python -m pip install requests
   script: |
