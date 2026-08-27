@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import arch_config as arch_ut
 import batch_utils as sub_ut
 import rungys_utils as run_ut
 import yaml
@@ -85,12 +86,14 @@ def submit_job(args):
     run_yaml = args.run_yaml.resolve()
 
     # Define architecture config
-    arch_config = sub_ut.ArchConfig.get_config(args.arch)
+    arch_config = arch_ut.ArchConfig.get_config(args.arch)
 
     # Set default values if not provided
     gyseladir = Path(str(execfile).split("/build")[0])
     pdi_yaml = args.pdi_yaml or gyseladir / "simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml"
-    case_name = run_ut.generate_case_filename(run_yaml, args.nmpi, arch_config["constraint"])
+
+    # Use constraint if available, otherwise use partition for case naming
+    case_name = run_ut.generate_case_filename(run_yaml, args.nmpi, arch_config["arch_name"])
     wkdir = gyseladir / "wk"
     resudir = args.resudir or wkdir / f"{case_name}"
     resudir = resudir.resolve()
@@ -210,7 +213,7 @@ Examples:
         "--arch",
         type=str,
         default=default_arch,
-        choices=list(sub_ut.ArchConfig.CONFIGS.keys()),
+        choices=list(arch_ut.ArchConfig.CONFIGS.keys()),
         help="Architecture of submission",
     )
     parser.add_argument("--nmpi", type=int, default=1, help="Number of MPI processes")

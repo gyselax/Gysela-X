@@ -16,5 +16,6 @@ target_link_libraries(test_spline_helpers
 
 gtest_discover_tests(test_spline_helpers
     DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 1000
 )
 
