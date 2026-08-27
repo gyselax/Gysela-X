@@ -6,13 +6,6 @@ project(gyselaX LANGUAGES CXX)
 ## Use CTest for running tests
 include(CTest)
 
-###############################################################################################
-#                           List of options for Gyselalib++ library
-###############################################################################################
-set(GYSELALIBXX_BUILD_TESTING OFF)
-set(GYSELALIBXX_BUILD_SIMULATIONS OFF)
-set(GYSELALIBXX_BUILD_DOCUMENTATION OFF)
-
 
 ###############################################################################################
 #                                   List of options
@@ -21,6 +14,7 @@ option(GYSELAX_COMPILE_SOURCE "Enable compilation of the source code (this shoul
 option(GYSELAX_BUILD_DOCUMENTATION "Build the documentation." OFF)
 option(GYSELAX_BUILD_SIMULATIONS "Build the simulations." ON)
 option(GYSELAX_BUILD_TESTING "Build the tests." ON)
+option(GYSELAX_USE_EXTERNAL_GYSELALIBXX "Use an external Gyselalib++ installation" OFF)
 
 
 ###############################################################################################
@@ -45,7 +39,14 @@ if ("${GYSELAX_COMPILE_SOURCE}")
 set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
 
 ## Link to Gyselalibxx++ library
-add_subdirectory(gyselalibxx EXCLUDE_FROM_ALL)
+if("${GYSELAX_USE_EXTERNAL_GYSELALIBXX}")
+  find_package(gyselalibxx REQUIRED)
+else()
+  set(GYSELALIBXX_BUILD_TESTING OFF)
+  set(GYSELALIBXX_BUILD_SIMULATIONS OFF)
+  set(GYSELALIBXX_BUILD_DOCUMENTATION OFF)
+  add_subdirectory(gyselalibxx EXCLUDE_FROM_ALL)
+endif()
 
 ## Get the main code in `src/`
 add_subdirectory(src/)
