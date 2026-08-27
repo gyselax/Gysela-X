@@ -17,4 +17,7 @@ target_link_libraries(unit_tests_geometryTokamAxi
 
 add_subdirectory(test_metrictensor)
 
-gtest_discover_tests(unit_tests_geometryTokamAxi DISCOVERY_MODE PRE_TEST)
+gtest_discover_tests(unit_tests_geometryTokamAxi 
+	DISCOVERY_MODE PRE_TEST
+	DISCOVERY_TIMEOUT 1000
+	)
