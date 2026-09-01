@@ -117,7 +117,7 @@ def get_active_project(interactive=False):
 # pylint: disable=inconsistent-return-statements
 
 
-def get_scratch_dir():
+def get_scratch_dir(active_project=None):
     """Get the scratch directory for job submission.
 
     Priority:
@@ -133,9 +133,11 @@ def get_scratch_dir():
         return scratch_dir
 
     # If not set, try /scratch/project_<id>
-    active_project = get_active_project()
-    potential_scratch = f"/scratch/{active_project}"
-    if os.path.exists(potential_scratch):
-        return potential_scratch
+    if active_project is not None:
+        potential_scratch = f"/scratch/{active_project}"
+        if os.path.exists(potential_scratch):
+            return potential_scratch
+        else:
+            return None  # Scratch directory does not exist for the active project
     else:
-        return None  # No scratch directory found
+        return None  # No scratch directory found for the active project

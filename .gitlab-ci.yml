@@ -132,12 +132,8 @@ cmake_debug_tests:
     ./bin/submodules_sync
   script: |
     set -x
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
-    rm -r venv || true
-    python -m venv venv --system-site-packages
-    source venv/bin/activate
-    python -m pip install --upgrade pip
-    python -m pip install -e processing/[devel-tools]
+    export GX_ARCH=persee/xeon
+    source ${CI_PROJECT_DIR}/bin/load_environment.sh
     rm -rf build || true
     mkdir build
     cd build
@@ -178,13 +174,8 @@ cmake_gpu_debug_tests:
     ./bin/submodules_sync
   script: |
     set -x
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/v100/environment.sh
-    # Create virtual environment to ensure pip is available
-    rm -r venv || true
-    python -m venv venv --system-site-packages
-    source venv/bin/activate
-    python -m pip install --upgrade pip
-    python -m pip install -e processing/[devel-tools]
+    export GX_ARCH=persee/v100
+    source ${CI_PROJECT_DIR}/bin/load_environment.sh
     rm -rf build || true
     mkdir build
     cd build
