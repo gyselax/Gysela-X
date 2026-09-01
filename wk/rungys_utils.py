@@ -37,13 +37,13 @@ def generate_case_filename(resu_yaml: Path, nb_mpi=1, arch_name=""):
     return case_name
 
 
-def create_resu_folder(gyseladir, resu_dir):
+def create_resu_folder(gyseladir, resu_dir, active_project=None):
     """Create result_folder in gyseladir/resu_dir with a symbolic link to scratch dir if exists.
     Only create if the directory or symbolic link does not already exist.
     """
     resu_dir = Path(resu_dir)  # Ensure resu_dir is a Path object
 
-    scratch_dir = arch_ut.get_scratch_dir()
+    scratch_dir = arch_ut.get_scratch_dir(active_project=active_project)
 
     if scratch_dir:
         scratch_case_dir = Path(scratch_dir) / gyseladir.name / resu_dir.name

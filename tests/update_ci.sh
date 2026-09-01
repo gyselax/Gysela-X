@@ -1,0 +1,96 @@
+#!/bin/bash
+
+# Script to clone, compile, and run Gysela-X with an RH script
+# Example usage: ./update_ci.sh Persee/v100 Gysela-TokamAxi /gysela/ci_cpp
+
+# Check if machine, branch, simulation type, and results folder are provided
+if [ "$#" -ne 4 ]; then
+    echo "Usage: $0 <MACHINE> <BRANCH> <SIMULATION_TYPE> <CI_FOLDER>"
+    echo "Example: $0 persee/v100 devel Gysela-TokamAxi /gysela/ci_cpp"
+    exit 1
+fi
+
+GX_ARCH="$1"
+BRANCH="$2"
+SIMULATION_TYPE="$3"
+CI_FOLDER="$4"
+
+# 1. Test if SIMULATION_TYPE is valid
+if [ "$SIMULATION_TYPE" != "Gysela-TokamAxi" ] && [ "$SIMULATION_TYPE" != "Gysela-Stellarator" ]; then
+    echo "Error: SIMULATION_TYPE must be either Gysela-TokamAxi or Gysela-Stellarator"
+    exit 1
+fi
+
+# 2. Create a temporary directory for the build and run if not already created
+SIMUTYPE_DIR="${CI_FOLDER}/${SIMULATION_TYPE}"
+SIMU_DIR="${SIMUTYPE_DIR}/${GX_ARCH}"
+DATE=$(date +"%Y-%m-%d")
+TEMP_DIR="${SIMU_DIR}/tmp_${BRANCH}_${DATE}"
+echo "Temporary directory: $TEMP_DIR"
+if [ -d "$TEMP_DIR" ]; then
+    read -p "-- > Directory $TEMP_DIR already exists. Remove and recreate? [y/N (default N)]: " answer
+    if [[ "$answer" =~ ^[Yy]$ ]]; then
+        rm -rf "$TEMP_DIR"
+        echo "Removed existing directory $TEMP_DIR and recreated it."
+    fi
+fi
+mkdir -p "$TEMP_DIR"
+cd "$TEMP_DIR" || exit 1
+
+# 3. Clone the repository (specified branch)
+GYSGIT_DIR="$TEMP_DIR/Gysela-X_git"
+if [ ! -d "$GYSGIT_DIR" ]; then
+    git clone --branch "$BRANCH" git@gitlab.maisondelasimulation.fr:gysela-developpers/Gysela-X.git "$GYSGIT_DIR" || {
+        echo "Failed to clone repository (branch: $BRANCH)"
+        exit 1
+    }
+    cd "$GYSGIT_DIR" || exit 1
+else
+    cd "$GYSGIT_DIR" || exit 1
+    git pull origin "$BRANCH" || {
+        echo "Failed to pull latest changes from branch: $BRANCH"
+        exit 1
+    }
+fi
+
+# 4. Compile the code
+# --> Sync submodules
+./bin/submodules_sync || {
+    echo "Failed to sync submodules"
+    exit 1
+}
+# --> Set up environment
+export GX_ARCH="$GX_ARCH"
+source ./bin/load_environment.sh || {
+    echo "Failed to load environment"
+    exit 1
+}
+if [ ! -d "build" ]; then
+    # --> Generate build system with CMake and build
+    cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/$GX_ARCH/toolchain.cmake || {
+        echo "CMake configuration failed"
+        exit 1
+    }
+fi
+cmake --build build --target $SIMULATION_TYPE -j 32 || {
+    echo "Build failed"
+    exit 1
+}
+
+# 5. Run simulation based on type
+case "$SIMULATION_TYPE" in
+    Gysela-TokamAxi)
+        # Run Gysela-TokamAxi specific test
+        "$GYSGIT_DIR/tests/Gysela-TokamAxi/run_Gysela-TokamAxi_RH.sh" \
+            "$GYSGIT_DIR" \
+            "$GYSGIT_DIR/build/simulations/${SIMULATION_TYPE}/${SIMULATION_TYPE}" \
+            "python3" \
+            "$SIMU_DIR"
+        ;;
+    *)
+        echo "Unknown simulation type: $SIMULATION_TYPE"
+        exit 1
+        ;;
+esac
+
+echo "Results saved to: $SIMU_DIR"
