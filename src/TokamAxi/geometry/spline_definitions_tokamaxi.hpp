@@ -4,6 +4,7 @@
 
 #include "coordinates_cartesian.hpp"
 #include "coordinates_cylindrical.hpp"
+#include "discrete_mapping.hpp"
 #include "extrapolation_across_the_origin.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "i_interpolation.hpp"
@@ -119,3 +120,8 @@ using SplineTor2Interpolator = SplineInterpolator<
         IdxRangeTor2,
         SplineTor2Extrapolation,
         SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
+
+template <class... Dims>
+using VectorSplineTor2DMem = DVectorFieldMem<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;
+template <class... Dims>
+using VectorSplineTor2D = DVectorField<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;

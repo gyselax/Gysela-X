@@ -22,8 +22,7 @@ using ToroidalToCartesianMetricTensorEvaluator
         = MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta>>;
 struct MappingData
 {
-    SplineTor2DMem spline_R_alloc;
-    SplineTor2DMem spline_Z_alloc;
+    VectorSplineTor2DMem<R, Z> spline_RZ_alloc;
     IdxRangeTor2D const idxrange_RZ_tor2D;
     const Curvilinear2DToRZ mapping_tor2d_to_RZ;
     const ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian;

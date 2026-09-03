@@ -9,7 +9,7 @@
 //-----------------------------------------------------
 // --> Mapping
 //-----------------------------------------------------
-using Curvilinear2DToRZ = DiscretePoloidalCSSplineMapping<R, Z, SplineTor2DEvaluator, Tor1, Tor2>;
+using Curvilinear2DToRZ = DiscreteMapping<Coord<Tor1, Tor2>, Coord<R, Z>, SplineTor2DEvaluator>;
 using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
 
 //-----------------------------------------------------

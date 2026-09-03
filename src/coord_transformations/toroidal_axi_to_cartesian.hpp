@@ -3,7 +3,6 @@
 
 #include "circular_to_cartesian.hpp"
 #include "coordinates_cylindrical.hpp"
-#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "inverse_jacobian_matrix.hpp"
 #include "tensor.hpp"
 
