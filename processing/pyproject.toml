@@ -33,6 +33,7 @@ dependencies = [
 devel-tools = [
     "black>=23.0.0",
     "ruff>=0.1.0",
+    "pylint>=4.0.0",
     "clang-format==14.0.6"
 ]
 
