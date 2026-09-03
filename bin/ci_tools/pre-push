@@ -16,81 +16,76 @@ then
   REMOTE=origin/devel
 fi
 
+VENV=${GYSELAX_HOME}/py_gyselax_env
+if ! [ -d ${VENV} ]
+then
+  RED='\033[0;31m'
+  echo "py_gyselax_env is not available. Pre-push hook cannot run."
+  echo "Please setup a development environment."
+  echo -e "${RED}Push aborted"
+  exit 1
+fi
+
+source ${VENV}/bin/activate
 
 CHANGED_FILES_IN_PUSH=$(git diff ${REMOTE}..${CURRENT_BRANCH} --name-only --diff-filter=d)
 
 CLANG_FORMAT=$(which clang-format)
-if [ "$(hostname)" == "persee.partenaires.cea.fr" ]
-then
-    CLANG_FORMAT=/data/gyselarunner/clang-format
-fi
 
-if [ -n "${CLANG_FORMAT}" ]
-then
-  # Get all C++ files that were changed in this commit
-  HEADER_FILES=$(echo "${CHANGED_FILES_IN_PUSH}" | uniq -u | grep -F ".hpp")
-  SOURCE_FILES=$(echo "${CHANGED_FILES_IN_PUSH}" | uniq -u | grep -F ".cpp")
-  CHANGED_CPP_FILES="${HEADER_FILES} ${SOURCE_FILES}"
+# Get all C++ files that were changed in this commit
+HEADER_FILES=$(echo "${CHANGED_FILES_IN_PUSH}" | uniq -u | grep -F ".hpp")
+SOURCE_FILES=$(echo "${CHANGED_FILES_IN_PUSH}" | uniq -u | grep -F ".cpp")
+CHANGED_CPP_FILES="${HEADER_FILES} ${SOURCE_FILES}"
 
-  if [[ "${CHANGED_CPP_FILES}" != " " ]]
+if [[ "${CHANGED_CPP_FILES}" != " " ]]
+then
+  ${CLANG_FORMAT} ${CHANGED_CPP_FILES} --dry-run --Werror
+
+  FAILURE=$?
+
+  if [ ${FAILURE} -ne 0 ]
   then
-    ${CLANG_FORMAT} ${CHANGED_CPP_FILES} --dry-run --Werror
-
-    FAILURE=$?
-
-    if [ ${FAILURE} -ne 0 ]
-    then
-      RED='\033[0;31m'
-      echo "Please run clang format on your files before pushing."
-      echo "This can be done using the following commands (you may need to stash any local changes):"
-      echo ""
-      echo "  bin/indent -d"
-      echo "  git commit -am \"Clang formatting\""
-      echo ""
-      echo -e "${RED}Push aborted"
-      exit 1
-    fi
+    RED='\033[0;31m'
+    echo "Please run clang format on your files before pushing."
+    echo "This can be done using the following commands (you may need to stash any local changes):"
+    echo ""
+    echo "  bin/indent -d"
+    echo "  git commit -am \"Clang formatting\""
+    echo ""
+    echo -e "${RED}Push aborted"
+    exit 1
   fi
 fi
 
 CHANGED_PYTHON_FILES=$(echo "${CHANGED_FILES_IN_PUSH}" | uniq -u | grep -F ".py")
 if [[ "${CHANGED_PYTHON_FILES}" != "" ]]
 then
-  VENV=${GYSELAX_HOME}/py_gyselax_env
-  if [ -d ${VENV} ]
+  python bin/python_formatter/format_python_files.py --dry-run --files ${CHANGED_PYTHON_FILES} > /dev/null
+
+  FAILURE=$?
+
+  if [ ${FAILURE} -ne 0 ]
   then
-    source ${VENV}/bin/activate
-    python bin/python_formatter/format_python_files.py --dry-run --files ${CHANGED_PYTHON_FILES} > /dev/null
-
-    FAILURE=$?
-
-    if [ ${FAILURE} -ne 0 ]
-    then
-      RED='\033[0;31m'
-      echo "Please run format_python_files.py on your files before pushing."
-      echo "This can be done using the following commands (you may need to stash any local changes):"
-      echo ""
-      echo "  python bin/python_formatter/format_python_files.py --files ${CHANGED_PYTHON_FILES}"
-      echo "  git commit -am \"Python formatting\""
-      echo ""
-      echo -e "${RED}Push aborted"
-      exit 1
-    fi
-
-    python -m pylint ${CHANGED_PYTHON_FILES} --rcfile=${GYSELAX_HOME}/.pylintrc > /dev/null
-
-    FAILURE=$?
-
-    if [ ${FAILURE} -ne 0 ]
-    then
-      RED='\033[0;31m'
-      echo "Pylint is failing. Please ensure you are using Python best practices in your code."
-      echo -e "${RED}Push aborted"
-      exit 1
-    fi
-  else
     RED='\033[0;31m'
-    echo "Python files have been changed but py_gyselax_env is not available."
-    echo "Please ensure that the formatting is correct."
+    echo "Please run format_python_files.py on your files before pushing."
+    echo "This can be done using the following commands (you may need to stash any local changes):"
+    echo ""
+    echo "  python bin/python_formatter/format_python_files.py --files ${CHANGED_PYTHON_FILES}"
+    echo "  git commit -am \"Python formatting\""
+    echo ""
+    echo -e "${RED}Push aborted"
+    exit 1
+  fi
+
+  python -m pylint ${CHANGED_PYTHON_FILES} --rcfile=${GYSELAX_HOME}/.pylintrc > /dev/null
+
+  FAILURE=$?
+
+  if [ ${FAILURE} -ne 0 ]
+  then
+    RED='\033[0;31m'
+    echo "Pylint is failing. Please ensure you are using Python best practices in your code."
+    echo -e "${RED}Push aborted"
+    exit 1
   fi
 fi
