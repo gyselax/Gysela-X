@@ -26,6 +26,9 @@ struct R
     static bool constexpr IS_CONTRAVARIANT = true;
 
     /// A type-alias mapping to the covariant counterpart.
+    /// R is it's own dual as the transformation between R and R_cov is the identity.
+    /// Indeed R behaves as a Cartesian coordinate as the choice of angle used to fix
+    /// the Cartesian axes is arbitrary.
     using Dual = R;
 };
 using R_cov = R;
