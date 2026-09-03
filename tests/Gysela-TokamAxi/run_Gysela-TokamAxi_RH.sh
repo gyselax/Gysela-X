@@ -45,7 +45,7 @@ sed -i \
 gys-init -i init_test_RH.yaml -f NetCDF -o D_RH_INIT
 mkdir -p D_RH_TEST_MPI4
 cp D_RH_INIT/*.nc D_RH_TEST_MPI4/
-(cd D_RH_TEST_MPI4 ; ${GYSELAX_EXE} ../run_test_RH.yaml ../pdi_tokamaxi.yaml)
+(cd D_RH_TEST_MPI4 ; mpirun -n 4 ${GYSELAX_EXE} ../run_test_RH.yaml ../pdi_tokamaxi.yaml)
 
 # Test restart: Run two times 1 iterations on 1 MPI process
 ${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamaxi.yaml --init D_RH_INIT --resudir D_RH_TEST_MPI1_RST --nmpi 1

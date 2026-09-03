@@ -1,18 +1,14 @@
 #!/bin/bash
 
-if [ $# -ne 3 ]; then
-    echo "Usage: $0 <GYSELAX_DIR> <GYSELAX_EXE> <PYTHON3_EXE>"
+if [ $# -ne 2 ]; then
+    echo "Usage: $0 <GYSELAX_DIR> <GYSELAX_EXE>"
     exit 1
 fi
 GYSELAX_DIR="$1"
 GYSELAX_EXE="$2"
-PYTHON3_EXE="$3"
 
 GYSELAX_SIMU_TYPE="Gysela-TokamAxi"
 GYSELAX_TOKAMAXI_DIR="${GYSELAX_DIR}/simulations/${GYSELAX_SIMU_TYPE}"
-GYSELAX_SIMDIR="${GYSELAX_TOKAMAXI_DIR}/RH"
-INPUT_INITFILE="${GYSELAX_SIMDIR}/init_RH_ref_64x64x256x32_q3.5_me1600.yaml"
-INPUT_RUNFILE="${GYSELAX_SIMDIR}/run_TokamAxi_RH_noFD_iter10000_dt2.yaml"
 
 TMPDIR="$(mktemp -p "${PWD}" -d DRUN-XXXXXXXXXX)"
 function finish {
@@ -20,7 +16,7 @@ function finish {
 }
 trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
-${GYSELAX_DIR}/tests/Gysela-TokamAxi/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" "${PYTHON3_EXE}" "${TMPDIR}"
+${GYSELAX_DIR}/tests/Gysela-TokamAxi/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" python "${TMPDIR}"
 cd ${TMPDIR}
 
 # Compare with devel branch results
