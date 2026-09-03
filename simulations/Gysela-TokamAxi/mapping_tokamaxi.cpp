@@ -20,8 +20,7 @@ MappingData initialise_mapping_and_metric(
         DConstFieldTor2D_host const& Z_coord_alloc_host,
         ToroidalToCartesianMetricTensorEvaluator::StorageMemType& precomputed_metric_alloc)
 {
-    SplineTor2DMem spline_R_alloc(get_spline_idx_range(spline_builder_tor2d));
-    SplineTor2DMem spline_Z_alloc(get_spline_idx_range(spline_builder_tor2d));
+    VectorSplineTor2DMem<R, Z> spline_RZ_alloc(get_spline_idx_range(spline_builder_tor2d));
 
     auto R_coord = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -33,25 +32,19 @@ MappingData initialise_mapping_and_metric(
     IdxRangeTor1 idxrange_RZ_tor1(idxrange_RZ_tor2d);
     IdxRangeTor2 idxrange_RZ_tor2(idxrange_RZ_tor2d);
 
-    SplineTor2D spline_R = get_field(spline_R_alloc);
-    SplineTor2D spline_Z = get_field(spline_Z_alloc);
-    spline_builder_tor2d(spline_R, get_const_field(R_coord));
-    spline_builder_tor2d(spline_Z, get_const_field(Z_coord));
+    VectorSplineTor2D<R, Z> spline_RZ = get_field(spline_RZ_alloc);
+    spline_builder_tor2d(ddcHelper::get<R>(spline_RZ), get_const_field(R_coord));
+    spline_builder_tor2d(ddcHelper::get<Z>(spline_RZ), get_const_field(Z_coord));
     IdxRangeTor1 idxrange_tor1_centre(idxrange_RZ_tor1.front(), IdxStepTor1(0));
     IdxRangeTor2D idxrange_glob_singular_point(idxrange_tor1_centre, idxrange_RZ_tor2);
 
-    const Curvilinear2DToRZ mapping_tor2d_to_RZ(
-            get_const_field(spline_R_alloc),
-            get_const_field(spline_Z_alloc),
-            spline_evaluator_tor2d,
-            idxrange_glob_singular_point);
+    const Curvilinear2DToRZ mapping_tor2d_to_RZ(spline_RZ, spline_evaluator_tor2d);
 
     ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
     ToroidalToCartesianMetricTensorEvaluator
             get_metric_tor3d_to_cartesian(mapping_tor3d_to_cartesian, precomputed_metric_alloc);
 
-    return {std::move(spline_R_alloc),
-            std::move(spline_Z_alloc),
+    return {std::move(spline_RZ_alloc),
             std::move(idxrange_RZ_tor2d),
             std::move(mapping_tor2d_to_RZ),
             std::move(mapping_tor3d_to_cartesian),

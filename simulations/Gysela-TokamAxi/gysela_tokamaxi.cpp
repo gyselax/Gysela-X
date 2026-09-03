@@ -15,7 +15,6 @@
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "fke_qnsolver.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
