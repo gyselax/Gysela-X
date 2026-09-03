@@ -1,6 +1,7 @@
 #pragma once
 #include <ddc/kernels/splines.hpp>
 
+#include "aliases_coordtransform_tokamaxi.hpp"
 #include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "interpolator_definitions_tokamaxi.hpp"
 #include "ipolar_poisson_like_solver.hpp"

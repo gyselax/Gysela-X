@@ -1,10 +1,16 @@
+"""Utility functions for running Gysela simulations.
+
+This module provides helper functions for managing Gysela simulation runs,
+including file preparation, result directory creation, and restart file handling.
+"""
+
 import glob
-import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import arch_config as arch_ut
 import xarray as xr
 import yaml  # PyYAML
 
@@ -15,7 +21,8 @@ def generate_case_filename(resu_yaml: Path, nb_mpi=1, arch_name=""):
 
     Args:
         resu_yaml: Path to the RESU_YAML file (e.g., "run_default.yaml").
-        nbgpu: Number of MPI processes.
+        nb_mpi: Number of MPI processes.
+        arch_name: Architecture identifier.
 
     Returns:
         The generated CASE filename (e.g., "D_RUN_DEFAULT_NBMPI1").
@@ -24,23 +31,19 @@ def generate_case_filename(resu_yaml: Path, nb_mpi=1, arch_name=""):
     data_name = Path(resu_yaml).stem
     case_name = data_name.upper()
 
-    # Get the machine name from the environment variable ARCH, default to "adastra"
-    arch_name = arch_name.upper()
-
-    # Generate the CASE string
+    arch_name = arch_name.upper() if arch_name is not None else ""
     case_name = f"D{arch_name}_{case_name}_NBMPI{nb_mpi}"
 
     return case_name
 
 
-def create_resu_folder(gyseladir, resu_dir):
+def create_resu_folder(gyseladir, resu_dir, active_project=None):
     """Create result_folder in gyseladir/resu_dir with a symbolic link to scratch dir if exists.
     Only create if the directory or symbolic link does not already exist.
     """
     resu_dir = Path(resu_dir)  # Ensure resu_dir is a Path object
 
-    # Automatically create a symbolic link to $SCRATCHDIR if it is set and not empty
-    scratch_dir = os.getenv("SCRATCHDIR")
+    scratch_dir = arch_ut.get_scratch_dir(active_project=active_project)
 
     if scratch_dir:
         scratch_case_dir = Path(scratch_dir) / gyseladir.name / resu_dir.name
@@ -63,7 +66,7 @@ def extract_value_fromfile(input_file, variable_name: str):
         # Extract the time_glob variable
         variable_value = ds[variable_name].values
     except FileNotFoundError as e:
-        raise ValueError(f"Failed to read {variable_name} from {input_file}: {e}")
+        raise ValueError(f"Failed to read {variable_name} from {input_file}: {e}") from e
 
     return variable_value
 
@@ -168,10 +171,10 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
 def prepare_restart_files(execfile, run_yaml, resudir, init_args):
     """Read restart files"""
     # Extract the real path for Gysela and set Python environment variable
-    gyseladir = Path(str(execfile).split("/build")[0])
+    gyseladir = Path(str(execfile).split("/build", maxsplit=1)[0])
 
     # Load RUN_YAML file
-    with open(run_yaml, "r") as f:
+    with open(run_yaml, "r", encoding="utf-8") as f:
         run_data = yaml.safe_load(f)
 
     # Check if input files are HDF5 or NetCDF files

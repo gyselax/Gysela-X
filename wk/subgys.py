@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import arch_config as arch_ut
 import batch_utils as sub_ut
 import rungys_utils as run_ut
 import yaml
@@ -84,20 +85,44 @@ def submit_job(args):
     execfile = args.execfile.resolve()
     run_yaml = args.run_yaml.resolve()
 
+    # Define architecture name if not provided
+    if args.arch is None:
+        # --> Extracting the architecture from GX_ARCH if available
+        try:
+            args.arch = os.getenv("GX_ARCH")
+            print(f" -->> Using architecture from GX_ARCH = {args.arch}")
+        except ValueError as err:
+            print(f"Error {err}: GX_ARCH environment variable is not set.")
+        arch_name = args.arch.replace("/", "_")
+        arch_name = arch_name.removesuffix(".spack")
+        if "." in arch_name:
+            parts = arch_name.split(".")
+            arch_name = parts[-1] + "_" + parts[0]
+        if arch_name not in arch_ut.ArchConfig.CONFIGS:
+            print(
+                f" -->> Error: {arch_name} is not a valid architecture. Available: {list(arch_ut.ArchConfig.CONFIGS.keys())}"
+            )
+            sys.exit(1)
+
     # Define architecture config
-    arch_config = sub_ut.ArchConfig.get_config(args.arch)
+    arch_config = arch_ut.ArchConfig.get_config(arch_name)
+
+    # Define the active project for SLURM job submission (is equal to None if running interactively)
+    active_project = arch_ut.get_active_project(interactive=arch_config["submission_mode"])
 
     # Set default values if not provided
-    gyseladir = Path(str(execfile).split("/build")[0])
+    gyseladir = Path(str(execfile).split("/build", maxsplit=1)[0])
     pdi_yaml = args.pdi_yaml or gyseladir / "simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml"
-    case_name = run_ut.generate_case_filename(run_yaml, args.nmpi, arch_config["constraint"])
+
+    # Use constraint if available, otherwise use partition for case naming
+    case_name = run_ut.generate_case_filename(run_yaml, args.nmpi, arch_config["arch_name"])
     wkdir = gyseladir / "wk"
     resudir = args.resudir or wkdir / f"{case_name}"
     resudir = resudir.resolve()
     init_args = args.init or resudir
 
     # Create result_folder
-    run_ut.create_resu_folder(gyseladir, resudir)
+    run_ut.create_resu_folder(gyseladir, resudir, active_project=active_project)
 
     # Prepare the restart files (to start or restart a simulation)
     [_IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
@@ -196,23 +221,15 @@ Examples:
         default=None,
         help="Path to an INIT_YAML file or to a folder containing an initstate (optional).",
     )
-    # --> Extracting the architecture from GX_ARCH is available
-    if os.getenv("GX_ARCH") is not None:
-        default_arch = os.getenv("GX_ARCH").replace("/", "_")
-        default_arch = default_arch.removesuffix(".spack")
-        if "." in default_arch:
-            parts = default_arch.split(".")
-            default_arch = parts[-1] + "_" + parts[0]
-    else:
-        default_arch = "persee_v100"
-    # --> Arguments for batch submission
     parser.add_argument(
         "--arch",
         type=str,
-        default=default_arch,
-        choices=list(sub_ut.ArchConfig.CONFIGS.keys()),
+        default=None,
+        choices=list(arch_ut.ArchConfig.CONFIGS.keys()),
         help="Architecture of submission",
     )
+
+    # --> Arguments for batch submission
     parser.add_argument("--nmpi", type=int, default=1, help="Number of MPI processes")
     parser.add_argument("--time", type=str, default="01:00:00", help="Wall time (HH:MM:SS)")
     parser.add_argument("--jobname", type=str, default="Gysela", help="Job name")

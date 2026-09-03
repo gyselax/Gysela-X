@@ -1,7 +1,7 @@
 Input:
   initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
   fdistribu_filename: GyselaX_fdistribu_d00000.nc  # File containing the distribution function of all kinetic species
-  max_runs: 6                                     # Maximum of restarts
+  max_runs: 10                                     # Maximum of restarts
 
 Collisions:
   nbstep_coll: -1
@@ -9,14 +9,13 @@ Collisions:
   nu_ref : 0.
 
 Algorithm:
-  deltat: 0.5
+  deltat: 2.
   nbiter: 10000
   separated_parallel_advection: false
   flux_driven: false
   poisson_solver: PolarSplineFEM
 
 Output:
-  dt_diag: 50.
-  dt_fdistribu: 500.
-  timers_sync: false
-
+  dt_diag: 200.
+  dt_fdistribu: 4000.
+  timers_sync: true

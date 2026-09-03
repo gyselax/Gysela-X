@@ -34,9 +34,3 @@ template <class... Dims>
 using VectorCoeffTor2DMem = DVectorFieldMem<IdxRangeCoeffTor2D, VectorIndexSet<Dims...>>;
 template <class... Dims>
 using VectorCoeffTor2D = DVectorField<IdxRangeCoeffTor2D, VectorIndexSet<Dims...>>;
-
-//-----------------------------------------------------
-// --> Mapping
-//-----------------------------------------------------
-using Curvilinear2DToRZ = DiscreteMapping<Coord<Tor1, Tor2>, Coord<R, Z>, Tor2DEvaluator>;
-using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;

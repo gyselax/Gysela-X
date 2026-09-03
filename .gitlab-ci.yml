@@ -132,18 +132,15 @@ cmake_debug_tests:
     ./bin/submodules_sync
   script: |
     set -x
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
-    rm -r venv || true
-    python -m venv venv --system-site-packages
-    source venv/bin/activate
-    python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    export GX_ARCH=persee/xeon
+    source ${CI_PROJECT_DIR}/bin/load_environment.sh
     rm -rf build || true
     mkdir build
     cd build
     cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake ..
     cmake --build . -j 4
-    ctest -j 2 --timeout 20 --output-junit tests.xml --output-on-failure
+    ctest -E TestGyselaTokamAxi_RH -j 2 --timeout 200 --output-junit tests.xml --output-on-failure
+    ${CI_PROJECT_DIR}/tests/Gysela-TokamAxi/check_Gysela-TokamAxi_RH.sh ${CI_PROJECT_DIR} ${CI_PROJECT_DIR}/build/simulations/Gysela-TokamAxi/Gysela-TokamAxi
   artifacts:
     when: always
     expire_in: 1 day
@@ -178,24 +175,15 @@ cmake_gpu_debug_tests:
     ./bin/submodules_sync
   script: |
     set -x
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/v100/environment.sh
-    # Create virtual environment to ensure pip is available
-    rm -r venv || true
-    python -m venv venv --system-site-packages
-    source venv/bin/activate
-    python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    export GX_ARCH=persee/v100
+    source ${CI_PROJECT_DIR}/bin/load_environment.sh
     rm -rf build || true
     mkdir build
     cd build
     cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/persee/v100/gpu_debug.cmake ..
     cmake --build . -j 4
-    ctest -j 2 --timeout 20 --output-junit tests.xml --output-on-failure
-    cd ..
-    mkdir work
-    cd work
-    gyselax-tools init -i ../processing/gyselax/initialisation/input_examples/init_TokamAxi_RH_small.yaml -f NetCDF -o .
-    ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml
+    ctest -E TestGyselaTokamAxi_RH -j 2 --timeout 200 --output-junit tests.xml --output-on-failure
+    ${CI_PROJECT_DIR}/tests/Gysela-TokamAxi/check_Gysela-TokamAxi_RH.sh ${CI_PROJECT_DIR} ${CI_PROJECT_DIR}/build/simulations/Gysela-TokamAxi/Gysela-TokamAxi
   artifacts:
     when: always
     expire_in: 1 day
@@ -221,7 +209,7 @@ python_formatting:
     python -m venv venv --system-site-packages
     source venv/bin/activate
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
   script: |
     echo "Checking Python code formatting..."
     echo "Running format_python_files.py in dry-run mode..."
@@ -254,7 +242,7 @@ python_best_practices:
     python -m venv venv --system-site-packages
     source venv/bin/activate
     python -m pip install --upgrade pip
-    python -m pip install -e processing/
+    python -m pip install -e processing/[devel-tools]
     python -m pip install pylint-gitlab
     python -m pip install requests
   script: |

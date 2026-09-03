@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "Bstar.hpp"
+#include "aliases_coordtransform_tokamaxi.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "diagnostics.hpp"
@@ -17,7 +18,7 @@ class PredCorr
 public:
     using CollisionOperatorType = CollisionOperator<
             CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>>;
-    using BstarType = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
 
 private:
     int64_t m_max_iter_pred_corr;
@@ -26,14 +27,14 @@ private:
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
     IVlasovSolver const& m_vlasov_solver;
     IQNSolver const& m_qn_solver;
-    Diagnostics<BstarType>& m_diagnostics;
+    Diagnostics<BstarOp>& m_diagnostics;
 
 public:
     PredCorr(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
             IVlasovSolver const& vlasov_solver,
             IQNSolver const& qn_solver,
-            Diagnostics<BstarType>& diagnostics,
+            Diagnostics<BstarOp>& diagnostics,
             double deltat,
             int64_t nbstep_collisions,
             int64_t max_iter_pred_corr = 2);

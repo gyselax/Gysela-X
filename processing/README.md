@@ -7,7 +7,7 @@ This package provides Python tools for Gysela-X++ processing, including initiali
 Install the package in editable mode from the `processing/` directory:
 
 ```bash
-pip install -e processing/
+pip install -e processing/[devel-tools]
 ```
 
 This will install the `gyselax-tools` command-line tool and all required dependencies.

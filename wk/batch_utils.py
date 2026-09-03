@@ -6,57 +6,7 @@ Supports SLURM batch script generation and submission for different architecture
 import os
 import subprocess
 
-
-class ArchConfig:
-    """Configuration for different architectures."""
-
-    CONFIGS = {
-        "persee_v100": {
-            "submission_mode": "interactive",
-            "environment": "gyselalibxx/toolchains/persee/v100/environment.sh",
-            "constraint": "PV100",
-            "run_cmd": "mpirun -n",
-        },
-        "persee_xeon": {
-            "submission_mode": "interactive",
-            "environment": "gyselalibxx/toolchains/persee/xeon/environment.sh",
-            "constraint": "PXEON",
-            "run_cmd": "mpirun -n",
-        },
-        "adastra_genoa": {
-            "submission_mode": "batch",
-            "constraint": "GENOA",
-            "max_rank_per_node": 8,
-            "nthreads": 48,
-            "thread_per_node": 384,
-            "run_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={nthreads} --threads-per-core=2",
-            "extra_env": {
-                "OMP_DISPLAY_AFFINITY": "TRUE",
-                "OMP_PROC_BIND": "CLOSE",
-                "OMP_PLACES": "THREADS",
-                "OMP_NUM_THREADS": "48",
-            },
-        },
-        "adastra_mi250": {
-            "submission_mode": "batch",
-            "constraint": "MI250",
-            "max_rank_per_node": 8,
-            "nthreads": 1,
-            "thread_per_node": 128,
-            "run_cmd": "srun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
-            "extra_sbatch": ["#SBATCH --mem=0"],
-            "extra_env": {
-                "MPICH_GPU_SUPPORT_ENABLED": "1",
-            },
-        },
-    }
-
-    @classmethod
-    def get_config(cls, arch):
-        """Get configuration for a specific architecture."""
-        if arch not in cls.CONFIGS:
-            raise ValueError(f"Unknown architecture: {arch}. Available: {list(cls.CONFIGS.keys())}")
-        return cls.CONFIGS[arch]
+import arch_config as arch_ut
 
 
 def generate_batch_script(
@@ -65,20 +15,30 @@ def generate_batch_script(
     """Generate SLURM batch script for job submission."""
 
     node_count = (args.nmpi + arch_config["max_rank_per_node"] - 1) // arch_config["max_rank_per_node"]
-    active_project = os.environ.get("ACTIVE_PROJECT", "default_project")
+    active_project = arch_ut.get_active_project()
 
     # Generate batch script content
     script_lines = [
         "#!/bin/bash",
-        f'#SBATCH --account="{active_project}"',
+        f"#SBATCH --account={active_project}",
         f'#SBATCH --job-name="{args.jobname}"',
-        f'#SBATCH --constraint={arch_config["constraint"]}',
-        f"#SBATCH --nodes={node_count}",
-        "#SBATCH --exclusive",
-        f"#SBATCH --time={args.time}",
-        f"#SBATCH -o {args.jobname}.o.%j.out",
-        f"#SBATCH -e {args.jobname}.e.%j.out",
     ]
+
+    # Add constraint or partition directive based on architecture
+    if "constraint" in arch_config:
+        script_lines.append(f'#SBATCH --constraint={arch_config["constraint"]}')
+    elif "partition" in arch_config:
+        script_lines.append(f'#SBATCH --partition={arch_config["partition"]}')
+
+    script_lines.extend(
+        [
+            f"#SBATCH --nodes={node_count}",
+            "#SBATCH --exclusive",
+            f"#SBATCH --time={args.time}",
+            f"#SBATCH -o {args.jobname}.o.%j.out",
+            f"#SBATCH -e {args.jobname}.e.%j.out",
+        ]
+    )
 
     # Add extra SBATCH directives if present
     if "extra_sbatch" in arch_config:

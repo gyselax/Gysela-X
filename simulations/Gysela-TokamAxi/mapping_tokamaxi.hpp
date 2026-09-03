@@ -7,6 +7,7 @@
 
 #include <ddc/ddc.hpp>
 
+#include "aliases_coordtransform_tokamaxi.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "interpolator_definitions_tokamaxi.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"

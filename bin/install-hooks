@@ -1,0 +1,12 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+
+set -e
+
+SCRIPT_DIR=$(dirname -- "$0")
+
+GYSELAX_HOME=$(readlink -f ${SCRIPT_DIR}/..)
+
+cp ${GYSELAX_HOME}/bin/ci_tools/pre-push ${GYSELAX_HOME}/.git/hooks/pre-push
+
+chmod +x ${GYSELAX_HOME}/.git/hooks/pre-push

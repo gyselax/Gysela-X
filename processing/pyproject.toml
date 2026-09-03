@@ -21,14 +21,19 @@ dependencies = [
     "tomlkit", # Required by gvec (spack) to read gvec-geoemtry files
     "vtk",
     "xarray",
-    "black>=23.0.0",
-    "ruff>=0.1.0",
     "dask",
     "dask[distributed]",
     "numexpr",
     "bokeh",
     "f90wrap<0.3", # Defaults to f90wrap v0.3 otherwise, incompatible with gysmc
-    "gysmc @ git+https://github.com/gyselax/gysela_magnet_conf.git@e4276f8d74b6cc47e1b528e6324f910116eda322",
+    "gysmc @ git+https://github.com/gyselax/gysela_magnet_conf.git@e4276f8d74b6cc47e1b528e6324f910116eda322"
+]
+
+[project.optional-dependencies]
+devel-tools = [
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "pylint>=4.0.0",
     "clang-format==14.0.6"
 ]
 

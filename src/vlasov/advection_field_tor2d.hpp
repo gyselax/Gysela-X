@@ -37,7 +37,7 @@ private:
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
-    using BstarType = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
+    using BstarOp = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
 
     using CoordSpatial = ddc::coordinate_of_t<IdxSpatial>;
 
@@ -58,7 +58,7 @@ private:
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
     DConstFieldTor2D m_jacobian;
     DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
-    BstarType m_Bstar_op;
+    BstarOp m_Bstar_op;
 
 public:
     explicit AdvectionFieldTor2D(
@@ -67,7 +67,7 @@ public:
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
             DConstFieldTor2D const& jacobian,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
-            BstarType Bstar_op)
+            BstarOp Bstar_op)
         : m_mapping(mapping)
         , m_get_metric(get_metric)
         , m_B_contra(B_contra)
@@ -89,18 +89,13 @@ public:
      */
     KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> compute_vpar_gradtor3d(
             IdxFull const ispv2dtor2d,
-            double const Bstar_parallel_point,
-            bool const parallel_drift = true) const
+            double const Bstar_parallel_point) const
     {
         IdxB idx_B(ispv2dtor2d);
         IdxBstar idx_Bstar(ispv2dtor2d);
-        DVector<Tor1, Tor2, Tor3> Bstar_perp_contra_point
-                = m_Bstar_op.get_Bstar_perp_contra(idx_Bstar);
+        DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_op.get_Bstar_contra(idx_Bstar);
         //--> bstars.gradx^i with x^i = (rho,theta)
-        double coeff_parallel_drift = parallel_drift ? 1.0 : 0.0;
-        DVector<Tor1, Tor2, Tor3> bstar_gradtor3d_point
-                = (coeff_parallel_drift * m_B_contra(idx_B) + Bstar_perp_contra_point)
-                  / Bstar_parallel_point;
+        DVector<Tor1, Tor2, Tor3> bstar_gradtor3d_point = Bstar_contra_point / Bstar_parallel_point;
         //--> Compute Adv(rho,theta) = 1/sqrt(hat_As) * vpars * bstars.gradxi
         double hat_As = mass(IdxSp(ispv2dtor2d));
         double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
@@ -118,12 +113,11 @@ public:
      * @return vpar_gradtor3d_point Advection coefficient.
      */
     KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> compute_vpar_gradtor3d(
-            IdxFull const ispv2dtor2d,
-            bool const parallel_drift = true) const
+            IdxFull const ispv2dtor2d) const
     {
         IdxBstar idx_Bstar(ispv2dtor2d);
         double const Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
-        return compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point, parallel_drift);
+        return compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point);
     }
 
 
@@ -152,7 +146,7 @@ public:
 
         DVector<Tor1_cov, Tor2_cov, Tor3_cov> const gradPhi_cov_point = gradPhi_cov(idx_spatial);
 
-        //--> vE.gradx^i = 1/Bstars [Tor3, x^i] with x^i = (rho,theta)
+        //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
         double const coeff = 1. / (Bstar_parallel_point * B_norm_point * jacobian_point);
         DVector<Tor1, Tor2, Tor3> vExB_gradtor3d_point(
                 coeff
@@ -280,10 +274,9 @@ public:
                 jacobian_point);
     }
 
-    KOKKOS_FUNCTION DVector<Rho, Theta> operator()(
+    KOKKOS_FUNCTION DVector<Rho, Theta> compute_advecfield_tor2d(
             IdxFull const ispv2dtor2d,
-            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
-            bool const parallel_drift = true) const
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
         IdxSpatial idx_spatial(ispv2dtor2d);
         IdxBstar idx_Bstar(ispv2dtor2d);
@@ -296,9 +289,9 @@ public:
 
         //--> vpar.gradx^i = 1/sqrt(hat_As) * vpars * bstars.gradx^i with x^i = (rho,theta)
         DVector<Tor1, Tor2, Tor3> vpar_gradtor3d_point
-                = compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point, parallel_drift);
+                = compute_vpar_gradtor3d(ispv2dtor2d, Bstar_parallel_point);
 
-        //--> vE.gradx^i = 1/Bstars [Tor3, x^i] with x^i = (rho,theta)
+        //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
         DVector<Tor1, Tor2, Tor3> vExB_gradtor3d_point = compute_vExB_gradtor3d(
                 ispv2dtor2d,
                 gradPhi_cov,
@@ -325,27 +318,94 @@ public:
     }
 
 
+    KOKKOS_FUNCTION DVector<Rho, Theta> compute_advecfield_tor2d_separated(
+            IdxFull const ispv2dtor2d,
+            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+    {
+        IdxSpatial idx_spatial(ispv2dtor2d);
+        IdxBstar idx_Bstar(ispv2dtor2d);
+        DTensor<Tor3DBasis_cov, Tor3DBasis_cov> const metric_point = m_get_metric(idx_spatial);
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const B_cov_point
+                = tensor_mul(index<'i', 'j'>(metric_point), index<'j'>(m_B_contra(idx_spatial)));
+        double const B_norm_point = norm(metric_point, m_B_contra(idx_spatial));
+        double const Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
+        double const jacobian_point = m_jacobian(idx_spatial);
+
+        //--> vE.gradx^i = 1/Bstars [Phi, x^i] with x^i = (rho,theta)
+        DVector<Tor1, Tor2, Tor3> vExB_gradtor3d_point = compute_vExB_gradtor3d(
+                ispv2dtor2d,
+                gradPhi_cov,
+                B_cov_point,
+                B_norm_point,
+                Bstar_parallel_point,
+                jacobian_point);
+        //--> vD.gradx^i = (vpars^2 + mus B)/(hat_Zs * Bpars B) [B, x^i]
+        DVector<Tor1, Tor2, Tor3> vD_gradtor3d_point = compute_vD_gradtor3d(
+                ispv2dtor2d,
+                B_cov_point,
+                B_norm_point,
+                Bstar_parallel_point,
+                jacobian_point);
+        //--> mu0J_perp.gradxi
+        DVector<Tor1, Tor2, Tor3> mu0Jperp_gradtor3d_point
+                = m_Bstar_op.get_mu0Jperp_contra(idx_spatial);
+
+        //--> Compute Adv(rho,theta) = vE.gradxi + vD.gradxi + \sqrt(As)/Zs * vpars^2/(B Bstar_parallel) * mu0J_perp.gradxi
+        //    with gradxi=(gradrho,gradtheta)
+        IdxSp idx_kinsp(idx_Bstar);
+        IdxVpar idx_vpar(idx_Bstar);
+        double const hat_Zs = charge(idx_kinsp);
+        double const hat_As = mass(idx_kinsp);
+        double const vpar = ddc::coordinate(idx_vpar);
+        double const coeff_mu0J = Kokkos::sqrt(hat_As) * vpar * vpar
+                                  / (hat_Zs * B_norm_point * Bstar_parallel_point);
+        DVector<Tor1, Tor2, Tor3> advectionfield_gradtor3d_point
+                = vExB_gradtor3d_point + vD_gradtor3d_point + coeff_mu0J * mu0Jperp_gradtor3d_point;
+        DVector<Tor1, Tor2> advectionfield_point(
+                ddcHelper::get<Tor1>(advectionfield_gradtor3d_point),
+                ddcHelper::get<Tor2>(advectionfield_gradtor3d_point));
+
+        return advectionfield_point;
+    }
+
+
     void operator()(
             DVectorField<IdxRangeAdvecFieldRhoTheta, VectorIndexSet<Rho, Theta>> advectionfield,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
-            bool const parallel_drift = true) const
+            bool const separated_parallel_advection) const
     {
         IdxRangeAdvecFieldRhoTheta idxrange_advector2d = get_idx_range(advectionfield);
 
         IdxRangeTor1 idxrange_tor1(idxrange_advector2d);
 
-        const std::source_location location = std::source_location::current();
-        ddc::parallel_for_each(
-                location.function_name(),
-                Kokkos::DefaultExecutionSpace(),
-                idxrange_advector2d,
-                KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                    DVector<Rho, Theta> const advecfield_tor2d_point
-                            = (*this)(idx_advector2d, gradPhi_cov, parallel_drift);
-                    ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
-                            = ddcHelper::get<Tor1>(advecfield_tor2d_point);
-                    ddcHelper::get<Tor2>(advectionfield)(idx_advector2d)
-                            = ddcHelper::get<Tor2>(advecfield_tor2d_point);
-                });
+        if (separated_parallel_advection) {
+            const std::source_location location = std::source_location::current();
+            ddc::parallel_for_each(
+                    location.function_name(),
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_advector2d,
+                    KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
+                        DVector<Rho, Theta> const advecfield_tor2d_point
+                                = compute_advecfield_tor2d_separated(idx_advector2d, gradPhi_cov);
+                        ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
+                                = ddcHelper::get<Tor1>(advecfield_tor2d_point);
+                        ddcHelper::get<Tor2>(advectionfield)(idx_advector2d)
+                                = ddcHelper::get<Tor2>(advecfield_tor2d_point);
+                    });
+        } else {
+            const std::source_location location = std::source_location::current();
+            ddc::parallel_for_each(
+                    location.function_name(),
+                    Kokkos::DefaultExecutionSpace(),
+                    idxrange_advector2d,
+                    KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
+                        DVector<Rho, Theta> const advecfield_tor2d_point
+                                = compute_advecfield_tor2d(idx_advector2d, gradPhi_cov);
+                        ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
+                                = ddcHelper::get<Tor1>(advecfield_tor2d_point);
+                        ddcHelper::get<Tor2>(advectionfield)(idx_advector2d)
+                                = ddcHelper::get<Tor2>(advecfield_tor2d_point);
+                    });
+        }
     }
 };

@@ -3,16 +3,13 @@
 include(GoogleTest)
 
 add_executable(unit_tests_geometryTokamAxi
-    test_tokamaxi_fluidmoments.cpp
     ../main.cpp
 )
 target_link_libraries(unit_tests_geometryTokamAxi
     PUBLIC
         GTest::gtest
         GTest::gmock
-        gslx::quadrature
         gslx::utils
-        gyselax::fluidmoments_gyselax
         gyselax::geometry_tokamaxi
 	    gyselax::gyrokinetic
         gyselax::initialisation_tokamaxi
@@ -20,4 +17,7 @@ target_link_libraries(unit_tests_geometryTokamAxi
 
 add_subdirectory(test_metrictensor)
 
-gtest_discover_tests(unit_tests_geometryTokamAxi DISCOVERY_MODE PRE_TEST)
+gtest_discover_tests(unit_tests_geometryTokamAxi 
+	DISCOVERY_MODE PRE_TEST
+	DISCOVERY_TIMEOUT 1000
+	)

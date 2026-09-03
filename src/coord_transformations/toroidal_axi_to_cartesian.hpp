@@ -67,8 +67,6 @@
  * @tparam Curvilinear2DToCartesian An operator describing the coordinate change from
  *      @f$(\rho, \theta) \f$ to @f$ (R, Z) @f$.
  * @tparam Phi The toroidal angle of the toroidal coordinates.
- * @tparam X The first component of the cartesian coordinates
- * @tparam Y The second component of the cartesian coordinates 
  */
 template <class Curvilinear2DToCartesian>
 class ToroidalAxiToCartesian
@@ -78,39 +76,24 @@ class ToroidalAxiToCartesian
 
 private:
     using RZBasis = ddc::to_type_seq_t<typename Curvilinear2DToCartesian::CoordResult>;
+    static_assert(ddc::in_tags_v<Z, RZBasis>);
+    static_assert(ddc::type_seq_size_v<RZBasis> == 2);
     using RZDim1 = ddc::type_seq_element_t<0, RZBasis>;
     using RZDim2 = ddc::type_seq_element_t<1, RZBasis>;
 
-    /// @brief Indicate the first cartesian coordinate.
-    using cartesian_tag_x = X;
-    /// @brief Indicate the second cartesian coordinate.
-    using cartesian_tag_y = Y;
-    /// @brief Indicate the third cartesian coordinate.
-    using cartesian_tag_z
-            = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim1, RZDim2>;
-
+public:
     /// @brief Indicate the first logical coordinate.
-    using toroidal_tag_rho = typename CoordWithOPoint<
+    using Rho = typename CoordWithOPoint<
             typename Curvilinear2DToCartesian::CoordArg>::curvilinear_tag_r;
     /// @brief Indicate the second logical coordinate.
-    using toroidal_tag_theta = typename CoordWithOPoint<
+    using Theta = typename CoordWithOPoint<
             typename Curvilinear2DToCartesian::CoordArg>::curvilinear_tag_theta;
     /// @brief Indicate the third logical coordinate.
-    using toroidal_tag_phi = Tor3;
-
-public:
-    using X_cov = typename X::Dual;
-    using Y_cov = typename Y::Dual;
-    using Rho = toroidal_tag_rho;
-    using Theta = toroidal_tag_theta;
     using Phi = Tor3;
     using Rho_cov = typename Rho::Dual;
     using Theta_cov = typename Theta::Dual;
     using Phi_cov = typename Phi::Dual;
-    using R = std::conditional_t<RZDim1::IS_COVARIANT && RZDim1::IS_CONTRAVARIANT, RZDim2, RZDim1>;
-    using Z = cartesian_tag_z;
-    using R_cov = typename R::Dual;
-    using Z_cov = typename Z::Dual;
+    using R = std::conditional_t<std::is_same_v<RZDim1, Z>, RZDim2, RZDim1>;
 
     /// The type of the argument of the function described by this 3D mapping.
     using CoordArg = Coord<Rho, Theta, Phi>;
@@ -306,32 +289,28 @@ public:
      * 				The coordinate where we evaluate the Jacobian matrix.
      * @return The Jacobian matrix.
      */
-    KOKKOS_FUNCTION DTensor<VectorIndexSet<Rho, Theta, Phi>, VectorIndexSet<X_cov, Y_cov, Z_cov>>
+    KOKKOS_FUNCTION DTensor<VectorIndexSet<Rho, Theta, Phi>, VectorIndexSet<X, Y, Z>>
     inv_jacobian_matrix(CoordArg const& coord) const
     {
         CoordArg2D coord2d = CoordArg2D(coord);
         DTensor<VectorIndexSet<R, Z>, VectorIndexSet<Rho_cov, Theta_cov>> J_2d
                 = m_mapping_rhotheta_to_RZ.jacobian_matrix(coord2d);
-        DTensor<VectorIndexSet<Rho, Theta, Phi>, VectorIndexSet<X_cov, Y_cov, Z_cov>> inv_J_3d;
+        DTensor<VectorIndexSet<Rho, Theta, Phi>, VectorIndexSet<X, Y, Z>> inv_J_3d;
         const double varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(coord2d));
         const double inv_R = 1. / varR;
         const double varPhi = ddc::get<Phi>(coord);
         const double cos_phi = Kokkos::cos(varPhi);
         const double sin_phi = Kokkos::sin(varPhi);
         const double inv_J_2d = 1. / J_2d;
-        ddcHelper::get<Rho, X_cov>(inv_J_3d)
-                = inv_J_2d * cos_phi * ddcHelper::get<Z, Theta_cov>(J_2d);
-        ddcHelper::get<Rho, Y_cov>(inv_J_3d)
-                = -inv_J_2d * sin_phi * ddcHelper::get<Z, Theta_cov>(J_2d);
-        ddcHelper::get<Rho, Z_cov>(inv_J_3d) = -inv_J_2d * ddcHelper::get<R, Theta_cov>(J_2d);
-        ddcHelper::get<Theta, X_cov>(inv_J_3d)
-                = -inv_J_2d * cos_phi * ddcHelper::get<Z, Rho_cov>(J_2d);
-        ddcHelper::get<Theta, Y_cov>(inv_J_3d)
-                = inv_J_2d * sin_phi * ddcHelper::get<Z, Rho_cov>(J_2d);
-        ddcHelper::get<Theta, Z_cov>(inv_J_3d) = inv_J_2d * ddcHelper::get<R, Rho_cov>(J_2d);
-        ddcHelper::get<Phi, X_cov>(inv_J_3d) = -inv_R * sin_phi;
-        ddcHelper::get<Phi, Y_cov>(inv_J_3d) = -inv_R * cos_phi;
-        ddcHelper::get<Phi, Z_cov>(inv_J_3d) = 0;
+        ddcHelper::get<Rho, X>(inv_J_3d) = inv_J_2d * cos_phi * ddcHelper::get<Z, Theta_cov>(J_2d);
+        ddcHelper::get<Rho, Y>(inv_J_3d) = -inv_J_2d * sin_phi * ddcHelper::get<Z, Theta_cov>(J_2d);
+        ddcHelper::get<Rho, Z>(inv_J_3d) = -inv_J_2d * ddcHelper::get<R, Theta_cov>(J_2d);
+        ddcHelper::get<Theta, X>(inv_J_3d) = -inv_J_2d * cos_phi * ddcHelper::get<Z, Rho_cov>(J_2d);
+        ddcHelper::get<Theta, Y>(inv_J_3d) = inv_J_2d * sin_phi * ddcHelper::get<Z, Rho_cov>(J_2d);
+        ddcHelper::get<Theta, Z>(inv_J_3d) = inv_J_2d * ddcHelper::get<R, Rho_cov>(J_2d);
+        ddcHelper::get<Phi, X>(inv_J_3d) = -inv_R * sin_phi;
+        ddcHelper::get<Phi, Y>(inv_J_3d) = -inv_R * cos_phi;
+        ddcHelper::get<Phi, Z>(inv_J_3d) = 0;
         return inv_J_3d;
     }
 
@@ -352,7 +331,7 @@ public:
     {
         static_assert(has_inv_jacobian_v<Curvilinear2DToCartesian>);
         static_assert(ddc::in_tags_v<IndexTag1, ddc::detail::TypeSeq<Rho, Theta, Phi>>);
-        static_assert(ddc::in_tags_v<IndexTag2, ddc::detail::TypeSeq<X_cov, Y_cov, Z_cov>>);
+        static_assert(ddc::in_tags_v<IndexTag2, ddc::detail::TypeSeq<X, Y, Z>>);
 
         CoordArg2D coord2d = CoordArg2D(coord);
         DTensor<VectorIndexSet<R, Z>, VectorIndexSet<Rho_cov, Theta_cov>> J_2d
@@ -364,43 +343,43 @@ public:
         const double sin_phi = Kokkos::sin(varPhi);
         const double inv_J_2d = 1. / J_2d;
 
-        if constexpr (std::is_same_v<IndexTag1, Rho> && std::is_same_v<IndexTag2, X_cov>) {
+        if constexpr (std::is_same_v<IndexTag1, Rho> && std::is_same_v<IndexTag2, X>) {
             //Compute the (1,1) coefficient of the inverse Jacobian matrix, i.e J^rho_x.
             return inv_J_2d
                    * (cos_phi
                       * m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Theta_cov>(
                               coord2d));
-        } else if constexpr (std::is_same_v<IndexTag1, Rho> && std::is_same_v<IndexTag2, Y_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Rho> && std::is_same_v<IndexTag2, Y>) {
             //Compute the (1,2) coefficient of the inverse Jacobian matrix, i.e J^rho_y.
             return -inv_J_2d
                    * (sin_phi
                       * m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Theta_cov>(
                               coord2d));
-        } else if constexpr (std::is_same_v<IndexTag1, Rho> && std::is_same_v<IndexTag2, Z_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Rho> && std::is_same_v<IndexTag2, Z>) {
             //Compute the (1,3) coefficient of the inverse Jacobian matrix, i.e J^rho_z.
             return -inv_J_2d
                    * m_mapping_rhotheta_to_RZ.template jacobian_component<R, Theta_cov>(coord2d);
-        } else if constexpr (std::is_same_v<IndexTag1, Theta> && std::is_same_v<IndexTag2, X_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Theta> && std::is_same_v<IndexTag2, X>) {
             //Compute the (2,1) coefficient of the inverse Jacobian matrix, i.e J^theta_x.
             return -inv_J_2d
                    * (cos_phi
                       * m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Rho_cov>(coord2d));
-        } else if constexpr (std::is_same_v<IndexTag1, Theta> && std::is_same_v<IndexTag2, Y_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Theta> && std::is_same_v<IndexTag2, Y>) {
             //Compute the (2,2) coefficient of the inverse Jacobian matrix, i.e J^theta_y.
             return inv_J_2d
                    * (sin_phi
                       * m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Rho_cov>(coord2d));
-        } else if constexpr (std::is_same_v<IndexTag1, Theta> && std::is_same_v<IndexTag2, Z_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Theta> && std::is_same_v<IndexTag2, Z>) {
             //Compute the (2,3) coefficient of the inverse Jacobian matrix, i.e J^theta_z.
             return inv_J_2d
                    * m_mapping_rhotheta_to_RZ.template jacobian_component<R, Rho_cov>(coord2d);
-        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, X_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, X>) {
             //Compute the (3,1) coefficient of the inverse Jacobian matrix, i.e J^phi_x.
             return -sin_phi / varR;
-        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Y_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Y>) {
             //Compute the (3,2) coefficient of the inverse Jacobian matrix, i.e J^phi_y.
             return -cos_phi / varR;
-        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Z_cov>) {
+        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Z>) {
             //Compute the (3,3) coefficient of the inverse Jacobian matrix, i.e J^phi_z.
             return 0;
         }

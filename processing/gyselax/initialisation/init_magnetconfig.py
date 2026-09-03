@@ -40,20 +40,37 @@ def init_mesh(dic_mesh):
     # Initialise lists for coordinates and their properties
     coords, nb_bkpoints = {}, {}
 
+    # Set default values for min of tor1, tor2, vpar, mu equal to 0.0
+    for name in ["tor1", "tor2", "vpar", "mu"]:
+        coords[name] = {"min": 0.0}
+
     # Loop to extract coordinate names and their properties
     for key, val in dic_mesh.items():
-        if "ncell" in key:  # Check for number of cells
-            name = key.split("ncell_bkpoints_")[1]  # Extract coordinate name
-            nb_bkpoints[name] = val + 1  # Store number of breakpoints
-        elif "npts" in key:  # Check for number of cells
+        if "npts" in key:  # Check for number of cells
             name = key.split("npts_")[1]  # Extract coordinate name
             nb_bkpoints[name] = mut.get_n_break_points(val, **param_dims[name])
         elif "min_" in key:  # Check for minimym values
             name = key.split("min_")[1]  # Extract coordinate name
-            coords[name] = {"min": val}  # Initialise min value
+            coords[name]["min"] = val  # Initialise min value
         elif "max_" in key:  # Check for maximum values
             name = key.split("max_")[1]  # Extract coordinate name
             coords[name]["max"] = val  # Add max value
+
+    # Force min_tor1 to be equal to 0.5*delta_tor1 with delta_tor1 = max_tor1 / (npts-1)
+    if coords["tor1"]["min"] == 0.0:
+        delta_tor1 = coords["tor1"]["max"] / (nb_bkpoints["tor1"] - 1)
+        coords["tor1"]["min"] = 0.5 * delta_tor1
+        print(f'Info: min_tor1 is fixed to {coords["tor1"]["min"]} \n')
+
+    # Force max_tor2 to be equal to 2*pi if not provided in the input YAML file
+    if "max_tor2" not in dic_mesh:
+        coords["tor2"]["max"] = 2.0 * np.pi
+        print(f'Info: max_tor2 is fixed to {coords["tor2"]["max"]} \n')
+
+    # Force min_vpar to be equal to -max_vpar if not provided in the input YAML file
+    if "min_vpar" not in dic_mesh:
+        coords["vpar"]["min"] = -coords["vpar"]["max"]
+        print(f'Info: min_vpar is fixed to {coords["vpar"]["min"]} \n')
 
     # Create breakpoints and grid associated to each direction
     for name, coord_info in coords.items():
@@ -350,11 +367,6 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             raise ValueError(
                 f"I have been, and always shall be, your friend. But you have chosen an invalid magnet configuration type: {magnet_cnfg_type}"
             )
-        # If Bstar=B, mu0.J_contra = 0.
-        if dic_geom.get("BstarEqB"):
-            ds_magnetfield["mu0J_tor1_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor1_contra"])
-            ds_magnetfield["mu0J_tor2_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor2_contra"])
-            ds_magnetfield["mu0J_tor3_contra"] = xr.zeros_like(ds_magnetfield["mu0J_tor3_contra"])
 
         # Normalisation with rhostar
         length_normalisation = dic_geom["rhostar"]
