@@ -221,6 +221,9 @@ int main(int argc, char** argv)
             std::exit(EXIT_FAILURE);
         }
     }
+    ddc::init_discrete_space<LagrangeBasisTor1>(idxrange_glob_tor1);
+    ddc::init_discrete_space<LagrangeBasisTor2>(idxrange_glob_tor2);
+    ddc::init_discrete_space<LagrangeBasisVpar>(idxrange_glob_vpar);
 
     // -- Deduction of the useful global IdxRange
     IdxRangeSpTor2DV2D const idxrange_glob_sptor2Dv2D(
