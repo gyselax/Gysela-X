@@ -28,7 +28,8 @@ using Tor2Interpolator = std::
 using VparInterpolator = std::
         conditional_t<is_spline_interpolation, SplineVparInterpolator, LagrangeVparInterpolator>;
 
-using IdxRangeCoeffTor2D = typename InterpolationBuilderTraits<Tor1Tor2Builder>::coeff_idx_range_type;
+using IdxRangeCoeffTor2D =
+        typename InterpolationBuilderTraits<Tor1Tor2Builder>::coeff_idx_range_type;
 
 template <class... Dims>
 using VectorCoeffTor2DMem = DVectorFieldMem<IdxRangeCoeffTor2D, VectorIndexSet<Dims...>>;

@@ -121,4 +121,3 @@ using SplineTor2Interpolator = SplineInterpolator<
         IdxRangeTor2,
         SplineTor2Extrapolation,
         SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
-

@@ -581,7 +581,7 @@ std::tuple<
         std::optional<DFieldSpTor3DV2D>,
         DFieldMemSpTor3D,
         DFieldMemTor3D>
-        //std::optional<VparTor2DVparVlasovSolver>>
+//std::optional<VparTor2DVparVlasovSolver>>
 init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& params)
 {
     // Initialise mesh and MPI transpose
@@ -627,7 +627,7 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
             std::move(fdistribu_opt),
             std::move(density),
             std::move(electrostatic_potential));
-            //std::move(vlasov_solver));
+    //std::move(vlasov_solver));
 }
 
 void print_timing_stats(
@@ -745,7 +745,7 @@ int main(int argc, char** argv)
           fdistribu_opt,
           density,
           electrostatic_potential]
-          //vlasov_solver]
+            //vlasov_solver]
             = init_simulation(configs, rank, params);
     MPI_Barrier(MPI_COMM_WORLD);
     Kokkos::fence();
