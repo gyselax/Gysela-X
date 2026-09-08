@@ -9,7 +9,7 @@ target_include_directories("gyrokinetic"
 target_link_libraries("gyrokinetic"
 	INTERFACE
         DDC::core
-        gslx::speciesinfo
+        gyselalibxx::speciesinfo
         gyselax::geometry_tokamaxi
 )
 

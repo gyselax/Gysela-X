@@ -14,11 +14,11 @@ target_include_directories("poisson_tokamaxi"
 target_link_libraries("poisson_tokamaxi"
     PUBLIC
     DDC::core
-    gslx::data_types
-    gslx::coord_transformations
-    gslx::pde_solvers
-    gslx::speciesinfo
-    gslx::utils
+    gyselalibxx::data_types
+    gyselalibxx::coord_transformations
+    gyselalibxx::pde_solvers
+    gyselalibxx::speciesinfo
+    gyselalibxx::utils
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
     gyselax::math_tools_tokamaxi

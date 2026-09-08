@@ -11,12 +11,12 @@ target_include_directories("vlasov_tokamaxi"
 target_link_libraries("vlasov_tokamaxi"
     PUBLIC
     DDC::core
-    gslx::advection
-    gslx::data_types
-    gslx::coord_transformations
-    gslx::speciesinfo
-    gslx::timestepper
-    gslx::utils
+    gyselalibxx::advection
+    gyselalibxx::data_types
+    gyselalibxx::coord_transformations
+    gyselalibxx::speciesinfo
+    gyselalibxx::timestepper
+    gyselalibxx::utils
     gyselax::coord_transformations_gyselax
     gyselax::coord_transformations_tokamaxi
     gyselax::geometry_tokamaxi

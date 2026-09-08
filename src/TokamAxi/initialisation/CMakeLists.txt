@@ -11,7 +11,7 @@ target_include_directories("initialisation_tokamaxi"
 target_link_libraries("initialisation_tokamaxi"
     PUBLIC
         DDC::core
-        gslx::speciesinfo
+        gyselalibxx::speciesinfo
         gyselax::geometry_tokamaxi
 )
 

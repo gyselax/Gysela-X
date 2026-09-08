@@ -10,8 +10,8 @@ target_include_directories("math_tools_tokamaxi"
 target_link_libraries("math_tools_tokamaxi"
 	PUBLIC
         DDC::core
-        gslx::data_types
-	gslx::math_tools
+        gyselalibxx::data_types
+	gyselalibxx::math_tools
 	gyselax::geometry_tokamaxi
 )
 

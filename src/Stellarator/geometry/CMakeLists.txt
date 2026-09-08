@@ -7,10 +7,10 @@ target_include_directories("geometry_stellarator"
 )
 target_link_libraries("geometry_stellarator" INTERFACE
     DDC::core
-    gslx::data_types
-    gslx::mpi_parallelisation
-    gslx::polar_splines
-    gslx::speciesinfo
+    gyselalibxx::data_types
+    gyselalibxx::mpi_parallelisation
+    gyselalibxx::polar_splines
+    gyselalibxx::speciesinfo
     gyselax::spline_helpers
     gyselax::geometry_tokamaxi
 )
