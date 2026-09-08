@@ -9,7 +9,7 @@ target_include_directories("collisions_tokamaxi"
 
 target_link_libraries("collisions_tokamaxi"
     INTERFACE
-        gslx::collisions
+        gyselalibxx::collisions
 )
 
 add_library("gyselax::collisions_tokamaxi" ALIAS "collisions_tokamaxi")

@@ -10,7 +10,7 @@ target_include_directories("diagnostics_gyselax"
 target_link_libraries("diagnostics_gyselax"
     INTERFACE
     DDC::core
-    gslx::speciesinfo
+    gyselalibxx::speciesinfo
     gyselax::timers_gyselax
 )
 

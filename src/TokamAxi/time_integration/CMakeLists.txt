@@ -12,9 +12,9 @@ target_link_libraries("time_integration_tokamaxi"
     PUBLIC
     DDC::core
     DDC::pdi
-    gslx::mpi_parallelisation
-    gslx::speciesinfo
-    gslx::utils
+    gyselalibxx::mpi_parallelisation
+    gyselalibxx::speciesinfo
+    gyselalibxx::utils
     gyselax::collisions_tokamaxi
     gyselax::fluidmoments_gyselax
     gyselax::diagnostics_gyselax

@@ -7,7 +7,7 @@ add_executable(test_pdi_readwriteRZ
 target_link_libraries(test_pdi_readwriteRZ
     PUBLIC
         DDC::pdi
-        gslx::utils
+        gyselalibxx::utils
         gyselax::geometry_tokamaxi
         gyselax::io_helpers
 )
@@ -38,8 +38,8 @@ add_executable(pdi_debug_example pdi_debug.cpp)
 target_link_libraries(pdi_debug_example
     PUBLIC
         DDC::pdi
-        gslx::utils
-        gslx::io
+        gyselalibxx::utils
+        gyselalibxx::io
         gyselax::geometry_tokamaxi
         gyselax::initialisation_tokamaxi
         gyselax::io_helpers

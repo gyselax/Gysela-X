@@ -9,7 +9,7 @@ target_include_directories(spline_helpers
 target_link_libraries(spline_helpers
     INTERFACE
         DDC::core
-        gslx::utils
+        gyselalibxx::utils
         gyselax::geometry_tokamaxi
 )
 
