@@ -9,10 +9,10 @@ target_include_directories("coord_transformations_stellarator"
 target_link_libraries("coord_transformations_stellarator"
     INTERFACE
         DDC::core
-        gslx::coord_transformations
-        gslx::data_types
-        gslx::math_tools
-        gslx::utils
+        gyselalibxx::coord_transformations
+        gyselalibxx::data_types
+        gyselalibxx::math_tools
+        gyselalibxx::utils
         gyselax::coord_transformations_gyselax
         gyselax::gyrokinetic
 )
