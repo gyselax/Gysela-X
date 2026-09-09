@@ -7,10 +7,10 @@ target_include_directories("geometry_tokamaxi"
 )
 target_link_libraries("geometry_tokamaxi" INTERFACE
     DDC::core
-    gslx::data_types
-    gslx::mpi_parallelisation
-    gslx::polar_splines
-    gslx::speciesinfo
+    gyselalibxx::data_types
+    gyselalibxx::mpi_parallelisation
+    gyselalibxx::polar_splines
+    gyselalibxx::speciesinfo
     gyselax::coord_transformations_tokamaxi
     gyselax::geometry_gyselax
     gyselax::spline_helpers

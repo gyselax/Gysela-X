@@ -4,17 +4,17 @@ add_executable(Gysela-Stellarator gysela_stellarator.cpp)
 target_link_libraries(Gysela-Stellarator PUBLIC
   DDC::core
   DDC::pdi
-  gslx::advection
-  gslx::collisions
-  gslx::interpolation
-  gslx::io
-  gslx::mpi_parallelisation
-  gslx::paraconfpp
-  gslx::pde_solvers
-  gslx::quadrature
-  gslx::speciesinfo
-  gslx::timestepper
-  gslx::utils
+  gyselalibxx::advection
+  gyselalibxx::collisions
+  gyselalibxx::interpolation
+  gyselalibxx::io
+  gyselalibxx::mpi_parallelisation
+  gyselalibxx::paraconfpp
+  gyselalibxx::pde_solvers
+  gyselalibxx::quadrature
+  gyselalibxx::speciesinfo
+  gyselalibxx::timestepper
+  gyselalibxx::utils
   gyselax::geometry_stellarator
   gyselax::vlasov_gyselax
   gyselax::collisions_tokamaxi 

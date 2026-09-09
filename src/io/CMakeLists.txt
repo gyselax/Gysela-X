@@ -24,8 +24,8 @@ target_include_directories(gyselax_io_helpers PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(gyselax_io_helpers
     PUBLIC
     DDC::pdi
-    gslx::mpi_parallelisation
-    gslx::utils
+    gyselalibxx::mpi_parallelisation
+    gyselalibxx::utils
     gyselax::geometry_tokamaxi
     gyselax::timers_gyselax
 
