@@ -221,7 +221,7 @@ int main(int argc, char** argv)
             std::exit(EXIT_FAILURE);
         }
     }
-    IdxRange idx_range_knots_tor2(idxrange_glob_tor2.front(), idxrange_glob_tor2.extents() + 1);
+    IdxRangeTor2 idx_range_knots_tor2(idxrange_glob_tor2.front(), idxrange_glob_tor2.extents() + 1);
     ddc::init_discrete_space<LagrangeBasisTor1>(idxrange_glob_tor1);
     ddc::init_discrete_space<LagrangeBasisTor2>(idx_range_knots_tor2);
     ddc::init_discrete_space<LagrangeBasisVpar>(idxrange_glob_vpar);
