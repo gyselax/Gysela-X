@@ -218,6 +218,36 @@ python_formatting:
   artifacts:
     expire_in: 4 days
 
+python_dependencies:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+      - 'processing/**'
+      - '**/*.py'
+      - '.gitlab-ci.yml'
+      - '.pylintrc'
+  stage: static_analysis
+  needs: []
+  tags:
+    - persee
+  interruptible: true
+  allow_failure: true
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
+    GIT_DEPTH: -1
+  before_script: |
+    ./bin/submodules_sync
+    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    rm -r venv || true
+    python -m venv venv --system-site-packages
+    source venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -e processing/[devel-tools]
+  script: |
+    cd processing
+    deptry --optional-dependencies-dev-groups=devel-tools .
+
 python_best_practices:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
