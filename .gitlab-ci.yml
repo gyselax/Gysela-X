@@ -246,7 +246,7 @@ python_dependencies:
     python -m pip install -e processing/[devel-tools]
   script: |
     cd processing
-    deptry --optional-dependencies-dev-groups=devel-tools .
+    deptry --optional-dependencies-dev-groups=devel-tools --package-module-name-map=netcdf4=netCDF4 .
 
 python_best_practices:
   rules:
