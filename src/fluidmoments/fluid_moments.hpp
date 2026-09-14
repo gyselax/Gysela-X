@@ -29,6 +29,10 @@ public:
 
 private:
     using IdxRangeB = ddc::remove_dims_of_t<IdxRangeBstar, Species, GridVpar>;
+    using IdxRangeV2D = decltype(ddc::remove_dims_of(
+            std::declval<IdxRangeFdistribu>(),
+            std::declval<IdxRangeMoment>()));
+    using IdxRangeSpatial = ddc::remove_dims_of_t<IdxRangeMoment, Species>;
 
     using IdxFdistribu = typename IdxRangeFdistribu::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
@@ -99,8 +103,8 @@ public:
      * @param[in] moment_density A tag to ensure that the correct operator is called.
      */
     void operator()(
-            Field<double, IdxRangeMoment> const density,
-            ConstField<double, IdxRangeFdistribu> const fdistribu,
+            DField<IdxRangeMoment> const density,
+            DConstField<IdxRangeFdistribu> const fdistribu,
             MomentDensity)
     {
         // [TODO] Add check that fdistribu's range is included in density's
@@ -129,9 +133,9 @@ public:
      * @param[in] moment_velocity A tag to ensure that the correct operator is called.
      */
     void operator()(
-            Field<double, IdxRangeMoment> const mean_velocity,
-            ConstField<double, IdxRangeFdistribu> const fdistribu,
-            ConstField<double, IdxRangeMoment> const density,
+            DField<IdxRangeMoment> const mean_velocity,
+            DConstField<IdxRangeFdistribu> const fdistribu,
+            DConstField<IdxRangeMoment> const density,
             MomentVelocity)
     {
         // [TODO] Add check that fdistribu's range is included in mean_velocity's
@@ -174,10 +178,10 @@ public:
      * @param[in] moment_temperature A tag to ensure that the correct operator is called.
      */
     void operator()(
-            DFieldSpTor2D const temperature,
-            DConstFieldSpTor2DV2D const fdistribu,
-            DConstFieldSpTor2D const density,
-            DConstFieldSpTor2D const mean_velocity,
+            DField<IdxRangeMoment> const temperature,
+            DConstField<IdxRangeFdistribu> const fdistribu,
+            DConstField<IdxRangeMoment> const density,
+            DConstField<IdxRangeMoment> const mean_velocity,
             MomentTemperature)
     {
         // [TODO] Add check that fdistribu's range is included in temperature's
@@ -190,7 +194,7 @@ public:
         //    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
         //    . Perp = \int fM mu B Jv dvpar dmu
         BstarOp const Bstars_op_proxy = m_Bstars_op;
-        DConstFieldTor2D B_norm_proxy = Bstars_op_proxy.get_B_norm();
+        DConstField<IdxRangeSpatial> B_norm_proxy = Bstars_op_proxy.get_B_norm();
         IdxRangeMoment idxrange_moment(get_idx_range(fdistribu));
 
         ddc::parallel_fill(temperature, 0.0);
@@ -235,10 +239,10 @@ public:
      */
     void compute_all_moments(
             MPI_Comm mpi_comm,
-            Field<double, IdxRangeMoment> const density,
-            Field<double, IdxRangeMoment> const mean_velocity,
-            Field<double, IdxRangeMoment> const temperature,
-            ConstField<double, IdxRangeFdistribu> const fdistribu)
+            DField<IdxRangeMoment> const density,
+            DField<IdxRangeMoment> const mean_velocity,
+            DField<IdxRangeMoment> const temperature,
+            DConstField<IdxRangeFdistribu> const fdistribu)
     {
         (*this)(density, fdistribu, s_density);
         (*this)(mean_velocity, fdistribu, get_const_field(density), s_velocity);
