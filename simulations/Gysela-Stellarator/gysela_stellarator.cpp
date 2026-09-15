@@ -28,6 +28,7 @@
 #include <pdi.h>
 
 #include "advection_field_vpar.hpp"
+#include "aliases_coordtransform_stellarator.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -45,7 +46,7 @@
 #include "paraconfpp.hpp"
 #include "spline_definitions_stellarator.hpp"
 // #include "polar_spline_fem_poisson_like_solver.hpp"
-#include "pred_corr.hpp"
+// #include "pred_corr.hpp"
 #include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
@@ -56,13 +57,13 @@
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
-#include "vpartor2dvpar_vlasovsolver.hpp"
+// #include "vpartor2dvpar_vlasovsolver.hpp"
 
 using std::cerr;
 using std::cout;
 using std::endl;
 using std::chrono::steady_clock;
-using namespace vlasov_vpar2dvpar;
+//using namespace vlasov_vpar2dvpar;
 
 namespace {
 
@@ -482,78 +483,78 @@ DFieldMemTor3D read_electrostatic_potential(MeshData const& mesh)
     return electrostatic_potential;
 }
 
-VparTor2DVparVlasovSolver initialise_vlasov_solver(
-        MeshData const& mesh,
-        SplineOperators const& splines,
-        MappingData const& mapping_data,
-        MagneticConfigData const& mag_config,
-        MPITransposeAllToAll<Tor3DSplit, V2DTor3DSplit> const& transpose)
-{
-    // TODO: Adapt advection field operators for 5D geometry
-    // AdvecFieldVpar/AdvecFieldTor2D expect Tor2D fields but mag_config now uses Tor3D
-    /*
-    AdvecFieldVpar advection_field_vpar(
-            mapping_data.mapping,
-            get_const_field(mag_config.B_contra),
-            get_const_field(mag_config.Bstar_contra),
-            get_const_field(mag_config.gradB_cov));
-    AdvecFieldTor2D advection_field_tor2d(
-            mapping_data.mapping,
-            get_const_field(mag_config.B_contra),
-            get_const_field(mag_config.Bstar_contra),
-            get_const_field(mag_config.gradB_cov));
-    */
-
-    EulerBuilder characteristic_timestepper;
-
-    // TODO: Adapt for 5D geometry - type mismatches with 4D Vlasov solver
-    // Create a vpar advection operator
-    // ERROR: PreallocatableSplineInterpolator has 5D types (IdxRangeSpTor3DV2D) but AdvectionVpar expects 4D
-    /*
-    AdvectionVpar advection_vpar(
-            spline_interpolator_vpar,
-            characteristic_timestepper);
-*/
-
-    // Create a (tor1,tor2) advection operator
-    // ERROR: IdxRangeSpV2DTor3D (5D) doesn't match IdxRangeAdvecTor2D (4D) expected by SplineTor2DFootFinder
-    /*
-    RK4Builder const time_stepper;
-
-    Coord<R, Z> mapping2d_centre = mapping_data.mapping_2d.o_point();
-    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
-            ddc::get<R>(mapping2d_centre),
-            ddc::get<Z>(mapping2d_centre));
-    LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
-    SplineTor2DFootFinder find_feet(
-            mesh.idxrange_spv2Dtor3D_v2Dsplit,
-            time_stepper,
-            mapping_data.mapping_2d,
-            logical_to_pseudocartesian_mapping,
-            splines.spline_builder_tor2d,
-            splines.spline_evaluator_tor2d);
-    AdvectionTor2D advection_tor2d(
-            splines.spline_builder_tor2d,
-            splines.spline_evaluator_tor2d,
-            find_feet,
-            mapping_data.mapping_2d);
-*/
-
-    // Initialisation of the Vlasov solver
-    // ERROR: Multiple type mismatches - expects 4D types (IdxRangeSpTor2DMuAdvecVpar, Tor2DSplit, V2DSplit)
-    //        but has 5D types (IdxRangeSpTor3DMuAdvecVpar, Tor3DSplit, V2DTor3DSplit)
-    /*
-    VparTor2DVparVlasovSolver vlasov_solver(
-            advection_field_vpar,
-            advection_vpar,
-            transpose,
-            advection_field_tor2d,
-            advection_tor2d);
-    return vlasov_solver;
-*/
-    // Placeholder - uncomment and fix above
-    throw std::runtime_error("Vlasov solver initialisation not yet adapted for 5D geometry");
-}
+//VparTor2DVparVlasovSolver initialise_vlasov_solver(
+//        MeshData const& mesh,
+//        SplineOperators const& splines,
+//        MappingData const& mapping_data,
+//        MagneticConfigData const& mag_config,
+//        MPITransposeAllToAll<Tor3DSplit, V2DTor3DSplit> const& transpose)
+//{
+//    // TODO: Adapt advection field operators for 5D geometry
+//    // AdvecFieldVpar/AdvecFieldTor2D expect Tor2D fields but mag_config now uses Tor3D
+//    /*
+//    AdvecFieldVpar advection_field_vpar(
+//            mapping_data.mapping,
+//            get_const_field(mag_config.B_contra),
+//            get_const_field(mag_config.Bstar_contra),
+//            get_const_field(mag_config.gradB_cov));
+//    AdvecFieldTor2D advection_field_tor2d(
+//            mapping_data.mapping,
+//            get_const_field(mag_config.B_contra),
+//            get_const_field(mag_config.Bstar_contra),
+//            get_const_field(mag_config.gradB_cov));
+//    */
+//
+//    EulerBuilder characteristic_timestepper;
+//
+//    // TODO: Adapt for 5D geometry - type mismatches with 4D Vlasov solver
+//    // Create a vpar advection operator
+//    // ERROR: PreallocatableSplineInterpolator has 5D types (IdxRangeSpTor3DV2D) but AdvectionVpar expects 4D
+//    /*
+//    AdvectionVpar advection_vpar(
+//            spline_interpolator_vpar,
+//            characteristic_timestepper);
+//*/
+//
+//    // Create a (tor1,tor2) advection operator
+//    // ERROR: IdxRangeSpV2DTor3D (5D) doesn't match IdxRangeAdvecTor2D (4D) expected by SplineTor2DFootFinder
+//    /*
+//    RK4Builder const time_stepper;
+//
+//    Coord<R, Z> mapping2d_centre = mapping_data.mapping_2d.o_point();
+//    Coord<X_pC, Y_pC> pseudo_cart_mapping2d_centre(
+//            ddc::get<R>(mapping2d_centre),
+//            ddc::get<Z>(mapping2d_centre));
+//    LogicalToPseudoPhysicalMapping logical_to_pseudocartesian_mapping(pseudo_cart_mapping2d_centre);
+//    SplineTor2DFootFinder find_feet(
+//            mesh.idxrange_spv2Dtor3D_v2Dsplit,
+//            time_stepper,
+//            mapping_data.mapping_2d,
+//            logical_to_pseudocartesian_mapping,
+//            splines.spline_builder_tor2d,
+//            splines.spline_evaluator_tor2d);
+//    AdvectionTor2D advection_tor2d(
+//            splines.spline_builder_tor2d,
+//            splines.spline_evaluator_tor2d,
+//            find_feet,
+//            mapping_data.mapping_2d);
+//*/
+//
+//    // Initialisation of the Vlasov solver
+//    // ERROR: Multiple type mismatches - expects 4D types (IdxRangeSpTor2DMuAdvecVpar, Tor2DSplit, V2DSplit)
+//    //        but has 5D types (IdxRangeSpTor3DMuAdvecVpar, Tor3DSplit, V2DTor3DSplit)
+//    /*
+//    VparTor2DVparVlasovSolver vlasov_solver(
+//            advection_field_vpar,
+//            advection_vpar,
+//            transpose,
+//            advection_field_tor2d,
+//            advection_tor2d);
+//    return vlasov_solver;
+//*/
+//    // Placeholder - uncomment and fix above
+//    throw std::runtime_error("Vlasov solver initialisation not yet adapted for 5D geometry");
+//}
 
 /**
  * @brief Initialise all simulation components
@@ -579,8 +580,8 @@ std::tuple<
         MappingData,
         std::optional<DFieldSpTor3DV2D>,
         DFieldMemSpTor3D,
-        DFieldMemTor3D,
-        std::optional<VparTor2DVparVlasovSolver>>
+        DFieldMemTor3D>
+//std::optional<VparTor2DVparVlasovSolver>>
 init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& params)
 {
     // Initialise mesh and MPI transpose
@@ -611,11 +612,11 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
 
     // Initialise Vlasov solver
     // WARNING: Vlasov solver not yet adapted for 5D stellarator geometry
-    std::optional<VparTor2DVparVlasovSolver> vlasov_solver = std::nullopt;
-    if (rank == 0) {
-        std::cerr << "WARNING: Vlasov solver initialisation not yet adapted for 5D geometry. "
-                  << "Returning empty solver.\n";
-    }
+    //std::optional<VparTor2DVparVlasovSolver> vlasov_solver = std::nullopt;
+    //if (rank == 0) {
+    //    std::cerr << "WARNING: Vlasov solver initialisation not yet adapted for 5D geometry. "
+    //              << "Returning empty solver.\n";
+    //}
 
     return std::make_tuple(
             std::move(mesh),
@@ -625,8 +626,8 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
             std::move(mapping_data),
             std::move(fdistribu_opt),
             std::move(density),
-            std::move(electrostatic_potential),
-            std::move(vlasov_solver));
+            std::move(electrostatic_potential));
+    //std::move(vlasov_solver));
 }
 
 void print_timing_stats(
@@ -743,8 +744,8 @@ int main(int argc, char** argv)
           mapping_data,
           fdistribu_opt,
           density,
-          electrostatic_potential,
-          vlasov_solver]
+          electrostatic_potential]
+            //vlasov_solver]
             = init_simulation(configs, rank, params);
     MPI_Barrier(MPI_COMM_WORLD);
     Kokkos::fence();

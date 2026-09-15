@@ -104,6 +104,7 @@ using SplineVparInterpolator = SplineInterpolator<
         IdxRangeVpar,
         SplineVparExtrapolation,
         SplineBoundaryClosures<SplineVparClosure, SplineVparClosure>>;
+using SplineVparBuilder = typename SplineVparInterpolator::BuilderType;
 
 // Tor2D spline representation
 using IdxRangeBSTor2D = IdxRangeBSTor1Tor2;
@@ -120,8 +121,3 @@ using SplineTor2Interpolator = SplineInterpolator<
         IdxRangeTor2,
         SplineTor2Extrapolation,
         SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
-
-template <class... Dims>
-using VectorSplineTor2DMem = DVectorFieldMem<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;
-template <class... Dims>
-using VectorSplineTor2D = DVectorField<IdxRangeBSTor2D, VectorIndexSet<Dims...>>;

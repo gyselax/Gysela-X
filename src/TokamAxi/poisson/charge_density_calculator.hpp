@@ -10,6 +10,7 @@
 #include "aliases_coordtransform_tokamaxi.hpp"
 #include "ddc_helper.hpp"
 #include "geometry_tokamaxi.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "quadrature.hpp"
 

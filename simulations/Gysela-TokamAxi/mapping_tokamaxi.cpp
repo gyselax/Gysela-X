@@ -14,13 +14,14 @@ using std::endl;
 
 
 MappingData initialise_mapping_and_metric(
-        SplineTor2DBuilder const& spline_builder_tor2d,
-        SplineTor2DEvaluator const& spline_evaluator_tor2d,
+        Tor2DInterpolator const& interpolator_tor2d,
         DConstFieldTor2D_host const& R_coord_alloc_host,
         DConstFieldTor2D_host const& Z_coord_alloc_host,
         ToroidalToCartesianMetricTensorEvaluator::StorageMemType& precomputed_metric_alloc)
 {
-    VectorSplineTor2DMem<R, Z> spline_RZ_alloc(get_spline_idx_range(spline_builder_tor2d));
+    VectorCoeffTor2DMem<R, Z> coeff_RZ_alloc(batched_basis_idx_range(
+            interpolator_tor2d.get_builder(),
+            get_idx_range(R_coord_alloc_host)));
 
     auto R_coord = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -32,19 +33,19 @@ MappingData initialise_mapping_and_metric(
     IdxRangeTor1 idxrange_RZ_tor1(idxrange_RZ_tor2d);
     IdxRangeTor2 idxrange_RZ_tor2(idxrange_RZ_tor2d);
 
-    VectorSplineTor2D<R, Z> spline_RZ = get_field(spline_RZ_alloc);
-    spline_builder_tor2d(ddcHelper::get<R>(spline_RZ), get_const_field(R_coord));
-    spline_builder_tor2d(ddcHelper::get<Z>(spline_RZ), get_const_field(Z_coord));
+    VectorCoeffTor2D<R, Z> coeff_RZ = get_field(coeff_RZ_alloc);
+    interpolator_tor2d.get_builder()(ddcHelper::get<R>(coeff_RZ), get_const_field(R_coord));
+    interpolator_tor2d.get_builder()(ddcHelper::get<Z>(coeff_RZ), get_const_field(Z_coord));
     IdxRangeTor1 idxrange_tor1_centre(idxrange_RZ_tor1.front(), IdxStepTor1(0));
     IdxRangeTor2D idxrange_glob_singular_point(idxrange_tor1_centre, idxrange_RZ_tor2);
 
-    const Curvilinear2DToRZ mapping_tor2d_to_RZ(spline_RZ, spline_evaluator_tor2d);
+    const Curvilinear2DToRZ mapping_tor2d_to_RZ(coeff_RZ, interpolator_tor2d.get_evaluator());
 
     ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
     ToroidalToCartesianMetricTensorEvaluator
             get_metric_tor3d_to_cartesian(mapping_tor3d_to_cartesian, precomputed_metric_alloc);
 
-    return {std::move(spline_RZ_alloc),
+    return {std::move(coeff_RZ_alloc),
             std::move(idxrange_RZ_tor2d),
             std::move(mapping_tor2d_to_RZ),
             std::move(mapping_tor3d_to_cartesian),

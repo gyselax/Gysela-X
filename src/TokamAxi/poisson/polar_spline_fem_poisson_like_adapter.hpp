@@ -3,9 +3,9 @@
 
 #include "aliases_coordtransform_tokamaxi.hpp"
 #include "discrete_poloidal_cs_spline_mapping.hpp"
+#include "interpolator_definitions_tokamaxi.hpp"
 #include "ipolar_poisson_like_solver.hpp"
 #include "polar_spline_fem_poisson_like_solver.hpp"
-#include "spline_definitions_tokamaxi.hpp"
 #include "spline_interpolation.hpp"
 
 /**

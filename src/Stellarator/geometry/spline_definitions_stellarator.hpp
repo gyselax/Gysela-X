@@ -31,3 +31,11 @@ using SplineInterpPointsTor3 = ddcHelper::
 
 // Tor3 BSpline index range
 using IdxRangeBSTor3 = IdxRange<BSplinesTor3>;
+
+using IdxRangeSplineTor2D =
+        typename InterpolationBuilderTraits<SplineTor1Tor2Builder>::coeff_idx_range_type;
+
+template <class... Dims>
+using VectorSplineTor2DMem = DVectorFieldMem<IdxRangeSplineTor2D, VectorIndexSet<Dims...>>;
+template <class... Dims>
+using VectorSplineTor2D = DVectorField<IdxRangeSplineTor2D, VectorIndexSet<Dims...>>;
