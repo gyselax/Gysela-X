@@ -47,7 +47,7 @@ private:
             = MetricTensorEvaluator<Toroidal3DToCartesianMapping, CoordSpatial>;
 
 public:
-    using IdxFull = detail::combine_t<Idx<Species>, IdxSpatial, Idx<GridVpar, GridMu>>;
+    using IdxFull = IdxAdvecFieldVpar;
 
 private:
     Toroidal3DToCartesianMapping m_mapping;
