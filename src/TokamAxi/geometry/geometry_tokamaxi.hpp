@@ -33,7 +33,7 @@ using Phi_cov = Tor3_cov;
 // --- Define the two domain decomposition used for distribution functions
 // ---  and deduce all the others are from them
 // ---> Two main domain decompositions
-using IdxRangeSpV2DTor2D = IdxRange<Species, GridVpar, GridMu, GridTor1, GridTor2>;
+using IdxRangeSpV2DTor2D = IdxRange<Species, GridMu, GridVpar, GridTor1, GridTor2>;
 using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 // ---> Useful domain decompositions
 using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
@@ -48,7 +48,7 @@ using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeV2DTor2D, GridTor1, GridTor2>;
 // --> MPI Layouts
 //-----------------------------------------------------
 using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
-using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
+using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridMu, GridVpar>;
 
 //-----------------------------------------------------
 // Include the generated file containing all
