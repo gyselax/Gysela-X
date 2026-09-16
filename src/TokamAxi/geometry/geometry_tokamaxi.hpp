@@ -42,7 +42,7 @@ using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
 using IdxRangeTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DVpar, Species>;
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpTor2D, Species>;
-using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeV2DTor2D, GridTor1, GridTor2>;
+using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeTor2DV2D, GridTor1, GridTor2>;
 
 //-----------------------------------------------------
 // --> MPI Layouts
