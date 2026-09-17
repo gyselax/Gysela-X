@@ -9,17 +9,28 @@
 #include <ddc/ddc.hpp>
 
 #include "Bstar.hpp"
+#include "deriv_details.hpp"
 #include "fluid_moments.hpp"
+#include "geometry_velocity.hpp"
+#include "species_info.hpp"
 #include "timers.hpp"
 
 /**
  * @brief A class that computes and writes the diagnostics and checkpointing data.
  */
-template <class BstarOp>
+template <class BstarOp, class IdxRangeFdistribu>
 class Diagnostics
 {
+    using IdxRangeSpSpatial = ddc::remove_dims_of_t<IdxRangeFdistribu, GridVpar, GridMu>;
+    using IdxRangeSpatial = ddc::remove_dims_of_t<IdxRangeSpSpatial, Species>;
+    using DConstFieldFDistribu_host = host_t<DConstField<IdxRangeFdistribu>>;
+    using DFieldMemSpSpatial = DFieldMem<IdxRangeSpSpatial>;
+    using DFieldSpSpatial = typename DFieldMemSpSpatial::span_type;
+    using DFieldSpSpatial_host = host_t<DFieldSpSpatial>;
+    using DConstFieldSpatial_host = host_t<DConstField<IdxRangeSpatial>>;
+
 private:
-    FluidMoments<BstarOp, IdxRangeSpTor2DV2D> m_fluid_moments;
+    FluidMoments<BstarOp, IdxRangeFdistribu> m_fluid_moments;
     int64_t m_id_run;
     int64_t m_id_diag_fluid_moments;
     double m_dt_diag_fluid_moments;
@@ -41,7 +52,7 @@ public:
      * @param[in] dt_checkpointing Simulation time between calls to the checkpointing.
      */
     Diagnostics(
-            FluidMoments<BstarOp, IdxRangeSpTor2DV2D> fluid_moments,
+            FluidMoments<BstarOp, IdxRangeFdistribu> fluid_moments,
             int64_t const id_run,
             double const time_start_run,
             int64_t const id_diag_fluid_moments,
@@ -81,18 +92,17 @@ public:
      * @param[in] iter_run Number of the current iteration in the current run.
      * @param[in] iter_globsimu Number of the current iteration including all past restarts.
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
-     * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit The distribution function of all species, distributed in space.
+     * @param[in] fdistribu The distribution function of all species, distributed in space.
      * @param[in] electrostatic_potential The electrostatic potential.
      * @param[in] is_forced_checkpoint A flag used to force checkpointing after the last iteration of a run.
      * @param[in, out] timers An object containing timers.
      */
-    template <class IdxRangeFdistribu>
     void operator()(
             int64_t const iter_run,
             int64_t const iter_globsimu,
             double const time_globsimu,
-            ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,
-            ConstField<double, IdxRangeTor2D> const electrostatic_potential,
+            ConstField<double, IdxRangeFdistribu> const fdistribu,
+            ConstField<double, IdxRangeSpatial> const electrostatic_potential,
             bool const force_save,
             Timers& timers)
     {
@@ -101,7 +111,7 @@ public:
             diag_fluid_moments(
                     iter_globsimu,
                     time_globsimu,
-                    fdistribu_sptor2Dv2D_tor2Dsplit,
+                    fdistribu,
                     electrostatic_potential,
                     timers);
             m_id_diag_fluid_moments += 1;
@@ -110,11 +120,7 @@ public:
 
         // Write restart data every `m_dt_checkpointing`, unless it is a forced save
         if (time_globsimu >= m_next_checkpointing - 1e-6 * m_dt_checkpointing || force_save) {
-            diag_checkpointing(
-                    iter_globsimu,
-                    time_globsimu,
-                    fdistribu_sptor2Dv2D_tor2Dsplit,
-                    timers);
+            diag_checkpointing(iter_globsimu, time_globsimu, fdistribu, timers);
             m_id_checkpointing += 1;
             m_next_checkpointing += m_dt_checkpointing;
         }
@@ -127,37 +133,37 @@ private:
      * @param[in] iter_run Number of the current iteration in the current run.
      * @param[in] iter_globsimu Number of the current iteration including all past restarts.
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
-     * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit The distribution function of all species, distributed in space.
+     * @param[in] fdistribu The distribution function of all species, distributed in space.
      * @param[in] electrostatic_potential The electrostatic potential.
      * @param[in, out] timers An object containing timers.
      */
-    template <class IdxRangeFdistribu>
     void diag_fluid_moments(
             int64_t const iter_globsimu,
             double const time_globsimu,
-            ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,
-            ConstField<double, IdxRangeTor2D> const electrostatic_potential,
+            ConstField<double, IdxRangeFdistribu> const fdistribu,
+            ConstField<double, IdxRangeSpatial> const electrostatic_potential,
             Timers& timers)
     {
         int rank;
         MPI_Comm_rank(MPI_COMM_WORLD, &rank);
         auto wtime = Timers::get_time();
 
-        IdxRangeSpTor2D idxrange_glob_sptor2d(
-                IdxRangeSp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit)),
+        IdxRangeSpSpatial idxrange_glob_sp_spatial(
+                IdxRangeSp(get_idx_range(fdistribu)),
                 get_idx_range(electrostatic_potential));
 
-        DFieldMemSpTor2D density_sptor2D_alloc(
-                "density_sptor2D (Diagnostics::operator())",
-                idxrange_glob_sptor2d);
-        DFieldMemSpTor2D temperature_sptor2D_alloc(
-                "temperature_sptor2D (Diagnostics::operator())",
-                idxrange_glob_sptor2d);
-        DFieldMemSpTor2D
-                Upar_sptor2D_alloc("Upar_sptor2D (Diagnostics::operator())", idxrange_glob_sptor2d);
-        DFieldSpTor2D density_sptor2D(density_sptor2D_alloc);
-        DFieldSpTor2D temperature_sptor2D(temperature_sptor2D_alloc);
-        DFieldSpTor2D Upar_sptor2D(Upar_sptor2D_alloc);
+        DFieldMemSpSpatial density_sp_spatial_alloc(
+                "density_sp_spatial (Diagnostics::operator())",
+                idxrange_glob_sp_spatial);
+        DFieldMemSpSpatial temperature_sp_spatial_alloc(
+                "temperature_sp_spatial (Diagnostics::operator())",
+                idxrange_glob_sp_spatial);
+        DFieldMemSpSpatial Upar_sp_spatial_alloc(
+                "Upar_sp_spatial (Diagnostics::operator())",
+                idxrange_glob_sp_spatial);
+        DFieldSpSpatial density_sp_spatial(density_sp_spatial_alloc);
+        DFieldSpSpatial temperature_sp_spatial(temperature_sp_spatial_alloc);
+        DFieldSpSpatial Upar_sp_spatial(Upar_sp_spatial_alloc);
 
         auto wtime_step = Timers::get_time();
 
@@ -165,24 +171,25 @@ private:
         // --> Compute Fluid moments and transfer them to Host
         m_fluid_moments.compute_all_moments(
                 MPI_COMM_WORLD,
-                density_sptor2D,
-                Upar_sptor2D,
-                temperature_sptor2D,
-                get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
+                density_sp_spatial,
+                Upar_sp_spatial,
+                temperature_sp_spatial,
+                get_const_field(fdistribu));
         timers.log("Moments/computation", wtime_step);
 
         // --> Transfer the fluid moments
-        auto density_sptor2D_host_alloc = ddc::create_mirror_view_and_copy(density_sptor2D);
-        auto temperature_sptor2D_host_alloc = ddc::create_mirror_view_and_copy(temperature_sptor2D);
-        auto Upar_sptor2D_host_alloc = ddc::create_mirror_view_and_copy(Upar_sptor2D);
-        DFieldSpTor2D_host density_sptor2D_host(density_sptor2D_host_alloc);
-        DFieldSpTor2D_host temperature_sptor2D_host(temperature_sptor2D_host_alloc);
-        DFieldSpTor2D_host Upar_sptor2D_host(Upar_sptor2D_host_alloc);
+        auto density_sp_spatial_host_alloc = ddc::create_mirror_view_and_copy(density_sp_spatial);
+        auto temperature_sp_spatial_host_alloc
+                = ddc::create_mirror_view_and_copy(temperature_sp_spatial);
+        auto Upar_sp_spatial_host_alloc = ddc::create_mirror_view_and_copy(Upar_sp_spatial);
+        DFieldSpSpatial_host density_sp_spatial_host(density_sp_spatial_host_alloc);
+        DFieldSpSpatial_host temperature_sp_spatial_host(temperature_sp_spatial_host_alloc);
+        DFieldSpSpatial_host Upar_sp_spatial_host(Upar_sp_spatial_host_alloc);
 
         // --> Transfer the electrostatic potential
         auto electrostatic_potential_host_alloc
                 = ddc::create_mirror_view_and_copy(electrostatic_potential);
-        DConstFieldTor2D_host electrostatic_potential_host(electrostatic_potential_host_alloc);
+        DConstFieldSpatial_host electrostatic_potential_host(electrostatic_potential_host_alloc);
 
         timers.log("Moments/GPU-CPU transfers", wtime_step);
         Kokkos::Profiling::popRegion();
@@ -196,9 +203,9 @@ private:
             ddc::PdiEvent("write_notdistrib_changed_quantities")
                     .with("id_diag", m_id_diag_fluid_moments)
                     .with("time_diag", time_globsimu)
-                    .with("density", density_sptor2D_host)
-                    .with("temperature", temperature_sptor2D_host)
-                    .with("Upar", Upar_sptor2D_host)
+                    .with("density", density_sp_spatial_host)
+                    .with("temperature", temperature_sp_spatial_host)
+                    .with("Upar", Upar_sp_spatial_host)
                     .with("electrostatic_potential", electrostatic_potential_host);
         }
 
@@ -213,14 +220,13 @@ private:
      *
      * @param[in] iter_globsimu Number of the current iteration including all past restarts.
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
-     * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit The distribution function of all species, distributed in space.
+     * @param[in] fdistribu The distribution function of all species, distributed in space.
      * @param[in, out] timers An object containing timers.
      */
-    template <class IdxRangeFdistribu>
     void diag_checkpointing(
             int64_t const iter_globsimu,
             double const time_globsimu,
-            ConstField<double, IdxRangeFdistribu> const fdistribu_sptor2Dv2D_tor2Dsplit,
+            ConstField<double, IdxRangeFdistribu> const fdistribu,
             Timers& timers)
     {
         int rank;
@@ -230,10 +236,8 @@ private:
 
         // --> Transfer the distribution function
         Kokkos::Profiling::pushRegion("(GX) ComputeCheckpointing");
-        auto fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc
-                = ddc::create_mirror_view_and_copy(fdistribu_sptor2Dv2D_tor2Dsplit);
-        DConstFieldSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
-                fdistribu_sptor2Dv2D_tor2Dsplit_host_alloc);
+        auto fdistribu_host_alloc = ddc::create_mirror_view_and_copy(fdistribu);
+        DConstFieldFDistribu_host fdistribu_host(fdistribu_host_alloc);
 
         timers.log("Checkpointing/GPU-CPU transfers", wtime_step);
         Kokkos::Profiling::popRegion();
@@ -253,7 +257,7 @@ private:
                 .with("time_fdistribu", time_globsimu)
                 .with("id_diag", id_diag_last_fluid_moments)
                 .with("id_run", m_id_run)
-                .with("fdistribu", fdistribu_sptor2Dv2D_tor2Dsplit_host);
+                .with("fdistribu", fdistribu_host);
 
         timers.log("Checkpointing/file writing", wtime_step);
         Kokkos::Profiling::popRegion();
