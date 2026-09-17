@@ -80,12 +80,6 @@ public:
     /// The index range of the grid on which the interpolation points are defined.
     using interpolation_domain_type = IdxRangeTor2D;
 
-    /// The 1D spline builder in the radial direction.
-    using builder_type1 = typename InternalSplineBuilder2D::builder_type1;
-
-    /// The 1D spline builder in the poloidal direction.
-    using builder_type2 = typename InternalSplineBuilder2D::builder_type2;
-
     /// The bspline in the radial direction.
     using bsplines_type1 = BSpline1;
 

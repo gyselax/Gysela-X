@@ -314,6 +314,14 @@ MappingData initialise_mapping_and_metric(
         SplineOperators const& splines,
         MagneticConfigData const& mag_config)
 {
+    ddc::NullExtrapolationRule extrapolation_placeholder;
+    //AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
+    //ddc::ConstantExtrapolationRule<Tor1, Tor2, Tor3> extrapolation_tor1_max(
+    //        ddc::coordinate(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).back()));
+    IdxRangeTor3D idxrange_tor3d(mesh.idxrange_glob_sptor3Dv2D);
+    SplineTor3DInterpolator
+            interpolator_3d(idxrange_tor3d, extrapolation_placeholder, extrapolation_placeholder);
+
     // Build 3D interpolation coefficients for R, Z and Zeta
     VectorSplineTor2DMem<R, Z> spline_RZ_alloc(get_spline_idx_range(splines.spline_builder_tor2d));
 

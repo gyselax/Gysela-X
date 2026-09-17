@@ -82,17 +82,15 @@ public:
      * @return A double with the value of the function, approximated on B-splines,
      * evaluated at the coordinate.
      */
-    template <class CoordType, class BSplines1, class BSplines2, class Layout, class MemorySpace>
+    template <class CoordType, class IdxRangeBSplines, class Layout, class MemorySpace>
     KOKKOS_FUNCTION double operator()(
             CoordType coord_extrap,
-            ddc::ChunkSpan<
-                    double const,
-                    ddc::DiscreteDomain<BSplines1, BSplines2>,
-                    Layout,
-                    MemorySpace> const spline_coef) const
+            DConstField<IdxRangeBSplines, Layout, MemorySpace> const spline_coef) const
     {
-        static_assert((ddc::in_tags_v<R, ddc::to_type_seq_t<CoordType>>)&&(
-                ddc::in_tags_v<Theta, ddc::to_type_seq_t<CoordType>>));
+        static_assert(ddc::in_tags_v<BSplinesR, ddc::to_type_seq_t<IdxRangeBSplines>>);
+        static_assert(ddc::in_tags_v<BSplinesTheta, ddc::to_type_seq_t<IdxRangeBSplines>>);
+        static_assert(ddc::in_tags_v<R, ddc::to_type_seq_t<CoordType>>);
+        static_assert(ddc::in_tags_v<Theta, ddc::to_type_seq_t<CoordType>>);
 
         constexpr std::size_t n_derivs = BSplinesR::degree() / 2;
         constexpr std::size_t n_basis_r = BSplinesR::degree() + 1;

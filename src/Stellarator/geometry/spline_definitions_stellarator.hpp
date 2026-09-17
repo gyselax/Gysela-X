@@ -31,3 +31,25 @@ using SplineInterpPointsTor3 = ddcHelper::
 
 // Tor3 BSpline index range
 using IdxRangeBSTor3 = IdxRange<BSplinesTor3>;
+
+//TODO: Improve radial extrapolation conditions
+//See: https://github.com/CExA-project/ddc/pull/1236
+using SplineTor3DInterpolator = PolarSplineInterpolator<
+        Kokkos::DefaultExecutionSpace,
+        IdxRange<BSplinesTor1, BSplinesTor2, BSplinesTor3>,
+        IdxRangeTor3D,
+        CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2, GridTor3>, Tor1>,
+        ddc::SplineBuilderClosure::HERMITE,
+        ddc::detail::TypeSeq<
+                ddc::NullExtrapolationRule, // boundary at rho=rhomin
+                ddc::NullExtrapolationRule>>; // boundary at rho=rhomax
+// Better extrapolation:
+//ddc::detail::TypeSeq<
+//        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomin
+//        ddc::ConstantExtrapolationRule<Tor1, Tor2>>>; // boundary at rho=rhomax
+// Ideal extrapolation (matching Tokamak):
+//ddc::detail::TypeSeq<
+//        AcrossTheOriginExtrapolationRule<
+//                BSplinesTor1,
+//                BSplinesTor2>, // boundary at rho=rhomin
+//        ddc::ConstantExtrapolationRule<Tor1, Tor2>>>; // boundary at rho=rhomax
