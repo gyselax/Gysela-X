@@ -26,14 +26,14 @@ private:
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
     IVlasovSolver const& m_vlasov_solver;
     IQNSolver const& m_qn_solver;
-    Diagnostics<BstarOp>& m_diagnostics;
+    Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& m_diagnostics;
 
 public:
     PredCorr(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
             IVlasovSolver const& vlasov_solver,
             IQNSolver const& qn_solver,
-            Diagnostics<BstarOp>& diagnostics,
+            Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
             double deltat,
             int64_t nbstep_collisions,
             int64_t max_iter_pred_corr = 2);
