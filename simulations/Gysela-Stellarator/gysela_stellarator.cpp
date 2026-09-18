@@ -53,8 +53,6 @@
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
-#include "toroidal_axi_metric_tensor_evaluator.hpp"
-#include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
 #include "vpartor2dvpar_vlasovsolver.hpp"
 

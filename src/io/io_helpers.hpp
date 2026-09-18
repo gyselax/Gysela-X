@@ -8,7 +8,7 @@
 
 #include <pdi.h>
 
-#include "geometry_tokamaxi.hpp"
+#include "ddc_aliases_torus.hpp"
 
 /**
  * @brief Trigger a PDI debug event to plot a 2D field in the poloidal cross-section.

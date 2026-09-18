@@ -10,7 +10,6 @@ target_link_libraries(vlasov_gyselax INTERFACE
     gyselalibxx::data_types
     gyselalibxx::speciesinfo
 	gyselalibxx::utils
-	gyselax::coord_transformations_tokamaxi
 	gyselax::coord_transformations_gyselax
 	gyselax::gyrokinetic
 )

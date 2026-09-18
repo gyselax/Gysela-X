@@ -12,6 +12,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "quadrature.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 /**
  * @brief A class which computes charges density required for RHS of Quasi-neutrality solver.

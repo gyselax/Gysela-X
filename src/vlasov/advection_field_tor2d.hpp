@@ -4,6 +4,7 @@
 #include <ddc/ddc.hpp>
 
 #include "Bstar.hpp"
+#include "coordinates_cylindrical.hpp"
 #include "coordinates_torus.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
@@ -11,8 +12,6 @@
 #include "geometry_torus.hpp"
 #include "indexed_tensor.hpp"
 #include "species_info.hpp"
-#include "toroidal_axi_metric_tensor_evaluator.hpp"
-#include "toroidal_axi_to_cartesian.hpp"
 #include "vector_index_tools.hpp"
 
 template <
@@ -56,7 +55,7 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
 
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
-    DConstFieldTor2D m_jacobian;
+    DConstField<IdxRangeSpatial> m_jacobian;
     DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
     BstarOp m_Bstar_op;
 
@@ -65,7 +64,7 @@ public:
             Toroidal3DToCartesianMapping const& mapping,
             ToroidalToCartesianMetricTensorEvaluator const& get_metric,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
-            DConstFieldTor2D const& jacobian,
+            DConstField<IdxRangeSpatial> const& jacobian,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
             BstarOp Bstar_op)
         : m_mapping(mapping)
@@ -219,7 +218,7 @@ public:
         IdxSpatial idx_spatial(ispv2dtor2d);
 
         // --> Compute covariant coordinates of grad B
-        DVector<Rho_cov, Theta_cov, Phi_cov> gradB_cov_point = m_gradB_cov(idx_spatial);
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> gradB_cov_point = m_gradB_cov(idx_spatial);
         //--> vD.gradx^i = (vpars^2 + mus B)/(hat_Zs * Bpars B) [B, x^i]
         double hat_Zs = charge(IdxSp(ispv2dtor2d));
         double vpars = ddc::coordinate(IdxVpar(ispv2dtor2d));
@@ -274,7 +273,7 @@ public:
                 jacobian_point);
     }
 
-    KOKKOS_FUNCTION DVector<Rho, Theta> compute_advecfield_tor2d(
+    KOKKOS_FUNCTION DVector<Tor1, Tor2> compute_advecfield_tor2d(
             IdxFull const ispv2dtor2d,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
@@ -318,7 +317,7 @@ public:
     }
 
 
-    KOKKOS_FUNCTION DVector<Rho, Theta> compute_advecfield_tor2d_separated(
+    KOKKOS_FUNCTION DVector<Tor1, Tor2> compute_advecfield_tor2d_separated(
             IdxFull const ispv2dtor2d,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
     {
@@ -370,7 +369,7 @@ public:
 
 
     void operator()(
-            DVectorField<IdxRangeAdvecFieldRhoTheta, VectorIndexSet<Rho, Theta>> advectionfield,
+            DVectorField<IdxRangeAdvecFieldRhoTheta, VectorIndexSet<Tor1, Tor2>> advectionfield,
             DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov,
             bool const separated_parallel_advection) const
     {
@@ -385,7 +384,7 @@ public:
                     Kokkos::DefaultExecutionSpace(),
                     idxrange_advector2d,
                     KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                        DVector<Rho, Theta> const advecfield_tor2d_point
+                        DVector<Tor1, Tor2> const advecfield_tor2d_point
                                 = compute_advecfield_tor2d_separated(idx_advector2d, gradPhi_cov);
                         ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
                                 = ddcHelper::get<Tor1>(advecfield_tor2d_point);
@@ -399,7 +398,7 @@ public:
                     Kokkos::DefaultExecutionSpace(),
                     idxrange_advector2d,
                     KOKKOS_CLASS_LAMBDA(IdxAdvecFieldRhoTheta const idx_advector2d) {
-                        DVector<Rho, Theta> const advecfield_tor2d_point
+                        DVector<Tor1, Tor2> const advecfield_tor2d_point
                                 = compute_advecfield_tor2d(idx_advector2d, gradPhi_cov);
                         ddcHelper::get<Tor1>(advectionfield)(idx_advector2d)
                                 = ddcHelper::get<Tor1>(advecfield_tor2d_point);

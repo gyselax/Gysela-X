@@ -11,6 +11,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "iqnsolver.hpp"
 #include "ivlasovsolver.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 class PredCorr
 {
