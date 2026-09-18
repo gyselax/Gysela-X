@@ -29,6 +29,7 @@
 // Define all Idx types for each IdxRange
 //-----------------------------------------------------
 
+using IdxSpV2DTor3D = typename IdxRangeSpV2DTor3D::discrete_element_type;
 using IdxSpTor3DV2D = typename IdxRangeSpTor3DV2D::discrete_element_type;
 using IdxV2DTor3D = typename IdxRangeV2DTor3D::discrete_element_type;
 using IdxTor3DV2D = typename IdxRangeTor3DV2D::discrete_element_type;
@@ -41,6 +42,7 @@ using IdxTor3DVpar = typename IdxRangeTor3DVpar::discrete_element_type;
 // Define all IdxStep types for each IdxRange
 //-----------------------------------------------------
 
+using IdxStepSpV2DTor3D = typename IdxRangeSpV2DTor3D::discrete_vector_type;
 using IdxStepSpTor3DV2D = typename IdxRangeSpTor3DV2D::discrete_vector_type;
 using IdxStepV2DTor3D = typename IdxRangeV2DTor3D::discrete_vector_type;
 using IdxStepTor3DV2D = typename IdxRangeTor3DV2D::discrete_vector_type;
@@ -54,6 +56,8 @@ using IdxStepTor3DVpar = typename IdxRangeTor3DVpar::discrete_vector_type;
 //-----------------------------------------------------
 
 // ----- FieldMem ------
+template <class ElementType>
+using FieldMemSpV2DTor3D = FieldMem<ElementType, IdxRangeSpV2DTor3D>;
 template <class ElementType>
 using FieldMemSpTor3DV2D = FieldMem<ElementType, IdxRangeSpTor3DV2D>;
 template <class ElementType>
@@ -71,6 +75,8 @@ using FieldMemTor3DVpar = FieldMem<ElementType, IdxRangeTor3DVpar>;
 
 // ----- Field ---------
 template <class ElementType>
+using FieldSpV2DTor3D = Field<ElementType, IdxRangeSpV2DTor3D>;
+template <class ElementType>
 using FieldSpTor3DV2D = Field<ElementType, IdxRangeSpTor3DV2D>;
 template <class ElementType>
 using FieldV2DTor3D = Field<ElementType, IdxRangeV2DTor3D>;
@@ -86,6 +92,8 @@ template <class ElementType>
 using FieldTor3DVpar = Field<ElementType, IdxRangeTor3DVpar>;
 
 // ----- ConstField ----
+template <class ElementType>
+using ConstFieldSpV2DTor3D = ConstField<ElementType, IdxRangeSpV2DTor3D>;
 template <class ElementType>
 using ConstFieldSpTor3DV2D = ConstField<ElementType, IdxRangeSpTor3DV2D>;
 template <class ElementType>
@@ -103,6 +111,8 @@ using ConstFieldTor3DVpar = ConstField<ElementType, IdxRangeTor3DVpar>;
 
 // ----- FieldMem on host ---
 template <class ElementType>
+using FieldMemSpV2DTor3D_host = host_t<FieldMemSpV2DTor3D<ElementType>>;
+template <class ElementType>
 using FieldMemSpTor3DV2D_host = host_t<FieldMemSpTor3DV2D<ElementType>>;
 template <class ElementType>
 using FieldMemV2DTor3D_host = host_t<FieldMemV2DTor3D<ElementType>>;
@@ -119,6 +129,8 @@ using FieldMemTor3DVpar_host = host_t<FieldMemTor3DVpar<ElementType>>;
 
 // ----- Field on host ------
 template <class ElementType>
+using FieldSpV2DTor3D_host = host_t<FieldSpV2DTor3D<ElementType>>;
+template <class ElementType>
 using FieldSpTor3DV2D_host = host_t<FieldSpTor3DV2D<ElementType>>;
 template <class ElementType>
 using FieldV2DTor3D_host = host_t<FieldV2DTor3D<ElementType>>;
@@ -134,6 +146,8 @@ template <class ElementType>
 using FieldTor3DVpar_host = host_t<FieldTor3DVpar<ElementType>>;
 
 // ----- ConstField on host --
+template <class ElementType>
+using ConstFieldSpV2DTor3D_host = host_t<ConstFieldSpV2DTor3D<ElementType>>;
 template <class ElementType>
 using ConstFieldSpTor3DV2D_host = host_t<ConstFieldSpTor3DV2D<ElementType>>;
 template <class ElementType>
@@ -154,6 +168,7 @@ using ConstFieldTor3DVpar_host = host_t<ConstFieldTor3DVpar<ElementType>>;
 //-----------------------------------------------------
 
 // ----- FieldMem ------
+using DFieldMemSpV2DTor3D = FieldMemSpV2DTor3D<double>;
 using DFieldMemSpTor3DV2D = FieldMemSpTor3DV2D<double>;
 using DFieldMemV2DTor3D = FieldMemV2DTor3D<double>;
 using DFieldMemTor3DV2D = FieldMemTor3DV2D<double>;
@@ -163,6 +178,7 @@ using DFieldMemSpTor3DVpar = FieldMemSpTor3DVpar<double>;
 using DFieldMemTor3DVpar = FieldMemTor3DVpar<double>;
 
 // ----- Field ---------
+using DFieldSpV2DTor3D = FieldSpV2DTor3D<double>;
 using DFieldSpTor3DV2D = FieldSpTor3DV2D<double>;
 using DFieldV2DTor3D = FieldV2DTor3D<double>;
 using DFieldTor3DV2D = FieldTor3DV2D<double>;
@@ -172,6 +188,7 @@ using DFieldSpTor3DVpar = FieldSpTor3DVpar<double>;
 using DFieldTor3DVpar = FieldTor3DVpar<double>;
 
 // ----- ConstField ----
+using DConstFieldSpV2DTor3D = ConstFieldSpV2DTor3D<double>;
 using DConstFieldSpTor3DV2D = ConstFieldSpTor3DV2D<double>;
 using DConstFieldV2DTor3D = ConstFieldV2DTor3D<double>;
 using DConstFieldTor3DV2D = ConstFieldTor3DV2D<double>;
@@ -181,6 +198,7 @@ using DConstFieldSpTor3DVpar = ConstFieldSpTor3DVpar<double>;
 using DConstFieldTor3DVpar = ConstFieldTor3DVpar<double>;
 
 // ----- FieldMem on host ---
+using DFieldMemSpV2DTor3D_host = FieldMemSpV2DTor3D_host<double>;
 using DFieldMemSpTor3DV2D_host = FieldMemSpTor3DV2D_host<double>;
 using DFieldMemV2DTor3D_host = FieldMemV2DTor3D_host<double>;
 using DFieldMemTor3DV2D_host = FieldMemTor3DV2D_host<double>;
@@ -190,6 +208,7 @@ using DFieldMemSpTor3DVpar_host = FieldMemSpTor3DVpar_host<double>;
 using DFieldMemTor3DVpar_host = FieldMemTor3DVpar_host<double>;
 
 // ----- Field on host ------
+using DFieldSpV2DTor3D_host = FieldSpV2DTor3D_host<double>;
 using DFieldSpTor3DV2D_host = FieldSpTor3DV2D_host<double>;
 using DFieldV2DTor3D_host = FieldV2DTor3D_host<double>;
 using DFieldTor3DV2D_host = FieldTor3DV2D_host<double>;
@@ -199,6 +218,7 @@ using DFieldSpTor3DVpar_host = FieldSpTor3DVpar_host<double>;
 using DFieldTor3DVpar_host = FieldTor3DVpar_host<double>;
 
 // ----- ConstField on host --
+using DConstFieldSpV2DTor3D_host = ConstFieldSpV2DTor3D_host<double>;
 using DConstFieldSpTor3DV2D_host = ConstFieldSpTor3DV2D_host<double>;
 using DConstFieldV2DTor3D_host = ConstFieldV2DTor3D_host<double>;
 using DConstFieldTor3DV2D_host = ConstFieldTor3DV2D_host<double>;
@@ -212,6 +232,9 @@ using DConstFieldTor3DVpar_host = ConstFieldTor3DVpar_host<double>;
 //-----------------------------------------------------
 
 // ----- VectorFieldMem ------
+template <class ElementType, class... Dims>
+using VectorFieldMemSpV2DTor3D
+        = VectorFieldMem<ElementType, IdxRangeSpV2DTor3D, VectorIndexSet<Dims...>>;
 template <class ElementType, class... Dims>
 using VectorFieldMemSpTor3DV2D
         = VectorFieldMem<ElementType, IdxRangeSpTor3DV2D, VectorIndexSet<Dims...>>;
@@ -234,6 +257,8 @@ using VectorFieldMemTor3DVpar
 
 // ----- VectorField ---------
 template <class ElementType, class... Dims>
+using VectorFieldSpV2DTor3D = VectorField<ElementType, IdxRangeSpV2DTor3D, VectorIndexSet<Dims...>>;
+template <class ElementType, class... Dims>
 using VectorFieldSpTor3DV2D = VectorField<ElementType, IdxRangeSpTor3DV2D, VectorIndexSet<Dims...>>;
 template <class ElementType, class... Dims>
 using VectorFieldV2DTor3D = VectorField<ElementType, IdxRangeV2DTor3D, VectorIndexSet<Dims...>>;
@@ -250,6 +275,9 @@ template <class ElementType, class... Dims>
 using VectorFieldTor3DVpar = VectorField<ElementType, IdxRangeTor3DVpar, VectorIndexSet<Dims...>>;
 
 // ----- VectorConstField ----
+template <class ElementType, class... Dims>
+using VectorConstFieldSpV2DTor3D
+        = VectorConstField<ElementType, IdxRangeSpV2DTor3D, VectorIndexSet<Dims...>>;
 template <class ElementType, class... Dims>
 using VectorConstFieldSpTor3DV2D
         = VectorConstField<ElementType, IdxRangeSpTor3DV2D, VectorIndexSet<Dims...>>;
@@ -273,6 +301,8 @@ using VectorConstFieldTor3DVpar
 
 // ----- VectorFieldMem on host ---
 template <class ElementType, class... Dims>
+using VectorFieldMemSpV2DTor3D_host = host_t<VectorFieldMemSpV2DTor3D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
 using VectorFieldMemSpTor3DV2D_host = host_t<VectorFieldMemSpTor3DV2D<ElementType, Dims...>>;
 template <class ElementType, class... Dims>
 using VectorFieldMemV2DTor3D_host = host_t<VectorFieldMemV2DTor3D<ElementType, Dims...>>;
@@ -289,6 +319,8 @@ using VectorFieldMemTor3DVpar_host = host_t<VectorFieldMemTor3DVpar<ElementType,
 
 // ----- VectorField on host ------
 template <class ElementType, class... Dims>
+using VectorFieldSpV2DTor3D_host = host_t<VectorFieldSpV2DTor3D<ElementType, Dims...>>;
+template <class ElementType, class... Dims>
 using VectorFieldSpTor3DV2D_host = host_t<VectorFieldSpTor3DV2D<ElementType, Dims...>>;
 template <class ElementType, class... Dims>
 using VectorFieldV2DTor3D_host = host_t<VectorFieldV2DTor3D<ElementType, Dims...>>;
@@ -304,6 +336,8 @@ template <class ElementType, class... Dims>
 using VectorFieldTor3DVpar_host = host_t<VectorFieldTor3DVpar<ElementType, Dims...>>;
 
 // ----- VectorConstField on host --
+template <class ElementType, class... Dims>
+using VectorConstFieldSpV2DTor3D_host = host_t<VectorConstFieldSpV2DTor3D<ElementType, Dims...>>;
 template <class ElementType, class... Dims>
 using VectorConstFieldSpTor3DV2D_host = host_t<VectorConstFieldSpTor3DV2D<ElementType, Dims...>>;
 template <class ElementType, class... Dims>
@@ -325,6 +359,8 @@ using VectorConstFieldTor3DVpar_host = host_t<VectorConstFieldTor3DVpar<ElementT
 
 // ----- VectorFieldMem ------
 template <class... Dims>
+using DVectorFieldMemSpV2DTor3D = VectorFieldMemSpV2DTor3D<double, Dims...>;
+template <class... Dims>
 using DVectorFieldMemSpTor3DV2D = VectorFieldMemSpTor3DV2D<double, Dims...>;
 template <class... Dims>
 using DVectorFieldMemV2DTor3D = VectorFieldMemV2DTor3D<double, Dims...>;
@@ -340,6 +376,8 @@ template <class... Dims>
 using DVectorFieldMemTor3DVpar = VectorFieldMemTor3DVpar<double, Dims...>;
 
 // ----- VectorField ---------
+template <class... Dims>
+using DVectorFieldSpV2DTor3D = VectorFieldSpV2DTor3D<double, Dims...>;
 template <class... Dims>
 using DVectorFieldSpTor3DV2D = VectorFieldSpTor3DV2D<double, Dims...>;
 template <class... Dims>
@@ -357,6 +395,8 @@ using DVectorFieldTor3DVpar = VectorFieldTor3DVpar<double, Dims...>;
 
 // ----- VectorConstField ----
 template <class... Dims>
+using DVectorConstFieldSpV2DTor3D = VectorConstFieldSpV2DTor3D<double, Dims...>;
+template <class... Dims>
 using DVectorConstFieldSpTor3DV2D = VectorConstFieldSpTor3DV2D<double, Dims...>;
 template <class... Dims>
 using DVectorConstFieldV2DTor3D = VectorConstFieldV2DTor3D<double, Dims...>;
@@ -372,6 +412,8 @@ template <class... Dims>
 using DVectorConstFieldTor3DVpar = VectorConstFieldTor3DVpar<double, Dims...>;
 
 // ----- VectorFieldMem on host ---
+template <class... Dims>
+using DVectorFieldMemSpV2DTor3D_host = VectorFieldMemSpV2DTor3D_host<double, Dims...>;
 template <class... Dims>
 using DVectorFieldMemSpTor3DV2D_host = VectorFieldMemSpTor3DV2D_host<double, Dims...>;
 template <class... Dims>
@@ -389,6 +431,8 @@ using DVectorFieldMemTor3DVpar_host = VectorFieldMemTor3DVpar_host<double, Dims.
 
 // ----- VectorField on host ------
 template <class... Dims>
+using DVectorFieldSpV2DTor3D_host = VectorFieldSpV2DTor3D_host<double, Dims...>;
+template <class... Dims>
 using DVectorFieldSpTor3DV2D_host = VectorFieldSpTor3DV2D_host<double, Dims...>;
 template <class... Dims>
 using DVectorFieldV2DTor3D_host = VectorFieldV2DTor3D_host<double, Dims...>;
@@ -404,6 +448,8 @@ template <class... Dims>
 using DVectorFieldTor3DVpar_host = VectorFieldTor3DVpar_host<double, Dims...>;
 
 // ----- VectorConstField on host --
+template <class... Dims>
+using DVectorConstFieldSpV2DTor3D_host = VectorConstFieldSpV2DTor3D_host<double, Dims...>;
 template <class... Dims>
 using DVectorConstFieldSpTor3DV2D_host = VectorConstFieldSpTor3DV2D_host<double, Dims...>;
 template <class... Dims>
