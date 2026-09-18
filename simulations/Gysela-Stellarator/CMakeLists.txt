@@ -15,6 +15,7 @@ target_link_libraries(Gysela-Stellarator PUBLIC
   gyselalibxx::speciesinfo
   gyselalibxx::timestepper
   gyselalibxx::utils
+  gyselax::coord_transformations_stellarator
   gyselax::geometry_stellarator
   gyselax::vlasov_gyselax
   gyselax::collisions_tokamaxi 

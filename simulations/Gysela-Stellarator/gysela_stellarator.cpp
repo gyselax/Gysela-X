@@ -8,8 +8,6 @@
  * @todo TODO Summary:
  * 
  * Remaining TODOs:
- * - Line ~51: Adapt metric tensor!
- * - Line ~401: Adapt mapping to full 3D stellarator geometry where R,Z depend on Tor3 (phi)
  * - Line ~459: Implement gradient_cov for 3D stellarator geometry (gradB computation)
  * - Line ~473: Compute Bstar contravariant components in the general 3D case
  * - Line ~568: Adapt Vlasov advection field operators (AdvecFieldVpar/AdvecFieldTor2D) for 5D geometry
@@ -28,6 +26,7 @@
 #include <pdi.h>
 
 #include "advection_field_vpar.hpp"
+#include "aliases_coordtransform_stellarator.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -117,15 +116,13 @@ struct MagneticConfigData
     DVectorFieldSpTor3DVpar<Rho, Theta, Phi> Bstar_contra;
 };
 
-using ToroidalAxiToCartesianMapping = ToroidalAxiToCartesian<Curvilinear2DToRZ>;
 using ToroidalToCartesianMetricTensorEvaluator
-        = MetricTensorEvaluator<ToroidalAxiToCartesianMapping, Coord<Rho, Theta, Phi>>;
+        = MetricTensorEvaluator<Tor3DToXYZ, Coord<Rho, Theta, Phi>>;
 
 struct MappingData
 {
-    VectorSplineTor2DMem<R, Z> spline_RZ_alloc;
-    Curvilinear2DToRZ mapping_2d;
-    ToroidalAxiToCartesianMapping mapping;
+    DVectorFieldMem<IdxRangeBSTor3D, VectorIndexSet<X, Y, Z>> spline_XYZ_alloc;
+    Tor3DToXYZ mapping;
     ToroidalToCartesianMetricTensorEvaluator get_metric;
 };
 
@@ -320,54 +317,48 @@ MappingData initialise_mapping_and_metric(
     SplineTor3DInterpolator
             interpolator_3d(idxrange_tor3d, extrapolation_placeholder, extrapolation_placeholder);
 
-    // Build 3D interpolation coefficients for R, Z and Zeta
-    VectorSplineTor2DMem<R, Z> spline_RZ_alloc(get_spline_idx_range(splines.spline_builder_tor2d));
+    // Build (X, Y, Z)(tor3D)
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<X, Y, Z>> XYZ_coord_alloc(
+            get_idx_range(mag_config.R_coord_alloc_host));
+    DVectorField<IdxRangeTor3D, VectorIndexSet<X, Y, Z>> XYZ_coord = get_field(XYZ_coord_alloc);
 
-    // R_coord and Z_coord are 3D (rho, theta, phi).
-    // Take a 2D (rho, theta) slice at the first toroidal angle for the 2D mapping.
-    // TODO: Adapt mapping to full 3D stellarator geometry where R,Z depend on phi.
-    Idx<GridTor3> idx_tor3_first = IdxRangeTor3(mesh.idxrange_glob_sptor3Dv2D).front();
-    IdxRangeTor2D idxrange_tor2d(mesh.idxrange_glob_sptor3Dv2D);
-    DFieldMemTor2D_host R_coord_2d_host(idxrange_tor2d);
-    DFieldMemTor2D_host Z_coord_2d_host(idxrange_tor2d);
-    ddc::parallel_deepcopy(
-            get_field(R_coord_2d_host),
-            get_field(mag_config.R_coord_alloc_host)[idx_tor3_first]);
-    ddc::parallel_deepcopy(
-            get_field(Z_coord_2d_host),
-            get_field(mag_config.Z_coord_alloc_host)[idx_tor3_first]);
+    ddc::parallel_deepcopy(ddcHelper::get<Z>(XYZ_coord), get_field(mag_config.Z_coord_alloc_host));
 
     auto R_coord_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
-            get_field(R_coord_2d_host));
-    auto Z_coord_alloc = ddc::create_mirror_view_and_copy(
+            get_field(mag_config.R_coord_alloc_host));
+    DConstFieldTor3D R_coord = get_const_field(R_coord_alloc);
+
+    const std::source_location location = std::source_location::current();
+    ddc::parallel_for_each(
+            location.function_name(),
             Kokkos::DefaultExecutionSpace(),
-            get_field(Z_coord_2d_host));
+            idxrange_tor3d,
+            KOKKOS_LAMBDA(IdxTor3D idx) {
+                double zeta = ddc::coordinate(ddc::select<GridTor3>(idx));
+                ddcHelper::get<X>(XYZ_coord)(idx) = R_coord(idx) * Kokkos::cos(zeta);
+                ddcHelper::get<Y>(XYZ_coord)(idx) = -R_coord(idx) * Kokkos::sin(zeta);
+            });
 
-    VectorSplineTor2D<R, Z> spline_RZ = get_field(spline_RZ_alloc);
-    splines.spline_builder_tor2d(
-            ddcHelper::get<R>(spline_RZ_alloc),
-            get_const_field(R_coord_alloc));
-    splines.spline_builder_tor2d(
-            ddcHelper::get<Z>(spline_RZ_alloc),
-            get_const_field(Z_coord_alloc));
+    // Build 3D interpolation coefficients for X, Y, Z
+    DVectorFieldMem<IdxRangeBSTor3D, VectorIndexSet<X, Y, Z>> spline_XYZ_alloc(
+            get_spline_idx_range(interpolator_3d.get_builder()));
 
-    IdxRangeTor1 idx_range_tor1_centre(
-            IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).front(),
-            IdxStepTor1(1));
-    IdxRangeTor2D idx_range_glob_singular_point(
-            idx_range_tor1_centre,
-            IdxRangeTor2(mesh.idxrange_glob_sptor3Dv2D));
+    interpolator_3d.get_builder()(
+            ddcHelper::get<X>(spline_XYZ_alloc),
+            get_const_field(ddcHelper::get<X>(XYZ_coord)));
+    interpolator_3d.get_builder()(
+            ddcHelper::get<Y>(spline_XYZ_alloc),
+            get_const_field(ddcHelper::get<Y>(XYZ_coord)));
+    interpolator_3d.get_builder()(
+            ddcHelper::get<Z>(spline_XYZ_alloc),
+            get_const_field(ddcHelper::get<Z>(XYZ_coord)));
 
-    Curvilinear2DToRZ mapping_2d(get_const_field(spline_RZ_alloc), splines.spline_evaluator_tor2d);
+    Tor3DToXYZ mapping(get_const_field(spline_XYZ_alloc), interpolator_3d.get_evaluator());
 
-    ToroidalAxiToCartesianMapping mapping(mapping_2d);
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
-    return {std::move(spline_RZ_alloc),
-            std::move(mapping_2d),
-            std::move(mapping),
-            std::move(get_metric)};
+    return {std::move(spline_XYZ_alloc), std::move(mapping), std::move(get_metric)};
 }
 
 void compute_B_norm_and_gradB(
