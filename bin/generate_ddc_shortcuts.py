@@ -24,9 +24,17 @@ idx_range_filename = Path(args.input_file)
 ddc_alias_filename = Path(args.output_file)
 
 with open(idx_range_filename, "r", encoding="utf-8") as fp:
-    lines = "\n".join(line for line in fp if not line.startswith("//") and not line.startswith("#")).split(";")
+    # Save lines, stripping one-line comments and pragmas
+    lines = "\n".join(line for line in fp if not line.startswith("//") and not line.startswith("#"))
 
-lines = [line.strip() for line in lines]
+# Remove multi-line comments
+lines = lines.split("/*")
+lines = "\n".join([lines[0], *(l.split("*/", 1)[1] for l in lines[1:])])
+
+# Split at code breaks
+lines = [line.strip() for line in lines.split(";")]
+
+# Find all IdxRange aliases
 lines = [line for line in lines if line.startswith("using IdxRange")]
 
 idx_ranges = [line.split()[1] for line in lines]
