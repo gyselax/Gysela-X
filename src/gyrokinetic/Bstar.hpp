@@ -3,16 +3,18 @@
 #pragma once
 
 #include "coordinates_torus.hpp"
-#include "geometry_tokamaxi.hpp"
+#include "ddc_aliases_torus.hpp"
+#include "geometry_velocity.hpp"
 #include "math_tools.hpp"
+#include "metric_tensor_evaluator.hpp"
 #include "species_info.hpp"
-#include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 /**
  * @brief
 * 
-* Bstar operator where Bstar_s(tor2D,vpar) is defined for each species @f$ s @f$ as 
-*  @f$\hatBparstar(r,\theta,\vpar) = \hatB(r,\theta) + 
+* Bstar operator where Bstar_s(x,vpar) , with x representing the 2D or 3D spatial dimensions
+* is defined for each species @f$ s @f$ as :
+*  @f$\hatBparstar(x,\vpar) = \hatB(x) +
 *     \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
 */
 template <class Toroidal3DToCartesianMapping, class IdxRangeBstar>
@@ -38,7 +40,7 @@ private:
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
 
     // Magnetic field B on the 2D poloidal cross-section in toroidal coordinates
-    DConstFieldTor2D m_B_norm;
+    DConstField<IdxRangeB> m_B_norm;
 
     // Contravariant components of the current density mu0_J
     DVectorConstField<IdxRangeB, Tor3DBasis> m_mu0J_contra;
@@ -67,7 +69,7 @@ public:
     /**
      * @return The magnetic field
      */
-    KOKKOS_FUNCTION DConstFieldTor2D get_B_norm() const
+    KOKKOS_FUNCTION DConstField<IdxRangeB> get_B_norm() const
     {
         return m_B_norm;
     }
@@ -113,7 +115,7 @@ public:
 
     /**
      * @brief Computes Bstar_parallel for each species @f$ s @f$ as,
-     *  @f$\hatBparstar(r,\theta,\vpar) = \hatB(r,\theta) + 
+     *  @f$\hatBparstar(x,\vpar) = \hatB(x) + 
      *      \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
      * @param[in] idx_Bstar Index where Bstar is computed.
      * @return Value of Bstar_parallel at asked position.
@@ -147,12 +149,11 @@ public:
     {
         IdxB idx_B(idx_Bstar);
         IdxSp idx_kinsp(idx_Bstar);
-        IdxTor2D idx_tor2D(idx_Bstar);
         IdxVpar idx_vpar(idx_Bstar);
         double const hat_Zs = charge(idx_kinsp);
         double const hat_As = mass(idx_kinsp);
         double const vpar = ddc::coordinate(idx_vpar);
-        double const B_norm_point = m_B_norm(idx_tor2D);
+        double const B_norm_point = m_B_norm(idx_B);
         double const coeff_mu0J = Kokkos::sqrt(hat_As) * vpar / (hat_Zs * B_norm_point);
         DVector<Tor1, Tor2, Tor3> mu0J_contra_point = m_mu0J_contra(idx_B);
         DVector<Tor1, Tor2, Tor3> Bstar_contra_point;

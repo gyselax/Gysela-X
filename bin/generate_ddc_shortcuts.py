@@ -38,6 +38,7 @@ with open(ddc_alias_filename, "w", encoding="utf-8") as fp:
     fp.write("#include <ddc/ddc.hpp>\n\n")
     fp.write('#include "ddc_aliases.hpp"\n')
     fp.write('#include "ddc_helper.hpp"\n')
+    fp.write(f'#include "{idx_range_filename.name}"\n')
     fp.write('#include "vector_field.hpp"\n')
     fp.write('#include "vector_field_mem.hpp"\n')
 

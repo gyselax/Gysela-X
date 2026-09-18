@@ -26,7 +26,7 @@ target_link_libraries(gyselax_io_helpers
     DDC::pdi
     gyselalibxx::mpi_parallelisation
     gyselalibxx::utils
-    gyselax::geometry_tokamaxi
+    gyselax::geometry_gyselax
     gyselax::timers_gyselax
 
     PDI::PDI_C

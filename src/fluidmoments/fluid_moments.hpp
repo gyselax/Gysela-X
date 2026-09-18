@@ -10,7 +10,6 @@
 #include "mpitools.hpp"
 #include "quadrature.hpp"
 #include "species_info.hpp"
-#include "spline_definitions_tokamaxi.hpp"
 
 /**
  * @brief A class that computes fluid moments of the distribution function.

@@ -10,7 +10,7 @@ target_link_libraries("gyrokinetic"
 	INTERFACE
         DDC::core
         gyselalibxx::speciesinfo
-        gyselax::geometry_tokamaxi
+        gyselax::geometry_gyselax
 )
 
 add_library("gyselax::gyrokinetic" ALIAS "gyrokinetic")

@@ -94,6 +94,7 @@ cppcheck_static_analysis:
     source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
     export PATH=${PATH}:/data/gyselarunner/cppcheck/bin
   script: |
+    python bin/ci_tools/check_alias_usage.py
     export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/serial
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
     ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake src simulations tests --disable-style -j 4 2> >(tee err.txt)

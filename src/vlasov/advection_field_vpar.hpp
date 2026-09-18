@@ -54,7 +54,7 @@ private:
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;
 
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
-    DConstFieldTor2D m_jacobian;
+    DConstField<IdxRangeSpatial> m_jacobian;
     DVectorConstField<IdxRangeB, Tor3DBasis_cov> m_gradB_cov;
     BstarOp m_Bstar_op;
 
@@ -64,7 +64,7 @@ public:
             Toroidal3DToCartesianMapping const& mapping,
             ToroidalToCartesianMetricTensorEvaluator const& get_metric,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
-            DConstFieldTor2D const& jacobian,
+            DConstField<IdxRangeSpatial> const& jacobian,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
             BstarOp Bstar_op)
         : m_mapping(mapping)

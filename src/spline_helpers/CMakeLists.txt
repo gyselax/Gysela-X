@@ -10,7 +10,7 @@ target_link_libraries(spline_helpers
     INTERFACE
         DDC::core
         gyselalibxx::utils
-        gyselax::geometry_tokamaxi
+        gyselax::geometry_gyselax
 )
 
 add_library(gyselax::spline_helpers ALIAS spline_helpers)

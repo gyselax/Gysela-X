@@ -4,6 +4,7 @@
 
 #include "ddc_aliases.hpp"
 #include "ddc_helper.hpp"
+#include "geometry_torus.hpp"
 #include "vector_field.hpp"
 #include "vector_field_mem.hpp"
 
