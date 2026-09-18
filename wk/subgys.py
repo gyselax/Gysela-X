@@ -88,21 +88,24 @@ def submit_job(args):
     # Define architecture name if not provided
     if args.arch is None:
         # --> Extracting the architecture from GX_ARCH if available
-        try:
-            args.arch = os.getenv("GX_ARCH")
-            print(f" -->> Using architecture from GX_ARCH = {args.arch}")
-        except ValueError as err:
-            print(f"Error {err}: GX_ARCH environment variable is not set.")
-        arch_name = args.arch.replace("/", "_")
-        arch_name = arch_name.removesuffix(".spack")
-        if "." in arch_name:
-            parts = arch_name.split(".")
-            arch_name = parts[-1] + "_" + parts[0]
-        if arch_name not in arch_ut.ArchConfig.CONFIGS:
-            print(
-                f" -->> Error: {arch_name} is not a valid architecture. Available: {list(arch_ut.ArchConfig.CONFIGS.keys())}"
-            )
-            sys.exit(1)
+        arch_name = os.getenv("GX_ARCH")
+        if arch_name is None:
+            arch_name = "local"
+            print(" -->> GX_ARCH environment variable is not set, default to local.")
+        else:
+            print(f" -->> Using architecture from GX_ARCH = {arch_name}")
+            arch_name = arch_name.replace("/", "_")
+            arch_name = arch_name.removesuffix(".spack")
+            if "." in arch_name:
+                parts = arch_name.split(".")
+                arch_name = parts[-1] + "_" + parts[0]
+            if arch_name not in arch_ut.ArchConfig.CONFIGS:
+                print(
+                    f" -->> Error: {arch_name} is not a valid architecture. Available: {list(arch_ut.ArchConfig.CONFIGS.keys())}"
+                )
+                sys.exit(1)
+    else:
+        arch_name = args.arch
 
     # Define architecture config
     arch_config = arch_ut.ArchConfig.get_config(arch_name)
