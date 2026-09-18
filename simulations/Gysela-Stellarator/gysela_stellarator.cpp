@@ -8,7 +8,6 @@
  * @todo TODO Summary:
  * 
  * Remaining TODOs:
- * - Line ~459: Implement gradient_cov for 3D stellarator geometry (gradB computation)
  * - Line ~473: Compute Bstar contravariant components in the general 3D case
  * - Line ~568: Adapt Vlasov advection field operators (AdvecFieldVpar/AdvecFieldTor2D) for 5D geometry
  * - Implement the actual simulation time-stepping loop 
@@ -34,6 +33,7 @@
 #include "discrete_poloidal_cs_spline_mapping.hpp"
 #include "euler.hpp"
 #include "geometry_stellarator.hpp"
+#include "gradient_creator.hpp"
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
@@ -373,15 +373,19 @@ void compute_B_norm_and_gradB(
     // TODO: compute B_norm
 
     mag_config.gradB_cov_alloc
-            = DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>(
+            = DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>>(
                     IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
-    mag_config.gradB_cov = DVectorField<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>(
-            get_field(mag_config.gradB_cov_alloc));
-    // TODO: Adapt gradient_cov for 3D stellarator geometry
-    // CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Rho> const creator_partial_derivative_rho;
-    // CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Theta> const creator_partial_derivative_theta;
-    // GradientCov gradient_cov(creator_partial_derivative_rho, creator_partial_derivative_theta);
-    // gradient_cov(mag_config.gradB_cov, get_const_field(mag_config.B_norm));
+    mag_config.gradB_cov
+            = DVectorField<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>>(
+                    get_field(mag_config.gradB_cov_alloc));
+    CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Tor1> const creator_partial_derivative_tor1;
+    CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Tor2> const creator_partial_derivative_tor2;
+    CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Tor3> const creator_partial_derivative_tor3;
+    GradientCreator gradient_cov(
+            creator_partial_derivative_tor1,
+            creator_partial_derivative_tor2,
+            creator_partial_derivative_tor3);
+    gradient_cov(mag_config.gradB_cov, get_const_field(mag_config.B_norm));
 }
 
 void compute_Bstar(MagneticConfigData& mag_config, MeshData const& mesh)
