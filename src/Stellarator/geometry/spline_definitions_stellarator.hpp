@@ -2,6 +2,7 @@
 #pragma once
 
 // Include the tokamaxi spline definitions which provide all base spline types
+#include "geometry_stellarator.hpp"
 #include "spline_definitions_tokamaxi.hpp"
 
 /*
@@ -31,6 +32,7 @@ using SplineInterpPointsTor3 = ddcHelper::
 
 // Tor3 BSpline index range
 using IdxRangeBSTor3 = IdxRange<BSplinesTor3>;
+using IdxRangeBSTor3D = IdxRange<BSplinesTor1, BSplinesTor2, BSplinesTor3>;
 
 //TODO: Improve radial extrapolation conditions
 //See: https://github.com/CExA-project/ddc/pull/1236
@@ -53,3 +55,5 @@ using SplineTor3DInterpolator = PolarSplineInterpolator<
 //                BSplinesTor1,
 //                BSplinesTor2>, // boundary at rho=rhomin
 //        ddc::ConstantExtrapolationRule<Tor1, Tor2>>>; // boundary at rho=rhomax
+
+using SplineTor3DEvaluator = typename SplineTor3DInterpolator::EvaluatorType;
