@@ -10,6 +10,12 @@ class ArchConfig:
     """Configuration for different architectures."""
 
     CONFIGS = {
+        "local": {
+            "arch_name": "local",
+            "submission_mode": "interactive",
+            "environment": "",
+            "run_cmd": "mpirun -n",
+        },
         "persee_v100": {
             "arch_name": "PV100",
             "submission_mode": "interactive",
