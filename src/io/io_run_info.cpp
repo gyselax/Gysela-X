@@ -77,7 +77,7 @@ std::string get_repo_root()
     std::string command = "git rev-parse --show-toplevel 2>/dev/null";
     std::array<char, 1024> buffer;
     std::string result;
-    std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(command.c_str(), "r"), pclose);
+    std::unique_ptr<FILE, int (*)(FILE*)> pipe(popen(command.c_str(), "r"), pclose);
 
     if (pipe) {
         while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
@@ -203,7 +203,7 @@ std::string get_processor_info()
     std::string command = "uname -m 2>/dev/null";
     std::array<char, 128> buffer;
     std::string result;
-    std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(command.c_str(), "r"), pclose);
+    std::unique_ptr<FILE, int (*)(FILE*)> pipe(popen(command.c_str(), "r"), pclose);
     if (!pipe) {
         return "Unknown";
     }
