@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "dask[distributed]",
-    "gysmc @ git+https://github.com/gyselax/gysela_magnet_conf.git@e4276f8d74b6cc47e1b528e6324f910116eda322",
+    "gysmc[gvec] @ git+https://github.com/gyselax/gysela_magnet_conf.git@f62d25275b7695c78f95d7aca51cbe679a1ef8b1",
     "h5py",
     "imageio",
     "matplotlib",
