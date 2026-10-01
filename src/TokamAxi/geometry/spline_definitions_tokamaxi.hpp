@@ -79,7 +79,7 @@ using SplineTor2DInterpolator = PolarSplineInterpolator<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesTor1,
                         BSplinesTor2>, // boundary at rho=rhomin
-                ddc::ConstantExtrapolationRule<Tor1, Tor2>>>; // boundary at rho=rhomax>>;
+                ddc::ConstantExtrapolationRule<Tor1>>>; // boundary at rho=rhomax>>;
 using SplineTor1Tor2Builder = typename SplineTor2DInterpolator::BuilderType;
 using SplineTor1Tor2Evaluator = typename SplineTor2DInterpolator::EvaluatorType;
 
@@ -93,7 +93,7 @@ using SplineTor2DFDistribInterpolator = PolarSplineInterpolator<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesTor1,
                         BSplinesTor2>, // boundary at rho=rhomin
-                ddc::ConstantExtrapolationRule<Tor1, Tor2>>>; // boundary at rho=rhomax>>;
+                ddc::ConstantExtrapolationRule<Tor1>>>; // boundary at rho=rhomax>>;
 
 // 1D spline builder and evaluator in vpar direction
 using SplineVparInterpolator = SplineInterpolator<
