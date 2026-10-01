@@ -41,7 +41,7 @@ private:
             IdxRange<PolarGridTor1, GridTor2>,
             ddc::detail::TypeSeq<
                     ddc::NullExtrapolationRule, // boundary at rho=rhomin
-                    ddc::ConstantExtrapolationRule<Tor1, Tor2>>, // boundary at rho=rhomax
+                    ddc::ConstantExtrapolationRule<Tor1>>, // boundary at rho=rhomax
             ExtrapolationRule::Periodic,
             SplineBoundaryClosure::Greville_Greville, // boundaries at rho=rhomin, rhomax
             SplineBoundaryClosures<SplineTor2Closure, SplineTor2Closure>>;
