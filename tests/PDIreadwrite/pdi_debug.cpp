@@ -15,6 +15,7 @@
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "maxwellianequilibrium.hpp"
+#include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
@@ -27,9 +28,9 @@ int main(int argc, char** argv)
     PC_tree_t conf_pdi = PC_parse_path(argv[2]);
     PC_errhandler(PC_NULL_HANDLER);
 
+    MpiScopeGuard mpi_scope(argc, argv);
     Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
@@ -227,6 +228,5 @@ int main(int argc, char** argv)
     PDI_PlotCS(fdistribu_2D_contiguous, "fdistribu");
 
     PDI_finalize();
-    MPI_Finalize();
     return 0;
 }

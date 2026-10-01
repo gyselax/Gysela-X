@@ -12,6 +12,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "input.hpp"
 #include "io_helpers.hpp"
+#include "mpi_scope_guard.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
@@ -19,7 +20,7 @@
 
 int main(int argc, char** argv)
 {
-    MPI_Init(&argc, &argv);
+    MpiScopeGuard mpi_scope(argc, argv);
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
     PC_tree_t conf_RZ = PC_parse_path(argv[1]);
@@ -90,5 +91,4 @@ int main(int argc, char** argv)
     std::cout << " Write " << writeFileName << std::endl;
 
     PDI_finalize();
-    MPI_Finalize();
 }

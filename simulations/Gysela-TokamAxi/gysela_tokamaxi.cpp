@@ -24,6 +24,7 @@
 #include "io_run_info.hpp"
 #include "lie_poisson_bracket.hpp"
 #include "mapping_tokamaxi.hpp"
+#include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
@@ -103,9 +104,9 @@ int main(int argc, char** argv)
     PC_tree_t conf_pdi = PC_parse_path(validate_yaml_path(argv[0], argv[2]));
     PC_errhandler(PC_NULL_HANDLER);
 
+    MpiScopeGuard mpi_scope(argc, argv);
     Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
@@ -714,8 +715,6 @@ int main(int argc, char** argv)
     PC_tree_destroy(&conf_gyselax);
 
     PDI_finalize();
-
-    MPI_Finalize();
 
     return EXIT_SUCCESS;
 }
