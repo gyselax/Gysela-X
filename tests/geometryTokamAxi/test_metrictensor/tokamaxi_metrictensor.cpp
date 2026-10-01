@@ -15,6 +15,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "input.hpp"
 #include "io_helpers.hpp"
+#include "mpi_scope_guard.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
@@ -27,7 +28,7 @@ using std::chrono::steady_clock;
 
 int main(int argc, char** argv)
 {
-    MPI_Init(&argc, &argv);
+    MpiScopeGuard mpi_scope(argc, argv);
     ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ::ddc::ScopeGuard ddc_scope(argc, argv);
     PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
@@ -214,5 +215,4 @@ int main(int argc, char** argv)
     std::cout << " - Elapsed time : " << time_test << "s\n";
 
     PDI_finalize();
-    MPI_Finalize();
 }

@@ -37,6 +37,7 @@
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
@@ -706,9 +707,9 @@ Y88b  d88P Y88b.  Y8b.     888 888 888  888 888     888  888 Y88b.  Y88..88P 888
 
 int main(int argc, char** argv)
 {
+    MpiScopeGuard mpi_scope(argc, argv);
     Kokkos::ScopeGuard kokkos_scope(argc, argv);
     ddc::ScopeGuard ddc_scope(argc, argv);
-    MPI_Init(&argc, &argv);
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
@@ -766,7 +767,6 @@ int main(int argc, char** argv)
     PC_tree_destroy(&configs.conf_gyselax);
 
     PDI_finalize();
-    MPI_Finalize();
 
     return EXIT_SUCCESS;
 }
