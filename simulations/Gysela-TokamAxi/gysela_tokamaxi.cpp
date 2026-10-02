@@ -515,14 +515,17 @@ int main(int argc, char** argv)
         }
 
         // Target distribution 
-        fdistribu_eq_alloc.emplace(idxrange_sptor2Dv2D_tor2Dsplit);
+        DFieldMemSpTor2DV2D& fdistribu_eq = fdistribu_eq_alloc.emplace(idxrange_sptor2Dv2D_tor2Dsplit);
+
+        // Copy the initial distribution function as relaxation function
+        ddc::parallel_deepcopy(get_field(fdistribu_eq), fdistribu_tn_sptor2Dv2D_tor2Dsplit );
 
         krook_radial_buffer = std::make_unique<KrookRadialBuffer>(
             KrookRadialBuffer::IdxRangeSpTor1(idxrange_glob_kinsp, idxrange_glob_tor1),
             get_const_field(buffer_krook_coeff_alloc),
             buffer_rho_center,
             buffer_width,
-            get_const_field(*fdistribu_eq_alloc)
+            get_const_field(fdistribu_eq)
         );
     }
     //-------------------------------------------------------------------
