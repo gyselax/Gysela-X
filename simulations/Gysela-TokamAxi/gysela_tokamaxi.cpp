@@ -514,7 +514,8 @@ int main(int argc, char** argv)
             buffer_krook_coeff_alloc(isp) = PCpp_double(conf_gyselax, key);
         }
 
-        // Target distribution 
+        // Fill the buffer region target distribution 
+        // To ask: is it the better way (to use &) to go with in DDC and GYSELA?
         DFieldMemSpTor2DV2D& fdistribu_eq = fdistribu_eq_alloc.emplace(idxrange_sptor2Dv2D_tor2Dsplit);
 
         // Copy the initial distribution function as relaxation function
