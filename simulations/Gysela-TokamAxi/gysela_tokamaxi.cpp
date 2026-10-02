@@ -43,6 +43,7 @@
 #include "toroidal_axi_to_cartesian.hpp"
 #include "transpose.hpp"
 #include "vpartor2dvpar_vlasovsolver.hpp"
+#include "krook_radial_buffer.hpp"
 
 using std::cerr;
 using std::cout;
@@ -163,6 +164,24 @@ int main(int argc, char** argv)
         std::cout << "Separated parallel advection: "
                   << (separated_parallel_advection ? "true" : "false") << std::endl;
         std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
+    }
+
+    // - Krook Radial Buffer Zone Info : I don't know if it is the most beuatiful 
+    //  way to read info
+    bool const krook_buffer_enabled
+            = (PC_status(PC_get(conf_gyselax, ".KrookRadialBuffer")) == PC_OK)
+              && PCpp_bool(conf_gyselax, ".KrookRadialBuffer.enabled");
+    double buffer_rho_center = 0.;
+    double buffer_width = 0.0;
+
+    if(krook_buffer_enabled){
+        buffer_rho_center = PCpp_double(conf_gyselax, ".KrookRadialBuffer.rho_center");
+        buffer_width = PCpp_double(conf_gyselax, ".KrookRadialBuffer.width");
+        if(rank == 0){
+                std::cout <<"Krook radial buffer parameters read. rho_center = " 
+                        << buffer_rho_center << ", width = " 
+                        << buffer_width << endl;
+        }
     }
 
     // - Output info
@@ -470,7 +489,42 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     DFieldMemTor2D electrostatic_potential_alloc("electrostatic_potential", idxrange_glob_tor2d);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
+    
+    //-------------------------------------------------------------------
+    // Initialization of Krook buffer region
+    //-------------------------------------------------------------------
+    std::optional<DFieldMemSpTor2DV2D> fdistribu_eq_alloc;
+    std::unique_ptr<KrookRadialBuffer> krook_radial_buffer;
 
+    if(krook_buffer_enabled){
+        host_t<DFieldMemSp> buffer_krook_coeff_alloc(idxrange_glob_kinsp);
+        int ncoeff = 0;
+        PC_len(PC_get(conf_gyselax, ".KrookRadialBuffer.buffer_krook_coeff"), &ncoeff);
+        if(ncoeff != static_cast<int>(idxrange_glob_kinsp.size())){
+            cerr << "ERROR: KrookRadialBuffer.buffer_krook_coeff must have one value per "
+                    "kinetic species ("
+                << idxrange_glob_kinsp.size() << "), got " << ncoeff << endl;
+            std::exit(EXIT_FAILURE);
+        }
+        
+        for(IdxSp const isp : idxrange_glob_kinsp){
+            int const i = (isp - idxrange_glob_kinsp.front()).value();
+            std::string const key
+                    = ".KrookRadialBuffer.buffer_krook_coeff[" + std::to_string(i) + "]";
+            buffer_krook_coeff_alloc(isp) = PCpp_double(conf_gyselax, key);
+        }
+
+        // Target distribution 
+        fdistribu_eq_alloc.emplace(idxrange_sptor2Dv2D_tor2Dsplit);
+
+        krook_radial_buffer = std::make_unique<KrookRadialBuffer>(
+            KrookRadialBuffer::IdxRangeSpTor1(idxrange_glob_kinsp, idxrange_glob_tor1),
+            get_const_field(buffer_krook_coeff_alloc),
+            buffer_rho_center,
+            buffer_width,
+            get_const_field(*fdistribu_eq_alloc)
+        );
+    }
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
     //-------------------------------------------------------------------
