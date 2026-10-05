@@ -11,7 +11,7 @@ using std::endl;
 
 PredCorr::PredCorr(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
-        std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer, 
+        std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
         IVlasovSolver const& vlasov_solver,
         IQNSolver const& qn_solver,
         Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
@@ -114,9 +114,9 @@ void PredCorr::operator()(
                 }
             }
 
-            // --> Krook relaxation in the outer radial buffer for 
+            // --> Krook relaxation in the outer radial buffer for
             //          damping numerical errors emerging close LCFS
-            if(m_krook_radial_buffer){
+            if (m_krook_radial_buffer) {
                 (*m_krook_radial_buffer)(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit, effectivedt);
                 timers_timestepper.log("Krook relaxation", wtime);
             }

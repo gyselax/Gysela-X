@@ -19,12 +19,8 @@ void KrookRadialBuffer::compute_buffer_mask(
             get_idx_range(buffer_mask),
             KOKKOS_LAMBDA(IdxRho const irho) {
                 double const rho = ddc::coordinate(irho);
-                buffer_mask(irho) = 1.
-                                    - 0.5
-                                              * (1.
-                                                 - Kokkos::tanh(
-                                                         (rho - buffer_rho_center)
-                                                         / buffer_width));
+                buffer_mask(irho)
+                        = 1. - 0.5 * (1. - Kokkos::tanh((rho - buffer_rho_center) / buffer_width));
             });
 }
 
@@ -69,10 +65,7 @@ KrookRadialBuffer::KrookRadialBuffer(
     }
 
     //-> Radial tanh mask of the buffer region
-    compute_buffer_mask(
-            get_field(m_buffer_mask_alloc),
-            buffer_rho_center,
-            buffer_width);
+    compute_buffer_mask(get_field(m_buffer_mask_alloc), buffer_rho_center, buffer_width);
 
     //-> Krook coefficient nu_s(rho) = buffer_krook_coeff(s) * M(rho)
     compute_krook_coef(

@@ -62,7 +62,7 @@ private:
     /// Krook coefficient nu_s(rho) = max(0, buffer_krook_coeff(s) * M(rho))
     DFieldMemSpTor1 m_krook_coef_alloc;
 
-    /// Target distribution function f_eq 
+    /// Target distribution function f_eq
     DConstFieldSpTor2DV2D m_fdistribu_eq;
 
 public:
