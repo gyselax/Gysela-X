@@ -731,6 +731,7 @@ int main(int argc, char** argv)
     //---------------------------------------------------------------------
     PredCorr predictor_corrector(
             collision_operator,
+            krook_radial_buffer,
             vlasov_solver,
             qn_solver,
             diagnostics,
