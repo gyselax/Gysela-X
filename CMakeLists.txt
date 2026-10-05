@@ -36,7 +36,10 @@ endif()
 
 if ("${GYSELAX_COMPILE_SOURCE}")
 
-set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
+find_package(DDC REQUIRED COMPONENTS pdi)
+find_package(PDI REQUIRED COMPONENTS C)
+find_package(paraconf REQUIRED COMPONENTS C)
+find_package(MPI REQUIRED COMPONENTS CXX)
 
 ## Link to Gyselalibxx++ library
 if("${GYSELAX_USE_EXTERNAL_GYSELALIBXX}")
