@@ -35,7 +35,7 @@ public:
      *
      * This type should be private but isn't due to cuda restrictions.
      */
-    struct BSplinesRAcrossOrigin : ddc::NonUniformBSplines<R, BSplinesR::degree()>
+    struct BSplinesRAcrossOrigin : ddc::NonUniformBSplines<R, BSplinesR::degree(), R::PERIODIC>
     {
     };
 

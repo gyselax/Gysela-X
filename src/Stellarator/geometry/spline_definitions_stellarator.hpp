@@ -19,7 +19,7 @@
 int constexpr BSDegreeTor3 = 3;
 
 // Tor3 BSplines
-struct BSplinesTor3 : ddc::NonUniformBSplines<Tor3, BSDegreeTor3>
+struct BSplinesTor3 : ddc::NonUniformBSplines<Tor3, BSDegreeTor3, Tor3::PERIODIC>
 {
 };
 
