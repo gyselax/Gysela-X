@@ -18,27 +18,27 @@ struct Theta
     static constexpr bool PERIODIC = true;
 };
 
-struct BSplinesR : ddc::NonUniformBSplines<R, 3>
+struct BSplinesR : ddc::NonUniformBSplines<R, 3, R::PERIODIC>
 {
 };
 
-struct BSplinesTheta : ddc::UniformBSplines<Theta, 3>
+struct BSplinesTheta : ddc::UniformBSplines<Theta, 3, Theta::PERIODIC>
 {
 };
 
-struct BSplinesRRefined : ddc::NonUniformBSplines<R, 3>
+struct BSplinesRRefined : ddc::NonUniformBSplines<R, 3, R::PERIODIC>
 {
 };
 
-struct BSplinesThetaRefined : ddc::UniformBSplines<Theta, 3>
+struct BSplinesThetaRefined : ddc::UniformBSplines<Theta, 3, Theta::PERIODIC>
 {
 };
 
-struct BSplinesRUniform : ddc::UniformBSplines<R, 3>
+struct BSplinesRUniform : ddc::UniformBSplines<R, 3, R::PERIODIC>
 {
 };
 
-struct BSplinesRUniformRefined : ddc::UniformBSplines<R, 3>
+struct BSplinesRUniformRefined : ddc::UniformBSplines<R, 3, R::PERIODIC>
 {
 };
 
