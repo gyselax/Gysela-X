@@ -11,6 +11,7 @@ using std::endl;
 
 PredCorr::PredCorr(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
+        std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
         IVlasovSolver const& vlasov_solver,
         IQNSolver const& qn_solver,
         Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
@@ -19,6 +20,7 @@ PredCorr::PredCorr(
         int64_t max_iter_pred_corr)
     : m_max_iter_pred_corr(max_iter_pred_corr)
     , m_nbstep_collisions(nbstep_collisions)
+    , m_krook_radial_buffer(krook_radial_buffer)
     , m_deltat(deltat)
     , m_collision_operator(collision_operator)
     , m_vlasov_solver(vlasov_solver)
@@ -110,6 +112,13 @@ void PredCorr::operator()(
                             m_nbstep_collisions * m_deltat);
                     timers_timestepper.log("Collisions", wtime);
                 }
+            }
+
+            // --> Krook relaxation in the outer radial buffer for
+            //          damping numerical errors emerging close LCFS
+            if (m_krook_radial_buffer) {
+                (*m_krook_radial_buffer)(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit, effectivedt);
+                timers_timestepper.log("Krook relaxation", wtime);
             }
 
             // --> Solve Vlasov

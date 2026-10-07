@@ -22,6 +22,7 @@ from gysmc import CulhamMagnetConfig, GvecMagnetConfig, PressureProfile, QProfil
 from yaml.loader import SafeLoader
 
 import gyselax.utils.function_utils as fut
+import gyselax.utils.init_profile as init_prof_n_T
 import gyselax.utils.math_utils as mut
 
 
@@ -95,62 +96,147 @@ def init_mesh(dic_mesh):
 def init_species_info(dic_species_info):
     """
     Initialise species information from configuration dictionary.
-
-    Parameters:
-    -----------
-    dic_species_info : list
-        List of dictionaries containing species information with keys:
-        'mass', 'charge', 'N_min', 'T_min', 'name'
-
-    Returns:
-    --------
-    xarray.Dataset
-        Dataset containing species information with masses, charges,
-        minimum densities and temperatures
     """
     ispecies = np.arange(len(dic_species_info), dtype=np.int64)
     ds = xr.Dataset(coords={"species": ispecies})
-    for key, attr in [("mass", "masses"), ("charge", "charges"), ("N_min", "Ns_min"), ("T_min", "Ts_min")]:
+
+    for key, attr in [
+        ("mass", "masses"),
+        ("charge", "charges"),
+        ("N_min", "Ns_min"),
+        ("T_min", "Ts_min"),
+        ("profile_choice", "profile_choice"),
+        ("rpeak", "rpeak"),
+        ("kappa_ns0", "kappa_ns0"),
+        ("deltar_ns0", "deltar_ns0"),
+        ("kappa_Ts0", "kappa_Ts0"),
+        ("deltar_Ts0", "deltar_Ts0"),
+    ]:
         ds[attr] = ("species", np.array([spec[key] for spec in dic_species_info]))
+
+    # for i, spec in enumerate(dic_species_info):
+    #     print(f"Species {i} key: {spec.keys()}")
+
     return ds
 
 
-def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=None, chunks=None):
+# def init_species_info(dic_species_info):
+#     """
+#     Initialise species information from configuration dictionary.
+
+#     Parameters:
+#     -----------
+#     dic_species_info : list
+#         List of dictionaries containing species information with keys:
+#         'mass', 'charge', 'N_min', 'T_min', 'name'
+
+#     Returns:
+#     --------
+#     xarray.Dataset
+#         Dataset containing species information with masses, charges,
+#         minimum densities and temperatures
+#     """
+#     ispecies = np.arange(len(dic_species_info), dtype=np.int64)
+#     ds = xr.Dataset(coords={"species": ispecies})
+#     for key, attr in [("mass", "masses"), ("charge", "charges"), ("N_min", "Ns_min"), ("T_min", "Ts_min")]:
+#         ds[attr] = ("species", np.array([spec[key] for spec in dic_species_info]))
+
+#     for i, spec in enumerate(dic_species_info):
+#         print(f"Species {i} key: {spec.keys()} ")
+#     return ds
+
+
+def init_fluidmoments(
+    ds_species_info, tor1_values, tor2_values, tor3_values=None, chunks=None, rhostar=None, aspect_ratio=None
+):
     """
     Initialisation of the fluid moments
 
     Parameters:
     -----------
+    ds_species_info : xarray.Dataset
+        Dataset containing species information. The per-species variable
+        profile_choice selects the radial profiles (default 0):
+            0 -> parabolic profile, uses Ns_min, Ts_min
+            1 -> GYSELA choice 1, uses rpeak, kappa_ns0, deltar_ns0,
+                 kappa_Ts0, deltar_Ts0
     tor1_values : array-like
-        Values for the tor1 coordinate
+        Values for the tor1 coordinate (r/a)
     tor2_values : array-like
         Values for the tor2 coordinate
     tor3_values : array-like or None
         Values for the tor3 coordinate. If None, creates 2D arrays (species, tor1, tor2).
         If provided, creates 3D arrays (species, tor1, tor2, tor3).
-    ds_species_info : xarray.Dataset
-        Dataset containing species information
+    chunks : dict or None
+        Dask chunks per dimension
+    rhostar, aspect_ratio : float or None
+        Geometry parameters, required if any species has profile_choice = 1
     """
 
-    def _chunk_array(da, chunk_dict):
-        relevant_chunks = {k: v for k, v in chunk_dict.items() if k in da.dims}
-        return da.chunk(relevant_chunks)
+    def _chunk_array(arr, chunk_dict):
+        relevant_chunks = {k: v for k, v in chunk_dict.items() if k in arr.dims}
+        return arr.chunk(relevant_chunks)
 
     if chunks is None:
         chunks = {"species": "auto", "tor1": "auto", "tor2": "auto"}
 
+    species = ds_species_info.coords["species"].values
+    nspecies = ds_species_info.sizes["species"]
+    tor1_values = np.asarray(tor1_values)
     dr_tor1 = xr.DataArray(tor1_values, coords=[tor1_values], dims=["tor1"])
 
+    if "profile_choice" in ds_species_info:
+        profile_choice = np.asarray(ds_species_info["profile_choice"].values).astype(int)
+    else:
+        profile_choice = np.zeros(nspecies, dtype=int)
+
+    if (profile_choice == 1).any() and (rhostar is None or aspect_ratio is None):
+        raise ValueError("rhostar and aspect_ratio are required when profile_choice = 1")
+
     # Initialise the density (N) and temperature (T) profiles for each species
-    density_da = fut.parabolic_prof(1.0, ds_species_info["Ns_min"], dr_tor1)
-    temp_da = fut.parabolic_prof(1.0, ds_species_info["Ts_min"], dr_tor1)
+    density_np = np.empty((nspecies, len(tor1_values)))
+    temp_np = np.empty_like(density_np)
+
+    print("================================")
+    print("ds_species_info:")
+    print(ds_species_info)
+    print("data variables:")
+    print(list(ds_species_info.data_vars))
+    print("profile_choice:")
+    print(profile_choice)
+    print("profile_choice values:")
+    print(ds_species_info["profile_choice"].values)
+    print("================================")
+
+    for isp in range(nspecies):
+        sp = ds_species_info.isel(species=isp)
+        if profile_choice[isp] == 0:
+            density_np[isp] = fut.parabolic_prof(1.0, sp["Ns_min"], dr_tor1).values
+            temp_np[isp] = fut.parabolic_prof(1.0, sp["Ts_min"], dr_tor1).values
+        elif profile_choice[isp] == 1:
+            density_np[isp], temp_np[isp] = init_prof_n_T.radial_profiles_choice1(
+                tor1_values,
+                float(sp["kappa_ns0"]),
+                float(sp["deltar_ns0"]),
+                float(sp["kappa_Ts0"]),
+                float(sp["deltar_Ts0"]),
+                rhostar,
+                aspect_ratio,
+                rpeak=float(sp["rpeak"]),
+            )
+        else:
+            raise ValueError(
+                f"Species '{species[isp]}': profile_choice = " f"{profile_choice[isp]} is not a proper choice (0 or 1)"
+            )
+
+    radial_coords = {"species": species, "tor1": tor1_values}
+    density_da = xr.DataArray(density_np, dims=("species", "tor1"), coords=radial_coords)
+    temp_da = xr.DataArray(temp_np, dims=("species", "tor1"), coords=radial_coords)
 
     density_da = density_da.chunk({"tor1": chunks.get("tor1", "auto")})
     temp_da = temp_da.chunk({"tor1": chunks.get("tor1", "auto")})
 
-    nspecies = ds_species_info.sizes["species"]
-
-    coords = {"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values}
+    coords = {"species": species, "tor1": tor1_values, "tor2": tor2_values}
     dims = ["species", "tor1", "tor2"]
     shape = [nspecies, len(tor1_values), len(tor2_values)]
 
@@ -177,6 +263,70 @@ def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=Non
     )
 
     return ds_fluidmoments
+
+
+# def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=None, chunks=None):
+#     """
+#     Initialisation of the fluid moments
+
+#     Parameters:
+#     -----------
+#     tor1_values : array-like
+#         Values for the tor1 coordinate
+#     tor2_values : array-like
+#         Values for the tor2 coordinate
+#     tor3_values : array-like or None
+#         Values for the tor3 coordinate. If None, creates 2D arrays (species, tor1, tor2).
+#         If provided, creates 3D arrays (species, tor1, tor2, tor3).
+#     ds_species_info : xarray.Dataset
+#         Dataset containing species information
+#     """
+
+#     def _chunk_array(da, chunk_dict):
+#         relevant_chunks = {k: v for k, v in chunk_dict.items() if k in da.dims}
+#         return da.chunk(relevant_chunks)
+
+#     if chunks is None:
+#         chunks = {"species": "auto", "tor1": "auto", "tor2": "auto"}
+
+#     dr_tor1 = xr.DataArray(tor1_values, coords=[tor1_values], dims=["tor1"])
+
+#     # Initialise the density (N) and temperature (T) profiles for each species
+#     density_da = fut.parabolic_prof(1.0, ds_species_info["Ns_min"], dr_tor1)
+#     temp_da = fut.parabolic_prof(1.0, ds_species_info["Ts_min"], dr_tor1)
+
+#     density_da = density_da.chunk({"tor1": chunks.get("tor1", "auto")})
+#     temp_da = temp_da.chunk({"tor1": chunks.get("tor1", "auto")})
+
+#     nspecies = ds_species_info.sizes["species"]
+
+#     coords = {"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values}
+#     dims = ["species", "tor1", "tor2"]
+#     shape = [nspecies, len(tor1_values), len(tor2_values)]
+
+#     if tor3_values is not None:
+#         coords["tor3"] = tor3_values
+#         dims.append("tor3")
+#         shape.append(len(tor3_values))
+
+#     # Initialisation of the mean velocity (Upar)
+#     # [TODO] See how Upar must be initialised
+#     Upar_da = xr.DataArray(da.zeros(tuple(shape), chunks=chunks), dims=dims, coords=coords)
+
+#     density_full = _chunk_array(density_da.broadcast_like(Upar_da), chunks)
+#     temp_full = _chunk_array(temp_da.broadcast_like(Upar_da), chunks)
+
+#     # --> Save fluid moments in a Xarray.Dataset
+#     ds_fluidmoments = xr.Dataset(
+#         data_vars={
+#             "density_equil": density_full,
+#             "temperature_equil": temp_full,
+#             "Upar_equil": Upar_da,
+#         },
+#         coords=coords,
+#     )
+
+#     return ds_fluidmoments
 
 
 def init_radialprofiles(q0, qa, ds_fluidmoments):
@@ -272,6 +422,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             ds_mesh.coords["tor2"].values,
             ds_mesh.coords.get("tor3", None),
             chunks=chunks,
+            rhostar=dic_geom["rhostar"],
+            aspect_ratio=dic_geom["aspect_ratio"],
         )
 
         end_time = time.time()
