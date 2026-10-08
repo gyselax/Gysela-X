@@ -87,19 +87,18 @@ using SplineRThetaBuilder = ddc::SplineBuilder2D<
         SplineThetaClosure,
         ddc::SplineSolver::LAPACK>;
 
-using SplineRThetaEvaluator = ddc::SplineEvaluator2D<
+using SplineRThetaEvaluator = ddc::SplineEvaluatorND<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesR,
-        BSplinesTheta,
-        GridR,
-        GridTheta,
-        AcrossTheOriginExtrapolationRule<
-                BSplinesR,
-                BSplinesTheta>, // boundary at r=0
-        ddc::NullExtrapolationRule, // boundary at rmax
-        ddc::PeriodicExtrapolationRule<Theta>,
-        ddc::PeriodicExtrapolationRule<Theta>>;
+        ddc::detail::TypeSeq<BSplinesR, BSplinesTheta>,
+        ddc::detail::TypeSeq<GridR, GridTheta>,
+        ddc::detail::TypeSeq<
+                AcrossTheOriginExtrapolationRule<
+                        BSplinesR,
+                        BSplinesTheta>, // boundary at r=0
+                ddc::NullExtrapolationRule, // boundary at rmax
+                ddc::PeriodicExtrapolationRule<Theta>,
+                ddc::PeriodicExtrapolationRule<Theta>>>;
 
 using SplineRThetaBuilderRefined = ddc::SplineBuilder2D<
         Kokkos::DefaultExecutionSpace,
@@ -114,19 +113,18 @@ using SplineRThetaBuilderRefined = ddc::SplineBuilder2D<
         SplineThetaClosure,
         ddc::SplineSolver::LAPACK>;
 
-using SplineRThetaEvaluatorRefined = ddc::SplineEvaluator2D<
+using SplineRThetaEvaluatorRefined = ddc::SplineEvaluatorND<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesRRefined,
-        BSplinesThetaRefined,
-        GridRRefined,
-        GridThetaRefined,
-        AcrossTheOriginExtrapolationRule<
-                BSplinesRRefined,
-                BSplinesThetaRefined>, // boundary at r=0
-        ddc::NullExtrapolationRule, // boundary at rmax
-        ddc::PeriodicExtrapolationRule<Theta>,
-        ddc::PeriodicExtrapolationRule<Theta>>;
+        ddc::detail::TypeSeq<BSplinesRRefined, BSplinesThetaRefined>,
+        ddc::detail::TypeSeq<GridRRefined, GridThetaRefined>,
+        ddc::detail::TypeSeq<
+                AcrossTheOriginExtrapolationRule<
+                        BSplinesRRefined,
+                        BSplinesThetaRefined>, // boundary at r=0
+                ddc::NullExtrapolationRule, // boundary at rmax
+                ddc::PeriodicExtrapolationRule<Theta>,
+                ddc::PeriodicExtrapolationRule<Theta>>>;
 
 using SplineRThetaBuilderUniform = ddc::SplineBuilder2D<
         Kokkos::DefaultExecutionSpace,
@@ -141,19 +139,18 @@ using SplineRThetaBuilderUniform = ddc::SplineBuilder2D<
         SplineThetaClosure,
         ddc::SplineSolver::LAPACK>;
 
-using SplineRThetaEvaluatorUniform = ddc::SplineEvaluator2D<
+using SplineRThetaEvaluatorUniform = ddc::SplineEvaluatorND<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
-        BSplinesRUniform,
-        BSplinesTheta,
-        GridR,
-        GridTheta,
-        AcrossTheOriginExtrapolationRule<
-                BSplinesRUniform,
-                BSplinesTheta>, // boundary at r=0
-        ddc::NullExtrapolationRule, // boundary at rmax
-        ddc::PeriodicExtrapolationRule<Theta>,
-        ddc::PeriodicExtrapolationRule<Theta>>;
+        ddc::detail::TypeSeq<BSplinesRUniform, BSplinesTheta>,
+        ddc::detail::TypeSeq<GridR, GridTheta>,
+        ddc::detail::TypeSeq<
+                AcrossTheOriginExtrapolationRule<
+                        BSplinesRUniform,
+                        BSplinesTheta>, // boundary at r=0
+                ddc::NullExtrapolationRule, // boundary at rmax
+                ddc::PeriodicExtrapolationRule<Theta>,
+                ddc::PeriodicExtrapolationRule<Theta>>>;
 
 KOKKOS_INLINE_FUNCTION double test_polynomial(double r)
 {

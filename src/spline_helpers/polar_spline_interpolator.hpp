@@ -26,17 +26,16 @@ struct SplineEvaluatorSelector<
         MinExtrapolationRuleTor1,
         MaxExtrapolationRuleTor1>
 {
-    using type = ddc::SplineEvaluator2D<
+    using type = ddc::SplineEvaluatorND<
             ExecSpace,
             typename ExecSpace::memory_space,
-            BSplines1,
-            BSplines2,
-            Grid1,
-            Grid2,
-            MinExtrapolationRuleTor1,
-            MaxExtrapolationRuleTor1,
-            ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
-            ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>>;
+            ddc::detail::TypeSeq<BSplines1, BSplines2>,
+            ddc::detail::TypeSeq<Grid1, Grid2>,
+            ddc::detail::TypeSeq<
+                    MinExtrapolationRuleTor1,
+                    MaxExtrapolationRuleTor1,
+                    ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
+                    ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>>>;
 };
 
 template <
@@ -56,21 +55,18 @@ struct SplineEvaluatorSelector<
         MinExtrapolationRuleTor1,
         MaxExtrapolationRuleTor1>
 {
-    using type = ddc::SplineEvaluator3D<
+    using type = ddc::SplineEvaluatorND<
             ExecSpace,
             typename ExecSpace::memory_space,
-            BSplines1,
-            BSplines2,
-            BSplines3,
-            Grid1,
-            Grid2,
-            Grid3,
-            MinExtrapolationRuleTor1,
-            MaxExtrapolationRuleTor1,
-            ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
-            ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
-            ddc::PeriodicExtrapolationRule<typename BSplines3::continuous_dimension_type>,
-            ddc::PeriodicExtrapolationRule<typename BSplines3::continuous_dimension_type>>;
+            ddc::detail::TypeSeq<BSplines1, BSplines2, BSplines3>,
+            ddc::detail::TypeSeq<Grid1, Grid2, Grid3>,
+            ddc::detail::TypeSeq<
+                    MinExtrapolationRuleTor1,
+                    MaxExtrapolationRuleTor1,
+                    ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
+                    ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
+                    ddc::PeriodicExtrapolationRule<typename BSplines3::continuous_dimension_type>,
+                    ddc::PeriodicExtrapolationRule<typename BSplines3::continuous_dimension_type>>>;
 };
 
 template <class IdxRangeGrids>
