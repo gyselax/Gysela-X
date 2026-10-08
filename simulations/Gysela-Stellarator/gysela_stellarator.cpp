@@ -104,10 +104,8 @@ struct SplineOperators
 
 struct MagneticConfigData
 {
-    DFieldMemTor3D_host R_coord_alloc_host;
-    DFieldMemTor3D_host Z_coord_alloc_host;
     DFieldMemTor1_host safety_factor_tor1_alloc_host;
-    DVectorFieldMemTor3D_host<Rho, Theta, Phi> B_contra_alloc_host;
+    DVectorFieldMemTor3D<Rho, Theta, Phi> B_contra_alloc;
     DVectorFieldTor3D<Rho, Theta, Phi> B_contra;
     DFieldMemTor3D B_norm_alloc;
     DFieldTor3D B_norm;
@@ -115,6 +113,14 @@ struct MagneticConfigData
     DVectorField<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov;
     DVectorFieldMemSpTor3DVpar<Rho, Theta, Phi> Bstar_contra_alloc;
     DVectorFieldSpTor3DVpar<Rho, Theta, Phi> Bstar_contra;
+};
+
+// A structure containing information required to initialise the MappingData
+// But which can be deallocated after the initialisation
+struct MappingDataTmp
+{
+    DFieldMemTor3D_host R_coord_alloc_host;
+    DFieldMemTor3D_host Z_coord_alloc_host;
 };
 
 using ToroidalToCartesianMetricTensorEvaluator
@@ -278,37 +284,41 @@ void expose_mesh_to_pdi(MeshData const& mesh)
     expose_mesh_to_pdi("grid_mu", IdxRangeMu(mesh.idxrange_glob_sptor3Dv2D));
 }
 
-MagneticConfigData read_magnetic_config(MeshData const& mesh)
+std::tuple<MagneticConfigData, MappingDataTmp> read_magnetic_config(MeshData const& mesh)
 {
     MagneticConfigData mag_config {};
+    MappingDataTmp mapping_data {};
     IdxRangeTor3D idxrange_tor3d(mesh.idxrange_glob_sptor3Dv2D);
-    mag_config.R_coord_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
-    mag_config.Z_coord_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
+    mapping_data.R_coord_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
+    mapping_data.Z_coord_alloc_host = DFieldMemTor3D_host(idxrange_tor3d);
     mag_config.safety_factor_tor1_alloc_host
             = DFieldMemTor1_host(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D));
-    mag_config.B_contra_alloc_host = DVectorFieldMemTor3D_host<Rho, Theta, Phi>(idxrange_tor3d);
+    mag_config.B_contra_alloc = DVectorFieldMemTor3D<Rho, Theta, Phi>(idxrange_tor3d);
+
+    auto B_contra_alloc_host = ddcHelper::create_mirror_view_and_copy(
+            Kokkos::DefaultHostExecutionSpace(),
+            get_field(mag_config.B_contra_alloc));
 
     ddc::PdiEvent("read_initial_config")
-            .with("R_coord", mag_config.R_coord_alloc_host)
-            .with("Z_coord", mag_config.Z_coord_alloc_host)
-            .with("B_tor1_contra", ddcHelper::get<Rho>(mag_config.B_contra_alloc_host))
-            .with("B_tor2_contra", ddcHelper::get<Theta>(mag_config.B_contra_alloc_host))
-            .with("B_tor3_contra", ddcHelper::get<Phi>(mag_config.B_contra_alloc_host))
+            .with("R_coord", mapping_data.R_coord_alloc_host)
+            .with("Z_coord", mapping_data.Z_coord_alloc_host)
+            .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_alloc_host))
+            .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_alloc_host))
+            .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host))
             .with("safety_factor_tor1", mag_config.safety_factor_tor1_alloc_host);
 
-    auto B_contra_alloc = ddcHelper::create_mirror_view_and_copy(
-            Kokkos::DefaultExecutionSpace(),
-            get_field(mag_config.B_contra_alloc_host));
+    ddcHelper::deepcopy(get_field(mag_config.B_contra_alloc), get_const_field(B_contra_alloc_host));
 
-    mag_config.B_contra = DVectorFieldTor3D<Rho, Theta, Phi>(get_field(B_contra_alloc));
+    mag_config.B_contra = DVectorFieldTor3D<Rho, Theta, Phi>(get_field(mag_config.B_contra_alloc));
 
-    return mag_config;
+    return std::make_tuple(std::move(mag_config), std::move(mapping_data));
 }
 
 MappingData initialise_mapping_and_metric(
         MeshData const& mesh,
         SplineOperators const& splines,
-        MagneticConfigData const& mag_config)
+        MagneticConfigData const& mag_config,
+        MappingDataTmp const& mapping_data_tmp)
 {
     ddc::NullExtrapolationRule extrapolation_placeholder;
     //AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
@@ -320,14 +330,16 @@ MappingData initialise_mapping_and_metric(
 
     // Build (X, Y, Z)(tor3D)
     DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<X, Y, Z>> XYZ_coord_alloc(
-            get_idx_range(mag_config.R_coord_alloc_host));
+            get_idx_range(mapping_data_tmp.R_coord_alloc_host));
     DVectorField<IdxRangeTor3D, VectorIndexSet<X, Y, Z>> XYZ_coord = get_field(XYZ_coord_alloc);
 
-    ddc::parallel_deepcopy(ddcHelper::get<Z>(XYZ_coord), get_field(mag_config.Z_coord_alloc_host));
+    ddc::parallel_deepcopy(
+            ddcHelper::get<Z>(XYZ_coord),
+            get_field(mapping_data_tmp.Z_coord_alloc_host));
 
     auto R_coord_alloc = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
-            get_field(mag_config.R_coord_alloc_host));
+            get_field(mapping_data_tmp.R_coord_alloc_host));
     DConstFieldTor3D R_coord = get_const_field(R_coord_alloc);
 
     const std::source_location location = std::source_location::current();
@@ -369,7 +381,7 @@ void compute_B_norm_and_gradB(
 {
     // B_norm is already read from the NetCDF file in read_magnetic_config.
     // Allocate device memory and copy from host.
-    mag_config.B_norm_alloc = DFieldMemTor3D(get_idx_range(mag_config.R_coord_alloc_host));
+    mag_config.B_norm_alloc = DFieldMemTor3D(get_idx_range(mag_config.B_contra_alloc));
     mag_config.B_norm = DFieldTor3D(get_field(mag_config.B_norm_alloc));
     // TODO: compute B_norm
 
@@ -593,10 +605,11 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
     expose_mesh_to_pdi(mesh);
 
     // Read magnetic configuration
-    MagneticConfigData mag_config = read_magnetic_config(mesh);
+    auto [mag_config, mapping_data_tmp] = read_magnetic_config(mesh);
 
     // Initialise mapping and metric
-    MappingData mapping_data = initialise_mapping_and_metric(mesh, splines, mag_config);
+    MappingData mapping_data
+            = initialise_mapping_and_metric(mesh, splines, mag_config, mapping_data_tmp);
 
     // Compute B_norm, gradB, and Bstar
     compute_B_norm_and_gradB(mag_config, mapping_data, mesh);

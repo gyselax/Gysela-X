@@ -28,8 +28,8 @@ bool constexpr BSUniformVpar = true;
 template <class Dim, int BSDegree, bool Uniform>
 using BSplineSuperclass = std::conditional_t<
         Uniform,
-        ddc::UniformBSplines<Dim, BSDegree>,
-        ddc::NonUniformBSplines<Dim, BSDegree>>;
+        ddc::UniformBSplines<Dim, BSDegree, Dim::PERIODIC>,
+        ddc::NonUniformBSplines<Dim, BSDegree, Dim::PERIODIC>>;
 
 struct BSplinesTor1 : BSplineSuperclass<Tor1, BSDegreeTor1, BSUniformTor1>
 {

@@ -20,7 +20,7 @@ class PolarSplineFEMAdapter : public IPolarPoissonLikeSolver<IdxRangeTor2D, IdxR
 {
 public:
     /// The radial component of the polar bsplines.
-    struct PolarBSplinesTor1 : ddc::NonUniformBSplines<Tor1, BSDegreeTor1>
+    struct PolarBSplinesTor1 : ddc::NonUniformBSplines<Tor1, BSDegreeTor1, Tor1::PERIODIC>
     {
     };
 
