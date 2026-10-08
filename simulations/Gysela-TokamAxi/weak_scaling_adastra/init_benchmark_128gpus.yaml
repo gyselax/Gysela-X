@@ -1,0 +1,37 @@
+Mesh:
+  npts_tor1: 512     # number of interpolation points in the radial direction
+  npts_tor2: 1024    # number of interpolation points in the poloidal direction
+  npts_vpar: 256     # number of interpolation points in the parallel velocity direction
+  npts_mu:   128     # number of interpolation points in the adiabatic invariant direction
+
+  max_tor1: 1.0
+  max_vpar: 7.0
+  max_mu: 12.0
+
+Geometry:
+  rhostar : 0.00625   # minor radius normalised to the reference Larmor radius
+  aspect_ratio : 10.0 # major radius / minor radius
+  kappa : 1.          # Elongation
+  delta : 0.          # Triangularity
+  option : "parabolic" # profile option for q profile
+  q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
+  qa : 1.0            # safety factor at the edge (parabolic profile)
+  beta : 0.0          # beta = p*mu0 / B**2
+  Shafranov_shift : False # Shafranov shift activation
+  thetastar : False   # Use thetastar (straight-field-line) coordinates. Not supported with gvec.
+
+SpeciesInfo:
+  - name: 'electron'
+    charge: -1.
+    mass: 0.00062500000000000000
+    N_min : 1.0      # minimum density, assuming a parabolic decreasing profile
+    T_min : 1.0      # minimum temperature, assuming a parabolic decreasing profile
+  - name: 'ion'
+    charge: 1.
+    mass: 1.
+    N_min : 1.0      # minimum density, assuming a parabolic decreasing profile
+    T_min : 1.0      # minimum temperature, assuming a parabolic decreasing profile 
+
+Electric_perturbation:
+  amplitude: 0.007
+  radial_mode_number: 0
