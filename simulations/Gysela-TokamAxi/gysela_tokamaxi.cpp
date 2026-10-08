@@ -618,7 +618,8 @@ int main(int argc, char** argv)
                 gmgpolar::ExtrapolationType::NONE,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
-                std::optional(false)); // Logging
+                std::optional(false), // Logging
+                std::optional(GkoMatrixResidualNorm::INF)); // Residual norm
         break;
     }
     poisson_solver->update_coefficients(
