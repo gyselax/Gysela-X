@@ -615,7 +615,7 @@ int main(int argc, char** argv)
         poisson_solver = std::make_unique<GMGSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
                 spline_interpolator_tor2d,
-                ExtrapolationType::NONE,
+                gmgpolar::ExtrapolationType::NONE,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false)); // Logging

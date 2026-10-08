@@ -58,9 +58,9 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     m_polar_spline_interpolator_tor2d = std::make_unique<PolarSplineTor2DInterpolator>(
             m_idx_range_interpolation_grid,
             m_centre_bound,
-            m_spline_evaluator_tor2d.upper_extrapolation_rule_dim_1(),
-            m_spline_evaluator_tor2d.lower_extrapolation_rule_dim_2(),
-            m_spline_evaluator_tor2d.upper_extrapolation_rule_dim_2());
+            m_spline_evaluator_tor2d.template upper_extrapolation_rule<0>(),
+            m_spline_evaluator_tor2d.template lower_extrapolation_rule<1>(),
+            m_spline_evaluator_tor2d.template upper_extrapolation_rule<1>());
 
     // Find R/Z at the interpolation points that are relevant for the polar splines
     DVectorFieldMem<IdxRange<PolarGridTor1, GridTor2>, VectorIndexSet<R, Z>> coord_alloc(
