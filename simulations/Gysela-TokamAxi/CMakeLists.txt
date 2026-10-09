@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT
 
 add_executable(Gysela-TokamAxi
+    magnetconfig_tokamaxi.cpp
     mapping_tokamaxi.cpp
+    mesh_tokamaxi.cpp
     gysela_tokamaxi.cpp
 )
 
