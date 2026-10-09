@@ -1,26 +1,25 @@
 // SPDX-License-Identifier: MIT
 #include <cmath>
 #include <iostream>
-#include <sstream>
 
 #include <ddc/ddc.hpp>
 
+#include "ddc_aliases_tokamaxi.hpp"
 #include "io_helpers.hpp"
 #include "mapping_tokamaxi.hpp"
 
-using std::cerr;
-using std::cout;
-using std::endl;
 
-
-MappingData initialise_mapping_and_metric(
-        SplineTor2DBuilder const& spline_builder_tor2d,
-        SplineTor2DEvaluator const& spline_evaluator_tor2d,
-        DConstFieldTor2D_host const& R_coord_alloc_host,
-        DConstFieldTor2D_host const& Z_coord_alloc_host,
+MappingData initialise_mapping(
+        IdxRangeTor2D const& idxrange_glob_tor2d,
+        SplineTor2DInterpolator const& spline_interpolator_tor2d,
         ToroidalToCartesianMetricTensorEvaluator::StorageMemType& precomputed_metric_alloc)
 {
-    VectorSplineTor2DMem<R, Z> spline_RZ_alloc(get_spline_idx_range(spline_builder_tor2d));
+    DFieldMemTor2D_host R_coord_alloc_host("R_coord_host", idxrange_glob_tor2d);
+    DFieldMemTor2D_host Z_coord_alloc_host("Z_coord_host", idxrange_glob_tor2d);
+
+    ddc::PdiEvent("read_mapping")
+            .with("R_coord", R_coord_alloc_host)
+            .with("Z_coord", Z_coord_alloc_host);
 
     auto R_coord = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
@@ -28,31 +27,50 @@ MappingData initialise_mapping_and_metric(
     auto Z_coord = ddc::create_mirror_view_and_copy(
             Kokkos::DefaultExecutionSpace(),
             get_field(Z_coord_alloc_host));
+
     IdxRangeTor2D idxrange_RZ_tor2d = get_idx_range(R_coord);
     IdxRangeTor1 idxrange_RZ_tor1(idxrange_RZ_tor2d);
     IdxRangeTor2 idxrange_RZ_tor2(idxrange_RZ_tor2d);
 
+    VectorSplineTor2DMem<R, Z> spline_RZ_alloc(
+            get_spline_idx_range(spline_interpolator_tor2d.get_builder()));
     VectorSplineTor2D<R, Z> spline_RZ = get_field(spline_RZ_alloc);
-    spline_builder_tor2d(ddcHelper::get<R>(spline_RZ), get_const_field(R_coord));
-    spline_builder_tor2d(ddcHelper::get<Z>(spline_RZ), get_const_field(Z_coord));
+    spline_interpolator_tor2d.get_builder()(ddcHelper::get<R>(spline_RZ), get_const_field(R_coord));
+    spline_interpolator_tor2d.get_builder()(ddcHelper::get<Z>(spline_RZ), get_const_field(Z_coord));
     IdxRangeTor1 idxrange_tor1_centre(idxrange_RZ_tor1.front(), IdxStepTor1(0));
     IdxRangeTor2D idxrange_glob_singular_point(idxrange_tor1_centre, idxrange_RZ_tor2);
 
-    const Curvilinear2DToRZ mapping_tor2d_to_RZ(spline_RZ, spline_evaluator_tor2d);
+    const Curvilinear2DToRZ
+            mapping_tor2d_to_RZ(spline_RZ, spline_interpolator_tor2d.get_evaluator());
 
     ToroidalAxiToCartesianMapping mapping_tor3d_to_cartesian(mapping_tor2d_to_RZ);
     ToroidalToCartesianMetricTensorEvaluator
             get_metric_tor3d_to_cartesian(mapping_tor3d_to_cartesian, precomputed_metric_alloc);
 
+    // Pre-computed Jacobian
+    DFieldMemTor2D jacobian_alloc("jacobian", idxrange_glob_tor2d);
+    DFieldTor2D jacobian = get_field(jacobian_alloc);
+    const std::source_location location = std::source_location::current();
+    ddc::parallel_for_each(
+            location.function_name(),
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_glob_tor2d,
+            KOKKOS_LAMBDA(IdxTor2D const idx_B) {
+                auto const coord_point = ddc::coordinate(idx_B);
+                jacobian(idx_B) = mapping_tor3d_to_cartesian.jacobian(coord_point);
+            });
+
     return {std::move(spline_RZ_alloc),
             std::move(idxrange_RZ_tor2d),
             std::move(mapping_tor2d_to_RZ),
             std::move(mapping_tor3d_to_cartesian),
-            std::move(get_metric_tor3d_to_cartesian)};
+            std::move(get_metric_tor3d_to_cartesian),
+            std::move(jacobian_alloc),
+            std::move(jacobian)};
 }
 
 
-void io_mapping(MappingData const& mapping_data)
+void PDIplot_mapping(MappingData const& mapping_data)
 {
     DFieldMemTor2D Jacobian_determinant_alloc(mapping_data.idxrange_RZ_tor2D);
     DFieldTor2D Jacobian_determinant(get_field(Jacobian_determinant_alloc));
