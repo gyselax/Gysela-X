@@ -453,6 +453,7 @@ int main(int argc, char** argv)
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false), // Logging
+                std::nullopt, // preconditioner block size
                 std::optional(GkoMatrixResidualNorm::INF)); // Residual norm
         break;
     case PoissonSolverType::GMGPOLAR:
