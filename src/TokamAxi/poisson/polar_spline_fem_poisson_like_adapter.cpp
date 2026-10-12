@@ -6,7 +6,8 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
         std::optional<int> max_iter,
         std::optional<double> res_tol,
         std::optional<bool> batch_solver_logger,
-        std::optional<int> preconditioner_max_block_size)
+        std::optional<int> preconditioner_max_block_size,
+        std::optional<GkoMatrixResidualNorm> residual_norm)
     : m_spline_builder_tor2d(spline_interpolator_tor2d.get_builder())
     , m_spline_evaluator_tor2d(spline_interpolator_tor2d.get_evaluator())
     , m_polar_spline_evaluator(m_centre_bound)
@@ -98,7 +99,8 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
             max_iter,
             res_tol,
             batch_solver_logger,
-            preconditioner_max_block_size);
+            preconditioner_max_block_size,
+            residual_norm);
 }
 
 void PolarSplineFEMAdapter::update_coefficients(
