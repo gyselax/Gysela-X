@@ -270,7 +270,8 @@ public:
         } else if constexpr (std::is_same_v<IndexTag1, Z> && std::is_same_v<IndexTag2, Theta_cov>) {
             //Compute the (3,2) coefficient of the Jacobian matrix, i.e J^z_theta.
             return m_mapping_rhotheta_to_RZ.template jacobian_component<Z, Theta_cov>(coord2d);
-        } else if constexpr (std::is_same_v<IndexTag1, Z> && std::is_same_v<IndexTag2, Phi_cov>) {
+        } else {
+            static_assert(std::is_same_v<IndexTag1, Z> && std::is_same_v<IndexTag2, Phi_cov>);
             //Compute the (3,3) coefficient of the Jacobian matrix, i.e J^z_phi.
             return 0;
         }

@@ -3,7 +3,6 @@
 
 #include "central_fdm_partial_derivatives.hpp"
 #include "ddc_aliases.hpp"
-#include "deriv_details.hpp"
 #include "lagrange_basis_non_uniform.hpp"
 #include "lagrange_basis_uniform.hpp"
 #include "lagrange_evaluator.hpp"
@@ -256,7 +255,7 @@ public:
         using IdxRangeDRBatch = batched_derivs_domain_type1<IdxRangeBatched>;
         using IdxRangeBatchBuilder
                 = InternalSplineBuilder3D::template batch_domain_type<IdxRangeBatched>;
-        using IdxRangeBatch = detail::combine_t<IdxRangeBatchBuilder, IdxRange<GridTor3>>;
+        using IdxRangeBatch = ddc::combine_t<IdxRangeBatchBuilder, IdxRange<GridTor3>>;
         using IdxRangeRBatch = ddc::remove_dims_of_t<IdxRangeBatched, GridTor1>;
         using IdxBatch = typename IdxRangeBatch::discrete_element_type;
         using IdxRBatch = typename IdxRangeRBatch::discrete_element_type;

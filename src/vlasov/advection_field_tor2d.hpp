@@ -8,7 +8,6 @@
 #include "coordinates_torus.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases.hpp"
-#include "deriv_details.hpp"
 #include "geometry_torus.hpp"
 #include "indexed_tensor.hpp"
 #include "species_info.hpp"
@@ -31,7 +30,7 @@ class AdvectionFieldTor2D
     static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldRhoTheta>);
 
 private:
-    using IdxRangeBstar = detail::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
+    using IdxRangeBstar = ddc::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldRhoTheta = typename IdxRangeAdvecFieldRhoTheta::discrete_element_type;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
