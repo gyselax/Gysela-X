@@ -452,7 +452,9 @@ int main(int argc, char** argv)
                 spline_interpolator_tor2d,
                 std::optional(1000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
-                std::optional(false)); // Logging
+                std::optional(false), // Logging
+                std::nullopt, // preconditioner block size
+                std::optional(GkoMatrixResidualNorm::INF)); // Residual norm
         break;
     case PoissonSolverType::GMGPOLAR:
         poisson_solver = std::make_unique<GMGSolver>(

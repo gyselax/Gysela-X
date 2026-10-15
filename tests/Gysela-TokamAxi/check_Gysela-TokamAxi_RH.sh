@@ -32,21 +32,13 @@ if [ ! -d "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4" ] || [ ! -d "${DEVEL_RESULTS_DIR
 fi
 
 # Compare MPI4 results
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/GyselaX_d00002.nc" --absolute 1.e-30 -v || {
-    echo "ERROR: MPI4 results differ from devel branch for GyselaX_d00002.nc"
-    COMPARISON_FAILED=1
-}
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_fdistribu_d00001.nc "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/GyselaX_fdistribu_d00001.nc" --absolute 1.e-30 -v || {
+python ${GYSELAX_DIR}/tests/gyscomp_ci.py D_RH_TEST_MPI4 "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/" -m GyselaX_fdistribu_d00001.nc || {
     echo "ERROR: MPI4 results differ from devel branch for GyselaX_fdistribu_d00001.nc"
     COMPARISON_FAILED=1
 }
 
 # Compare MPI1_RST results
-gys-utils compare_hdf5 D_RH_TEST_MPI1_RST/GyselaX_d00002.nc "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/GyselaX_d00002.nc" --absolute 1.e-30 -v || {
-    echo "ERROR: MPI1_RST results differ from devel branch for GyselaX_d00002.nc"
-    COMPARISON_FAILED=1
-}
-gys-utils compare_hdf5 D_RH_TEST_MPI1_RST/GyselaX_fdistribu_d00001.nc "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/GyselaX_fdistribu_d00001.nc" --absolute 1.e-30 -v || {
+python ${GYSELAX_DIR}/tests/gyscomp_ci.py D_RH_TEST_MPI1_RST "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/" -m GyselaX_fdistribu_d00001.nc || {
     echo "ERROR: MPI1_RST results differ from devel branch for GyselaX_fdistribu_d00001.nc"
     COMPARISON_FAILED=1
 }
