@@ -8,7 +8,6 @@
 #include "coordinates_cylindrical.hpp"
 #include "coordinates_torus.hpp"
 #include "ddc_aliases.hpp"
-#include "deriv_details.hpp"
 #include "geometry_torus.hpp"
 #include "geometry_velocity.hpp"
 #include "metric_tensor_evaluator.hpp"
@@ -37,7 +36,7 @@ private:
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using CoordSpatial = ddc::coordinate_of_t<IdxSpatial>;
 
-    using IdxRangeBstar = detail::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
+    using IdxRangeBstar = ddc::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
