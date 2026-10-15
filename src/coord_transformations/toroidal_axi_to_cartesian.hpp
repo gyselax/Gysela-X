@@ -380,7 +380,8 @@ public:
         } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Y>) {
             //Compute the (3,2) coefficient of the inverse Jacobian matrix, i.e J^phi_y.
             return -cos_phi / varR;
-        } else if constexpr (std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Z>) {
+        } else {
+            static_assert(std::is_same_v<IndexTag1, Phi> && std::is_same_v<IndexTag2, Z>);
             //Compute the (3,3) coefficient of the inverse Jacobian matrix, i.e J^phi_z.
             return 0;
         }
