@@ -16,12 +16,13 @@ target_link_libraries("poisson_tokamaxi"
     DDC::core
     gyselalibxx::data_types
     gyselalibxx::coord_transformations
+    gyselalibxx::gyroaverage
     gyselalibxx::pde_solvers
     gyselalibxx::speciesinfo
     gyselalibxx::utils
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
-    gyselax::math_tools_tokamaxi
+    gyselax::gyrokinetics_tokamaxi
     gyselax::timers_gyselax
 )
 

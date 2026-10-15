@@ -8,6 +8,7 @@
 #include "magnetconfig_tokamaxi.hpp"
 
 
+
 MagnetConfigData initialise_magnetic_config(
         IdxRangeSpTor2D const& idxrange_glob_sptor2d,
         MappingData const& mapping_data,

@@ -32,8 +32,8 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
 void VparTor2DVparVlasovSolver::operator()(
         DFieldSpTor2DV2D const fdistribu_sptor2Dv2D_tor2Dsplit,
         DFieldSpV2DTor2D const fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-        DConstFieldTor2D const electrostatic_potential,
-        DVectorConstFieldTor2D_cov const gradPhi_cov,
+        DVectorConstFieldSpTor2DMu_cov const grad_gyroPhi_cov_tor2Dsplit,
+        DVectorConstFieldSpMuTor2D_cov const grad_gyroPhi_cov_v2Dsplit,
         double const dt,
         Timers& timers) const
 {
@@ -82,7 +82,7 @@ void VparTor2DVparVlasovSolver::operator()(
     //------------------------------------------------------
     // --> Computation of the advection field for vpar advection
     Kokkos::Profiling::pushRegion("(GX) Advection vpar coeffs");
-    m_advectionfield_vpar(advecfield_vpar, gradPhi_cov);
+    m_advectionfield_vpar(advecfield_vpar, grad_gyroPhi_cov_tor2Dsplit);
     timers.log("Vlasov equation/advection coeffs (vpar)", wtime);
     Kokkos::Profiling::popRegion();
 
@@ -140,7 +140,10 @@ void VparTor2DVparVlasovSolver::operator()(
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
         Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
-        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov, m_separated_parallel_advection);
+        m_advectionfield_tor2d(
+                advecfield_tor2d,
+                grad_gyroPhi_cov_v2Dsplit,
+                m_separated_parallel_advection);
         timers.log("Vlasov equation/advection coeffs", wtime);
         Kokkos::Profiling::popRegion();
 
@@ -166,7 +169,10 @@ void VparTor2DVparVlasovSolver::operator()(
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
         Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
-        m_advectionfield_tor2d(advecfield_tor2d, gradPhi_cov, m_separated_parallel_advection);
+        m_advectionfield_tor2d(
+                advecfield_tor2d,
+                grad_gyroPhi_cov_v2Dsplit,
+                m_separated_parallel_advection);
         timers.log("Vlasov equation/advection coeffs (2D)", wtime);
         Kokkos::Profiling::popRegion();
 

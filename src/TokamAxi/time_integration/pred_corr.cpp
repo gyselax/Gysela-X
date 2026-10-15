@@ -50,10 +50,20 @@ void PredCorr::operator()(
     //---------------------------------------------------------------------
     //-- Allocate data
     //---------------------------------------------------------------------
-    DVectorFieldMem<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov_alloc(
-            idxrange_tor2D);
-    DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradPhi_cov
-            = get_field(gradPhi_cov_alloc);
+    // Electric potential distributed in space
+    IdxRangeSpTor2DMu idxrange_sptor2dmu_tor2Dsplit(
+            get_idx_range(fdistribu_tn_sptor2Dv2D_tor2Dsplit));
+    DVectorFieldMem<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+            gradPhi_cov_tor2Dsplit_alloc("gradPhi_cov_tor2Dsplit", idxrange_sptor2dmu_tor2Dsplit);
+    DVectorField<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+            gradPhi_cov_tor2Dsplit = get_field(gradPhi_cov_tor2Dsplit_alloc);
+    // Electric potential distributed in velocity
+    IdxRangeSpMuTor2D idxrange_spmutor2d_v2Dsplit(
+            get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
+    DVectorFieldMem<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+            gradPhi_cov_v2Dsplit_alloc("gradPhi_cov_v2Dsplit", idxrange_spmutor2d_v2Dsplit);
+    DVectorField<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
+            gradPhi_cov_v2Dsplit = get_field(gradPhi_cov_v2Dsplit_alloc);
 
     //---------------------------------------------------------------------
     //-- Step 0 : Compute electrostatic potential and its derivatives
@@ -63,7 +73,8 @@ void PredCorr::operator()(
     auto wtime = Timers::get_time();
     m_qn_solver(
             electrostatic_potential,
-            gradPhi_cov,
+            gradPhi_cov_tor2Dsplit,
+            gradPhi_cov_v2Dsplit,
             get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
             timers_timestepper);
     timers_timestepper.log("QN equation", wtime);
@@ -116,8 +127,8 @@ void PredCorr::operator()(
             m_vlasov_solver(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_buffer_spv2Dtor2D_v2Dsplit,
-                    get_const_field(electrostatic_potential),
-                    get_const_field(gradPhi_cov),
+                    get_const_field(gradPhi_cov_tor2Dsplit),
+                    get_const_field(gradPhi_cov_v2Dsplit),
                     effectivedt,
                     timers_timestepper);
             timers_timestepper.log("Vlasov equation", wtime);
@@ -125,7 +136,8 @@ void PredCorr::operator()(
             //--> Poisson solver
             m_qn_solver(
                     electrostatic_potential,
-                    gradPhi_cov,
+                    gradPhi_cov_tor2Dsplit,
+                    gradPhi_cov_v2Dsplit,
                     get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
                     timers_timestepper);
             timers_timestepper.log("QN equation", wtime);

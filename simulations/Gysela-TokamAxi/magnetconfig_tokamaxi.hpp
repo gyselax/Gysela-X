@@ -6,8 +6,10 @@
 #include <ddc/ddc.hpp>
 
 #include "geometry_tokamaxi.hpp"
-#include "gradient_tokamaxi.hpp"
+#include "gradient_creator.hpp"
 #include "mapping_tokamaxi.hpp"
+
+using GradientCovTokamAxi = GradientCreator<IdxRangeTor2D, Rho, Theta, Phi>;
 
 // A structure containing information required to initialise the magnetic configuration on Device
 struct MagnetConfigData

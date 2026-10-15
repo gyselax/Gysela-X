@@ -13,6 +13,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselalibxx::advection
     gyselalibxx::collisions
     gyselalibxx::coord_transformations
+    gyselalibxx::gyroaverage
     gyselalibxx::interpolation
     gyselalibxx::io
     gyselalibxx::mpi_parallelisation
@@ -27,7 +28,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselax::fluidmoments_gyselax
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
-    gyselax::math_tools_tokamaxi
+    gyselax::gyrokinetics_tokamaxi
     gyselax::poisson_tokamaxi
     gyselax::time_integration_tokamaxi
     gyselax::vlasov_tokamaxi

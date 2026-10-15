@@ -139,8 +139,8 @@ public:
      * @param[in] interpolation_domain
      *              The index range of the grid on which the interpolation points are defined.
      */
-    PolarSplineBuilder2D(IdxRangeTor2D const& interpolation_domain)
-        : m_builder(interpolation_domain)
+    PolarSplineBuilder2D(std::string const& label, IdxRangeTor2D const& interpolation_domain)
+        : m_builder(label, interpolation_domain)
     {
         IdxRange<GridTor1> idx_range_r(interpolation_domain);
         IdxRange<GridTor1> lagrange_idx_range_r(

@@ -37,8 +37,11 @@ private:
     using CoordSpatial = ddc::coordinate_of_t<IdxSpatial>;
 
     using IdxRangeBstar = ddc::combine_t<IdxRange<Species>, IdxRangeB, IdxRange<GridVpar>>;
+    using IdxRangeGradGryoPhi
+            = ddc::combine_t<IdxRange<Species>, IdxRangeSpatial, IdxRange<GridMu>>;
     using IdxAdvecFieldVpar = typename IdxRangeAdvecFieldVpar::discrete_element_type;
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
+    using IdxGradGryoPhi = typename IdxRangeGradGryoPhi::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
     using BstarOp = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
 
@@ -81,16 +84,18 @@ public:
      * @brief Computes the coefficient for the advection in vpar at a given mesh point.
      *
      * @param[in] isptor2dv2d Index of that point.
-     * @param[in] gradPhi_cov Covariant gradient of Phi.
+     * @param[in] grad_gyroPhi_cov_tor2Dsplit Covariant gradient of the gyroaverage of Phi, distributed in space.
      *
      * @return advecfield_point Advection coefficient.
      */
     KOKKOS_FUNCTION double operator()(
             IdxFull const isptor2dv2d,
-            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeGradGryoPhi, Tor3DBasis_cov> const
+                    grad_gyroPhi_cov_tor2Dsplit) const
     {
         IdxSpatial itor2d(isptor2dv2d);
         IdxBstar idx_Bstar(isptor2dv2d);
+        IdxGradGryoPhi idx_gradPhi(isptor2dv2d);
 
         DTensor<Tor3DBasis_cov, Tor3DBasis_cov> const metric = m_get_metric(itor2d);
         double const jacobian = m_jacobian(itor2d);
@@ -108,9 +113,10 @@ public:
         double bstars_dot_gradB
                 = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradB_cov_point));
         //--> bstar.gradPhi
-        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const gradPhi_cov_point = gradPhi_cov(itor2d);
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const grad_gyroPhi_cov_point
+                = grad_gyroPhi_cov_tor2Dsplit(idx_gradPhi);
         double bstars_dot_gradPhi
-                = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradPhi_cov_point));
+                = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(grad_gyroPhi_cov_point));
 
         //--> vE.gradB
         double const coeff = 1 / (B_norm_point * jacobian * Bstar_parallel_point);
@@ -118,19 +124,19 @@ public:
                 = coeff
                   * (ddcHelper::get<Tor1_cov>(gradB_cov_point)
                              * (ddcHelper::get<Tor2_cov>(B_cov_point)
-                                        * ddcHelper::get<Tor3_cov>(gradPhi_cov_point)
+                                        * ddcHelper::get<Tor3_cov>(grad_gyroPhi_cov_point)
                                 - ddcHelper::get<Tor3_cov>(B_cov_point)
-                                          * ddcHelper::get<Tor2_cov>(gradPhi_cov_point))
+                                          * ddcHelper::get<Tor2_cov>(grad_gyroPhi_cov_point))
                      + ddcHelper::get<Tor2_cov>(gradB_cov_point)
                                * (ddcHelper::get<Tor3_cov>(B_cov_point)
-                                          * ddcHelper::get<Tor1_cov>(gradPhi_cov_point)
+                                          * ddcHelper::get<Tor1_cov>(grad_gyroPhi_cov_point)
                                   - ddcHelper::get<Tor1_cov>(B_cov_point)
-                                            * ddcHelper::get<Tor3_cov>(gradPhi_cov_point))
+                                            * ddcHelper::get<Tor3_cov>(grad_gyroPhi_cov_point))
                      + ddcHelper::get<Tor3_cov>(gradB_cov_point)
                                * (ddcHelper::get<Tor1_cov>(B_cov_point)
-                                          * ddcHelper::get<Tor2_cov>(gradPhi_cov_point)
+                                          * ddcHelper::get<Tor2_cov>(grad_gyroPhi_cov_point)
                                   - ddcHelper::get<Tor2_cov>(B_cov_point)
-                                            * ddcHelper::get<Tor1_cov>(gradPhi_cov_point)));
+                                            * ddcHelper::get<Tor1_cov>(grad_gyroPhi_cov_point)));
 
         //--> Return:  - mus / sqrt(hat_As) * bstars.gradB -
         //             hat_Zs / sqrt(hat_As) * bstars.gradPhi + vpars * vE.gradB / B_norm
@@ -150,11 +156,12 @@ public:
      * @brief Computes the coefficient for the advection in vpar on the whole mesh.
      *
      * @param[out] advectionfield_vpar Field to be filled.
-     * @param[in] gradPhi_cov Covariant gradient of Phi.
+     * @param[in] grad_gyroPhi_cov_tor2Dsplit Covariant gradient of the gyroaverage of Phi, distributed in space.
      */
     void operator()(
             Field<double, IdxRangeAdvecFieldVpar> advectionfield_vpar,
-            DVectorConstField<IdxRangeSpatial, Tor3DBasis_cov> const gradPhi_cov) const
+            DVectorConstField<IdxRangeGradGryoPhi, Tor3DBasis_cov> const
+                    grad_gyroPhi_cov_tor2Dsplit) const
     {
         IdxRangeAdvecFieldVpar idxrange_advecvpar = get_idx_range(advectionfield_vpar);
 
@@ -165,7 +172,7 @@ public:
                 idxrange_advecvpar,
                 KOKKOS_CLASS_LAMBDA(IdxAdvecFieldVpar const idx_advecfieldvpar) {
                     advectionfield_vpar(idx_advecfieldvpar)
-                            = (*this)(idx_advecfieldvpar, gradPhi_cov);
+                            = (*this)(idx_advecfieldvpar, grad_gyroPhi_cov_tor2Dsplit);
                 });
     }
 };

@@ -254,7 +254,7 @@ SplineOperators initialise_splines(MeshData const& mesh)
     // - Tor2D builder/evaluator: 2D (Tor1, Tor2) for metric tensor and mapping construction
     // - Vpar builder/evaluator: 1D batched over the 5D split domain (Sp, Tor1, Tor2, Tor3, Mu)
     return SplineOperators {
-            SplineTor2DBuilder(IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
+            SplineTor2DBuilder("spline tor2d", IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
             SplineTor2DEvaluator(
                     extrapolation_tor1_min,
                     extrapolation_tor1_max,

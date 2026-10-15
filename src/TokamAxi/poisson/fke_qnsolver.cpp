@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 #include <complex>
+#include <iomanip>
 
 #include <ddc/ddc.hpp>
 
@@ -38,20 +39,22 @@ void FKEQNSolver::compute_alpha_beta(
     ddc::parallel_fill(coeff_beta, 0.);
 }
 
-
 FKEQNSolver::FKEQNSolver(
         IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
         ChargeDensityCalculator const& compute_rhs,
-        GradientCovTokamAxi const& gradient_cov)
+        GradientGyro const& gradient_gyro)
     : m_poisson_solver(poisson_solver)
     , m_compute_rhs(compute_rhs)
-    , m_gradient_cov(gradient_cov)
+    , m_gradient_gyro(gradient_gyro)
 {
 }
 
 void FKEQNSolver::operator()(
-        DFieldTor2D electrostatic_potential,
-        DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> grad_elecpot_cov,
+        DFieldTor2D const& electrostatic_potential,
+        DVectorField<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
+                grad_gyropotential_cov_tor2Dsplit,
+        DVectorField<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
+                grad_gyropotential_cov_v2Dsplit,
         DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit,
         Timers& timers) const
 {
@@ -72,9 +75,12 @@ void FKEQNSolver::operator()(
     timers.log("QN equation/solve", wtime);
     Kokkos::Profiling::popRegion();
 
-    // Computation of Grad Phi covariant components (Phi being the electrostatic potential)
+    // Computation of the gradient of the gyroaveraged electric potential
     Kokkos::Profiling::pushRegion("(GX) Grad Phi");
-    m_gradient_cov(grad_elecpot_cov, get_const_field(electrostatic_potential));
+    m_gradient_gyro(
+            grad_gyropotential_cov_tor2Dsplit,
+            grad_gyropotential_cov_v2Dsplit,
+            get_const_field(electrostatic_potential));
     timers.log("QN equation/gradient Phi", wtime);
     Kokkos::Profiling::popRegion();
 }
