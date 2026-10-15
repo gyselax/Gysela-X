@@ -2,7 +2,7 @@
 
 #pragma once
 #include "charge_density_calculator.hpp"
-#include "gradient_tokamaxi.hpp"
+#include "gradient_gyro.hpp"
 #include "ipolar_poisson_like_solver.hpp"
 #include "iqnsolver.hpp"
 
@@ -21,13 +21,13 @@ class FKEQNSolver : public IQNSolver
 {
     IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& m_poisson_solver;
     ChargeDensityCalculator const& m_compute_rhs;
-    GradientCovTokamAxi const& m_gradient_cov;
+    GradientGyro const& m_gradient_gyro;
 
 public:
     /**
      * Computation of alpha and beta coefficients for LHS of QN solver
-     *  @param[inout] coeff_alpha @f$ \apha @f$ coefficients.
-     *  @param[inout] coeff_beta @f$ \beta @f$ coefficients.
+     *  @param[inout] coeff_alpha Coefficient @f$ \apha @f$.
+     *  @param[inout] coeff_beta Coefficient @f$ \beta @f$.
      *  @param[in] B_norm Norm of the magnetic field
      *  @param[in] density_sptor2d Density @f$ n_s(\rho,\theta) @f$ 
      */
@@ -39,30 +39,31 @@ public:
 
     /**
      * Construct the FKEQNSolverTokamAxi operator.
-     * @param[in] spline_builder_tor2d 2D Spline builder.
-     * @param[in] spline_evaluator_tor2d Spline evaluator.
-     * @param[in] poisson_solver The operator which solves the Poisson solver.
-     * @param[in] compute_rhs The operator which computes the charge density, the RHS of the equation.
-     * @param[in] gradient_cov The opraor which computes the gradient of the electrostatic potential.
+     * @param[in] poisson_solver Operator which solves the Poisson solver.
+     * @param[in] compute_rhs Operator which computes the charge density, the RHS of the equation.
+     * @param[in] gradient_gyro Operator which computes the gradient of the gyroaveraged electrostatic potential.
      */
     FKEQNSolver(
             IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
             ChargeDensityCalculator const& compute_rhs,
-            GradientCovTokamAxi const& gradient_cov);
+            GradientGyro const& gradient_gyro);
 
     ~FKEQNSolver() override = default;
 
-    /** @brief A QN Solver which does nothing
+    /** @brief Compute the RHS, solve, and compute the gradient of the gyroaverage
      *
-     * @param[out] electrostatic_potential The electrostatic potential, the result of the QN solver.
-     * @param[out] grad_elecpot_cov The gradient of the electrostatic potential.
-     * @param[in]  fdistribu_sptor2Dv2D_tor2Dsplit The kinetic distribution functions, distributed in space.
-     * @param[in, out] timers An object containing timers.
+     * @param[out] electrostatic_potential Electrostatic potential, the result of the QN solver.
+     * @param[out] grad_gyropotential_cov_tor2Dsplit Gradient of the gyroaveraged potential, distributed in space.
+     * @param[out] grad_gyropotential_cov_v2Dsplit Gradient of the gyroaveraged potential, distributed in velocity.
+     * @param[in] fdistribu_sptor2Dv2D_tor2Dsplit Distribution functions, distributed in space.
+     * @param[in, out] timers Object containing timers.
      */
     void operator()(
-            DFieldTor2D electrostatic_potential,
-            DVectorField<IdxRangeTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-                    grad_elecpot_cov,
+            DFieldTor2D const& electrostatic_potential,
+            DVectorField<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
+                    grad_gyropotential_cov_tor2Dsplit,
+            DVectorField<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
+                    grad_gyropotential_cov_v2Dsplit,
             DConstFieldSpTor2DV2D const& fdistribu_sptor2Dv2D_tor2Dsplit,
             Timers& timers) const override;
 };

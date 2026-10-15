@@ -8,6 +8,9 @@ Collisions:
   interspecies : true
   nu_ref : 0.
 
+Gyroaverage:
+  nb_points: 0
+
 Algorithm:
   deltat: 0.2
   nbiter: 4

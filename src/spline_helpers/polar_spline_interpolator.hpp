@@ -163,7 +163,7 @@ public:
                                Tor1,
                                IdxRangeGrids,
                                IdxRangeBSplines>(Extremity::BACK))
-        , m_builder(idx_range)
+        , m_builder("PolarSplineInterpolator", idx_range)
         , m_evaluator(build_evaluator(m_min_extrapolation1, m_max_extrapolation1))
     {
     }
@@ -174,7 +174,7 @@ public:
             MaxExtrapolationRuleTor1 const& max_extrapolation_rule1)
         : m_min_extrapolation1(min_extrapolation_rule1)
         , m_max_extrapolation1(max_extrapolation_rule1)
-        , m_builder(idx_range)
+        , m_builder("PolarSplineInterpolator", idx_range)
         , m_evaluator(build_evaluator(m_min_extrapolation1, m_max_extrapolation1))
     {
     }
