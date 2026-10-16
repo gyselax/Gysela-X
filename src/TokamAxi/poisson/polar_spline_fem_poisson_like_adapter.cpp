@@ -96,6 +96,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     m_poisson_solver = std::make_unique<PoissonSolver>(
             to_centre_mapping_tor2d_to_RZ,
             *m_polar_spline_interpolator_tor2d,
+            m_idx_range_interpolation_grid,
             max_iter,
             res_tol,
             batch_solver_logger,
