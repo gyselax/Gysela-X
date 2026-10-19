@@ -5,6 +5,7 @@
 
 #include <ddc/ddc.hpp>
 
+#include "curl_tokamaxi.hpp"
 #include "ddc_aliases_tokamaxi.hpp"
 #include "divergence_tokamaxi.hpp"
 #include "geometry_tokamaxi.hpp"
@@ -105,6 +106,38 @@ void check_divB(DConstFieldTor2D const divB)
 }
 
 
+void compare_mu0J_rotB(
+        DVectorConstFieldTor2D<Rho, Theta, Phi> const mu0J_contra,
+        DVectorConstFieldTor2D<Rho, Theta, Phi> const rotB_contra,
+        double threshold = 1.e-6)
+{
+    double max_diff_rho = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            ddcHelper::get<Rho>(mu0J_contra),
+            ddcHelper::get<Rho>(rotB_contra));
+    double max_diff_theta = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            ddcHelper::get<Theta>(mu0J_contra),
+            ddcHelper::get<Theta>(rotB_contra));
+    double max_diff_phi = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            ddcHelper::get<Phi>(mu0J_contra),
+            ddcHelper::get<Phi>(rotB_contra));
+
+    // Print results
+    std::cout << "Comparison mu0J vs rotB:" << std::endl;
+    std::cout << "  Max |mu0J^rho - rotB^rho| = " << max_diff_rho << std::endl;
+    std::cout << "  Max |mu0J^theta - rotB^theta| = " << max_diff_theta << std::endl;
+    std::cout << "  Max |mu0J^phi - rotB^phi| = " << max_diff_phi << std::endl;
+
+    // Check and warn if any component exceeds threshold
+    if (max_diff_rho > threshold || max_diff_theta > threshold || max_diff_phi > threshold) {
+        std::cerr << "WARNING: Maximum difference between mu0J and rotB exceeds threshold ("
+                  << threshold << ")" << std::endl;
+    }
+}
+
+
 
 MagnetConfigData initialise_magnetic_config(
         IdxRangeSpTor2D const& idxrange_glob_sptor2d,
@@ -119,6 +152,14 @@ MagnetConfigData initialise_magnetic_config(
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             get_const_field(mapping_data.jacobian));
+
+    CurlTokamAxi curl_contra(
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            creator_partial_derivative_phi,
+            get_const_field(mapping_data.jacobian),
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian);
 
     IdxRangeTor2D const idxrange_glob_tor2d(idxrange_glob_sptor2d);
     IdxRangeTor1 const idxrange_glob_tor1(idxrange_glob_sptor2d);
@@ -178,6 +219,21 @@ MagnetConfigData initialise_magnetic_config(
     PDI_PlotCS(magnetconfig_data.divB, "divB");
     PDI_SaveCS(magnetconfig_data.divB, "divB");
     check_divB(get_const_field(magnetconfig_data.divB));
+
+    //-------------------------------------------------------------------
+    // Pre-computation of contravariant components of rotB (curl of B)
+    //-------------------------------------------------------------------
+    magnetconfig_data.rotB_contra_alloc
+            = DVectorFieldMemTor2D<Rho, Theta, Phi>("rotB_contra", idxrange_glob_tor2d);
+    magnetconfig_data.rotB_contra = get_field(magnetconfig_data.rotB_contra_alloc);
+    curl_contra(magnetconfig_data.rotB_contra, get_const_field(magnetconfig_data.B_contra));
+    PDI_PlotCS(ddcHelper::get<Rho>(magnetconfig_data.rotB_contra), "rotB_contra_rho");
+    PDI_PlotCS(ddcHelper::get<Theta>(magnetconfig_data.rotB_contra), "rotB_contra_theta");
+    PDI_PlotCS(ddcHelper::get<Phi>(magnetconfig_data.rotB_contra), "rotB_contra_phi");
+    PDI_SaveCS(ddcHelper::get<Rho>(magnetconfig_data.rotB_contra), "rotB_contra_rho");
+    PDI_SaveCS(ddcHelper::get<Theta>(magnetconfig_data.rotB_contra), "rotB_contra_theta");
+    PDI_SaveCS(ddcHelper::get<Phi>(magnetconfig_data.rotB_contra), "rotB_contra_phi");
+    compare_mu0J_rotB(magnetconfig_data.mu0J_contra, magnetconfig_data.rotB_contra);
 
     return magnetconfig_data;
 }

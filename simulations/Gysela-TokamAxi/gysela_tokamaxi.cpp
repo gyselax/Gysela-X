@@ -352,7 +352,7 @@ int main(int argc, char** argv)
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(magnetconfig_data.B_contra),
             get_const_field(magnetconfig_data.B_norm),
-            get_const_field(magnetconfig_data.mu0J_contra));
+            get_const_field(magnetconfig_data.rotB_contra));
 
     timers_init.log("Magnetic configuration", wtime_step);
 
@@ -527,7 +527,7 @@ int main(int argc, char** argv)
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(magnetconfig_data.B_contra),
             get_const_field(B_norm_coll_alloc),
-            get_const_field(magnetconfig_data.mu0J_contra));
+            get_const_field(magnetconfig_data.rotB_contra));
     Bstars_coll_op(Bstars_coll);
 
     std::unique_ptr<CollisionConfigurationSpTor2DV2D const> collision_configuration;

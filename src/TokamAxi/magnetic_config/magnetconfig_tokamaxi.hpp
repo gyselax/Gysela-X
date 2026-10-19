@@ -5,6 +5,7 @@
 
 #include <ddc/ddc.hpp>
 
+#include "curl_tokamaxi.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gradient_creator.hpp"
 #include "mapping_tokamaxi.hpp"
@@ -35,6 +36,10 @@ struct MagnetConfigData
     // For pre-computed divergence of B
     DFieldMemTor2D divB_alloc;
     DFieldTor2D divB;
+
+    // For pre-computed contravariant components of rotB (curl of B)
+    DVectorFieldMemTor2D<Rho, Theta, Phi> rotB_contra_alloc;
+    DVectorFieldTor2D<Rho, Theta, Phi> rotB_contra;
 };
 
 
