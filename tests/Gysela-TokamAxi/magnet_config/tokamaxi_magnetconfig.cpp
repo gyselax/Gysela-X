@@ -12,6 +12,7 @@
 
 #include "central_fdm_partial_derivatives.hpp"
 #include "constant_partial_derivatives.hpp"
+#include "curl_tokamaxi.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases_tokamaxi.hpp"
 #include "divergence_tokamaxi.hpp"
@@ -167,6 +168,28 @@ int main(int argc, char** argv)
     }
     check_divB(get_const_field(divB));
 
+    //-------------------------------------------------------------------
+    // Computation of contravariant components of rotB (curl of B)
+    //-------------------------------------------------------------------
+    CurlTokamAxi curl_contra(
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            creator_partial_derivative_phi,
+            get_const_field(mapping_data.jacobian),
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian);
+    DVectorFieldMemTor2D<Rho, Theta, Phi> rotB_contra_alloc("rotB_contra", idxrange_glob_tor2d);
+    DVectorFieldTor2D<Rho, Theta, Phi> rotB_contra = get_field(rotB_contra_alloc);
+    curl_contra(rotB_contra, get_const_field(B_contra));
+    if (PDIplot) {
+        PDI_PlotCS(ddcHelper::get<Rho>(rotB_contra), "rotB_contra_rho");
+        PDI_PlotCS(ddcHelper::get<Theta>(rotB_contra), "rotB_contra_theta");
+        PDI_PlotCS(ddcHelper::get<Phi>(rotB_contra), "rotB_contra_phi");
+        PDI_SaveCS(ddcHelper::get<Rho>(rotB_contra), "rotB_contra_rho");
+        PDI_SaveCS(ddcHelper::get<Theta>(rotB_contra), "rotB_contra_theta");
+        PDI_SaveCS(ddcHelper::get<Phi>(rotB_contra), "rotB_contra_phi");
+    }
+    compare_mu0J_rotB(get_const_field(mu0J_contra), get_const_field(rotB_contra), 1.e-6);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
