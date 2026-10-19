@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: MIT
 
 add_executable(Gysela-TokamAxi
-    magnetconfig_tokamaxi.cpp
-    mapping_tokamaxi.cpp
-    mesh_tokamaxi.cpp
     gysela_tokamaxi.cpp
 )
 
@@ -29,6 +26,8 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
     gyselax::gyrokinetics_tokamaxi
+    gyselax::math_tools_tokamaxi
+    gyselax::magnetconfig_tokamaxi
     gyselax::poisson_tokamaxi
     gyselax::time_integration_tokamaxi
     gyselax::vlasov_tokamaxi

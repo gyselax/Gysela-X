@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: MIT
+#include <mpi.h>
+
+#include <cmath>
+#include <iostream>
+#include <ostream>
+
+#include <ddc/ddc.hpp>
+
+#include <paraconf.h>
+#include <pdi.h>
+
+#include "central_fdm_partial_derivatives.hpp"
+#include "constant_partial_derivatives.hpp"
+#include "ddc_alias_inline_functions.hpp"
+#include "ddc_aliases_tokamaxi.hpp"
+#include "divergence_tokamaxi.hpp"
+#include "geometry_tokamaxi.hpp"
+#include "io_helpers.hpp"
+#include "l_norm_tools.hpp"
+#include "magnetconfig_tokamaxi.hpp"
+#include "mapping_tokamaxi.hpp"
+#include "mesh_tokamaxi.hpp"
+#include "mpi_scope_guard.hpp"
+#include "output.hpp"
+#include "pdi_magnetconfig.yml.hpp"
+#include "spline_definitions_tokamaxi.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
+#include "toroidal_axi_to_cartesian.hpp"
+
+using std::chrono::steady_clock;
+
+int main(int argc, char** argv)
+{
+    MpiScopeGuard mpi_scope(argc, argv);
+    ::Kokkos::ScopeGuard kokkos_scope(argc, argv);
+    ::ddc::ScopeGuard ddc_scope(argc, argv);
+    PC_tree_t conf_gyselax = PC_parse_string(PDI_CFG);
+
+    PDI_init(conf_gyselax);
+
+    std::string read_input_filename = "GyselaX_initconfig.h5";
+    std::string write_output_filename = "GyselaX_TokamAxi_magnetconfig.h5";
+    int64_t read_input_filename_size = read_input_filename.size();
+    int64_t write_output_filename_size = write_output_filename.size();
+
+    std::cout << " Read " << read_input_filename << std::endl;
+
+    PDI_multi_expose(
+            "ReadFileNames",
+            "initconfig_filename_size",
+            &read_input_filename_size,
+            PDI_OUT,
+            "initconfig_filename",
+            read_input_filename.c_str(),
+            PDI_OUT,
+            "write_output_filename_size",
+            &write_output_filename_size,
+            PDI_OUT,
+            "write_output_filename",
+            write_output_filename.c_str(),
+            PDI_OUT,
+            NULL);
+
+    bool PDIplot = false;
+
+    //----------------------------------------------
+    // Read information from the HDF5 file read_input_filename
+    //----------------------------------------------
+    steady_clock::time_point const start_test = steady_clock::now();
+
+    //---------------------------------------------------------------------
+    // Initialisation of the mesh, i.e the IdxRange in all directions
+    //---------------------------------------------------------------------
+    IdxRangeTor2D const idxrange_glob_tor2d = read_initialise_mesh_tor2d(conf_gyselax);
+    IdxRangeTor1 idxrange_glob_tor1(idxrange_glob_tor2d);
+    IdxRangeTor2 idxrange_glob_tor2(idxrange_glob_tor2d);
+
+    //----------------------------------------------------------
+    // Create splines interpolators in (rho,theta) direction
+    //----------------------------------------------------------
+    SplineTor2DInterpolator const spline_interpolator_tor2d(idxrange_glob_tor2d);
+
+    //----------------------------------------------
+    // Initialisation of the maths operators
+    //----------------------------------------------
+    CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
+    CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
+    ConstantPartialDerivativeCreator<IdxRangeTor2D, Phi> const creator_partial_derivative_phi(0.0);
+    GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> gradient_cov(
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            creator_partial_derivative_phi);
+
+    //----------------------------------------------
+    // Read (R,Z) coordinates and initialise
+    // the 3D mapping and the metric tensor evaluator
+    // for the transformation coordinates (rho, theta, phi) to (x, y, z)
+    //-------------------------------------------------------------------
+    ToroidalToCartesianMetricTensorEvaluator::StorageMemType
+            metric_precomp_alloc("metric_precomp", idxrange_glob_tor2d);
+
+    MappingData mapping_data = initialise_mapping(
+            idxrange_glob_tor2d,
+            spline_interpolator_tor2d,
+            metric_precomp_alloc);
+    if (PDIplot) {
+        PDIplot_mapping(mapping_data);
+    }
+
+    //----------------------------------------------
+    // - Read magnetic configuration and initial equilibrium profiles
+    // -- B contravariant components
+    // -- mu0J contravariant components
+    //----------------------------------------------
+    DVectorFieldMemTor2D<Rho, Theta, Phi> B_contra_alloc;
+    DVectorFieldMemTor2D<Rho, Theta, Phi> mu0J_contra_alloc;
+    read_magnetic_field(B_contra_alloc, mu0J_contra_alloc, idxrange_glob_tor2d, false);
+    DVectorFieldTor2D<Rho, Theta, Phi> B_contra = get_field(B_contra_alloc);
+    DVectorFieldTor2D<Rho, Theta, Phi> mu0J_contra = get_field(mu0J_contra_alloc);
+
+    //-------------------------------------------------------------------
+    // Read norm of B
+    //-------------------------------------------------------------------
+    DFieldMemTor2D_host B_norm_host_alloc("B_norm_host", idxrange_glob_tor2d);
+    DFieldTor2D_host B_norm_host = get_field(B_norm_host_alloc);
+    ddc::PdiEvent("read_B_norm").with("B_norm", B_norm_host);
+    auto B_norm = ddc::
+            create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), get_field(B_norm_host));
+
+    //-------------------------------------------------------------------
+    // Computation of norm of B from B contravariant components
+    //-------------------------------------------------------------------
+    DFieldMemTor2D B_norm_computed_alloc("B_norm_computed", idxrange_glob_tor2d);
+    DFieldTor2D B_norm_computed = get_field(B_norm_computed_alloc);
+    norm(Kokkos::DefaultExecutionSpace(),
+         B_norm_computed,
+         mapping_data.get_metric_tor3d_to_cartesian,
+         get_const_field(B_contra));
+    if (PDIplot) {
+        PDI_PlotCS(B_norm_computed, "B_norm");
+    }
+    ddc::expose_to_pdi("B_norm_computed", B_norm_computed);
+
+    double max_diff_Bnorm = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            get_const_field(B_norm),
+            get_const_field(B_norm_computed));
+
+    std::cout << "Comparison B_norm computed with B_norm: Linf_norm = " << max_diff_Bnorm
+              << std::endl;
+
+    //-------------------------------------------------------------------
+    // Computation of divergence of B
+    //-------------------------------------------------------------------
+    DivergenceContravariantTokamAxi divergence_contra(
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            get_const_field(mapping_data.jacobian));
+
+    DFieldMemTor2D divB_alloc("divB", idxrange_glob_tor2d);
+    DFieldTor2D divB = get_field(divB_alloc);
+    divergence_contra(divB, get_const_field(B_contra));
+    if (PDIplot) {
+        PDI_PlotCS(divB, "divB");
+        PDI_SaveCS(divB, "divB");
+    }
+    check_divB(get_const_field(divB));
+
+
+    //----------------------------------------------
+    // Mesh saving (grid and breakpoints in all directions)
+    //----------------------------------------------
+    expose_mesh_to_pdi(
+            "breakpoints_tor1",
+            ddc::discrete_space<BSplinesTor1>().break_point_domain());
+    expose_mesh_to_pdi("grid_tor1", idxrange_glob_tor1);
+    expose_mesh_to_pdi(
+            "breakpoints_tor2",
+            ddc::discrete_space<BSplinesTor2>().break_point_domain());
+    expose_mesh_to_pdi("grid_tor2", idxrange_glob_tor2);
+    ddc::PdiEvent("write_mesh");
+    ddc::PdiEvent("write_magnetic_config");
+    ddc::PdiEvent("write_computed_values").with("B_norm_computed", B_norm_computed);
+
+    std::cout << " Write " << write_output_filename << std::endl;
+
+    steady_clock::time_point const end_test = steady_clock::now();
+    double const time_test = std::chrono::duration<double>(end_test - start_test).count();
+    std::cout << " - Elapsed time : " << time_test << "s\n";
+
+    PDI_finalize();
+}
