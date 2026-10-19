@@ -16,7 +16,7 @@ function finish {
 }
 trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
-${GYSELAX_DIR}/tests/Gysela-TokamAxi/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" python "${TMPDIR}"
+${GYSELAX_DIR}/tests/Gysela-TokamAxi/RH/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" python "${TMPDIR}"
 cd ${TMPDIR}
 
 # Compare with devel branch results

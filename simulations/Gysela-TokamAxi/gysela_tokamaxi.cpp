@@ -18,6 +18,7 @@
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gmg_polar_poisson_like_solver.hpp"
+#include "gradient_creator.hpp"
 #include "gradient_gyro.hpp"
 #include "gyroaverage_operator.hpp"
 #include "io_helpers.hpp"
@@ -186,22 +187,29 @@ int main(int argc, char** argv)
     //---------------------------------------------------------------------
     auto wtime_step = Timers::get_time();
 
-    MeshData mesh_data = read_initialise_mesh(conf_gyselax);
-    check_mesh_consistency(mesh_data);
-    expose_mesh_to_pdi(mesh_data);
+    IdxRangeSpTor2DV2D idxrange_glob_sptor2Dv2D = read_initialise_mesh(conf_gyselax);
+    IdxRangeSp idxrange_glob_kinsp(idxrange_glob_sptor2Dv2D);
+    IdxRangeTor1 idxrange_glob_tor1(idxrange_glob_sptor2Dv2D);
+    IdxRangeTor2 idxrange_glob_tor2(idxrange_glob_sptor2Dv2D);
+    IdxRangeTor2D idxrange_glob_tor2d(idxrange_glob_sptor2Dv2D);
+    IdxRangeSpTor2D idxrange_glob_sptor2d(idxrange_glob_sptor2Dv2D);
+    IdxRangeVpar idxrange_glob_vpar(idxrange_glob_sptor2Dv2D);
+    IdxRangeMu idxrange_glob_mu(idxrange_glob_sptor2Dv2D);
+    IdxRangeV2D idxrange_glob_v2d(idxrange_glob_sptor2Dv2D);
+    check_mesh_consistency(idxrange_glob_sptor2Dv2D);
+    expose_mesh_to_pdi(idxrange_glob_sptor2Dv2D);
 
     // Create MPI transpose for the distribution function between Tor2D-distributed and V2D-distributed layouts
-    MPITransposeAllToAll<Tor2DSplit, V2DSplit>
-            transpose(mesh_data.idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
+    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor2Dv2D, MPI_COMM_WORLD);
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
 
     // Create MPI transpose for the data that has been integrated in vpar
     IdxRangeSpTor2DMu const idxrange_glob_sptor2Dmu(
-            mesh_data.idxrange_glob_kinsp,
-            mesh_data.idxrange_glob_tor1,
-            mesh_data.idxrange_glob_tor2,
-            mesh_data.idxrange_glob_mu);
+            idxrange_glob_kinsp,
+            idxrange_glob_tor1,
+            idxrange_glob_tor2,
+            idxrange_glob_mu);
     // TODO: use different communicator
     MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit>
             transpose_tor2D_mu(idxrange_glob_sptor2Dmu, MPI_COMM_WORLD);
@@ -210,11 +218,10 @@ int main(int argc, char** argv)
     // Initialisation of the splines interpolators
     //----------------------------------------------
     // Create splines interpolators in (rho,theta) direction
-    SplineTor2DInterpolator const spline_interpolator_tor2d(mesh_data.idxrange_glob_tor2d);
-    SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(
-            mesh_data.idxrange_glob_tor2d);
+    SplineTor2DInterpolator const spline_interpolator_tor2d(idxrange_glob_tor2d);
+    SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
     // Create splines interpolators in vpar direction batched over all other directions
-    SplineVparInterpolator spline_interpolator_vpar(mesh_data.idxrange_glob_vpar);
+    SplineVparInterpolator spline_interpolator_vpar(idxrange_glob_vpar);
 
     //----------------------------------------------
     // Initialisation of the maths operators
@@ -222,7 +229,7 @@ int main(int argc, char** argv)
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
     CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const creator_partial_derivative_theta;
     ConstantPartialDerivativeCreator<IdxRangeTor2D, Phi> const creator_partial_derivative_phi(0.0);
-    GradientCovTokamAxi gradient_cov(
+    GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> gradient_cov(
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             creator_partial_derivative_phi);
@@ -233,10 +240,10 @@ int main(int argc, char** argv)
     // for the transformation coordinates (rho, theta, phi) to (x, y, z)
     //-------------------------------------------------------------------
     ToroidalToCartesianMetricTensorEvaluator::StorageMemType
-            metric_precomp_alloc("metric_precomp", mesh_data.idxrange_glob_tor2d);
+            metric_precomp_alloc("metric_precomp", idxrange_glob_tor2d);
 
     MappingData mapping_data = initialise_mapping(
-            mesh_data.idxrange_glob_tor2d,
+            idxrange_glob_tor2d,
             spline_interpolator_tor2d,
             metric_precomp_alloc);
     PDIplot_mapping(mapping_data);
@@ -251,8 +258,11 @@ int main(int argc, char** argv)
     // - Precompute the magnetic field norm and the gradient of the magnetic field norm
     //----------------------------------------------
     MagnetConfigData magnetconfig_data = initialise_magnetic_config(
-            mesh_data.idxrange_glob_sptor2d,
+            idxrange_glob_sptor2d,
             mapping_data,
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            creator_partial_derivative_phi,
             gradient_cov);
 
     //----------------------------------------------
@@ -409,8 +419,7 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
-    DFieldMemTor2D
-            electrostatic_potential_alloc("electrostatic_potential", mesh_data.idxrange_glob_tor2d);
+    DFieldMemTor2D electrostatic_potential_alloc("electrostatic_potential", idxrange_glob_tor2d);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
 
     //-------------------------------------------------------------------
@@ -446,11 +455,11 @@ int main(int argc, char** argv)
             mapping_data.mapping_tor2d_to_RZ,
             spline_interpolator_tor2d);
     IdxRangeTor1 idx_range_tor1_adv(
-            mesh_data.idxrange_glob_tor1
+            idxrange_glob_tor1
                     .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
                             IdxStepTor1(1))); // Don't advect at r=rmax
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_adv(
-            ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, mesh_data.idxrange_glob_tor1),
+            ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, idxrange_glob_tor1),
             idx_range_tor1_adv);
     AdvectionTor2D advection_tor2d(
             spline_interpolator_fdistrib_tor2d,
@@ -461,7 +470,7 @@ int main(int argc, char** argv)
     // Create the operators to initialise the Vlasov solver with separated parallel advection.
     // These must be declared in the main scope so they don't get deleted before being used.
     // Create a theta advection field and advection operators
-    SplineTor2Interpolator spline_interpolator_tor2(mesh_data.idxrange_glob_tor2);
+    SplineTor2Interpolator spline_interpolator_tor2(idxrange_glob_tor2);
     AdvecFieldParallel advection_field_parallel(
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian,
@@ -487,8 +496,8 @@ int main(int argc, char** argv)
     // Initialisation of the collision operator
     //----------------------------------------------
     if (nbstep_collisions != -1) {
-        int Nvpar(mesh_data.idxrange_glob_vpar.size());
-        int Nmu(mesh_data.idxrange_glob_mu.size());
+        int Nvpar(idxrange_glob_vpar.size());
+        int Nmu(idxrange_glob_mu.size());
         if ((Nvpar < 128 || Nmu < 48) && (rank == 0)) {
             std::cout << "Nvpar = " << Nvpar << " must be greater than 127." << std::endl;
             std::cout << "Nmu = " << Nmu << " must be greater than 48." << std::endl;
@@ -498,12 +507,12 @@ int main(int argc, char** argv)
     // Create and initialise a collision operator
     DFieldMemVpar const coeff_intdvpar(
             neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
-                    mesh_data.idxrange_glob_vpar,
+                    idxrange_glob_vpar,
                     spline_interpolator_vpar.get_builder()));
     //VG// [QUESTION] Why do we use trapezoid quadrature and not spline here ?
     DFieldMemMu const coeff_intdmu(
             simpson_trapezoid_quadrature_coefficients_1d<
-                    Kokkos::DefaultExecutionSpace>(mesh_data.idxrange_glob_mu, Extremity::BACK));
+                    Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
 
     IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor2Dv2D_tor2Dsplit);
     DFieldMemTor2D B_norm_coll_alloc("B_norm_coll", idxrange_tor2Dsplit);
@@ -544,8 +553,8 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //--> Initialisation of the Poisson solver LHS
     auto wtime_substep = Timers::get_time();
-    DFieldMemTor2D coeff_alpha_alloc(mesh_data.idxrange_glob_tor2d);
-    DFieldMemTor2D coeff_beta_alloc(mesh_data.idxrange_glob_tor2d);
+    DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
+    DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
     FKEQNSolver::compute_alpha_beta(
             get_field(coeff_alpha_alloc),
             get_field(coeff_beta_alloc),
@@ -581,11 +590,9 @@ int main(int argc, char** argv)
 
     //--> Initialisation of the Poisson solver RHS
     DFieldMemVpar const coeff_intdvpar_trapezoid(
-            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
-                    mesh_data.idxrange_glob_vpar));
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar));
     DFieldMemMu const coeff_intdmu_trapezoid(
-            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
-                    mesh_data.idxrange_glob_mu));
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_mu));
     IdxRangeMu idx_range_mu_musplit(
             transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>());
 
@@ -611,8 +618,7 @@ int main(int argc, char** argv)
     //--> Initialisation of the fluid moments
     //----------------------------------------------
     DFieldMemV2D const quadrature_coeffs_alloc(
-            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
-                    mesh_data.idxrange_glob_v2d));
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_alloc));
     FluidMoments<BstarOp, IdxRangeSpTor2DV2D> fluid_moments_op(integrate_v2d, Bstars_op);

@@ -20,7 +20,16 @@
  */
 void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name);
 
-
+/**
+ * @brief Trigger a PDI event to save a 2D field to a NetCDF file.
+ *
+ * Saves the field to GyselaX_<field_name>.nc, overwriting any existing file.
+ *
+ * @tparam FieldType The type of the 2D field (e.g., DFieldTor12).
+ * @param field The 2D field to save.
+ * @param field_name Name of the field. Must contain only alphanumeric characters, '_', or '-'.
+ */
+void PDI_SaveCS(DFieldTor12 const& field, std::string const& field_name);
 
 /**
  * @brief 

@@ -20,7 +20,7 @@ function finish {
 }
 trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
-${GYSELAX_DIR}/tests/Gysela-TokamAxi/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" "${PYTHON3_EXE}" "${TMPDIR}"
+${GYSELAX_DIR}/tests/Gysela-TokamAxi/RH/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" "${PYTHON3_EXE}" "${TMPDIR}"
 cd ${TMPDIR}
 
 # Compare results
