@@ -16,6 +16,7 @@ target_link_libraries("magnetconfig_tokamaxi"
         gyselalibxx::data_types
 		gyselalibxx::math_tools
 		gyselax::geometry_tokamaxi
+		gyselax::math_tools
 		gyselax::math_tools_tokamaxi
     	gyselax::io_helpers
 )

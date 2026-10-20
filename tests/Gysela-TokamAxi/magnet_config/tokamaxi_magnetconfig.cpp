@@ -10,9 +10,9 @@
 #include <paraconf.h>
 #include <pdi.h>
 
+#include "batched_curl.hpp"
 #include "central_fdm_partial_derivatives.hpp"
 #include "constant_partial_derivatives.hpp"
-#include "curl_tokamaxi.hpp"
 #include "ddc_alias_inline_functions.hpp"
 #include "ddc_aliases_tokamaxi.hpp"
 #include "divergence_tokamaxi.hpp"
@@ -176,11 +176,10 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Computation of contravariant components of curlB (curl of B)
     //-------------------------------------------------------------------
-    CurlTokamAxi curl_contra(
+    BatchedCurl curl_contra(
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             creator_partial_derivative_phi,
-            get_const_field(mapping_data.jacobian),
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian);
     DVectorFieldMemTor2D<Rho, Theta, Phi> curlB_contra_alloc("curlB_contra", idxrange_glob_tor2d);

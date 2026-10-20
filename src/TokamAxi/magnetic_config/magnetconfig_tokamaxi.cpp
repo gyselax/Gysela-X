@@ -5,7 +5,7 @@
 
 #include <ddc/ddc.hpp>
 
-#include "curl_tokamaxi.hpp"
+#include "batched_curl.hpp"
 #include "ddc_aliases_tokamaxi.hpp"
 #include "divergence_tokamaxi.hpp"
 #include "geometry_tokamaxi.hpp"
@@ -153,11 +153,10 @@ MagnetConfigData initialise_magnetic_config(
             creator_partial_derivative_theta,
             get_const_field(mapping_data.jacobian));
 
-    CurlTokamAxi curl_contra(
+    BatchedCurl curl_contra(
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             creator_partial_derivative_phi,
-            get_const_field(mapping_data.jacobian),
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian);
 
