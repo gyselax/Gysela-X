@@ -26,6 +26,7 @@
 
 #include "advection_field_vpar.hpp"
 #include "aliases_coordtransform_stellarator.hpp"
+#include "batched_curl.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -113,6 +114,8 @@ struct MagneticConfigData
     DVectorField<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov;
     DVectorFieldMemSpTor3DVpar<Rho, Theta, Phi> Bstar_contra_alloc;
     DVectorFieldSpTor3DVpar<Rho, Theta, Phi> Bstar_contra;
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra_alloc;
+    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra;
 };
 
 // A structure containing information required to initialise the MappingData
@@ -399,6 +402,22 @@ void compute_B_norm_and_gradB(
             creator_partial_derivative_tor2,
             creator_partial_derivative_tor3);
     gradient_cov(mag_config.gradB_cov, get_const_field(mag_config.B_norm));
+
+    BatchedCurl curl_contra(
+            creator_partial_derivative_tor1,
+            creator_partial_derivative_tor2,
+            creator_partial_derivative_tor3,
+            mapping_data.mapping,
+            mapping_data.get_metric);
+
+    mag_config.curlB_contra_alloc = DVectorFieldMem<
+            IdxRangeTor3D,
+            VectorIndexSet<
+                    Rho,
+                    Theta,
+                    Phi>>("curlB_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    mag_config.curlB_contra = get_field(mag_config.curlB_contra_alloc);
+    curl_contra(mag_config.curlB_contra, get_const_field(mag_config.B_contra));
 }
 
 void compute_Bstar(MagneticConfigData& mag_config, MeshData const& mesh)

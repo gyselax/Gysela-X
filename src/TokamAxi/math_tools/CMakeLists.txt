@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 
 add_library("math_tools_tokamaxi" STATIC
-	curl_tokamaxi.cpp	
 	divergence_tokamaxi.cpp)
 	
 

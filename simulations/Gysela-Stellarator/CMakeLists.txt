@@ -17,6 +17,7 @@ target_link_libraries(Gysela-Stellarator PUBLIC
   gyselalibxx::utils
   gyselax::coord_transformations_stellarator
   gyselax::geometry_stellarator
+  gyselax::math_tools
   gyselax::vlasov_gyselax
   gyselax::collisions_tokamaxi 
   gyselax::time_integration_tokamaxi

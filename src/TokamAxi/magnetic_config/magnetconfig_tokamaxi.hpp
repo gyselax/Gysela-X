@@ -5,7 +5,6 @@
 
 #include <ddc/ddc.hpp>
 
-#include "curl_tokamaxi.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gradient_creator.hpp"
 #include "mapping_tokamaxi.hpp"
