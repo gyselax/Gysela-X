@@ -212,7 +212,7 @@ int main(int argc, char** argv)
             idxrange_glob_mu);
     // TODO: use different communicator
     MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit>
-            transpose_tor2D_mu(idxrange_glob_sptor2Dmu, MPI_COMM_WORLD);
+            transpose_tor2D_mu(idxrange_glob_sptor2Dmu, MPI_COMM_WORLD, true);
 
     //----------------------------------------------
     // Initialisation of the splines interpolators
