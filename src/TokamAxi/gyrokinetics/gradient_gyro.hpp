@@ -30,10 +30,11 @@ private:
 
 public:
     /**
-     * Constructor.
-     *  @param[in] gradient_cov An operator to compute coviariant gradients.
-     *  @param[in] transpose_tor2D_mu An MPI transposition between distribution in space and in mu.
-     *  @param[in] gyroaverage_ptr Gyroaverage operator (or nullptr).
+     * @brief Constructor.
+     *
+     * @param[in] gradient_cov Operator to compute coviariant gradients.
+     * @param[in] transpose_tor2D_mu MPI transposition between distribution in space and in mu.
+     * @param[in] gyroaverage_ptr Gyroaverage operator (or nullptr).
      */
     GradientGyro(
             GradientCov const& gradient_cov,
@@ -42,15 +43,20 @@ public:
             std::unique_ptr<GyroaverageOperatorType> const& gyroaverage_ptr);
 
     /**
-     * Operator performing a gyroaverage before computing the gradient and distributing the data.
-     *  @param[out] grad_cov_tor2Dsplit The gradient, distributed in space.
-     *  @param[out] grad_cov_v2Dsplit The gradient, distributed in velocity.
-     *  @param[in] func_v2Dsplit Target field to differentiate, distributed in velocity.
+     * @brief Operator performing a gyroaverage before computing the gradient and distributing the
+     * data to have it distributed in both space and velocity.
+     *
+     * If transpose_tor2D_mu has inactive ranks, its data does not align with the V2DSplit so a set
+     * of send/recv are used to move the data between the gyroaveraging and the gradient.
+     *
+     * @param[out] grad_gyro_cov_tor2Dsplit The gradient, distributed in space.
+     * @param[out] grad_gyro_cov_v2Dsplit The gradient, distributed in velocity.
+     * @param[in] func Target field to differentiate.
      */
     void operator()(
             DVectorField<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-                    grad_func_cov_tor2Dsplit,
+                    grad_gyro_func_cov_tor2Dsplit,
             DVectorField<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
-                    grad_func_cov_v2Dsplit,
-            DConstFieldTor2D func_v2Dsplit) const;
+                    grad_gyro_func_cov_v2Dsplit,
+            DConstFieldTor2D func) const;
 };
