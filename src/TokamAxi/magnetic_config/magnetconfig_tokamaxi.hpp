@@ -37,9 +37,9 @@ struct MagnetConfigData
     DFieldMemTor2D divB_alloc;
     DFieldTor2D divB;
 
-    // For pre-computed contravariant components of rotB (curl of B)
-    DVectorFieldMemTor2D<Rho, Theta, Phi> rotB_contra_alloc;
-    DVectorFieldTor2D<Rho, Theta, Phi> rotB_contra;
+    // For pre-computed contravariant components of curlB (curl of B)
+    DVectorFieldMemTor2D<Rho, Theta, Phi> curlB_contra_alloc;
+    DVectorFieldTor2D<Rho, Theta, Phi> curlB_contra;
 };
 
 
@@ -58,9 +58,9 @@ void read_equilibrium_profiles(
 
 void check_divB(DConstFieldTor2D const divB);
 
-void compare_mu0J_rotB(
+void compare_mu0J_curlB(
         DVectorConstFieldTor2D<Rho, Theta, Phi> const mu0J_contra,
-        DVectorConstFieldTor2D<Rho, Theta, Phi> const rotB_contra,
+        DVectorConstFieldTor2D<Rho, Theta, Phi> const curlB_contra,
         double threshold);
 
 MagnetConfigData initialise_magnetic_config(
