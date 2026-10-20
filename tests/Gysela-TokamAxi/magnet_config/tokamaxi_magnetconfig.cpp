@@ -119,6 +119,11 @@ int main(int argc, char** argv)
     read_magnetic_field(B_contra_alloc, mu0J_contra_alloc, idxrange_glob_tor2d, false);
     DVectorFieldTor2D<Rho, Theta, Phi> B_contra = get_field(B_contra_alloc);
     DVectorFieldTor2D<Rho, Theta, Phi> mu0J_contra = get_field(mu0J_contra_alloc);
+    if (PDIplot) {
+        PDI_PlotCS(ddcHelper::get<Rho>(mu0J_contra), "mu0J_contra_rho");
+        PDI_PlotCS(ddcHelper::get<Theta>(mu0J_contra), "mu0J_contra_theta");
+        PDI_PlotCS(ddcHelper::get<Phi>(mu0J_contra), "mu0J_contra_phi");
+    }
 
     //-------------------------------------------------------------------
     // Read norm of B
@@ -169,7 +174,7 @@ int main(int argc, char** argv)
     check_divB(get_const_field(divB));
 
     //-------------------------------------------------------------------
-    // Computation of contravariant components of rotB (curl of B)
+    // Computation of contravariant components of curlB (curl of B)
     //-------------------------------------------------------------------
     CurlTokamAxi curl_contra(
             creator_partial_derivative_rho,
@@ -178,18 +183,15 @@ int main(int argc, char** argv)
             get_const_field(mapping_data.jacobian),
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian);
-    DVectorFieldMemTor2D<Rho, Theta, Phi> rotB_contra_alloc("rotB_contra", idxrange_glob_tor2d);
-    DVectorFieldTor2D<Rho, Theta, Phi> rotB_contra = get_field(rotB_contra_alloc);
-    curl_contra(rotB_contra, get_const_field(B_contra));
+    DVectorFieldMemTor2D<Rho, Theta, Phi> curlB_contra_alloc("curlB_contra", idxrange_glob_tor2d);
+    DVectorFieldTor2D<Rho, Theta, Phi> curlB_contra = get_field(curlB_contra_alloc);
+    curl_contra(curlB_contra, get_const_field(B_contra));
     if (PDIplot) {
-        PDI_PlotCS(ddcHelper::get<Rho>(rotB_contra), "rotB_contra_rho");
-        PDI_PlotCS(ddcHelper::get<Theta>(rotB_contra), "rotB_contra_theta");
-        PDI_PlotCS(ddcHelper::get<Phi>(rotB_contra), "rotB_contra_phi");
-        PDI_SaveCS(ddcHelper::get<Rho>(rotB_contra), "rotB_contra_rho");
-        PDI_SaveCS(ddcHelper::get<Theta>(rotB_contra), "rotB_contra_theta");
-        PDI_SaveCS(ddcHelper::get<Phi>(rotB_contra), "rotB_contra_phi");
+        PDI_PlotCS(ddcHelper::get<Rho>(curlB_contra), "curlB_contra_rho");
+        PDI_PlotCS(ddcHelper::get<Theta>(curlB_contra), "curlB_contra_theta");
+        PDI_PlotCS(ddcHelper::get<Phi>(curlB_contra), "curlB_contra_phi");
     }
-    compare_mu0J_rotB(get_const_field(mu0J_contra), get_const_field(rotB_contra), 1.e-6);
+    compare_mu0J_curlB(get_const_field(mu0J_contra), get_const_field(curlB_contra), 1.e-6);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)
