@@ -11,6 +11,7 @@
 #include "ddc_helper.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gyroaverage_operator.hpp"
+#include "mpi_layout_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "quadrature.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"

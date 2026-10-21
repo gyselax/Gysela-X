@@ -26,6 +26,7 @@
 #include "magnetconfig_tokamaxi.hpp"
 #include "mapping_tokamaxi.hpp"
 #include "mesh_tokamaxi.hpp"
+#include "mpi_layout_tokamaxi.hpp"
 #include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"

@@ -8,7 +8,6 @@
 #include "ddc_helper.hpp"
 #include "geometry_torus.hpp"
 #include "geometry_velocity.hpp"
-#include "mpilayout.hpp"
 #include "species_info.hpp"
 
 /*
@@ -47,15 +46,6 @@ using IdxRangeTor2DMu = ddc::remove_dims_of_t<IdxRangeSpTor2DMu, Species>;
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpTor2D, Species>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeTor2DV2D, GridTor1, GridTor2>;
-
-//-----------------------------------------------------
-// --> MPI Layouts
-//-----------------------------------------------------
-using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
-using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridMu, GridVpar>;
-
-using LayoutTor2DMu_Tor2DSplit = MPILayout<IdxRangeSpTor2DMu, GridTor2, GridTor1>;
-using LayoutTor2DMu_MuSplit = MPILayout<IdxRangeSpMuTor2D, GridMu>;
 
 //-----------------------------------------------------
 // Include the generated file containing all

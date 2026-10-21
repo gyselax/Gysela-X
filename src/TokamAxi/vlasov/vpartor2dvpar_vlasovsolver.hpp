@@ -10,6 +10,7 @@
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
 #include "ivlasovsolver.hpp"
+#include "mpi_layout_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "polar_foot_finder.hpp"
 #include "rk2.hpp"
