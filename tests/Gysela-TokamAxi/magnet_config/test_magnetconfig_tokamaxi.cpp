@@ -27,10 +27,68 @@
 #include "pdi_magnetconfig.yml.hpp"
 #include "spline_definitions_tokamaxi.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
-#include "toroidal_axi_to_cartesian.hpp"
 
 using std::chrono::steady_clock;
 
+void compare_mu0J_curlB(
+        DVectorConstFieldTor2D<Rho, Theta, Phi> const curlB_contra,
+        double threshold = 1.e-6,
+        bool logical_PDIplot_CS = false)
+{
+    DVectorFieldMemTor2D<Rho, Theta, Phi>
+            mu0J_contra_alloc("mu0J_contra", get_idx_range(curlB_contra));
+    DVectorFieldTor2D<Rho, Theta, Phi> mu0J_contra(get_field(mu0J_contra_alloc));
+
+    auto mu0J_contra_alloc_host = ddcHelper::create_mirror_view_and_copy(
+            Kokkos::DefaultHostExecutionSpace(),
+            get_field(mu0J_contra_alloc));
+
+    ddc::PdiEvent("read_mu0J_contra")
+            .with("mu0J_tor1_contra", ddcHelper::get<Rho>(mu0J_contra_alloc_host))
+            .with("mu0J_tor2_contra", ddcHelper::get<Theta>(mu0J_contra_alloc_host))
+            .with("mu0J_tor3_contra", ddcHelper::get<Phi>(mu0J_contra_alloc_host));
+
+    ddcHelper::deepcopy(get_field(mu0J_contra_alloc), get_const_field(mu0J_contra_alloc_host));
+
+    if (logical_PDIplot_CS) {
+        PDI_PlotCS(ddcHelper::get<Rho>(get_field(mu0J_contra_alloc)), "mu0J_contra_rho");
+        PDI_PlotCS(ddcHelper::get<Theta>(get_field(mu0J_contra_alloc)), "mu0J_contra_theta");
+        PDI_PlotCS(ddcHelper::get<Phi>(get_field(mu0J_contra_alloc)), "mu0J_contra_phi");
+        PDI_SaveCS(ddcHelper::get<Rho>(get_field(mu0J_contra_alloc)), "mu0J_contra_rho");
+        PDI_SaveCS(ddcHelper::get<Theta>(get_field(mu0J_contra_alloc)), "mu0J_contra_theta");
+        PDI_SaveCS(ddcHelper::get<Phi>(get_field(mu0J_contra_alloc)), "mu0J_contra_phi");
+    }
+
+    double max_diff_rho = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            ddcHelper::get<Rho>(get_const_field(mu0J_contra)),
+            ddcHelper::get<Rho>(curlB_contra));
+    double max_diff_theta = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            ddcHelper::get<Theta>(get_const_field(mu0J_contra)),
+            ddcHelper::get<Theta>(curlB_contra));
+    double max_diff_phi = error_norm_inf(
+            Kokkos::DefaultExecutionSpace(),
+            ddcHelper::get<Phi>(get_const_field(mu0J_contra)),
+            ddcHelper::get<Phi>(curlB_contra));
+
+    // Print results
+    std::cout << "Comparison mu0J vs curlB:" << std::endl;
+    std::cout << "  Max |mu0J^rho - curlB^rho| = " << max_diff_rho << std::endl;
+    std::cout << "  Max |mu0J^theta - curlB^theta| = " << max_diff_theta << std::endl;
+    std::cout << "  Max |mu0J^phi - curlB^phi| = " << max_diff_phi << std::endl;
+
+    // Check and warn if any component exceeds threshold
+    if (max_diff_rho > threshold || max_diff_theta > threshold || max_diff_phi > threshold) {
+        std::cerr << "WARNING: Maximum difference between mu0J and curlB exceeds threshold ("
+                  << threshold << ")" << std::endl;
+    }
+}
+
+
+//------------------------------------------------------------
+// MAIN
+//------------------------------------------------------------
 int main(int argc, char** argv)
 {
     MpiScopeGuard mpi_scope(argc, argv);
@@ -63,7 +121,7 @@ int main(int argc, char** argv)
             PDI_OUT,
             NULL);
 
-    bool PDIplot = false;
+    bool logical_PDI_plotCS = false;
 
     //----------------------------------------------
     // Read information from the HDF5 file read_input_filename
@@ -105,25 +163,17 @@ int main(int argc, char** argv)
             idxrange_glob_tor2d,
             spline_interpolator_tor2d,
             metric_precomp_alloc);
-    if (PDIplot) {
+    if (logical_PDI_plotCS) {
         PDIplot_mapping(mapping_data);
     }
 
     //----------------------------------------------
     // - Read magnetic configuration and initial equilibrium profiles
     // -- B contravariant components
-    // -- mu0J contravariant components
     //----------------------------------------------
     DVectorFieldMemTor2D<Rho, Theta, Phi> B_contra_alloc;
-    DVectorFieldMemTor2D<Rho, Theta, Phi> mu0J_contra_alloc;
-    read_magnetic_field(B_contra_alloc, mu0J_contra_alloc, idxrange_glob_tor2d, false);
+    read_B_contra(B_contra_alloc, idxrange_glob_tor2d, logical_PDI_plotCS);
     DVectorFieldTor2D<Rho, Theta, Phi> B_contra = get_field(B_contra_alloc);
-    DVectorFieldTor2D<Rho, Theta, Phi> mu0J_contra = get_field(mu0J_contra_alloc);
-    if (PDIplot) {
-        PDI_PlotCS(ddcHelper::get<Rho>(mu0J_contra), "mu0J_contra_rho");
-        PDI_PlotCS(ddcHelper::get<Theta>(mu0J_contra), "mu0J_contra_theta");
-        PDI_PlotCS(ddcHelper::get<Phi>(mu0J_contra), "mu0J_contra_phi");
-    }
 
     //-------------------------------------------------------------------
     // Read norm of B
@@ -143,7 +193,7 @@ int main(int argc, char** argv)
          B_norm_computed,
          mapping_data.get_metric_tor3d_to_cartesian,
          get_const_field(B_contra));
-    if (PDIplot) {
+    if (logical_PDI_plotCS) {
         PDI_PlotCS(B_norm_computed, "B_norm");
     }
     ddc::expose_to_pdi("B_norm_computed", B_norm_computed);
@@ -167,7 +217,7 @@ int main(int argc, char** argv)
     DFieldMemTor2D divB_alloc("divB", idxrange_glob_tor2d);
     DFieldTor2D divB = get_field(divB_alloc);
     divergence_contra(divB, get_const_field(B_contra));
-    if (PDIplot) {
+    if (logical_PDI_plotCS) {
         PDI_PlotCS(divB, "divB");
         PDI_SaveCS(divB, "divB");
     }
@@ -176,7 +226,7 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Computation of contravariant components of curlB (curl of B)
     //-------------------------------------------------------------------
-    BatchedCurl curl_contra(
+    BatchedCurl op_curl_contra(
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             creator_partial_derivative_phi,
@@ -184,13 +234,16 @@ int main(int argc, char** argv)
             mapping_data.get_metric_tor3d_to_cartesian);
     DVectorFieldMemTor2D<Rho, Theta, Phi> curlB_contra_alloc("curlB_contra", idxrange_glob_tor2d);
     DVectorFieldTor2D<Rho, Theta, Phi> curlB_contra = get_field(curlB_contra_alloc);
-    curl_contra(curlB_contra, get_const_field(B_contra));
-    if (PDIplot) {
+    op_curl_contra(curlB_contra, get_const_field(B_contra));
+    if (logical_PDI_plotCS) {
         PDI_PlotCS(ddcHelper::get<Rho>(curlB_contra), "curlB_contra_rho");
         PDI_PlotCS(ddcHelper::get<Theta>(curlB_contra), "curlB_contra_theta");
         PDI_PlotCS(ddcHelper::get<Phi>(curlB_contra), "curlB_contra_phi");
+        PDI_SaveCS(ddcHelper::get<Rho>(curlB_contra), "curlB_contra_rho");
+        PDI_SaveCS(ddcHelper::get<Theta>(curlB_contra), "curlB_contra_theta");
+        PDI_SaveCS(ddcHelper::get<Phi>(curlB_contra), "curlB_contra_phi");
     }
-    compare_mu0J_curlB(get_const_field(mu0J_contra), get_const_field(curlB_contra), 1.e-6);
+    compare_mu0J_curlB(get_const_field(curlB_contra), 1.e-6, logical_PDI_plotCS);
 
     //----------------------------------------------
     // Mesh saving (grid and breakpoints in all directions)

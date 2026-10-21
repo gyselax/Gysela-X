@@ -251,7 +251,6 @@ int main(int argc, char** argv)
     //----------------------------------------------
     // - Read magnetic configuration and initial equilibrium profiles
     // -- B contravariant components
-    // -- mu0J contravariant components
     // -- safety factor
     // -- density (defined externally)
     // -- temperature (defined externally)
@@ -263,7 +262,8 @@ int main(int argc, char** argv)
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             creator_partial_derivative_phi,
-            gradient_cov);
+            gradient_cov,
+            false);
 
     //----------------------------------------------
     // Gyroaveraging operator
