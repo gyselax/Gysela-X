@@ -38,6 +38,7 @@
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "mpi_layout_stellarator.hpp"
 #include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"

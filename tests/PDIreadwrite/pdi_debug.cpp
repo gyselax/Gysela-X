@@ -15,6 +15,7 @@
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "maxwellianequilibrium.hpp"
+#include "mpi_layout_tokamaxi.hpp"
 #include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "paraconfpp.hpp"

@@ -12,6 +12,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "gradient_creator.hpp"
 #include "gyroaverage_operator.hpp"
+#include "mpi_layout_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "spline_definitions_tokamaxi.hpp"
 #include "vector_field.hpp"

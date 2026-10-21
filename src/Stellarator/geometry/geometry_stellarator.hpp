@@ -8,7 +8,6 @@
 #include "ddc_helper.hpp"
 #include "geometry_torus.hpp"
 #include "geometry_velocity.hpp"
-#include "mpilayout.hpp"
 #include "species_info.hpp"
 
 /*
@@ -34,16 +33,6 @@ using IdxRangeSpTor3D = ddc::remove_dims_of_t<IdxRangeSpV2DTor3D, GridVpar, Grid
 using IdxRangeTor3D = ddc::remove_dims_of_t<IdxRangeSpTor3D, Species>;
 using IdxRangeSpTor3DVpar = ddc::remove_dims_of_t<IdxRangeSpTor3DV2D, GridMu>;
 using IdxRangeTor3DVpar = ddc::remove_dims_of_t<IdxRangeSpTor3DVpar, Species>;
-
-//-----------------------------------------------------
-// Additional 5D MPI Layouts
-// (Tokamaxi already defines: Tor2DSplit, V2DSplit for 4D)
-//-----------------------------------------------------
-// 5D MPI layouts for stellarator
-using Tor3DSplit = MPILayout<IdxRangeSpTor3DV2D, GridTor1, GridTor2, GridTor3>;
-// Redefine V2DSplit for 5D compatibility (shadows tokamaxi's 4D version)
-// The tokamaxi V2DSplit uses IdxRangeSpV2DTor2D, ours uses IdxRangeSpV2DTor3D
-using V2DTor3DSplit = MPILayout<IdxRangeSpV2DTor3D, GridVpar, GridMu>;
 
 //-----------------------------------------------------
 // Include the generated file containing all
