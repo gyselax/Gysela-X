@@ -377,7 +377,10 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             )
 
         # Normalisation with rhostar
-        length_normalisation = dic_geom["rhostar"]
+        if "gvec_file" in dic_geom:
+            length_normalisation = 1
+        else:
+            length_normalisation = dic_geom["rhostar"]
         unit_length = 1.0 / length_normalisation
         unit_length_square = 1.0 / (length_normalisation**2)
         unit_inv_length = length_normalisation
@@ -387,7 +390,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         ds_mesh["breakpoints_tor1"] = ds_mesh["breakpoints_tor1"] * unit_length
 
         ds_geometry.coords["tor1"] = ds_geometry.coords["tor1"] * unit_length
-        ds_geometry["R0"] = ds_geometry["R0"] * unit_length
+        if "gvec_file" not in dic_geom:
+            ds_geometry["R0"] = ds_geometry["R0"] * unit_length
         ds_geometry["R_coord"] = ds_geometry["R_coord"] * unit_length
         ds_geometry["Z_coord"] = ds_geometry["Z_coord"] * unit_length
         ds_geometry["CovariantMetricTensor_11"] = ds_geometry["CovariantMetricTensor_11"]
