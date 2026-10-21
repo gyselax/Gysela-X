@@ -44,6 +44,9 @@ def init_mesh(dic_mesh):
     for name in ["tor1", "tor2", "vpar", "mu"]:
         coords[name] = {"min": 0.0}
 
+    if "npts_tor3" in dic_mesh:
+        coords["tor3"] = {"min": 0.0}
+
     # Loop to extract coordinate names and their properties
     for key, val in dic_mesh.items():
         if "npts" in key:  # Check for number of cells
@@ -66,6 +69,11 @@ def init_mesh(dic_mesh):
     if "max_tor2" not in dic_mesh:
         coords["tor2"]["max"] = 2.0 * np.pi
         print(f'Info: max_tor2 is fixed to {coords["tor2"]["max"]} \n')
+
+    # Force max_tor3 to be equal to 2*pi if not provided in the input YAML file
+    if "npts_tor3" in dic_mesh and "max_tor3" not in dic_mesh:
+        coords["tor3"]["max"] = 2.0 * np.pi
+        print(f'Info: max_tor3 is fixed to {coords["tor3"]["max"]} \n')
 
     # Force min_vpar to be equal to -max_vpar if not provided in the input YAML file
     if "min_vpar" not in dic_mesh:
