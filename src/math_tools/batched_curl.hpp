@@ -55,26 +55,15 @@ void BatchedCurl<IdxRangeType, Mapping, MetricTensorType>::operator()(
         DVectorConstField<IdxRangeType, Tor3DBasis> vec_contra) const
 {
     using IdxType = typename IdxRangeType::discrete_element_type;
-    IdxRangeType idx_range = get_idx_range(curl_vec_contra);
-    DVectorFieldMem<IdxRangeType, Tor3DBasis_cov> vec_cov_alloc(idx_range);
-    DVectorField<IdxRangeType, Tor3DBasis_cov> vec_cov = get_field(vec_cov_alloc);
-
     MetricTensorType const& metric_tensor_eval_proxy = m_metric_tensor_eval;
 
     // Get vec_cov
-    const std::source_location location = std::source_location::current();
-    ddc::parallel_for_each(
-            location.function_name(),
-            Kokkos::DefaultExecutionSpace(),
-            idx_range,
-            KOKKOS_LAMBDA(IdxType idx) {
-                auto metric = metric_tensor_eval_proxy(ddc::coordinate(idx));
-                ddcHelper::assign_vector_field_element(
-                        vec_cov,
-                        idx,
-                        tensor_mul(index<'i', 'j'>(metric), index<'j'>(vec_contra(idx))));
-            });
-
+    DVectorFieldMem<IdxRangeType, Tor3DBasis_cov> vec_cov_alloc
+            = create_mirror_view_and_copy_on_vector_space<Tor3DBasis_cov>(
+                    Kokkos::DefaultExecutionSpace(),
+                    vec_contra,
+                    metric_tensor_eval_proxy);
+    DVectorField<IdxRangeType, Tor3DBasis_cov> vec_cov = get_field(vec_cov_alloc);
 
     // Compute partial derivatives for each component
     // For vec_cov_tor1
@@ -93,24 +82,15 @@ void BatchedCurl<IdxRangeType, Mapping, MetricTensorType>::operator()(
     m_creator_gradient(d_vec_cov_tor3, get_const_field(ddcHelper::get<Tor3_cov>(vec_cov)));
 
     // Step 3: Create an instance of curl operator defined in curl.hpp
-    Curl<Mapping> curl_op(m_mapping);
+    Curl<Mapping, ddc::coordinate_of_t<IdxType>> curl_op(m_mapping);
 
     // Step 4: For each point, create the partial derivatives tensor and call the curl operator
+    const std::source_location location = std::source_location::current();
     ddc::parallel_for_each(
             location.function_name(),
             Kokkos::DefaultExecutionSpace(),
             get_idx_range(vec_contra),
             KOKKOS_LAMBDA(IdxType const idx) {
-                Coord<Tor1, Tor2, Tor3> coord_3d;
-
-                if constexpr (IdxType::size() == 3) {
-                    coord_3d = ddc::coordinate(idx);
-                } else {
-                    Coord<Tor1, Tor2> coord_2d = ddc::coordinate(idx);
-                    // Construct 3D coordinate: Tor3=0 for axisymmetric case
-                    coord_3d = Coord<Tor1, Tor2, Tor3>(coord_2d, Coord<Tor3>(0.0));
-                }
-
                 // Assemble the partial derivatives tensor: ∂(vec_cov_j)/∂ξ^k
                 // The Curl class expects a tensor of type DTensor<CovBasisF, CovBasisSpatial>
                 DTensor<Tor3DBasis_cov, Tor3DBasis_cov> partial_derivatives;
@@ -142,7 +122,7 @@ void BatchedCurl<IdxRangeType, Mapping, MetricTensorType>::operator()(
                 ddcHelper::assign_vector_field_element(
                         curl_vec_contra,
                         idx,
-                        curl_op(partial_derivatives, coord_3d));
+                        curl_op(partial_derivatives, ddc::coordinate(idx)));
             });
 }
 
@@ -151,27 +131,17 @@ void BatchedCurl<IdxRangeType, Mapping, MetricTensorType>::operator()(
         DVectorField<IdxRangeType, Tor3DBasis_cov> curl_vec_cov,
         DVectorConstField<IdxRangeType, Tor3DBasis> vec_contra) const
 {
-    using IdxType = typename IdxRangeType::discrete_element_type;
     DVectorFieldMem<IdxRangeType, Tor3DBasis> curl_vec_contra_alloc(get_idx_range(curl_vec_cov));
     DVectorField<IdxRangeType, Tor3DBasis> curl_vec_contra = get_field(curl_vec_contra_alloc);
     // Call the contravariant operator
-    const_cast<BatchedCurl*>(this)->operator()(curl_vec_contra, vec_contra);
+    (*this)->operator()(curl_vec_contra, vec_contra);
 
     // Step 2: Convert contravariant curl to covariant curl using the metric tensor
     MetricTensorType const& metric_tensor_eval_proxy = m_metric_tensor_eval;
 
-    const std::source_location location = std::source_location::current();
-    ddc::parallel_for_each(
-            location.function_name(),
+    copy_to_vector_space(
             Kokkos::DefaultExecutionSpace(),
-            get_idx_range(curl_vec_cov),
-            KOKKOS_LAMBDA(IdxType idx) {
-                // Convert the contravariant curl to covariant using the metric tensor
-                auto metric = metric_tensor_eval_proxy(ddc::coordinate(idx));
-                // Assign the result to curl_vec_cov
-                ddcHelper::assign_vector_field_element(
-                        curl_vec_cov,
-                        idx,
-                        tensor_mul(index<'i', 'j'>(metric), index<'j'>(curl_vec_contra(idx))));
-            });
+            curl_vec_cov,
+            metric_tensor_eval_proxy,
+            get_const_field(curl_vec_contra));
 }
