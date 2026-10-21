@@ -200,19 +200,19 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
     IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
 
     // Read breakpoints and grid via PDI and deduce the IdxRange of each direction
-    IdxRangeTor1 idxrange_glob_tor1 = init_spline_dependent_idx_range<
+    IdxRangeTor1 idxrange_glob_tor1 = init_bsplines_and_mesh<
             GridTor1,
             BSplinesTor1,
             SplineInterpPointsR>(conf_gyselax, "tor1");
-    IdxRangeTor2 idxrange_glob_tor2 = init_spline_dependent_idx_range<
+    IdxRangeTor2 idxrange_glob_tor2 = init_bsplines_and_mesh<
             GridTor2,
             BSplinesTor2,
             SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    IdxRangeTor3 idxrange_glob_tor3 = init_spline_dependent_idx_range<
+    IdxRangeTor3 idxrange_glob_tor3 = init_bsplines_and_mesh<
             GridTor3,
             BSplinesTor3,
             SplineInterpPointsTor3>(conf_gyselax, "tor3");
-    IdxRangeVpar idxrange_glob_vpar = init_spline_dependent_idx_range<
+    IdxRangeVpar idxrange_glob_vpar = init_bsplines_and_mesh<
             GridVpar,
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
