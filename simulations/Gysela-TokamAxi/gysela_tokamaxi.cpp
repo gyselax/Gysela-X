@@ -29,6 +29,7 @@
 #include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
+#include "operators_tokamaxi.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "polar_spline_fem_poisson_like_adapter.hpp"
