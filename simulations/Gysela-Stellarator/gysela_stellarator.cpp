@@ -98,8 +98,7 @@ struct MeshData
 
 struct SplineOperators
 {
-    SplineTor2DBuilder spline_builder_tor2d;
-    SplineTor2DEvaluator spline_evaluator_tor2d;
+    SplineTor2DInterpolator spline_interpolator_tor2d;
     SplineVparInterpolator spline_interpolator_vpar;
 };
 
@@ -247,22 +246,11 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
 
 SplineOperators initialise_splines(MeshData const& mesh)
 {
-    // Extrapolation rules for (Tor1, Tor2) splines
-    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
-    ddc::ConstantExtrapolationRule<Tor1> extrapolation_tor1_max(
-            ddc::coordinate(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).back()));
-    ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
-
     // Construct all spline operators
     // - Tor2D builder/evaluator: 2D (Tor1, Tor2) for metric tensor and mapping construction
     // - Vpar builder/evaluator: 1D batched over the 5D split domain (Sp, Tor1, Tor2, Tor3, Mu)
     return SplineOperators {
-            SplineTor2DBuilder("spline tor2d", IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
-            SplineTor2DEvaluator(
-                    extrapolation_tor1_min,
-                    extrapolation_tor1_max,
-                    extrapolation_tor2,
-                    extrapolation_tor2),
+            SplineTor2DInterpolator(IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
             SplineVparInterpolator(ddc::select<GridVpar>(mesh.idxrange_sptor3Dv2D_tor3Dsplit))};
 }
 
