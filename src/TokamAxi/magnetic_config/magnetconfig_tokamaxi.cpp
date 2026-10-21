@@ -14,41 +14,31 @@
 #include "magnetconfig_tokamaxi.hpp"
 
 
-void read_magnetic_field(
+void read_B_contra(
         DVectorFieldMemTor2D<Rho, Theta, Phi>& B_contra_alloc,
-        DVectorFieldMemTor2D<Rho, Theta, Phi>& mu0J_contra_alloc,
         IdxRangeTor2D const& idxrange_Bfield,
-        bool plot_CS)
+        bool logical_PDIplot_CS)
 {
     B_contra_alloc = DVectorFieldMemTor2D<Rho, Theta, Phi>("B_contra", idxrange_Bfield);
-    mu0J_contra_alloc = DVectorFieldMemTor2D<Rho, Theta, Phi>("mu0J_contra", idxrange_Bfield);
 
     auto B_contra_alloc_host = ddcHelper::create_mirror_view_and_copy(
             Kokkos::DefaultHostExecutionSpace(),
             get_field(B_contra_alloc));
-    auto mu0J_contra_alloc_host = ddcHelper::create_mirror_view_and_copy(
-            Kokkos::DefaultHostExecutionSpace(),
-            get_field(mu0J_contra_alloc));
 
     ddc::PdiEvent("read_B_contra")
             .with("B_tor1_contra", ddcHelper::get<Rho>(B_contra_alloc_host))
             .with("B_tor2_contra", ddcHelper::get<Theta>(B_contra_alloc_host))
             .with("B_tor3_contra", ddcHelper::get<Phi>(B_contra_alloc_host));
-    ddc::PdiEvent("read_mu0J_contra")
-            .with("mu0J_tor1_contra", ddcHelper::get<Rho>(mu0J_contra_alloc_host))
-            .with("mu0J_tor2_contra", ddcHelper::get<Theta>(mu0J_contra_alloc_host))
-            .with("mu0J_tor3_contra", ddcHelper::get<Phi>(mu0J_contra_alloc_host));
 
     ddcHelper::deepcopy(get_field(B_contra_alloc), get_const_field(B_contra_alloc_host));
-    ddcHelper::deepcopy(get_field(mu0J_contra_alloc), get_const_field(mu0J_contra_alloc_host));
 
-    if (plot_CS) {
+    if (logical_PDIplot_CS) {
         PDI_PlotCS(ddcHelper::get<Rho>(get_field(B_contra_alloc)), "B_contra_rho");
         PDI_PlotCS(ddcHelper::get<Theta>(get_field(B_contra_alloc)), "B_contra_theta");
         PDI_PlotCS(ddcHelper::get<Phi>(get_field(B_contra_alloc)), "B_contra_phi");
-        PDI_SaveCS(ddcHelper::get<Rho>(get_field(mu0J_contra_alloc)), "mu0J_contra_rho");
-        PDI_SaveCS(ddcHelper::get<Theta>(get_field(mu0J_contra_alloc)), "mu0J_contra_theta");
-        PDI_SaveCS(ddcHelper::get<Phi>(get_field(mu0J_contra_alloc)), "mu0J_contra_phi");
+        PDI_SaveCS(ddcHelper::get<Rho>(get_field(B_contra_alloc)), "B_contra_rho");
+        PDI_SaveCS(ddcHelper::get<Theta>(get_field(B_contra_alloc)), "B_contra_theta");
+        PDI_SaveCS(ddcHelper::get<Phi>(get_field(B_contra_alloc)), "B_contra_phi");
     }
 }
 
@@ -106,46 +96,14 @@ void check_divB(DConstFieldTor2D const divB)
 }
 
 
-void compare_mu0J_curlB(
-        DVectorConstFieldTor2D<Rho, Theta, Phi> const mu0J_contra,
-        DVectorConstFieldTor2D<Rho, Theta, Phi> const curlB_contra,
-        double threshold = 1.e-6)
-{
-    double max_diff_rho = error_norm_inf(
-            Kokkos::DefaultExecutionSpace(),
-            ddcHelper::get<Rho>(mu0J_contra),
-            ddcHelper::get<Rho>(curlB_contra));
-    double max_diff_theta = error_norm_inf(
-            Kokkos::DefaultExecutionSpace(),
-            ddcHelper::get<Theta>(mu0J_contra),
-            ddcHelper::get<Theta>(curlB_contra));
-    double max_diff_phi = error_norm_inf(
-            Kokkos::DefaultExecutionSpace(),
-            ddcHelper::get<Phi>(mu0J_contra),
-            ddcHelper::get<Phi>(curlB_contra));
-
-    // Print results
-    std::cout << "Comparison mu0J vs curlB:" << std::endl;
-    std::cout << "  Max |mu0J^rho - curlB^rho| = " << max_diff_rho << std::endl;
-    std::cout << "  Max |mu0J^theta - curlB^theta| = " << max_diff_theta << std::endl;
-    std::cout << "  Max |mu0J^phi - curlB^phi| = " << max_diff_phi << std::endl;
-
-    // Check and warn if any component exceeds threshold
-    if (max_diff_rho > threshold || max_diff_theta > threshold || max_diff_phi > threshold) {
-        std::cerr << "WARNING: Maximum difference between mu0J and curlB exceeds threshold ("
-                  << threshold << ")" << std::endl;
-    }
-}
-
-
-
 MagnetConfigData initialise_magnetic_config(
         IdxRangeSpTor2D const& idxrange_glob_sptor2d,
         MappingData const& mapping_data,
         IPartialDerivativeCreator<IdxRangeTor2D, Rho> const& creator_partial_derivative_rho,
         IPartialDerivativeCreator<IdxRangeTor2D, Theta> const& creator_partial_derivative_theta,
         IPartialDerivativeCreator<IdxRangeTor2D, Phi> const& creator_partial_derivative_phi,
-        GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> const& creator_gradient)
+        GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> const& creator_gradient,
+        bool logical_PDI_plotCS)
 {
     MagnetConfigData magnetconfig_data {};
     DivergenceContravariantTokamAxi divergence_contra(
@@ -153,7 +111,7 @@ MagnetConfigData initialise_magnetic_config(
             creator_partial_derivative_theta,
             get_const_field(mapping_data.jacobian));
 
-    BatchedCurl curl_contra(
+    BatchedCurl op_curl_contra(
             creator_partial_derivative_rho,
             creator_partial_derivative_theta,
             creator_partial_derivative_phi,
@@ -166,17 +124,11 @@ MagnetConfigData initialise_magnetic_config(
     //----------------------------------------------
     // - Read and initialise magnetic configuration and initial equilibrium profiles, i.e
     // -- B contravariant components
-    // -- mu0J contravariant components
     // -- density (defined externally)
     // -- temperature (defined externally)
     //----------------------------------------------
-    read_magnetic_field(
-            magnetconfig_data.B_contra_alloc,
-            magnetconfig_data.mu0J_contra_alloc,
-            idxrange_glob_tor2d,
-            true);
+    read_B_contra(magnetconfig_data.B_contra_alloc, idxrange_glob_tor2d, true);
     magnetconfig_data.B_contra = get_field(magnetconfig_data.B_contra_alloc);
-    magnetconfig_data.mu0J_contra = get_field(magnetconfig_data.mu0J_contra_alloc);
 
     read_equilibrium_profiles(
             magnetconfig_data.density_init_sptor2D_alloc,
@@ -198,7 +150,9 @@ MagnetConfigData initialise_magnetic_config(
          magnetconfig_data.B_norm,
          mapping_data.get_metric_tor3d_to_cartesian,
          get_const_field(magnetconfig_data.B_contra));
-    PDI_PlotCS(magnetconfig_data.B_norm, "B_norm");
+    if (logical_PDI_plotCS) {
+        PDI_PlotCS(magnetconfig_data.B_norm, "B_norm");
+    }
 
     //-------------------------------------------------------------------
     // Pre-computation of Grad B
@@ -215,8 +169,10 @@ MagnetConfigData initialise_magnetic_config(
     magnetconfig_data.divB_alloc = DFieldMemTor2D("divB", idxrange_glob_tor2d);
     magnetconfig_data.divB = get_field(magnetconfig_data.divB_alloc);
     divergence_contra(magnetconfig_data.divB, get_const_field(magnetconfig_data.B_contra));
-    PDI_PlotCS(magnetconfig_data.divB, "divB");
-    PDI_SaveCS(magnetconfig_data.divB, "divB");
+    if (logical_PDI_plotCS) {
+        PDI_PlotCS(magnetconfig_data.divB, "divB");
+        PDI_SaveCS(magnetconfig_data.divB, "divB");
+    }
     check_divB(get_const_field(magnetconfig_data.divB));
 
     //-------------------------------------------------------------------
@@ -225,14 +181,12 @@ MagnetConfigData initialise_magnetic_config(
     magnetconfig_data.curlB_contra_alloc
             = DVectorFieldMemTor2D<Rho, Theta, Phi>("curlB_contra", idxrange_glob_tor2d);
     magnetconfig_data.curlB_contra = get_field(magnetconfig_data.curlB_contra_alloc);
-    curl_contra(magnetconfig_data.curlB_contra, get_const_field(magnetconfig_data.B_contra));
-    PDI_PlotCS(ddcHelper::get<Rho>(magnetconfig_data.curlB_contra), "curlB_contra_rho");
-    PDI_PlotCS(ddcHelper::get<Theta>(magnetconfig_data.curlB_contra), "curlB_contra_theta");
-    PDI_PlotCS(ddcHelper::get<Phi>(magnetconfig_data.curlB_contra), "curlB_contra_phi");
-    PDI_SaveCS(ddcHelper::get<Rho>(magnetconfig_data.mu0J_contra), "mu0J_contra_rho");
-    PDI_SaveCS(ddcHelper::get<Theta>(magnetconfig_data.mu0J_contra), "mu0J_contra_theta");
-    PDI_SaveCS(ddcHelper::get<Phi>(magnetconfig_data.mu0J_contra), "mu0J_contra_phi");
-    compare_mu0J_curlB(magnetconfig_data.mu0J_contra, magnetconfig_data.curlB_contra);
+    op_curl_contra(magnetconfig_data.curlB_contra, get_const_field(magnetconfig_data.B_contra));
+    if (logical_PDI_plotCS) {
+        PDI_PlotCS(ddcHelper::get<Rho>(magnetconfig_data.curlB_contra), "curlB_contra_rho");
+        PDI_PlotCS(ddcHelper::get<Theta>(magnetconfig_data.curlB_contra), "curlB_contra_theta");
+        PDI_PlotCS(ddcHelper::get<Phi>(magnetconfig_data.curlB_contra), "curlB_contra_phi");
+    }
 
     return magnetconfig_data;
 }

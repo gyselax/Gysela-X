@@ -14,8 +14,6 @@ struct MagnetConfigData
 {
     DVectorFieldMemTor2D<Rho, Theta, Phi> B_contra_alloc;
     DVectorFieldTor2D<Rho, Theta, Phi> B_contra;
-    DVectorFieldMemTor2D<Rho, Theta, Phi> mu0J_contra_alloc;
-    DVectorFieldTor2D<Rho, Theta, Phi> mu0J_contra;
 
     DFieldMemSpTor2D density_init_sptor2D_alloc;
     DFieldSpTor2D density_init_sptor2D;
@@ -42,12 +40,10 @@ struct MagnetConfigData
 };
 
 
-void read_magnetic_field(
+void read_B_contra(
         DVectorFieldMemTor2D<Rho, Theta, Phi>& B_contra_alloc,
-        DVectorFieldMemTor2D<Rho, Theta, Phi>& mu0J_contra_alloc,
         IdxRangeTor2D const& idxrange_Bfield,
-        bool plot_CS);
-
+        bool logical_PDI_plotCS);
 
 void read_equilibrium_profiles(
         DFieldMemSpTor2D& density_alloc,
@@ -57,15 +53,11 @@ void read_equilibrium_profiles(
 
 void check_divB(DConstFieldTor2D const divB);
 
-void compare_mu0J_curlB(
-        DVectorConstFieldTor2D<Rho, Theta, Phi> const mu0J_contra,
-        DVectorConstFieldTor2D<Rho, Theta, Phi> const curlB_contra,
-        double threshold);
-
 MagnetConfigData initialise_magnetic_config(
         IdxRangeSpTor2D const& idxrange_glob_sptor2d,
         MappingData const& mapping_data,
         IPartialDerivativeCreator<IdxRangeTor2D, Rho> const& creator_partial_derivative_rho,
         IPartialDerivativeCreator<IdxRangeTor2D, Theta> const& creator_partial_derivative_theta,
         IPartialDerivativeCreator<IdxRangeTor2D, Phi> const& creator_partial_derivative_phi,
-        GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> const& creator_gradient);
+        GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> const& creator_gradient,
+        bool logical_PDI_plotCS);

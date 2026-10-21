@@ -94,11 +94,6 @@ metadata:
   B_tor2_contra: tor1tor2_double
   B_tor3_contra: tor1tor2_double
 
-  #-- Magnetic config: mu0J_contra
-  mu0J_tor1_contra: tor1tor2_double
-  mu0J_tor2_contra: tor1tor2_double
-  mu0J_tor3_contra: tor1tor2_double
-
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1: tor1_double
 
@@ -206,14 +201,6 @@ plugins:
       on_event: [read_B_norm]
       read:
         B_norm: ~
-
-    #-- Read mu0J contravariant components
-    - file: '${initconfig_filename}'
-      on_event: [read_mu0J_contra]
-      read:
-        mu0J_tor1_contra: ~
-        mu0J_tor2_contra: ~
-        mu0J_tor3_contra: ~
 
     #-- Read equilibrium profiles
     - file: '${initconfig_filename}'

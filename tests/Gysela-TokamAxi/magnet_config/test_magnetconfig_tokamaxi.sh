@@ -19,7 +19,6 @@ trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
 cd ${TMPDIR}
 
-
 GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
 GYSELAX_PYINIT_DIR="${GYSELAX_PROCESS_DIR}/gyselax/initialisation/"
 
