@@ -95,11 +95,6 @@ void ChargeDensityCalculator::operator()(
 
     // Integrate in mu (for the local values) and sum in species
     IdxRangeSp const idx_range_kinspec = get_idx_range<Species>(allfdistribu_tor2Dsplit);
-    host_t<DConstFieldSp> const charges_host = ddc::host_discrete_space<Species>().charges();
-    host_t<DConstFieldSp> const kinetic_charges_host = charges_host[idx_range_kinspec];
-    auto const kinetic_charges_alloc
-            = create_mirror_view_and_copy(Kokkos::DefaultExecutionSpace(), kinetic_charges_host);
-    DConstFieldSp kinetic_charges = get_const_field(kinetic_charges_alloc);
     m_quadrature_mu(
             Kokkos::DefaultExecutionSpace(),
             charge_density,
@@ -107,7 +102,7 @@ void ChargeDensityCalculator::operator()(
                 double sum = 0.0;
                 for (IdxSp const isp : idx_range_kinspec) {
                     IdxSpMuTor2D idx_full(isp, idx_mutor2d);
-                    sum += kinetic_charges(isp) * rhs_partial_musplit(idx_full);
+                    sum += charge(isp) * rhs_partial_musplit(idx_full);
                 }
                 return sum;
             });
