@@ -83,7 +83,7 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
             get_const_field(ddcHelper::get<Z>(coord_alloc)));
 
     // Define a mapping whose domain goes from r=0 to r=r_max (this allows derivatives to be evaluated).
-    DiscretePoloidalCSSplineMapping<R, Z, PolarSplineTor2DEvaluator> to_centre_mapping_tor2d_to_RZ(
+    PolarCurvilinear2DToRZ to_centre_mapping_tor2d_to_RZ(
             get_const_field(ddcHelper::get<R>(m_RZ_spline_coord_alloc)),
             get_const_field(ddcHelper::get<Z>(m_RZ_spline_coord_alloc)),
             m_polar_spline_interpolator_tor2d->get_evaluator(),
@@ -92,9 +92,13 @@ PolarSplineFEMAdapter::PolarSplineFEMAdapter(
     // Initialise the polar bsplines
     ddc::init_discrete_space<PolarBSplinesTor1Tor2>(to_centre_mapping_tor2d_to_RZ);
 
+    // Get a metric tensor that can be evaluated up to r=0
+    MetricTensorEvaluator<PolarCurvilinear2DToRZ> get_metric_tensor(to_centre_mapping_tor2d_to_RZ);
+
     // Create the Poisson solver based on the polar bsplines
     m_poisson_solver = std::make_unique<PoissonSolver>(
             to_centre_mapping_tor2d_to_RZ,
+            get_metric_tensor,
             *m_polar_spline_interpolator_tor2d,
             m_idx_range_interpolation_grid,
             max_iter,

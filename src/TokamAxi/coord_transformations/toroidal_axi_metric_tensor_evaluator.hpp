@@ -187,19 +187,24 @@ public:
      * 
      * @param[in] idx Mesh index to be fetched.
      */
-    KOKKOS_FUNCTION DTensor<Dims_cov, Dims_cov> const operator()(IdxPrecomp const& idx) const
+    template <class IdxType>
+    KOKKOS_FUNCTION DTensor<Dims_cov, Dims_cov> operator()(IdxType const& idx) const
     {
-        DTensor<Dims_cov, Dims_cov> G;
-        ddcHelper::get<Rho_cov, Rho_cov>(G) = m_precomputed(idx).coeff_11;
-        ddcHelper::get<Rho_cov, Theta_cov>(G) = m_precomputed(idx).coeff_12;
-        ddcHelper::get<Rho_cov, Phi_cov>(G) = 0.;
-        ddcHelper::get<Theta_cov, Rho_cov>(G) = m_precomputed(idx).coeff_12;
-        ddcHelper::get<Theta_cov, Theta_cov>(G) = m_precomputed(idx).coeff_22;
-        ddcHelper::get<Theta_cov, Phi_cov>(G) = 0.;
-        ddcHelper::get<Phi_cov, Rho_cov>(G) = 0.;
-        ddcHelper::get<Phi_cov, Theta_cov>(G) = 0.;
-        ddcHelper::get<Phi_cov, Phi_cov>(G) = m_precomputed(idx).coeff_33;
-        return G;
+        if constexpr (std::is_same_v<IdxPrecomp, IdxType>) {
+            DTensor<Dims_cov, Dims_cov> G;
+            ddcHelper::get<Rho_cov, Rho_cov>(G) = m_precomputed(idx).coeff_11;
+            ddcHelper::get<Rho_cov, Theta_cov>(G) = m_precomputed(idx).coeff_12;
+            ddcHelper::get<Rho_cov, Phi_cov>(G) = 0.;
+            ddcHelper::get<Theta_cov, Rho_cov>(G) = m_precomputed(idx).coeff_12;
+            ddcHelper::get<Theta_cov, Theta_cov>(G) = m_precomputed(idx).coeff_22;
+            ddcHelper::get<Theta_cov, Phi_cov>(G) = 0.;
+            ddcHelper::get<Phi_cov, Rho_cov>(G) = 0.;
+            ddcHelper::get<Phi_cov, Theta_cov>(G) = 0.;
+            ddcHelper::get<Phi_cov, Phi_cov>(G) = m_precomputed(idx).coeff_33;
+            return G;
+        } else {
+            return (*this)(ddc::coordinate(idx));
+        }
     }
 
     /**
@@ -225,5 +230,35 @@ public:
         double const varR = ddc::get<R>(m_mapping_rhotheta_to_RZ(CoordArg2D(coord)));
         ddcHelper::get<Phi, Phi>(G_inv) = 1. / (varR * varR);
         return G_inv;
+    }
+
+    /**
+     * @brief Compute the inverse metric tensor associated with the mapping at a given position in space.
+     *
+     * @param[in] coord
+     * 				The coordinate where we evaluate the metric tensor.
+     * @return inverse_metric_tensor
+     * 				A DTensor object containing the value of the inverse of the metric tensor.
+     */
+    template <class IdxType>
+    KOKKOS_FUNCTION DTensor<Dims, Dims> inverse(IdxType const& idx) const
+    {
+        if constexpr (std::is_same_v<IdxPrecomp, IdxType>) {
+            DTensor<Dims, Dims> G_inv;
+            double det_2d = m_precomputed(idx).coeff_11 * m_precomputed(idx).coeff_22
+                            - m_precomputed(idx).coeff_12 * m_precomputed(idx).coeff_12;
+            ddcHelper::get<Rho, Rho>(G_inv) = m_precomputed(idx).coeff_22 / det_2d;
+            ddcHelper::get<Rho, Theta>(G_inv) = -m_precomputed(idx).coeff_12 / det_2d;
+            ddcHelper::get<Rho, Phi>(G_inv) = 0.;
+            ddcHelper::get<Theta, Rho>(G_inv) = -m_precomputed(idx).coeff_12 / det_2d;
+            ddcHelper::get<Theta, Theta>(G_inv) = m_precomputed(idx).coeff_11 / det_2d;
+            ddcHelper::get<Theta, Phi>(G_inv) = 0.;
+            ddcHelper::get<Phi, Rho>(G_inv) = 0.;
+            ddcHelper::get<Phi, Theta>(G_inv) = 0.;
+            ddcHelper::get<Phi, Phi>(G_inv) = 1. / m_precomputed(idx).coeff_33;
+            return G_inv;
+        } else {
+            return this->inverse(ddc::coordinate(idx));
+        }
     }
 };
