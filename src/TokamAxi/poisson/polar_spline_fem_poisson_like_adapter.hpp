@@ -54,7 +54,8 @@ private:
             GridTor2,
             PolarBSplinesTor1Tor2,
             PolarSplineTor2DInterpolator,
-            PolarCurvilinear2DToRZ>;
+            PolarCurvilinear2DToRZ,
+            MetricTensorEvaluator<PolarCurvilinear2DToRZ>>;
 
     using PolarSplineEval = PolarSplineEvaluator<
             Kokkos::DefaultExecutionSpace,
