@@ -24,11 +24,6 @@ class AdvectionFieldVpar
 {
     // Check that template parameters match expectations
     static_assert(is_mapping_v<Toroidal3DToCartesianMapping>);
-    using Toroidal2DToRZ = typename Toroidal3DToCartesianMapping::Toroidal2DToRZ;
-    static_assert(
-            (std::is_same_v<typename Toroidal2DToRZ::CoordArg, CoordTor2D>)&&(
-                    std::is_same_v<typename Toroidal2DToRZ::CoordResult, Coord<R, Z>>),
-            "Expecting a mapping from (rho, theta) to (R,Z)");
     static_assert(ddc::is_discrete_domain_v<IdxRangeAdvecFieldVpar>);
     static_assert(is_accessible_v<Kokkos::DefaultExecutionSpace, Toroidal3DToCartesianMapping>);
 

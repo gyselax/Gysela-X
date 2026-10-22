@@ -19,14 +19,9 @@ target_link_libraries(Gysela-Stellarator PUBLIC
   gyselax::geometry_stellarator
   gyselax::math_tools
   gyselax::vlasov_gyselax
-  gyselax::collisions_tokamaxi 
-  gyselax::time_integration_tokamaxi
+  gyselax::vlasov_stellarator
   gyselax::coord_transformations_gyselax
   gyselax::io_helpers
-# gyselax::fluidmoments_gyselax
-#  gyselax::gyrokinetic_tokamaxi
-#  gyselax::math_tools_tokamaxi
-#  gyselax::poisson_tokamaxi
 
   PDI::PDI_C
   paraconf::paraconf
