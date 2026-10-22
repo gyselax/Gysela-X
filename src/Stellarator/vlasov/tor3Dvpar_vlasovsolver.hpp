@@ -2,10 +2,11 @@
 
 #pragma once
 
+#include "geometry_stellarator.hpp"
+#include "mpi_layout_stellarator.hpp"
 #include "mpitransposealltoall.hpp"
 #include "operators_stellarator.hpp"
 #include "timers.hpp"
-
 
 /**
  * @brief A class that solves a Vlasov equation using Strang's splitting
