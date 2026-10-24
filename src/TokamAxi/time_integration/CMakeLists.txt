@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 add_library("time_integration_tokamaxi" STATIC
-    pred_corr.cpp
+    pred_corr_tokamaxi.cpp
 )
 
 target_include_directories("time_integration_tokamaxi"

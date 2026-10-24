@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
-#include "charge_density_calculator.hpp"
+#include "charge_density_tokamaxi.hpp"
 #include "gradient_gyro.hpp"
 #include "ipolar_poisson_like_solver.hpp"
-#include "iqnsolver.hpp"
+#include "iqnsolver_tokamaxi.hpp"
 
 /**
  * @brief An operator which solves the Quasi-Neutrality equation
@@ -17,10 +17,10 @@
  *    @f$ L\phi = - \nabla \cdot (\alpha \nabla \phi) + \beta \phi = \rho @f$
  *   with @f$ \alpha = -\sum_s \hatAs n_s / B^2 @f$ and @f$ \beta = 0 @f$.
  */
-class FKEQNSolver : public IQNSolver
+class FKEQNSolverTokamAxi : public IQNSolverTokamAxi
 {
     IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& m_poisson_solver;
-    ChargeDensityCalculator const& m_compute_rhs;
+    ChargeDensityTokamAxi const& m_compute_rhs;
     GradientGyro const& m_gradient_gyro;
 
 public:
@@ -38,17 +38,17 @@ public:
             DConstFieldSpTor2D density_sptor2d);
 
     /**
-     * Construct the FKEQNSolverTokamAxi operator.
+     * Construct the FKEQNSolverTokamAxiTokamAxi operator.
      * @param[in] poisson_solver Operator which solves the Poisson solver.
      * @param[in] compute_rhs Operator which computes the charge density, the RHS of the equation.
      * @param[in] gradient_gyro Operator which computes the gradient of the gyroaveraged electrostatic potential.
      */
-    FKEQNSolver(
+    FKEQNSolverTokamAxi(
             IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
-            ChargeDensityCalculator const& compute_rhs,
+            ChargeDensityTokamAxi const& compute_rhs,
             GradientGyro const& gradient_gyro);
 
-    ~FKEQNSolver() override = default;
+    ~FKEQNSolverTokamAxi() override = default;
 
     /** @brief Compute the RHS, solve, and compute the gradient of the gyroaverage
      *

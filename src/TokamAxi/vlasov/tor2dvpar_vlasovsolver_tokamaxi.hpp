@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include "ivlasovsolver.hpp"
+#include "ivlasovsolver_tokamaxi.hpp"
 #include "mpi_layout_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "operators_tokamaxi.hpp"
@@ -15,15 +15,15 @@
  *   - dt tor2d (tor1,tor2) advection
  *   - dt/2 vpar advection
  */
-class VparTor2DVparVlasovSolver : public IVlasovSolver
+class Tor2DVparVlasovSolverTokamAxi : public IVlasovSolverTokamAxi
 {
-    vlasov_vpar2dvpar::AdvecFieldVpar const& m_advectionfield_vpar;
-    vlasov_vpar2dvpar::AdvectionVpar const& m_advection_vpar;
+    vlasov_tokamaxi::AdvecFieldVpar const& m_advectionfield_vpar;
+    vlasov_tokamaxi::AdvectionVpar const& m_advection_vpar;
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
-    vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
-    vlasov_vpar2dvpar::AdvectionTor2D const& m_advection_tor2d;
-    vlasov_vpar2dvpar::AdvecFieldParallel const& m_advectionfield_parallel;
-    vlasov_vpar2dvpar::AdvectionParallel const& m_advection_parallel;
+    vlasov_tokamaxi::AdvecFieldTor2D const& m_advectionfield_tor2d;
+    vlasov_tokamaxi::AdvectionTor2D const& m_advection_tor2d;
+    vlasov_tokamaxi::AdvecFieldParallel const& m_advectionfield_parallel;
+    vlasov_tokamaxi::AdvectionParallel const& m_advection_parallel;
     Curvilinear2DToRZ m_mapping_tor2d_to_RZ;
     bool const& m_separated_parallel_advection;
     IdxRangeTor1 m_idx_range_tor1adv;
@@ -41,19 +41,19 @@ public:
      * @param[in] advection_parallel Advection operator in parallel direction.
      * @param[in] idx_range_tor1adv The toroidal index range of the advected elements of the distribution function.
      */
-    VparTor2DVparVlasovSolver(
-            vlasov_vpar2dvpar::AdvecFieldVpar const& advectionfield_vpar,
-            vlasov_vpar2dvpar::AdvectionVpar const& advection_vpar,
+    Tor2DVparVlasovSolverTokamAxi(
+            vlasov_tokamaxi::AdvecFieldVpar const& advectionfield_vpar,
+            vlasov_tokamaxi::AdvectionVpar const& advection_vpar,
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
-            vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
-            vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d,
-            vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel,
-            vlasov_vpar2dvpar::AdvectionParallel const& advection_parallel,
+            vlasov_tokamaxi::AdvecFieldTor2D const& advectionfield_tor2d,
+            vlasov_tokamaxi::AdvectionTor2D const& advection_tor2d,
+            vlasov_tokamaxi::AdvecFieldParallel const& advectionfield_parallel,
+            vlasov_tokamaxi::AdvectionParallel const& advection_parallel,
             Curvilinear2DToRZ const& mapping_tor2d_to_RZ,
             bool const& separated_parallel_advection,
             IdxRangeTor1 idx_range_tor1adv);
 
-    ~VparTor2DVparVlasovSolver() override = default;
+    ~Tor2DVparVlasovSolverTokamAxi() override = default;
 
     /**
      * @brief Solves a Vlasov equation on a timestep dt.

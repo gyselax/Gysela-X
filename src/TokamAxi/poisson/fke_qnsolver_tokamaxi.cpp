@@ -7,9 +7,9 @@
 
 #include <ddc/ddc.hpp>
 
-#include "fke_qnsolver.hpp"
+#include "fke_qnsolver_tokamaxi.hpp"
 
-void FKEQNSolver::compute_alpha_beta(
+void FKEQNSolverTokamAxi::compute_alpha_beta(
         DFieldTor2D const coeff_alpha,
         DFieldTor2D const coeff_beta,
         DConstFieldTor2D B_norm,
@@ -39,9 +39,9 @@ void FKEQNSolver::compute_alpha_beta(
     ddc::parallel_fill(coeff_beta, 0.);
 }
 
-FKEQNSolver::FKEQNSolver(
+FKEQNSolverTokamAxi::FKEQNSolverTokamAxi(
         IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
-        ChargeDensityCalculator const& compute_rhs,
+        ChargeDensityTokamAxi const& compute_rhs,
         GradientGyro const& gradient_gyro)
     : m_poisson_solver(poisson_solver)
     , m_compute_rhs(compute_rhs)
@@ -49,7 +49,7 @@ FKEQNSolver::FKEQNSolver(
 {
 }
 
-void FKEQNSolver::operator()(
+void FKEQNSolverTokamAxi::operator()(
         DFieldTor2D const& electrostatic_potential,
         DVectorField<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&
                 grad_gyropotential_cov_tor2Dsplit,
@@ -64,7 +64,7 @@ void FKEQNSolver::operator()(
 
     // Compute RHS of the Quasi-Neutrality equation
     Kokkos::Profiling::pushRegion("(GX) QN RHS");
-    DFieldMemTor2D rhs_alloc("rhs (FKEQNSolver::operator())", idxrange_tor2d);
+    DFieldMemTor2D rhs_alloc("rhs (FKEQNSolverTokamAxi::operator())", idxrange_tor2d);
     m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
     timers.log("QN equation/RHS", wtime);
     Kokkos::Profiling::popRegion();

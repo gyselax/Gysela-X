@@ -2,18 +2,18 @@
 
 #pragma once
 
-#include "iqnsolver.hpp"
+#include "iqnsolver_tokamaxi.hpp"
 
 /**
  * @brief A Quasi-Neutrality solver which does nothing.
  * This can potentially be useful when debugging.
  */
-class NullQNSolver : public IQNSolver
+class NullQNSolverTokamAxi : public IQNSolverTokamAxi
 {
 public:
-    NullQNSolver() = default;
+    NullQNSolverTokamAxi() = default;
 
-    ~NullQNSolver() override = default;
+    ~NullQNSolverTokamAxi() override = default;
 
     /** @brief A QN Solver which does nothing
      *

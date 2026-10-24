@@ -3,16 +3,16 @@
 
 #include <pdi.h>
 
-#include "pred_corr.hpp"
+#include "pred_corr_tokamaxi.hpp"
 #include "timers.hpp"
 
 using std::cout;
 using std::endl;
 
-PredCorr::PredCorr(
+PredCorrTokamAxi::PredCorrTokamAxi(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
-        IVlasovSolver const& vlasov_solver,
-        IQNSolver const& qn_solver,
+        IVlasovSolverTokamAxi const& vlasov_solver,
+        IQNSolverTokamAxi const& qn_solver,
         Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
         double deltat,
         int64_t nbstep_collisions,
@@ -28,7 +28,7 @@ PredCorr::PredCorr(
     assert((collision_operator == nullptr) || (m_nbstep_collisions != -1));
 }
 
-void PredCorr::operator()(
+void PredCorrTokamAxi::operator()(
         DFieldSpTor2DV2D fdistribu_tn_sptor2Dv2D_tor2Dsplit,
         DFieldSpTor2DV2D fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
         DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit,
