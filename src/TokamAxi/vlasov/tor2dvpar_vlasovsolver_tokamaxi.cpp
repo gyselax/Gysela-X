@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-#include "vpartor2dvpar_vlasovsolver.hpp"
+#include "tor2dvpar_vlasovsolver_tokamaxi.hpp"
 
-using namespace vlasov_vpar2dvpar;
+using namespace vlasov_tokamaxi;
 
-VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
+Tor2DVparVlasovSolverTokamAxi::Tor2DVparVlasovSolverTokamAxi(
         AdvecFieldVpar const& advectionfield_vpar,
         AdvectionVpar const& advection_vpar,
         MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
@@ -29,7 +29,7 @@ VparTor2DVparVlasovSolver::VparTor2DVparVlasovSolver(
 }
 
 
-void VparTor2DVparVlasovSolver::operator()(
+void Tor2DVparVlasovSolverTokamAxi::operator()(
         DFieldSpTor2DV2D const fdistribu_sptor2Dv2D_tor2Dsplit,
         DFieldSpV2DTor2D const fdistribu_buffer_spv2Dtor2D_v2Dsplit,
         DVectorConstFieldSpTor2DMu_cov const grad_gyroPhi_cov_tor2Dsplit,
@@ -61,7 +61,7 @@ void VparTor2DVparVlasovSolver::operator()(
     IdxStepSpTor2DV2D npts_to_remove_tor2Dsplit_tor1max(0, 0, 0, 0, 0);
     ddc::get<GridTor1>(npts_to_remove_tor2Dsplit_tor1max) = n_local_pts_to_remove_at_tor1max;
     DFieldMemSpTor2DV2D advecfield_vpar_alloc(
-            "advecfield_vpar (VparTor2DVparVlasovSolver::operator())",
+            "advecfield_vpar (Tor2DVparVlasovSolverTokamAxi::operator())",
             idxrange_sptor2Dv2D_tor2Dsplit.remove_first(npts_to_remove_tor2Dsplit_tor1min)
                     .remove_last(npts_to_remove_tor2Dsplit_tor1max));
     DFieldSpTor2DV2D advecfield_vpar(get_field(advecfield_vpar_alloc));
@@ -69,7 +69,7 @@ void VparTor2DVparVlasovSolver::operator()(
     // Advection field for the advection in tor2d direction needs edge point in tor1
     // to create a 2d interpolation of the advection field
     DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(
-            "advecfield_tor2d (VparTor2DVparVlasovSolver::operator())",
+            "advecfield_tor2d (Tor2DVparVlasovSolverTokamAxi::operator())",
             idxrange_spv2Dtor2D_v2Dsplit);
     DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
 
@@ -116,7 +116,7 @@ void VparTor2DVparVlasovSolver::operator()(
                 ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, idxrange_tor1glob),
                 m_idx_range_tor1adv);
         DFieldMemSpV2DTor2D advecfield_parallel_alloc(
-                "advecfield_parallel (VparTor2DVparVlasovSolver::operator())",
+                "advecfield_parallel (Tor2DVparVlasovSolverTokamAxi::operator())",
                 idxrange_spv2Dtor2D_v2Dsplit_adv);
         DFieldSpV2DTor2D advecfield_parallel(get_field(advecfield_parallel_alloc));
 

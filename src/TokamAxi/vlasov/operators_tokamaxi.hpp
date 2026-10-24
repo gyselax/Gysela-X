@@ -12,7 +12,7 @@
 #include "polar_foot_finder.hpp"
 #include "rk2.hpp"
 
-namespace vlasov_vpar2dvpar {
+namespace vlasov_tokamaxi {
 using Mapping2D = Curvilinear2DToRZ;
 using IdxRangeB = IdxRangeTor2D;
 using IdxRangeSpTor2DMuAdvecVpar
@@ -68,4 +68,4 @@ using AdvectionParallel = BslAdvection1D<
         SplineTor2Interpolator,
         SplineTor2Interpolator,
         RK2Builder>;
-} // namespace vlasov_vpar2dvpar
+} // namespace vlasov_tokamaxi

@@ -26,7 +26,7 @@
  * @f$ f_s(z,v_\parallel,\mu) @f$ is the distribution function of species @f$ s @f$,
  * and @f$< >@f$ is the gyro-average operator.
  */
-class ChargeDensityCalculator
+class ChargeDensityTokamAxi
 {
 private:
     MPI_Comm m_comm;
@@ -46,7 +46,7 @@ private:
 
 public:
     /**
-     * @brief Create a MpiChargeDensityCalculator object.
+     * @brief Create a MpiChargeDensityTokamAxi object.
      * @param[in] comm MPI communicator across which the calculation is carried out.
      * @param[in] transpose_tor2D_mu MPI transposition between distribution in space and in mu.
      * @param[in] quadrature_coeffs_dvpar Coefficients of the quadrature in vpar.
@@ -57,7 +57,7 @@ public:
      * @param[in] Bstars_op Operator representing Bstar.
      * @param[in] gyroaverage_ptr Gyroaverage operator (or nullptr).
      */
-    explicit ChargeDensityCalculator(
+    explicit ChargeDensityTokamAxi(
             MPI_Comm const& comm,
             MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> const&
                     transpose_tor2D_mu,

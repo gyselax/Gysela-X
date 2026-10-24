@@ -9,12 +9,12 @@
 
 #include "Bstar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
-#include "charge_density_calculator.hpp"
+#include "charge_density_tokamaxi.hpp"
 #include "collision_configuration.hpp"
 #include "collision_operator.hpp"
 #include "constant_partial_derivatives.hpp"
 #include "ddc_alias_inline_functions.hpp"
-#include "fke_qnsolver.hpp"
+#include "fke_qnsolver_tokamaxi.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gmg_polar_poisson_like_solver.hpp"
@@ -34,17 +34,17 @@
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "polar_spline_fem_poisson_like_adapter.hpp"
-#include "pred_corr.hpp"
+#include "pred_corr_tokamaxi.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "timers.hpp"
+#include "tor2dvpar_vlasovsolver_tokamaxi.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
-#include "vpartor2dvpar_vlasovsolver.hpp"
 
 using std::cerr;
 using std::cout;
 using std::endl;
-using namespace vlasov_vpar2dvpar;
+using namespace vlasov_tokamaxi;
 namespace fs = std::filesystem;
 
 using CollisionConfigurationSpTor2DV2D
@@ -480,7 +480,7 @@ int main(int argc, char** argv)
     AdvectionParallel advection_parallel(spline_interpolator_tor2, characteristic_timestepper_rk2);
 
     //--> Initialisation of the Vlasov solver
-    VparTor2DVparVlasovSolver vlasov_solver(
+    Tor2DVparVlasovSolverTokamAxi vlasov_solver(
             advection_field_vpar,
             advection_vpar,
             transpose,
@@ -557,7 +557,7 @@ int main(int argc, char** argv)
     auto wtime_substep = Timers::get_time();
     DFieldMemTor2D coeff_alpha_alloc(idxrange_glob_tor2d);
     DFieldMemTor2D coeff_beta_alloc(idxrange_glob_tor2d);
-    FKEQNSolver::compute_alpha_beta(
+    FKEQNSolverTokamAxi::compute_alpha_beta(
             get_field(coeff_alpha_alloc),
             get_field(coeff_beta_alloc),
             get_const_field(magnetconfig_data.B_norm),
@@ -598,7 +598,7 @@ int main(int argc, char** argv)
     IdxRangeMu idx_range_mu_musplit(
             transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>());
 
-    ChargeDensityCalculator const compute_rhs(
+    ChargeDensityTokamAxi const compute_rhs(
             MPI_COMM_WORLD,
             transpose_tor2D_mu,
             get_const_field(coeff_intdvpar_trapezoid),
@@ -612,7 +612,7 @@ int main(int argc, char** argv)
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolver qn_solver(*poisson_solver, compute_rhs, gradient_gyro);
+    FKEQNSolverTokamAxi qn_solver(*poisson_solver, compute_rhs, gradient_gyro);
 
     timers_init.log("QN equation", wtime_step);
 
@@ -647,7 +647,7 @@ int main(int argc, char** argv)
     //---------------------------------------------------------------------
     //-- Global algorithm in time
     //---------------------------------------------------------------------
-    PredCorr predictor_corrector(
+    PredCorrTokamAxi predictor_corrector(
             collision_operator,
             vlasov_solver,
             qn_solver,

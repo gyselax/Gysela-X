@@ -9,11 +9,11 @@
 #include "collision_operator.hpp"
 #include "diagnostics.hpp"
 #include "geometry_tokamaxi.hpp"
-#include "iqnsolver.hpp"
-#include "ivlasovsolver.hpp"
+#include "iqnsolver_tokamaxi.hpp"
+#include "ivlasovsolver_tokamaxi.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 
-class PredCorr
+class PredCorrTokamAxi
 {
 public:
     using CollisionOperatorType = CollisionOperator<
@@ -25,15 +25,15 @@ private:
     int64_t m_nbstep_collisions;
     double m_deltat;
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
-    IVlasovSolver const& m_vlasov_solver;
-    IQNSolver const& m_qn_solver;
+    IVlasovSolverTokamAxi const& m_vlasov_solver;
+    IQNSolverTokamAxi const& m_qn_solver;
     Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& m_diagnostics;
 
 public:
-    PredCorr(
+    PredCorrTokamAxi(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
-            IVlasovSolver const& vlasov_solver,
-            IQNSolver const& qn_solver,
+            IVlasovSolverTokamAxi const& vlasov_solver,
+            IQNSolverTokamAxi const& qn_solver,
             Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
             double deltat,
             int64_t nbstep_collisions,

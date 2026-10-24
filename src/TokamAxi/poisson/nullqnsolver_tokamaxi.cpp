@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "nullqnsolver.hpp"
+#include "nullqnsolver_tokamaxi.hpp"
 
-void NullQNSolver::operator()(
+void NullQNSolverTokamAxi::operator()(
         DFieldTor2D const&,
         DVectorField<IdxRangeSpTor2DMu, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&,
         DVectorField<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> const&,

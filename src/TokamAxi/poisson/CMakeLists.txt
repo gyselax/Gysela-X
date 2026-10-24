@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 
 add_library("poisson_tokamaxi" STATIC
-    charge_density_calculator.cpp
-    fke_qnsolver.cpp
-    nullqnsolver.cpp
+    charge_density_tokamaxi.cpp
+    fke_qnsolver_tokamaxi.cpp
+    nullqnsolver_tokamaxi.cpp
     polar_spline_fem_poisson_like_adapter.cpp
 )
 
