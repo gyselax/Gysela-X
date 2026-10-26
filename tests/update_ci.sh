@@ -22,10 +22,8 @@ if [ "$SIMULATION_TYPE" != "Gysela-TokamAxi" ] && [ "$SIMULATION_TYPE" != "Gysel
 fi
 
 # 2. Create a temporary directory for the build and run if not already created
-SIMUTYPE_DIR="${CI_FOLDER}/${SIMULATION_TYPE}"
-SIMU_DIR="${SIMUTYPE_DIR}/${GX_ARCH}"
 DATE=$(date +"%Y-%m-%d")
-TEMP_DIR="${SIMU_DIR}/tmp_${BRANCH}_${DATE}"
+TEMP_DIR="${CI_FOLDER}/${GX_ARCH}/tmp_${BRANCH}_${DATE}"
 echo "Temporary directory: $TEMP_DIR"
 if [ -d "$TEMP_DIR" ]; then
     read -p "-- > Directory $TEMP_DIR already exists. Remove and recreate? [y/N (default N)]: " answer
@@ -78,10 +76,15 @@ cmake --build build --target $SIMULATION_TYPE -j 32 || {
 }
 
 # 5. Run simulation based on type
+SIMULATION_CASE="${SIMULATION_TYPE}/RH"
+SIMU_DIR="${CI_FOLDER}/${GX_ARCH}/${SIMULATION_CASE}"
+if [ ! -d "$SIMU_DIR" ]; then
+		mkdir -p "$SIMU_DIR"
+fi
 case "$SIMULATION_TYPE" in
     Gysela-TokamAxi)
         # Run Gysela-TokamAxi specific test
-        "$GYSGIT_DIR/tests/Gysela-TokamAxi/run_Gysela-TokamAxi_RH.sh" \
+        "$GYSGIT_DIR/tests/${SIMULATION_CASE}/run_Gysela-TokamAxi_RH.sh" \
             "$GYSGIT_DIR" \
             "$GYSGIT_DIR/build/simulations/${SIMULATION_TYPE}/${SIMULATION_TYPE}" \
             "python3" \
