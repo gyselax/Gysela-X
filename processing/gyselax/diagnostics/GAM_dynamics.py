@@ -70,6 +70,8 @@ def main(args=None):
 
     # Remove initial time
     electrostatic_potential = field_diag.electrostatic_potential
+    if "tor3" in electrostatic_potential.dims:
+        electrostatic_potential = field_diag.electrostatic_potential.isel(tor3=0)
     time_name = electrostatic_potential.dims[0]
     electrostatic_potential = electrostatic_potential.isel({time_name: slice(1, None)})
     time = field_diag[time_name]
