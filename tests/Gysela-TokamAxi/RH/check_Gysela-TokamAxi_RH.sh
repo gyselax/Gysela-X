@@ -7,22 +7,20 @@ fi
 GYSELAX_DIR="$1"
 GYSELAX_EXE="$2"
 
-GYSELAX_SIMU_TYPE="Gysela-TokamAxi"
-GYSELAX_TOKAMAXI_DIR="${GYSELAX_DIR}/simulations/${GYSELAX_SIMU_TYPE}"
-
 TMPDIR="$(mktemp -p "${PWD}" -d DRUN-XXXXXXXXXX)"
 function finish {
     rm -rf "${TMPDIR}"
 }
 trap finish EXIT QUIT ABRT KILL SEGV TERM STOP
 
-${GYSELAX_DIR}/tests/Gysela-TokamAxi/RH/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" python "${TMPDIR}"
+GYSELAX_SIMU_TYPE="Gysela-TokamAxi/RH"
+${GYSELAX_DIR}/tests/${GYSELAX_SIMU_TYPE}/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" python "${TMPDIR}"
 cd ${TMPDIR}
 
 # Compare with devel branch results
 COMPARISON_FAILED=0
 echo -e "Current architecture: GX_ARCH=${GX_ARCH}"
-DEVEL_RESULTS_DIR="/gysela/ci_cpp/${GYSELAX_SIMU_TYPE}/${GX_ARCH}"
+DEVEL_RESULTS_DIR="/gysela/ci_cpp/${GX_ARCH}/${GYSELAX_SIMU_TYPE}"
 echo "Comparing with devel branch results from: ${DEVEL_RESULTS_DIR}"
 
 if [ ! -d "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4" ] || [ ! -d "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST" ]; then
