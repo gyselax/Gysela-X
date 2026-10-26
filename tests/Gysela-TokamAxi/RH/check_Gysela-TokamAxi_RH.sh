@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# Return error code if any step fails
+set -e
+
 if [ $# -ne 2 ]; then
     echo "Usage: $0 <GYSELAX_DIR> <GYSELAX_EXE>"
     exit 1

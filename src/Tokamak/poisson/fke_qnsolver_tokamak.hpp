@@ -8,6 +8,7 @@
 #include "ipolar_poisson_like_solver.hpp"
 #include "iqnsolver_tokamak.hpp"
 #include "vector_field.hpp"
+
 /**
  * @brief An operator which solves the Quasi-Neutrality equation
  *  for Full Kinetic Electrons (FKE)
@@ -30,6 +31,7 @@ private:
     IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor3D> const& m_poisson_solver;
     ChargeDensityTokamak const& m_compute_rhs;
     GradientGyroType const& m_gradient_gyro;
+    IdxRangeTor3 m_idxrange_tor3_tor3split;
 
 public:
     /**
@@ -54,7 +56,8 @@ public:
     FKEQNSolverTokamak(
             IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor3D> const& poisson_solver,
             ChargeDensityTokamak const& compute_rhs,
-            GradientGyroType const& gradient_gyro);
+            GradientGyroType const& gradient_gyro,
+            IdxRangeTor3 const& idxrange_tor3_tor3split);
 
     ~FKEQNSolverTokamak() override = default;
 
