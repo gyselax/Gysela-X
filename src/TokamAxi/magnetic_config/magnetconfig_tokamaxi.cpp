@@ -127,7 +127,7 @@ MagnetConfigData initialise_magnetic_config(
     // -- density (defined externally)
     // -- temperature (defined externally)
     //----------------------------------------------
-    read_B_contra(magnetconfig_data.B_contra_alloc, idxrange_glob_tor2d, true);
+    read_B_contra(magnetconfig_data.B_contra_alloc, idxrange_glob_tor2d, false);
     magnetconfig_data.B_contra = get_field(magnetconfig_data.B_contra_alloc);
 
     read_equilibrium_profiles(

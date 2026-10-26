@@ -19,9 +19,15 @@
  */
 class FKEQNSolverTokamAxi : public IQNSolverTokamAxi
 {
+    using GradientGyroType = GradientGyro<
+            LayoutTor2DMu_Tor2DSplit,
+            LayoutTor2DMu_MuSplit,
+            SplineTor2DInterpolator>;
+
+private:
     IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& m_poisson_solver;
     ChargeDensityTokamAxi const& m_compute_rhs;
-    GradientGyro const& m_gradient_gyro;
+    GradientGyroType const& m_gradient_gyro;
 
 public:
     /**
@@ -38,7 +44,7 @@ public:
             DConstFieldSpTor2D density_sptor2d);
 
     /**
-     * Construct the FKEQNSolverTokamAxiTokamAxi operator.
+     * Construct the FKEQNSolverTokamAxi operator.
      * @param[in] poisson_solver Operator which solves the Poisson solver.
      * @param[in] compute_rhs Operator which computes the charge density, the RHS of the equation.
      * @param[in] gradient_gyro Operator which computes the gradient of the gyroaveraged electrostatic potential.
@@ -46,7 +52,7 @@ public:
     FKEQNSolverTokamAxi(
             IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
             ChargeDensityTokamAxi const& compute_rhs,
-            GradientGyro const& gradient_gyro);
+            GradientGyroType const& gradient_gyro);
 
     ~FKEQNSolverTokamAxi() override = default;
 

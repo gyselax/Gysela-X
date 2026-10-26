@@ -220,7 +220,7 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
     return ds_radialprofiles
 
 
-def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec=128, chunks=None):
+def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec=128, stellarator=False, chunks=None):
     """
     Initialise the complete magnetic configuration from YAML input file.
 
@@ -231,6 +231,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
     - Radial profiles (safety factor & pressure)
     - Geometry (GVEC or Culham)
     - Magnetic field
+    - stellarator
 
     Parameters:
     -----------
@@ -278,7 +279,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             ds_species_info,
             ds_mesh.coords["tor1"].values,
             ds_mesh.coords["tor2"].values,
-            ds_mesh.coords.get("tor3", None),
+            ds_mesh.coords.get("tor3", None) if stellarator else None,
             chunks=chunks,
         )
 
@@ -310,7 +311,9 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                 rmax=rmax,
             )
             ds_geometry, ds_magnetfield = culhammc.to_gyselaX(
-                ds_mesh.coords["tor1"].values, ds_mesh.coords["tor2"].values, ds_mesh.coords.get("tor3", None)
+                ds_mesh.coords["tor1"].values,
+                ds_mesh.coords["tor2"].values,
+                ds_mesh.coords["tor3"] if stellarator else None,
             )
         elif magnet_cnfg_type == "gvec":
 
@@ -369,7 +372,9 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                 )
 
             ds_geometry, ds_magnetfield = gvecmc.to_gyselaX(
-                ds_mesh.coords["tor1"].values, ds_mesh.coords["tor2"].values, ds_mesh.coords.get("tor3", None)
+                ds_mesh.coords["tor1"].values,
+                ds_mesh.coords["tor2"].values,
+                ds_mesh.coords["tor3"] if stellarator else None,
             )
         else:
             raise ValueError(

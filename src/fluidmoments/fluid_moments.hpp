@@ -22,7 +22,9 @@ class FluidMoments
 {
 public:
     /// The index range on which Bstar is defined.
-    using IdxRangeBstar = ddc::remove_dims_of_t<IdxRangeFdistribu, GridMu>;
+    using IdxRangeBstar = typename BstarOp::idxrange_Bstar;
+
+    //VG//using IdxRangeBstar = ddc::remove_dims_of_t<IdxRangeFdistribu, GridMu>;
     /// The index range on which the moments are defined.
     using IdxRangeMoment = ddc::remove_dims_of_t<IdxRangeFdistribu, GridVpar, GridMu>;
 
@@ -193,7 +195,7 @@ public:
         //    . Ppar = \int fM * (vpar-Upar)^2 Jv dvpar dmu
         //    . Perp = \int fM mu B Jv dvpar dmu
         BstarOp const Bstars_op_proxy = m_Bstars_op;
-        DConstField<IdxRangeSpatial> B_norm_proxy = Bstars_op_proxy.get_B_norm();
+        DConstField<IdxRangeB> B_norm_proxy = Bstars_op_proxy.get_B_norm();
         IdxRangeMoment idxrange_moment(get_idx_range(fdistribu));
 
         ddc::parallel_fill(temperature, 0.0);

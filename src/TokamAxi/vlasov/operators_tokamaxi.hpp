@@ -3,7 +3,7 @@
 
 #include "Bstar.hpp"
 #include "advection_field_parallel.hpp"
-#include "advection_field_tor2d.hpp"
+#include "advection_field_tor3d.hpp"
 #include "advection_field_vpar.hpp"
 #include "aliases_coordtransform_tokamaxi.hpp"
 #include "bsl_advection_1d.hpp"
@@ -11,6 +11,7 @@
 #include "euler.hpp"
 #include "polar_foot_finder.hpp"
 #include "rk2.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 namespace vlasov_tokamaxi {
 using Mapping2D = Curvilinear2DToRZ;
@@ -27,9 +28,9 @@ using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeBstar>;
 
 using AdvecFieldVpar = AdvectionFieldVpar<
         ToroidalAxiToCartesianMapping,
+        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
         IdxRangeTor2D,
-        IdxRangeSpTor2DV2D,
-        IdxRangeTor2D>;
+        IdxRangeSpTor2DV2D>;
 
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
@@ -39,11 +40,11 @@ using AdvectionVpar = BslAdvection1D<
         SplineVparInterpolator,
         EulerBuilder>;
 
-using AdvecFieldTor2D = AdvectionFieldTor2D<
+using AdvecFieldTor2D = AdvectionFieldTor3D<
         ToroidalAxiToCartesianMapping,
+        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
         IdxRangeTor2D,
-        IdxRangeSpV2DTor2D,
-        IdxRangeTor2D>;
+        IdxRangeSpV2DTor2D>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
 using SplineTor2DFootFinder = PolarFootFinder<

@@ -10,7 +10,7 @@
 #include "Bstar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
 #include "charge_density_tokamaxi.hpp"
-#include "collision_configuration.hpp"
+#include "collision_config_tokamaxi.hpp"
 #include "collision_operator.hpp"
 #include "constant_partial_derivatives.hpp"
 #include "ddc_alias_inline_functions.hpp"
@@ -51,6 +51,8 @@ using CollisionConfigurationSpTor2DV2D
         = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using GMGSolver
         = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
+using PolarFEMSolver
+        = PolarSplineFEMAdapter<BSplinesTor1, BSplinesTor2, SplineTor2DInterpolator, IdxRangeTor2D>;
 using GyroaverageOperatorType
         = GyroAverageOperator<SplineTor2DInterpolator, IdxRange<Species, GridMu>>;
 
@@ -248,7 +250,6 @@ int main(int argc, char** argv)
             idxrange_glob_tor2d,
             spline_interpolator_tor2d,
             metric_precomp_alloc);
-    PDIplot_mapping(mapping_data);
 
     //----------------------------------------------
     // - Read magnetic configuration and initial equilibrium profiles
@@ -566,9 +567,10 @@ int main(int argc, char** argv)
     std::unique_ptr<IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D>> poisson_solver;
     switch (poisson_solver_type) {
     case PoissonSolverType::POLAR_SPLINE_FEM:
-        poisson_solver = std::make_unique<PolarSplineFEMAdapter>(
+        poisson_solver = std::make_unique<PolarFEMSolver>(
                 mapping_data.mapping_tor2d_to_RZ,
                 spline_interpolator_tor2d,
+                idxrange_glob_tor2d,
                 std::optional(10000), // Max iterations
                 std::optional(1.e-8), // Max tolerance
                 std::optional(false), // Logging
