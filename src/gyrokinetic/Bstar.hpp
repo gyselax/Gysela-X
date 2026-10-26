@@ -46,6 +46,8 @@ private:
     DVectorConstField<IdxRangeB, Tor3DBasis> m_mu0J_contra;
 
 public:
+    using idxrange_Bstar = IdxRangeBstar;
+
     /**
      * @brief The constructor for the Bstar class.
      * @param[in] B_contra The magnetic field contravariant components
@@ -64,7 +66,6 @@ public:
         , m_mu0J_contra(mu0J_contra) {};
 
     ~Bstar() = default;
-
 
     /**
      * @return The magnetic field

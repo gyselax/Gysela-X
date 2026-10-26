@@ -42,7 +42,7 @@ void FKEQNSolverTokamAxi::compute_alpha_beta(
 FKEQNSolverTokamAxi::FKEQNSolverTokamAxi(
         IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor2D> const& poisson_solver,
         ChargeDensityTokamAxi const& compute_rhs,
-        GradientGyro const& gradient_gyro)
+        GradientGyroType const& gradient_gyro)
     : m_poisson_solver(poisson_solver)
     , m_compute_rhs(compute_rhs)
     , m_gradient_gyro(gradient_gyro)

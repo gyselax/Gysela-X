@@ -1,4 +1,5 @@
 #!/bin/bash
+set -xe
 
 if [ $# -ne 3 ]; then
     echo "Usage: $0 <GYSELAX_DIR> <GYSELAX_EXE> <PYTHON3_EXE>"

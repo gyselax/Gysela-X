@@ -51,6 +51,11 @@ def setup_init_parser(parser):
         help="Choose geometry solver: culham (default) or gvec",
     )
     parser.add_argument(
+        "--stellarator",
+        action="store_true",
+        help="Flag to generate files for a stellarator",
+    )
+    parser.add_argument(
         "-f",
         "--format_files",
         choices=["NetCDF", "HDF5"],
@@ -145,7 +150,7 @@ def main(args=None):
         ds_radialprofiles,
         ds_geometry,
         ds_magnetfield,
-    ] = init_magnetconfig.init_all(input_YAMLfile, args.geometry, chunks=chunks)
+    ] = init_magnetconfig.init_all(input_YAMLfile, args.geometry, stellarator=args.stellarator, chunks=chunks)
     ds_magnetconfig = xr.merge([ds_mesh, ds_species_info, ds_radialprofiles, ds_geometry, ds_magnetfield])
 
     ds_magnetconfig = ds_magnetconfig.chunk({k: v for k, v in chunks.items() if k in ds_magnetconfig.dims})

@@ -187,7 +187,7 @@ public:
      * 
      * @param[in] idx Mesh index to be fetched.
      */
-    template <class IdxType>
+    template <ddc::concepts::discrete_element IdxType>
     KOKKOS_FUNCTION DTensor<Dims_cov, Dims_cov> operator()(IdxType const& idx) const
     {
         if constexpr (std::is_same_v<IdxPrecomp, IdxType>) {
@@ -240,7 +240,7 @@ public:
      * @return inverse_metric_tensor
      * 				A DTensor object containing the value of the inverse of the metric tensor.
      */
-    template <class IdxType>
+    template <ddc::concepts::discrete_element IdxType>
     KOKKOS_FUNCTION DTensor<Dims, Dims> inverse(IdxType const& idx) const
     {
         if constexpr (std::is_same_v<IdxPrecomp, IdxType>) {

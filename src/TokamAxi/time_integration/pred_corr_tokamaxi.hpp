@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include <unordered_map>
-
 #include "Bstar.hpp"
 #include "aliases_coordtransform_tokamaxi.hpp"
-#include "collision_configuration.hpp"
+#include "collision_config_tokamaxi.hpp"
 #include "collision_operator.hpp"
 #include "diagnostics.hpp"
 #include "geometry_tokamaxi.hpp"
