@@ -32,21 +32,25 @@ ChargeDensityTokamak::ChargeDensityTokamak(
 }
 
 void ChargeDensityTokamak::operator()(
-        DFieldTor3D charge_density,
+        DFieldTor3D charge_density_tor3split,
         DConstFieldSpTor3DV2D const& allfdistribu_tor2Dsplit) const
 {
+    IdxRangeTor3 idxrange_tor3split(get_idx_range<GridTor3>(charge_density_tor3split));
+    IdxRangeSpTor3DMu idxrange_tor3Dsplit
+            = m_transpose_tor2D_mu.get_local_idx_range<LayoutTor3DMu_Tor2DSplit>();
+    ddc::select<GridTor3>(idxrange_tor3Dsplit) = idxrange_tor3split;
+    IdxRangeSpMuTor3D idxrange_muTor3split
+            = m_transpose_tor2D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>();
+    ddc::select<GridTor3>(idxrange_tor3Dsplit) = idxrange_tor3split;
     // Allocate working arrays for the RHS
-    DFieldMemSpTor3DMu rhs_partial_tor2Dsplit_alloc(
-            "rhs_partial_tor2Dsplit",
-            m_transpose_tor2D_mu.get_local_idx_range<LayoutTor3DMu_Tor2DSplit>());
-    DFieldSpTor3DMu rhs_partial_tor2Dsplit = get_field(rhs_partial_tor2Dsplit_alloc);
-    DFieldMemSpMuTor3D rhs_partial_musplit_alloc(
-            "rhs_partial_musplit",
-            m_transpose_tor2D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>());
-    DFieldSpMuTor3D rhs_partial_musplit = get_field(rhs_partial_musplit_alloc);
+    DFieldMemSpTor3DMu rhs_partial_tor3Dsplit_alloc("rhs_partial_tor3Dsplit", idxrange_tor3Dsplit);
+    DFieldSpTor3DMu rhs_partial_tor3Dsplit = get_field(rhs_partial_tor3Dsplit_alloc);
+    DFieldMemSpMuTor3D
+            rhs_partial_muTor3split_alloc("rhs_partial_muTor3split", idxrange_muTor3split);
+    DFieldSpMuTor3D rhs_partial_muTor3split = get_field(rhs_partial_muTor3split_alloc);
 
-    ddc::parallel_fill(rhs_partial_tor2Dsplit, 0.0);
-    ddc::parallel_fill(rhs_partial_musplit, 0.0);
+    ddc::parallel_fill(rhs_partial_tor3Dsplit, 0.0);
+    ddc::parallel_fill(rhs_partial_muTor3split, 0.0);
 
     // Integrate in vpar (while subtracting the equilibrium Maxwellian)
     // TODO(Kevin O): pre-compute Maxwellian or compute after reduction in vpar
@@ -56,7 +60,7 @@ void ChargeDensityTokamak::operator()(
     DConstFieldSpTor2D const Upar_equil_proxy = get_const_field(m_Upar_equil);
     m_quadrature_vpar(
             Kokkos::DefaultExecutionSpace(),
-            rhs_partial_tor2Dsplit,
+            rhs_partial_tor3Dsplit,
             KOKKOS_LAMBDA(IdxSpTor3DV2D const idx_sptor3dv2d) {
                 IdxSpTor2DVpar const idx_sptor2dvpar(idx_sptor3dv2d);
                 IdxSpTor2D const idx_sptor2d(idx_sptor3dv2d);
@@ -84,25 +88,25 @@ void ChargeDensityTokamak::operator()(
     // Transpose to have all the information in the cross-section
     m_transpose_tor2D_mu(
             Kokkos::DefaultExecutionSpace(),
-            rhs_partial_musplit,
-            get_const_field(rhs_partial_tor2Dsplit));
+            rhs_partial_muTor3split,
+            get_const_field(rhs_partial_tor3Dsplit));
 
     // Gyroaverage
     if (m_gyroaverage_ptr != nullptr)
-        (*m_gyroaverage_ptr)(rhs_partial_musplit);
+        (*m_gyroaverage_ptr)(rhs_partial_muTor3split);
 
-    ddc::parallel_fill(charge_density, 0.0);
+    ddc::parallel_fill(charge_density_tor3split, 0.0);
 
     // Integrate in mu (for the local values) and sum in species
     IdxRangeSp const idx_range_kinspec = get_idx_range<Species>(allfdistribu_tor2Dsplit);
     m_quadrature_mu(
             Kokkos::DefaultExecutionSpace(),
-            charge_density,
+            charge_density_tor3split,
             KOKKOS_LAMBDA(IdxMuTor3D const idx_mutor2d) {
                 double sum = 0.0;
                 for (IdxSp const isp : idx_range_kinspec) {
                     IdxSpMuTor3D idx_full(isp, idx_mutor2d);
-                    sum += charge(isp) * rhs_partial_musplit(idx_full);
+                    sum += charge(isp) * rhs_partial_muTor3split(idx_full);
                 }
                 return sum;
             });
@@ -112,8 +116,8 @@ void ChargeDensityTokamak::operator()(
     // Apply an MPI reduction to finish the integration in mu
     MPI_Allreduce(
             MPI_IN_PLACE,
-            charge_density.data_handle(),
-            charge_density.size(),
+            charge_density_tor3split.data_handle(),
+            charge_density_tor3split.size(),
             MPI_type_descriptor_t<double>,
             MPI_SUM,
             m_comm);

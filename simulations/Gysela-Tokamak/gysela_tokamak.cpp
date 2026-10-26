@@ -426,8 +426,8 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
-    IdxRangeTor3D idxrange_tor3d(idxrange_spv2Dtor3D_v2Dsplit);
-    DFieldMemTor3D electrostatic_potential_alloc("electrostatic_potential", idxrange_tor3d);
+    IdxRangeTor3D idxrange_glob_tor3d(idxrange_spv2Dtor3D_v2Dsplit);
+    DFieldMemTor3D electrostatic_potential_alloc("electrostatic_potential", idxrange_glob_tor3d);
     DFieldTor3D electrostatic_potential(get_field(electrostatic_potential_alloc));
 
     //-------------------------------------------------------------------
@@ -559,10 +559,16 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //--> Initialisation of the Poisson solver LHS
     auto wtime_substep = Timers::get_time();
-    DFieldMemTor3D coeff_alpha_alloc(idxrange_tor3d);
-    DFieldMemTor3D coeff_beta_alloc(idxrange_tor3d);
+
+    Tor3Split layout_tor3;
+    IdxRangeTor3 idx_range_tor3_tor3split(
+            layout_tor3.distribute_idx_range(idxrange_glob_sptor3d, nmpi, rank, true));
+
+    IdxRangeTor3D idxrange_tor3d_tor3split(idxrange_glob_tor2d, idx_range_tor3_tor3split);
+    DFieldMemTor3D coeff_alpha_alloc(idxrange_tor3d_tor3split);
+    DFieldMemTor3D coeff_beta_alloc(idxrange_tor3d_tor3split);
     {
-        IdxRangeSpTor3D idxrange_sptor3d(idxrange_glob_kinsp, idxrange_tor3d);
+        IdxRangeSpTor3D idxrange_sptor3d(idxrange_glob_kinsp, idxrange_tor3d_tor3split);
         DFieldMemSpTor3D density_3d(idxrange_sptor3d);
         ddc::parallel_copy(
                 Kokkos::DefaultExecutionSpace(),
@@ -578,7 +584,7 @@ int main(int argc, char** argv)
     PolarFEMSolver poisson_solver(
             mapping_data.mapping_tor2d_to_RZ,
             spline_interpolator_tor2d,
-            idxrange_tor3d,
+            idxrange_tor3d_tor3split,
             std::optional(10000), // Max iterations
             std::optional(1.e-8), // Max tolerance
             std::optional(false), // Logging
@@ -611,7 +617,8 @@ int main(int argc, char** argv)
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolverTokamak qn_solver(poisson_solver, compute_rhs, gradient_gyro);
+    FKEQNSolverTokamak
+            qn_solver(poisson_solver, compute_rhs, gradient_gyro, idx_range_tor3_tor3split);
 
     timers_init.log("QN equation", wtime_step);
 
