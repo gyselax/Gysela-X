@@ -49,5 +49,5 @@ cp D_RH_INIT/*.nc D_RH_TEST_MPI4/
 (cd D_RH_TEST_MPI4 ; mpirun -n 4 ${GYSELAX_EXE} ../run_test_RH.yaml ../pdi_tokamak.yaml)
 
 # Test restart: Run two times 1 iterations on 1 MPI process
-#VG#${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamak.yaml --init D_RH_INIT --resudir D_RH_TEST_MPI1_RST --nmpi 1
-#VG#${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamak.yaml --resudir D_RH_TEST_MPI1_RST --nmpi 1
+${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamak.yaml --init D_RH_INIT --resudir D_RH_TEST_MPI1_RST --nmpi 1
+${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamak.yaml --resudir D_RH_TEST_MPI1_RST --nmpi 1
