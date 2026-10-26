@@ -186,11 +186,12 @@ def plot_density_perturbation(ds_magnetconf, da_density_fluct, save_folder="."):
     fig, ax = plt.subplots(1, 1, figsize=(8, 8))
 
     # Plot 1: Colormesh of delta n using R_coord and Z_coord
-    nb_dims = len(ds_magnetconf.R_coord.dims)
+    nb_dims_coord = len(ds_magnetconf.R_coord.dims)
+    nb_dims_deltan = len(da_density_fluct.isel(species=1).dims)
     iphi = 0
-    R_coord = ds_magnetconf.R_coord if nb_dims == 2 else ds_magnetconf.R_coord.isel(tor3=iphi)
-    Z_coord = ds_magnetconf.Z_coord if nb_dims == 2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
-    delta_n = da_density_fluct.isel(species=1) if nb_dims == 2 else da_density_fluct.isel(species=1, tor3=iphi)
+    R_coord = ds_magnetconf.R_coord if nb_dims_coord == 2 else ds_magnetconf.R_coord.isel(tor3=iphi)
+    Z_coord = ds_magnetconf.Z_coord if nb_dims_coord == 2 else ds_magnetconf.Z_coord.isel(tor3=iphi)
+    delta_n = da_density_fluct.isel(species=1) if nb_dims_deltan == 2 else da_density_fluct.isel(species=1, tor3=iphi)
     c = ax.pcolormesh(R_coord, Z_coord, delta_n, cmap="viridis")
     ax.set_xlabel("$R/\\rho_{ref}$")
     ax.set_ylabel("$Z/\\rho_{ref}$")
