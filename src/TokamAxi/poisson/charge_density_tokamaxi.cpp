@@ -10,8 +10,8 @@
 
 ChargeDensityTokamAxi::ChargeDensityTokamAxi(
         MPI_Comm const& comm,
-        MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> const&
-                transpose_tor2D_mu,
+        MPITransposeAllToAll<Layout_Mublock_noVpar_Tor2DSplit, Layout_Mublock_noVpar_MuSplit> const&
+                transpose_mublock_novpar,
         DConstFieldVpar const& quadrature_coeffs_dvpar,
         DConstFieldMu const& quadrature_coeffs_dmu,
         DConstFieldSpTor2D const& density_equil,
@@ -20,7 +20,7 @@ ChargeDensityTokamAxi::ChargeDensityTokamAxi(
         BstarOp const& Bstars_op,
         std::unique_ptr<GyroaverageOperatorType> const& gyroaverage_ptr)
     : m_comm(comm)
-    , m_transpose_tor2D_mu(transpose_tor2D_mu)
+    , m_transpose_mublock_novpar(transpose_mublock_novpar)
     , m_quadrature_vpar(quadrature_coeffs_dvpar)
     , m_quadrature_mu(quadrature_coeffs_dmu)
     , m_density_equil(density_equil)
@@ -38,11 +38,11 @@ void ChargeDensityTokamAxi::operator()(
     // Allocate working arrays for the RHS
     DFieldMemSpTor2DMu rhs_partial_tor2Dsplit_alloc(
             "rhs_partial_tor2Dsplit",
-            m_transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_Tor2DSplit>());
+            m_transpose_mublock_novpar.get_local_idx_range<Layout_Mublock_noVpar_Tor2DSplit>());
     DFieldSpTor2DMu rhs_partial_tor2Dsplit = get_field(rhs_partial_tor2Dsplit_alloc);
     DFieldMemSpMuTor2D rhs_partial_musplit_alloc(
             "rhs_partial_musplit",
-            m_transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>());
+            m_transpose_mublock_novpar.get_local_idx_range<Layout_Mublock_noVpar_MuSplit>());
     DFieldSpMuTor2D rhs_partial_musplit = get_field(rhs_partial_musplit_alloc);
 
     ddc::parallel_fill(rhs_partial_tor2Dsplit, 0.0);
@@ -82,7 +82,7 @@ void ChargeDensityTokamAxi::operator()(
             });
 
     // Transpose to have all the information in the cross-section
-    m_transpose_tor2D_mu(
+    m_transpose_mublock_novpar(
             Kokkos::DefaultExecutionSpace(),
             rhs_partial_musplit,
             get_const_field(rhs_partial_tor2Dsplit));

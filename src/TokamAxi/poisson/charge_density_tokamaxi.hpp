@@ -30,7 +30,8 @@ class ChargeDensityTokamAxi
 {
 private:
     MPI_Comm m_comm;
-    MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> m_transpose_tor2D_mu;
+    MPITransposeAllToAll<Layout_Mublock_noVpar_Tor2DSplit, Layout_Mublock_noVpar_MuSplit>
+            m_transpose_mublock_novpar;
     Quadrature<IdxRangeVpar, IdxRangeSpTor2DV2D> m_quadrature_vpar;
     Quadrature<IdxRangeMu, IdxRangeMuTor2D> m_quadrature_mu;
     DConstFieldSpTor2D m_density_equil;
@@ -48,7 +49,7 @@ public:
     /**
      * @brief Create a MpiChargeDensityTokamAxi object.
      * @param[in] comm MPI communicator across which the calculation is carried out.
-     * @param[in] transpose_tor2D_mu MPI transposition between distribution in space and in mu.
+     * @param[in] transpose_mublock_novpar MPI transposition between distribution in space and in mu.
      * @param[in] quadrature_coeffs_dvpar Coefficients of the quadrature in vpar.
      * @param[in] quadrature_coeffs_dmu Coefficients of the quadrature in mu.
      * @param[in] density_equil The Equilibrium density of the species.
@@ -59,8 +60,9 @@ public:
      */
     explicit ChargeDensityTokamAxi(
             MPI_Comm const& comm,
-            MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> const&
-                    transpose_tor2D_mu,
+            MPITransposeAllToAll<
+                    Layout_Mublock_noVpar_Tor2DSplit,
+                    Layout_Mublock_noVpar_MuSplit> const& transpose_mublock_novpar,
             DConstFieldVpar const& quadrature_coeffs_dvpar,
             DConstFieldMu const& quadrature_coeffs_dmu,
             DConstFieldSpTor2D const& density_equil,

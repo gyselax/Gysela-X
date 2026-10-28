@@ -19,7 +19,7 @@ class Tor2DVparVlasovSolverTokamAxi : public IVlasovSolverTokamAxi
 {
     vlasov_tokamaxi::AdvecFieldVpar const& m_advectionfield_vpar;
     vlasov_tokamaxi::AdvectionVpar const& m_advection_vpar;
-    MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
+    MPITransposeAllToAll<Layout_Mublock_Tor2DSplit, Layout_Mublock_V2DSplit> const& m_transpose;
     vlasov_tokamaxi::AdvecFieldTor2D const& m_advectionfield_tor2d;
     vlasov_tokamaxi::AdvectionTor2D const& m_advection_tor2d;
     vlasov_tokamaxi::AdvecFieldParallel const& m_advectionfield_parallel;
@@ -44,7 +44,8 @@ public:
     Tor2DVparVlasovSolverTokamAxi(
             vlasov_tokamaxi::AdvecFieldVpar const& advectionfield_vpar,
             vlasov_tokamaxi::AdvectionVpar const& advection_vpar,
-            MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
+            MPITransposeAllToAll<Layout_Mublock_Tor2DSplit, Layout_Mublock_V2DSplit> const&
+                    transpose,
             vlasov_tokamaxi::AdvecFieldTor2D const& advectionfield_tor2d,
             vlasov_tokamaxi::AdvectionTor2D const& advection_tor2d,
             vlasov_tokamaxi::AdvecFieldParallel const& advectionfield_parallel,

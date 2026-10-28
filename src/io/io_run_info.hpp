@@ -78,9 +78,10 @@ std::string get_processor_info();
  *
  * @param rank The MPI rank of the current process.
  * @param nmpi The total number of MPI processes.
+ * @param nmpi_subcomm The number of MPI processes in the 1st level of sub-decomposition.
  * @param output_file The name of the file to write to (default: "Gysela_info.out").
  */
-void write_run_info(int rank, int nmpi, const std::string& output_file = "Gysela_info.out");
+void write_run_info(int rank, int nmpi, int nmpi_subcomm, const std::string& output_file = "Gysela_info.out");
 
 /**
  * @brief Write all timer results for a run to the info file.

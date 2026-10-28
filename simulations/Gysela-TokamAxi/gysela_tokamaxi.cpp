@@ -109,10 +109,6 @@ int main(int argc, char** argv)
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
-    int nmpi;
-    MPI_Comm_size(MPI_COMM_WORLD, &nmpi);
-    write_run_info(rank, nmpi);
-
     PDI_init(conf_pdi);
 
     auto wtime_init = Timers::get_time();
@@ -206,15 +202,44 @@ int main(int argc, char** argv)
     IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
 
-    // Create MPI transpose for the data that has been integrated in vpar
-    IdxRangeSpTor2DMu const idxrange_glob_sptor2Dmu(
+    // Setup the layouts and transpose for a mu block
+    IdxRangeMu idxrange_mublock_mu(idxrange_spv2Dtor2D_v2Dsplit);
+    IdxRangeSpTor2DV2D const idxrange_tmp(
             idxrange_glob_kinsp,
             idxrange_glob_tor1,
             idxrange_glob_tor2,
-            idxrange_glob_mu);
-    // TODO: use different communicator
-    MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit>
-            transpose_tor2D_mu(idxrange_glob_sptor2Dmu, MPI_COMM_WORLD, true);
+            idxrange_glob_vpar,
+            idxrange_mublock_mu);
+    const int mublock_color = idxrange_mublock_mu.front().uid();
+    MPI_Comm comm_mublock;
+    MPI_Comm_split(MPI_COMM_WORLD, mublock_color, rank, &comm_mublock);
+    MPITransposeAllToAll<Layout_Mublock_Tor2DSplit, Layout_Mublock_V2DSplit>
+            transpose_mublock(idxrange_tmp, comm_mublock);
+
+    assert(transpose.get_local_idx_range<V2DSplit>().front()
+           == transpose_mublock.get_local_idx_range<Layout_Mublock_V2DSplit>().front());
+    assert(transpose.get_local_idx_range<V2DSplit>().back()
+           == transpose_mublock.get_local_idx_range<Layout_Mublock_V2DSplit>().back());
+
+    IdxRangeSpTor2DV2D idxrange_sptor2Dv2D_mublock_tor2Dsplit(
+            transpose_mublock.get_local_idx_range<Layout_Mublock_Tor2DSplit>());
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_mublock_v2Dsplit(
+            transpose_mublock.get_local_idx_range<Layout_Mublock_V2DSplit>());
+
+    // Create MPI transpose for the data (in the mu blocks) that has been integrated in vpar
+    IdxRangeSpTor2DMu const idxrange_tmp2(
+            idxrange_glob_kinsp,
+            idxrange_glob_tor1,
+            idxrange_glob_tor2,
+            idxrange_mublock_mu);
+    MPITransposeAllToAll<Layout_Mublock_noVpar_Tor2DSplit, Layout_Mublock_noVpar_MuSplit>
+            transpose_mublock_novpar(idxrange_tmp2, comm_mublock, true);
+
+    int nmpi;
+    MPI_Comm_size(MPI_COMM_WORLD, &nmpi);
+    int nmpi_mublock;
+    MPI_Comm_size(comm_mublock, &nmpi_mublock);
+    write_run_info(rank, nmpi, nmpi_mublock);
 
     //----------------------------------------------
     // Initialisation of the splines interpolators
@@ -273,30 +298,33 @@ int main(int argc, char** argv)
     GyroaverageOperatorType::GyroCoeffsCoordsMem gyrocoeffs_coords_alloc;
     GyroaverageOperatorType::GyroCoeffsWeightsMem gyrocoeffs_weights_alloc;
 
+    //TODO(K)
     if (gyroaverage_nbpoints == -1) {
         throw std::runtime_error(
                 "Loading gyroaverage coefficients from files is not implemented yet");
         /*
         TODO: read the number of sample points from the file
         std::tie(gyrocoeffs_coords_alloc, gyrocoeffs_weights_alloc)
-                = GyroaverageOperatorType::build_empty_coefficients(
-                        IdxRange<Species, GridMu>(
-                                transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>()),
-                        IdxRangeTor2D(
-                                transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>()),
-                        gyroaverage_nbpoints_file);
+        = GyroaverageOperatorType::build_empty_coefficients(
+        IdxRange<Species, GridMu>(
+        transpose_mublock_novpar.get_local_idx_range<Layout_Mublock_noVpar_MuSplit>()),
+        IdxRangeTor2D(
+        transpose_mublock_novpar.get_local_idx_range<Layout_Mublock_noVpar_MuSplit>()),
+        gyroaverage_nbpoints_file);
         TODO: Load the coefficients into the FieldMems
         */
     } else if (gyroaverage_nbpoints > 0) {
         DFieldMem<IdxRange<Species, GridMu>> larmor_factor_params_alloc(
                 "larmor_factor_params",
                 IdxRange<Species, GridMu>(
-                        transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>()));
+                        transpose_mublock_novpar
+                                .get_local_idx_range<Layout_Mublock_noVpar_MuSplit>()));
         DField<IdxRange<Species, GridMu>> larmor_factor_params
                 = get_field(larmor_factor_params_alloc);
         DFieldMemTor2D larmor_factor_space_alloc(
                 "larmor_factor_space",
-                IdxRangeTor2D(transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>()));
+                IdxRangeTor2D(transpose_mublock_novpar
+                                      .get_local_idx_range<Layout_Mublock_noVpar_MuSplit>()));
         DFieldTor2D larmor_factor_space = get_field(larmor_factor_space_alloc);
 
         std::source_location const location_gyroradius_spmu = std::source_location::current();
@@ -343,7 +371,7 @@ int main(int argc, char** argv)
     }
 
     // Gradient operators
-    GradientGyro gradient_gyro(gradient_cov, transpose_tor2D_mu, gyroaverage_ptr);
+    GradientGyro gradient_gyro(gradient_cov, transpose_mublock_novpar, gyroaverage_ptr);
 
     //-------------------------------------------------------------
     // Initialisation of Bstar operator for Bstar_parallel and Bstar
@@ -369,8 +397,8 @@ int main(int argc, char** argv)
     int64_t id_fdistribu;
     DFieldMemSpTor2DV2D_host fdistribu_sptor2Dv2D_tor2Dsplit_host(
             "fdistribu_sptor2Dv2D_tor2Dsplit",
-            idxrange_sptor2Dv2D_tor2Dsplit);
-    PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
+            idxrange_sptor2Dv2D_mublock_tor2Dsplit);
+    PDI_expose_idx_range(idxrange_sptor2Dv2D_mublock_tor2Dsplit, "local_fdistribu");
     std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
             .with("id_run", id_run)
@@ -411,7 +439,7 @@ int main(int argc, char** argv)
     // temporary fdistribu on the V2DDistributed layout
     DFieldMemSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc(
             "fdistribu_buffer_spv2Dtor2D_v2Dsplit",
-            idxrange_spv2Dtor2D_v2Dsplit);
+            idxrange_spv2Dtor2D_mublock_v2Dsplit);
     DFieldSpV2DTor2D fdistribu_buffer_spv2Dtor2D_v2Dsplit
             = get_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit_alloc);
 
@@ -460,14 +488,14 @@ int main(int argc, char** argv)
             idxrange_glob_tor1
                     .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
                             IdxStepTor1(1))); // Don't advect at r=rmax
-    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit_adv(
-            ddc::remove_dims_of(idxrange_spv2Dtor2D_v2Dsplit, idxrange_glob_tor1),
+    IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_mublock_v2Dsplit_adv(
+            ddc::remove_dims_of(idxrange_spv2Dtor2D_mublock_v2Dsplit, idxrange_glob_tor1),
             idx_range_tor1_adv);
     AdvectionTor2D advection_tor2d(
             spline_interpolator_fdistrib_tor2d,
             find_feet,
             mapping_data.mapping_tor2d_to_RZ,
-            idxrange_spv2Dtor2D_v2Dsplit_adv);
+            idxrange_spv2Dtor2D_mublock_v2Dsplit_adv);
 
     // Create the operators to initialise the Vlasov solver with separated parallel advection.
     // These must be declared in the main scope so they don't get deleted before being used.
@@ -483,7 +511,7 @@ int main(int argc, char** argv)
     Tor2DVparVlasovSolverTokamAxi vlasov_solver(
             advection_field_vpar,
             advection_vpar,
-            transpose,
+            transpose_mublock,
             advection_field_tor2d,
             advection_tor2d,
             advection_field_parallel,
@@ -496,6 +524,7 @@ int main(int argc, char** argv)
 
     //----------------------------------------------
     // Initialisation of the collision operator
+    // TODO(K): idxrange_sptor2Dv2D_tor2Dsplit does not match idxrange_sptor2Dv2D_mublock_tor2Dsplit
     //----------------------------------------------
     if (nbstep_collisions != -1) {
         int Nvpar(idxrange_glob_vpar.size());
@@ -595,14 +624,14 @@ int main(int argc, char** argv)
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar));
     DFieldMemMu const coeff_intdmu_trapezoid(
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_mu));
-    IdxRangeMu idx_range_mu_musplit(
-            transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>());
 
+    IdxRangeMu idxrange_mu_qn_rhs(
+            transpose_mublock_novpar.get_local_idx_range<Layout_Mublock_noVpar_MuSplit>());
     ChargeDensityTokamAxi const compute_rhs(
             MPI_COMM_WORLD,
-            transpose_tor2D_mu,
+            transpose_mublock_novpar,
             get_const_field(coeff_intdvpar_trapezoid),
-            get_const_field(coeff_intdmu_trapezoid[idx_range_mu_musplit]),
+            get_const_field(coeff_intdmu_trapezoid[idxrange_mu_qn_rhs]),
             get_const_field(magnetconfig_data.density_init_sptor2D),
             get_const_field(magnetconfig_data.temperature_init_sptor2D),
             get_const_field(magnetconfig_data.Upar_init_sptor2D),
@@ -619,8 +648,18 @@ int main(int argc, char** argv)
     //----------------------------------------------
     //--> Initialisation of the fluid moments
     //----------------------------------------------
-    DFieldMemV2D const quadrature_coeffs_alloc(
-            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
+    IdxRangeV2D idxrange_mublock_v2d(idxrange_spv2Dtor2D_mublock_v2Dsplit);
+    DFieldMemV2D quadrature_coeffs_alloc(idxrange_mublock_v2d);
+    {
+        // Compute coefficients for the global domain and copy the slice corresponding to the local
+        // mu block (slice has a strided data layout so copy to enforce the Kokkos::layout_right)
+        DFieldMemV2D const quadrature_coeffs_tmp(
+                trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
+                        idxrange_glob_v2d));
+        ddc::parallel_deepcopy(
+                quadrature_coeffs_alloc,
+                get_const_field(quadrature_coeffs_tmp[idxrange_mublock_v2d]));
+    }
     Quadrature<IdxRangeV2D, IdxRangeSpTor2DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_alloc));
     FluidMoments<BstarOp, IdxRangeSpTor2DV2D> fluid_moments_op(integrate_v2d, Bstars_op);

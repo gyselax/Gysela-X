@@ -23,7 +23,8 @@ private:
     using GradientCov = GradientCreator<IdxRangeTor2D, Rho, Theta, Phi>;
     GradientCov const& m_gradient_cov;
 
-    MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> m_transpose_tor2D_mu;
+    MPITransposeAllToAll<Layout_Mublock_noVpar_Tor2DSplit, Layout_Mublock_noVpar_MuSplit>
+            m_transpose_mublock_novpar;
 
     using GyroaverageOperatorType
             = GyroAverageOperator<SplineTor2DInterpolator, IdxRange<Species, GridMu>>;
@@ -34,13 +35,14 @@ public:
      * @brief Constructor.
      *
      * @param[in] gradient_cov Operator to compute coviariant gradients.
-     * @param[in] transpose_tor2D_mu MPI transposition between distribution in space and in mu.
+     * @param[in] transpose_mublock_novpar MPI transposition between distribution in space and in mu.
      * @param[in] gyroaverage_ptr Gyroaverage operator (or nullptr).
      */
     GradientGyro(
             GradientCov const& gradient_cov,
-            MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> const&
-                    transpose_tor2D_mu,
+            MPITransposeAllToAll<
+                    Layout_Mublock_noVpar_Tor2DSplit,
+                    Layout_Mublock_noVpar_MuSplit> const& transpose_mublock_novpar,
             std::unique_ptr<GyroaverageOperatorType> const& gyroaverage_ptr);
 
     /**

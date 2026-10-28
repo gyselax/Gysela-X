@@ -214,7 +214,7 @@ std::string get_processor_info()
     return result.empty() ? "Unknown" : result;
 }
 
-void write_run_info(int rank, int nmpi, const std::string& output_file)
+void write_run_info(int rank, int nmpi, int nmpi_subcomm, const std::string& output_file)
 {
     if (rank != 0) {
         return;
@@ -235,7 +235,7 @@ void write_run_info(int rank, int nmpi, const std::string& output_file)
     version_info << "Date: " << timestamp << std::endl;
     version_info << "Hostname: " << hostname << std::endl;
     version_info << "User: " << username << std::endl;
-    version_info << "MPI Processes: " << nmpi << std::endl;
+    version_info << "MPI Processes: " << nmpi << "(" << int(nmpi/nmpi_subcomm) << " x " << nmpi_subcomm << ")" << std::endl;
     version_info << "C++ Compiler: " << compiler << std::endl;
     version_info << "Processor: " << processor << std::endl;
     version_info << std::endl;

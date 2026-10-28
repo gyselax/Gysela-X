@@ -9,11 +9,11 @@
 
 GradientGyro::GradientGyro(
         GradientCov const& gradient_cov,
-        MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> const&
-                transpose_tor2D_mu,
+        MPITransposeAllToAll<Layout_Mublock_noVpar_Tor2DSplit, Layout_Mublock_noVpar_MuSplit> const&
+                transpose_mublock_novpar,
         std::unique_ptr<GyroaverageOperatorType> const& gyroaverage_ptr)
     : m_gradient_cov(gradient_cov)
-    , m_transpose_tor2D_mu(transpose_tor2D_mu)
+    , m_transpose_mublock_novpar(transpose_mublock_novpar)
     , m_gyroaverage_ptr(gyroaverage_ptr)
 {
 }
@@ -31,7 +31,7 @@ void GradientGyro::operator()(
     IdxRangeSpTor2D idx_range_gradient_1mu(idx_range_gradient);
     // Index ranges of the gyroaverage (same if all ranks are active)
     IdxRangeSpMuTor2D idx_range_gyroaverage
-            = m_transpose_tor2D_mu.get_local_idx_range<LayoutTor2DMu_MuSplit>();
+            = m_transpose_mublock_novpar.get_local_idx_range<Layout_Mublock_noVpar_MuSplit>();
     IdxRangeSpTor2D idx_range_gyroaverage_1mu(idx_range_gyroaverage);
 
     // Working array containing gyro-averaged data
@@ -39,7 +39,7 @@ void GradientGyro::operator()(
     DFieldSpTor2D func_gavg = get_field(func_gavg_alloc);
 
     // Memory of grad_gyro_cov_v2Dsplit but re-indexed so its mu values match the gyroaverage (which
-    // are the same anyway if there are no active ranks)
+    // are the same anyway if there are no active ranks, and will be re-computed otherwise)
     DVectorField<IdxRangeSpMuTor2D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>>
             grad_gyro_cov_at_gavg(
                     idx_range_gyroaverage,
@@ -73,11 +73,11 @@ void GradientGyro::operator()(
     //---------------------------------------------------------------------
     // Phase 2: MPI transpositions to the layout distributed in space
     //---------------------------------------------------------------------
-    m_transpose_tor2D_mu(
+    m_transpose_mublock_novpar(
             Kokkos::DefaultExecutionSpace(),
             ddcHelper::get<Rho_cov>(grad_gyro_cov_tor2Dsplit),
             get_const_field(ddcHelper::get<Rho_cov>(grad_gyro_cov_at_gavg)));
-    m_transpose_tor2D_mu(
+    m_transpose_mublock_novpar(
             Kokkos::DefaultExecutionSpace(),
             ddcHelper::get<Theta_cov>(grad_gyro_cov_tor2Dsplit),
             get_const_field(ddcHelper::get<Theta_cov>(grad_gyro_cov_at_gavg)));
@@ -90,10 +90,11 @@ void GradientGyro::operator()(
     //---------------------------------------------------------------------
 
     // Get information on active/inactive ranks
+    MPI_Comm const& comm = m_transpose_mublock_novpar.communicator();
     int rank, comm_size;
-    MPI_Comm_rank(m_transpose_tor2D_mu.communicator(), &rank);
-    MPI_Comm_size(m_transpose_tor2D_mu.communicator(), &comm_size);
-    int n_active_ranks = m_transpose_tor2D_mu.n_active_ranks<LayoutTor2DMu_MuSplit>();
+    MPI_Comm_rank(comm, &rank);
+    MPI_Comm_size(comm, &comm_size);
+    int n_active_ranks = m_transpose_mublock_novpar.n_active_ranks<Layout_Mublock_noVpar_MuSplit>();
     bool const all_ranks_active = (n_active_ranks == comm_size);
 
     if (!all_ranks_active) {
@@ -108,6 +109,7 @@ void GradientGyro::operator()(
         int data_size = idx_range_gyroaverage_1mu.size();
 
         // All ranks receive data (only rank 0 get it from itself)
+        // TODO(K): replace MPI_COMM_WORLD
         int rank_source = rank / rank_stride;
         MPI_Irecv(
                 func_gavg_recv.data_handle(),
@@ -115,22 +117,20 @@ void GradientGyro::operator()(
                 MPI_type_descriptor_t<double>,
                 rank_source,
                 0,
-                MPI_COMM_WORLD,
+                comm,
                 &request);
 
         // If this rank is active, send the gyroaverage potential data
         if (is_rank_active) {
             for (int i = 0; i < rank_stride; i++) {
                 int rank_destination = rank * rank_stride + i;
-                std::cout << __FILE__ << ":" << __LINE__ << " rank " << rank << " sends data to "
-                          << rank_destination << std::endl;
                 MPI_Send(
                         func_gavg.data_handle(),
                         data_size,
                         MPI_type_descriptor_t<double>,
                         rank_destination,
                         0,
-                        MPI_COMM_WORLD);
+                        comm);
             }
         }
 

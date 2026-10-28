@@ -7,7 +7,7 @@ using namespace vlasov_tokamaxi;
 Tor2DVparVlasovSolverTokamAxi::Tor2DVparVlasovSolverTokamAxi(
         AdvecFieldVpar const& advectionfield_vpar,
         AdvectionVpar const& advection_vpar,
-        MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
+        MPITransposeAllToAll<Layout_Mublock_Tor2DSplit, Layout_Mublock_V2DSplit> const& transpose,
         AdvecFieldTor2D const& advectionfield_tor2d,
         AdvectionTor2D const& advection_tor2d,
         AdvecFieldParallel const& advectionfield_parallel,
