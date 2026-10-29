@@ -12,8 +12,6 @@ using std::endl;
 PredCorrTokamAxi::PredCorrTokamAxi(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
         std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
-        IVlasovSolver const& vlasov_solver,
-        IQNSolver const& qn_solver,
         IVlasovSolverTokamAxi const& vlasov_solver,
         IQNSolverTokamAxi const& qn_solver,
         Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
