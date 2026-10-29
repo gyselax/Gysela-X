@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: MIT
 
 add_library("poisson_tokamaxi" STATIC
-    charge_density_calculator.cpp
-    fke_qnsolver.cpp
-    nullqnsolver.cpp
-    polar_spline_fem_poisson_like_adapter.cpp
+    charge_density_tokamaxi.cpp
+    fke_qnsolver_tokamaxi.cpp
+    nullqnsolver_tokamaxi.cpp
 )
 
 target_include_directories("poisson_tokamaxi"
@@ -16,12 +15,12 @@ target_link_libraries("poisson_tokamaxi"
     DDC::core
     gyselalibxx::data_types
     gyselalibxx::coord_transformations
+    gyselalibxx::gyroaverage
     gyselalibxx::pde_solvers
     gyselalibxx::speciesinfo
     gyselalibxx::utils
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
-    gyselax::math_tools_tokamaxi
     gyselax::timers_gyselax
 )
 

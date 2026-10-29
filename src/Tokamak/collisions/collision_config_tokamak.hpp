@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <paraconf.h>
+
+#include "collision_common_configuration.hpp"
+#include "geometry_tokamak.hpp"
+#include "paraconfpp.hpp"
+
+/**
+ * @brief Class to collect information to initialise the collision operator for
+ * a TokamAxi geometry.
+ *
+ * NOTE: Thanks to C++17 template constructor argument type deduction, we do not
+ * need to give the 3 template arguments. Giving a correct
+ * index_range_fdistribution is sufficient.
+ */
+class CollisionConfigurationSpTor3DV2D
+{
+public:
+    /**
+     * @brief Mu grid.
+     */
+    using GridMuType = GridMu;
+    /**
+     * @brief Vpar grid.
+     */
+    using GridVparType = GridVpar;
+    /**
+     * @brief Theta grid.
+     */
+    using GridThetaType = GridTor2;
+    /**
+     * @brief R grid.
+     */
+    using GridRType = GridTor1;
+    /**
+     * @brief Phi grid.
+     */
+    using GridPhiType = GridTor3;
+    /**
+     * @brief Sp grid.
+     */
+    using GridSpType = Species;
+
+    /**
+     * @brief Mu index range.
+     */
+    using IdxRangeMuType = IdxRange<GridMuType>;
+    /**
+     * @brief Vpar index range.
+     */
+    using IdxRangeVparType = IdxRange<GridVparType>;
+    /**
+     * @brief Theta,R index range.
+     * TODO(Etienne M): Change that when the simulation ends up using
+     * Sp,R,Theta,Vpar,Mu.
+     */
+    using IdxRangeRThetaType = IdxRange<GridRType, GridThetaType>;
+    /**
+     * @brief Sp,Vpar index range.
+     * TODO(Etienne M): Change that when the simulation ends up using
+     * Sp,R,Theta,Vpar,Mu.
+     */
+    using IdxRangeSpRThetaVparType = IdxRange<GridSpType, GridRType, GridThetaType, GridVparType>;
+    /**
+     * @brief Distribution function index range.
+     * TODO(Etienne M): Change that when the simulation ends up using
+     * Sp,R,Theta,Vpar,Mu.
+     */
+    using IdxRangeDistributionFunctionType = IdxRangeSpTor3DV2D;
+
+    /**
+     * @brief Container for the operator input data.
+     */
+    using CollisionConfigurationDataType = detail::CollisionConfigurationData<
+            IdxRangeDistributionFunctionType,
+            GridSpType,
+            GridPhiType,
+            GridRType,
+            GridThetaType,
+            GridVparType,
+            GridMuType>;
+
+public:
+    /**
+     * @brief The constructor for the CollisionConfiguration class.
+     *
+     * @param yaml_input_file yaml namelist file object.
+     * @param index_range_fdistribution index range of the whole distribution
+     * function.
+     * @param coeff_intdmu quadrature coefficients.
+     * @param coeff_intdvpar quadrature coefficients.
+     * @param[in] B_norm The norm of the magnetic field defined over the polar
+     * (r,theta) slice.
+     * @param[in] Bstar_s Bstar defined on the coordinates
+     * (species,r,theta,vpar).
+     */
+    CollisionConfigurationSpTor3DV2D(
+            PC_tree_t const& yaml_input_file,
+            IdxRangeDistributionFunctionType index_range_fdistribution,
+            DConstField<IdxRangeMuType> coeff_intdmu,
+            DConstField<IdxRangeVparType> coeff_intdvpar,
+            DConstField<IdxRangeRThetaType> B_norm,
+            DConstField<IdxRangeSpRThetaVparType> Bstar_s)
+        : m_operator_quantities {
+                yaml_input_file,
+                index_range_fdistribution,
+                coeff_intdmu,
+                coeff_intdvpar}
+    {
+        do_configuration_data_initialisation(
+                B_norm,
+                Bstar_s,
+                PCpp_double(yaml_input_file, ".Collisions.nu_ref"));
+    }
+
+    /**
+     * @brief Can be used to obtain the quantities the operator needs for its
+     * initialisation, modification is not authorised.
+     *
+     * @return const CollisionConfigurationDataType&
+     */
+    const CollisionConfigurationDataType& configuration() const
+    {
+        return m_operator_quantities;
+    }
+
+protected:
+    /**
+     * @brief Does the initialisation specific to this geometry.
+     *
+     * @param[in] input_B_norm
+     * @param[in] input_Bstar_s
+     * @param[in] nu_ref the collision reference value
+     */
+    void do_configuration_data_initialisation(
+            DConstField<IdxRangeRThetaType> input_B_norm,
+            DConstField<IdxRangeSpRThetaVparType> input_Bstar_s,
+            double const nu_ref)
+    {
+        {
+            CollisionConfigurationDataType::transpose_replicate_deep_copy(
+                    get_field(m_operator_quantities.m_B_norm_allocation),
+                    input_B_norm);
+        }
+
+        {
+            /* Koliop's Bstar_s is needed in a format layout different from the
+             * rest of the code. It is needed in layout right
+             * [sp, theta, r, vpar] where as the input is in [sp, vpar].
+             * We simply iterate over [sp, theta, r, vpar] and copy the input
+             * [sp, vpar] for every theta, r.
+             */
+            CollisionConfigurationDataType::transpose_replicate_deep_copy(
+                    get_field(m_operator_quantities.m_Bstar_s_allocation),
+                    input_Bstar_s);
+        }
+
+        {
+            /* [TODO] According to P. Donnel, the coeff_AD value defined in Fortran code as 
+             *  @f[ AD(rpeak) = \sqrt(2)*eps_rpeak^(3/2)/(q_rpeak R0)*nustar0_rpeak @f]
+             * where R0, q_rpeak, nustar0_rpeak are given as input data and
+             * eps_rpeak = eps(rpeak) with eps(r) = r/R0 is the aspect ratio.
+             * can be replaced by a scalar fields that koliop is already aware of. This change has not
+             * landed in Gysela Fortran yet. For koliop to make do with a scalar
+             * and not a radial profile, it would require koliop to modify its
+             * interface and the Cpar koliop operator computation to be modified
+             * slightly. For now, the uniform coeff_AD_rpeak is applied to
+             * produce a koliop compatible radial profile.
+             */
+            ddc::parallel_fill(
+                    Kokkos::DefaultExecutionSpace(),
+                    get_field(m_operator_quantities.m_coeff_AD_allocation),
+                    nu_ref);
+        }
+
+        Kokkos::fence();
+    }
+
+    /**
+     * @brief Container for the arrays the quantities the operator needs.
+     */
+    CollisionConfigurationDataType m_operator_quantities;
+};

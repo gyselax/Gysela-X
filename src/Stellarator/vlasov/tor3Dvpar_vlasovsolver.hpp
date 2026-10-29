@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "geometry_stellarator.hpp"
+#include "mpi_layout_stellarator.hpp"
+#include "mpitransposealltoall.hpp"
+#include "operators_stellarator.hpp"
+#include "timers.hpp"
+
+/**
+ * @brief A class that solves a Vlasov equation using Strang's splitting
+ * on an MPI distributed mesh.
+ *
+ * The Vlasov equation is split into three steps
+ *   - dt/2 vpar advection
+ *   - dt tor2d (tor1,tor2) advection
+ *   - dt/2 vpar advection
+ */
+class Tor3DVparVlasovSolver
+{
+    stellarator_operators::AdvecFieldVpar const& m_advectionfield_vpar;
+    stellarator_operators::AdvectionVpar const& m_advection_vpar;
+    MPITransposeAllToAll<Tor3DSplit, V2DTor3DSplit> const& m_transpose;
+    //vlasov_vpar2dvpar::AdvecFieldTor2D const& m_advectionfield_tor2d;
+    //vlasov_vpar2dvpar::AdvectionTor2D const& m_advection_tor2d;
+    //vlasov_vpar2dvpar::AdvecFieldParallel const& m_advectionfield_parallel;
+    //vlasov_vpar2dvpar::AdvectionParallel const& m_advection_parallel;
+
+public:
+    /**
+     * @brief Creates an instance of the split vlasov solver class.
+     * @param[in] mappin2d 2D mapping
+     * @param[in] advectionfield_vpar Advection field operator in vpar direction.
+     * @param[in] advection_vpar Advection operator in vpar direction.
+     * @param[in] transpose A MPI transpose operator to move between layouts.
+     * @param[in] advectionfield_tor2d Advection field operator in (tor1,tor2) direction.
+     * @param[in] advection_tor2d Advection operator in (tor1,tor2) direction.
+     * @param[in] advectionfield_parallel Advection field operator in parallel direction.
+     * @param[in] advection_parallel Advection operator in parallel direction.
+     * @param[in] idx_range_tor1adv The toroidal index range of the advected elements of the distribution function.
+     */
+    Tor3DVparVlasovSolver(
+            stellarator_operators::AdvecFieldVpar const& advectionfield_vpar,
+            stellarator_operators::AdvectionVpar const& advection_vpar,
+            MPITransposeAllToAll<Tor3DSplit, V2DTor3DSplit> const& transpose
+            //vlasov_vpar2dvpar::AdvecFieldTor2D const& advectionfield_tor2d,
+            //vlasov_vpar2dvpar::AdvectionTor2D const& advection_tor2d,
+            //vlasov_vpar2dvpar::AdvecFieldParallel const& advectionfield_parallel,
+            //vlasov_vpar2dvpar::AdvectionParallel const& advection_parallel,
+    );
+
+    /**
+     * @brief Solves a Vlasov equation on a timestep dt.
+     *
+     * @param[in, out] fdistribu_sptor2Dv2D_tor2Dsplit value of the distribution function distributed in tor2D direction.
+     * @param[in] fdistribu_buffer_sptv2Dtor2D_v2Dsplit buffer used to temporary store the distribution function distributed in v2D direction.
+     * @param[in] electrostatic_potential The electrostatic potential.
+     * @param[in] gradPhi_cov The covariant component of the derivative of the electrostatic potential
+     * @param[in] dt The timestep.
+     * @param[inout] dt The timestep.
+     * @param[in, out] timers An object containing timers.
+     *
+     */
+    void operator()(
+            DFieldSpTor3DV2D const fdistribu_sptor2Dv2D_tor2Dsplit,
+            DFieldSpV2DTor3D const fdistribu_buffer_spv2Dtor2D_v2Dsplit,
+            DConstFieldTor3D const electrostatic_potential,
+            DVectorConstField<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>> const
+                    gradPhi_cov,
+            double dt,
+            Timers& timers) const;
+};

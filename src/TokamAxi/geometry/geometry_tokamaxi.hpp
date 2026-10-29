@@ -8,7 +8,6 @@
 #include "ddc_helper.hpp"
 #include "geometry_torus.hpp"
 #include "geometry_velocity.hpp"
-#include "mpilayout.hpp"
 #include "species_info.hpp"
 
 /*
@@ -37,18 +36,16 @@ using IdxRangeSpV2DTor2D = IdxRange<Species, GridMu, GridVpar, GridTor1, GridTor
 using IdxRangeSpTor2DV2D = IdxRange<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 // ---> Useful domain decompositions
 using IdxRangeV2DTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, Species>;
+using IdxRangeSpMuTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar>;
 using IdxRangeTor2DV2D = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, Species>;
 using IdxRangeSpTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridMu>;
+using IdxRangeSpTor2DMu = ddc::remove_dims_of_t<IdxRangeSpTor2DV2D, GridVpar>;
 using IdxRangeTor2DVpar = ddc::remove_dims_of_t<IdxRangeSpTor2DVpar, Species>;
+using IdxRangeMuTor2D = ddc::remove_dims_of_t<IdxRangeSpMuTor2D, Species>;
+using IdxRangeTor2DMu = ddc::remove_dims_of_t<IdxRangeSpTor2DMu, Species>;
 using IdxRangeSpTor2D = ddc::remove_dims_of_t<IdxRangeSpV2DTor2D, GridVpar, GridMu>;
 using IdxRangeTor2D = ddc::remove_dims_of_t<IdxRangeSpTor2D, Species>;
 using IdxRangeV2D = ddc::remove_dims_of_t<IdxRangeTor2DV2D, GridTor1, GridTor2>;
-
-//-----------------------------------------------------
-// --> MPI Layouts
-//-----------------------------------------------------
-using Tor2DSplit = MPILayout<IdxRangeSpTor2DV2D, GridTor2, GridTor1>;
-using V2DSplit = MPILayout<IdxRangeSpV2DTor2D, GridMu, GridVpar>;
 
 //-----------------------------------------------------
 // Include the generated file containing all

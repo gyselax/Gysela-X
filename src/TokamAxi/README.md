@@ -14,8 +14,6 @@ The `geometryTokamAxi` folder contains all the code describing methods which are
 
 - [initialisation](./initialisation/README.md) : Methods related to the initialisation of the TokamAxi geometry.
 
-- [math_tools](./math_tools/README.md) : Mathematic tools for this geometry.
-
 - [poisson](./poisson/README.md) : Poisson solver for this geometry.
 
 - [time_integration](./time_integration/README.md) : Time integration to solve the Vlasov-Poisson for axisymmetric simulations.

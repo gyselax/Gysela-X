@@ -3,7 +3,6 @@
 
 #include "central_fdm_partial_derivatives.hpp"
 #include "ddc_aliases.hpp"
-#include "deriv_details.hpp"
 #include "lagrange_basis_non_uniform.hpp"
 #include "lagrange_basis_uniform.hpp"
 #include "lagrange_evaluator.hpp"
@@ -166,8 +165,8 @@ public:
      * @param[in] interpolation_domain
      *              The index range of the grid on which the interpolation points are defined.
      */
-    PolarSplineBuilder3D(IdxRangeTor3D const& interpolation_domain)
-        : m_builder(interpolation_domain)
+    PolarSplineBuilder3D(std::string const& label, IdxRangeTor3D const& interpolation_domain)
+        : m_builder(label, interpolation_domain)
     {
         IdxRange<GridTor1> idx_range_tor1(interpolation_domain);
         IdxRange<GridTor1> lagrange_idx_range_tor1(
@@ -256,7 +255,7 @@ public:
         using IdxRangeDRBatch = batched_derivs_domain_type1<IdxRangeBatched>;
         using IdxRangeBatchBuilder
                 = InternalSplineBuilder3D::template batch_domain_type<IdxRangeBatched>;
-        using IdxRangeBatch = detail::combine_t<IdxRangeBatchBuilder, IdxRange<GridTor3>>;
+        using IdxRangeBatch = ddc::combine_t<IdxRangeBatchBuilder, IdxRange<GridTor3>>;
         using IdxRangeRBatch = ddc::remove_dims_of_t<IdxRangeBatched, GridTor1>;
         using IdxBatch = typename IdxRangeBatch::discrete_element_type;
         using IdxRBatch = typename IdxRangeRBatch::discrete_element_type;

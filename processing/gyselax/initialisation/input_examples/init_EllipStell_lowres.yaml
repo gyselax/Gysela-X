@@ -1,9 +1,9 @@
 Mesh:
-  ncell_bkpoints_tor1: 32      # number of cells in the radial direction
-  ncell_bkpoints_tor2: 64      # number of cells in the poloidal direction
-  ncell_bkpoints_tor3: 7       # number of cells in the toroidal direction
-  ncell_bkpoints_vpar: 128     # number of cells in the parallel velocity direction
-  ncell_bkpoints_mu: 49        # number of cells in the adiabatic invariant direction
+  npts_tor1: 32      # number of interpolation points in the radial direction
+  npts_tor2: 64      # number of interpolation points in the poloidal direction
+  npts_tor3: 8       # number of interpolation points in the toroidal direction
+  npts_vpar: 128     # number of interpolation points in the parallel velocity direction
+  npts_mu: 50        # number of interpolation points in the adiabatic invariant direction
 
   min_tor1: 0.005
   max_tor1: 1.0

@@ -119,7 +119,7 @@ def init_distribution_function(ds_initconfig, ds_fluidmoments, chunks):
     # 2D (tor1, tor2) or 3D (tor1, tor2, tor3) toroidal coordinates
     is_3d = "tor3" in ds_initconfig.sizes
     if is_3d:
-        fdistribu_dims = ["species", "tor1", "tor2", "tor3", "vpar", "mu"]
+        fdistribu_dims = ["species", "tor3", "tor1", "tor2", "vpar", "mu"]
     else:
         fdistribu_dims = ["species", "tor1", "tor2", "vpar", "mu"]
 

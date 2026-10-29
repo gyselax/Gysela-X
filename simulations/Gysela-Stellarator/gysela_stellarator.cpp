@@ -8,8 +8,7 @@
  * @todo TODO Summary:
  * 
  * Remaining TODOs:
- * - Line ~473: Compute Bstar contravariant components in the general 3D case
- * - Line ~568: Adapt Vlasov advection field operators (AdvecFieldVpar/AdvecFieldTor2D) for 5D geometry
+ * - Line ~568: Adapt Vlasov advection field operators (AdvecFieldTor2D) for 5D geometry
  * - Implement the actual simulation time-stepping loop 
  */
 
@@ -26,6 +25,7 @@
 
 #include "advection_field_vpar.hpp"
 #include "aliases_coordtransform_stellarator.hpp"
+#include "batched_curl.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -37,30 +37,30 @@
 #include "input.hpp"
 #include "io_helpers.hpp"
 #include "lie_poisson_bracket.hpp"
+#include "mpi_layout_stellarator.hpp"
 #include "mpi_scope_guard.hpp"
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "non_uniform_interpolation_points.hpp"
+#include "operators_stellarator.hpp"
 #include "output.hpp"
 #include "paraconfpp.hpp"
-#include "spline_definitions_stellarator.hpp"
-// #include "polar_spline_fem_poisson_like_solver.hpp"
-#include "pred_corr.hpp"
 #include "rk4.hpp"
 #include "simpson_quadrature.hpp"
 #include "species_info.hpp"
 #include "species_init.hpp"
+#include "spline_definitions_stellarator.hpp"
 #include "spline_polar_foot_finder.hpp"
 #include "static_tensors.hpp"
 #include "tensor.hpp"
+#include "tor3Dvpar_vlasovsolver.hpp"
 #include "transpose.hpp"
-#include "vpartor2dvpar_vlasovsolver.hpp"
 
 using std::cerr;
 using std::cout;
 using std::endl;
 using std::chrono::steady_clock;
-using namespace vlasov_vpar2dvpar;
+using namespace stellarator_operators;
 
 namespace {
 
@@ -97,9 +97,18 @@ struct MeshData
 
 struct SplineOperators
 {
-    SplineTor2DBuilder spline_builder_tor2d;
-    SplineTor2DEvaluator spline_evaluator_tor2d;
+    SplineTor2DInterpolator spline_interpolator_tor2d;
     SplineVparInterpolator spline_interpolator_vpar;
+};
+
+struct VlasovOperators
+{
+    AdvecFieldVpar advection_field_vpar;
+    //AdvecFieldTor2D advection_field_tor2d;
+    EulerBuilder characteristic_timestepper;
+    AdvectionVpar advection_vpar;
+    //AdvectionTor2D advection_tor2d;
+    Tor3DVparVlasovSolver vlasov_solver;
 };
 
 struct MagneticConfigData
@@ -113,6 +122,8 @@ struct MagneticConfigData
     DVectorField<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov;
     DVectorFieldMemSpTor3DVpar<Rho, Theta, Phi> Bstar_contra_alloc;
     DVectorFieldSpTor3DVpar<Rho, Theta, Phi> Bstar_contra;
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra_alloc;
+    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra;
 };
 
 // A structure containing information required to initialise the MappingData
@@ -129,6 +140,7 @@ using ToroidalToCartesianMetricTensorEvaluator
 struct MappingData
 {
     DVectorFieldMem<IdxRangeBSTor3D, VectorIndexSet<X, Y, Z>> spline_XYZ_alloc;
+    DFieldMemTor3D jacobian_alloc;
     Tor3DToXYZ mapping;
     ToroidalToCartesianMetricTensorEvaluator get_metric;
 };
@@ -197,19 +209,19 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
     IdxRangeSp idxrange_glob_kinsp = init_kinetic_species();
 
     // Read breakpoints and grid via PDI and deduce the IdxRange of each direction
-    IdxRangeTor1 idxrange_glob_tor1 = init_spline_dependent_idx_range<
+    IdxRangeTor1 idxrange_glob_tor1 = init_bsplines_and_mesh<
             GridTor1,
             BSplinesTor1,
             SplineInterpPointsR>(conf_gyselax, "tor1");
-    IdxRangeTor2 idxrange_glob_tor2 = init_spline_dependent_idx_range<
+    IdxRangeTor2 idxrange_glob_tor2 = init_bsplines_and_mesh<
             GridTor2,
             BSplinesTor2,
             SplineInterpPointsTor2>(conf_gyselax, "tor2");
-    IdxRangeTor3 idxrange_glob_tor3 = init_spline_dependent_idx_range<
+    IdxRangeTor3 idxrange_glob_tor3 = init_bsplines_and_mesh<
             GridTor3,
             BSplinesTor3,
             SplineInterpPointsTor3>(conf_gyselax, "tor3");
-    IdxRangeVpar idxrange_glob_vpar = init_spline_dependent_idx_range<
+    IdxRangeVpar idxrange_glob_vpar = init_bsplines_and_mesh<
             GridVpar,
             BSplinesVpar,
             SplineInterpPointsVpar>(conf_gyselax, "vpar");
@@ -244,22 +256,11 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
 
 SplineOperators initialise_splines(MeshData const& mesh)
 {
-    // Extrapolation rules for (Tor1, Tor2) splines
-    AcrossTheOriginExtrapolationRule<BSplinesTor1, BSplinesTor2> extrapolation_tor1_min;
-    ddc::ConstantExtrapolationRule<Tor1> extrapolation_tor1_max(
-            ddc::coordinate(IdxRangeTor1(mesh.idxrange_glob_sptor3Dv2D).back()));
-    ddc::PeriodicExtrapolationRule<Tor2> extrapolation_tor2;
-
     // Construct all spline operators
     // - Tor2D builder/evaluator: 2D (Tor1, Tor2) for metric tensor and mapping construction
     // - Vpar builder/evaluator: 1D batched over the 5D split domain (Sp, Tor1, Tor2, Tor3, Mu)
     return SplineOperators {
-            SplineTor2DBuilder(IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
-            SplineTor2DEvaluator(
-                    extrapolation_tor1_min,
-                    extrapolation_tor1_max,
-                    extrapolation_tor2,
-                    extrapolation_tor2),
+            SplineTor2DInterpolator(IdxRangeTor2D(mesh.idxrange_glob_sptor3Dv2D)),
             SplineVparInterpolator(ddc::select<GridVpar>(mesh.idxrange_sptor3Dv2D_tor3Dsplit))};
 }
 
@@ -371,7 +372,23 @@ MappingData initialise_mapping_and_metric(
 
     ToroidalToCartesianMetricTensorEvaluator get_metric(mapping);
 
-    return {std::move(spline_XYZ_alloc), std::move(mapping), std::move(get_metric)};
+    DFieldMemTor3D jacobian_alloc("jacobian", idxrange_tor3d);
+    DFieldTor3D jacobian = get_field(jacobian_alloc);
+
+    ddc::parallel_for_each(
+            location.function_name(),
+            Kokkos::DefaultExecutionSpace(),
+            idxrange_tor3d,
+            KOKKOS_LAMBDA(IdxTor3D const idx) {
+                auto const coord_point = ddc::coordinate(idx);
+                jacobian(idx) = mapping.jacobian(coord_point);
+            });
+
+
+    return {std::move(spline_XYZ_alloc),
+            std::move(jacobian_alloc),
+            std::move(mapping),
+            std::move(get_metric)};
 }
 
 void compute_B_norm_and_gradB(
@@ -399,30 +416,22 @@ void compute_B_norm_and_gradB(
             creator_partial_derivative_tor2,
             creator_partial_derivative_tor3);
     gradient_cov(mag_config.gradB_cov, get_const_field(mag_config.B_norm));
-}
 
-void compute_Bstar(MagneticConfigData& mag_config, MeshData const& mesh)
-{
-    IdxRangeSpTor3DVpar idxrange_glob_Bstar(mesh.idxrange_glob_sptor3Dv2D);
-    mag_config.Bstar_contra_alloc
-            = DVectorFieldMemSpTor3DVpar<Rho, Theta, Phi>(idxrange_glob_Bstar);
-    mag_config.Bstar_contra
-            = DVectorFieldSpTor3DVpar<Rho, Theta, Phi>(get_field(mag_config.Bstar_contra_alloc));
-    //[TODO] Replace by the computation of Bstar contravariant components in a more general case
-    /*
-    ddc::parallel_for_each(
-            Kokkos::DefaultExecutionSpace(),
-            idxrange_glob_Bstar,
-            KOKKOS_LAMBDA(IdxSpTor3DVpar const idx_Bstar) {
-                IdxTor3D idx_B(idx_Bstar);
-                ddcHelper::get<Rho>(mag_config.Bstar_contra)(idx_Bstar)
-                        = ddcHelper::get<Rho>(mag_config.B_contra)(idx_B);
-                ddcHelper::get<Theta>(mag_config.Bstar_contra)(idx_Bstar)
-                        = ddcHelper::get<Theta>(mag_config.B_contra)(idx_B);
-                ddcHelper::get<Phi>(mag_config.Bstar_contra)(idx_Bstar)
-                        = ddcHelper::get<Phi>(mag_config.B_contra)(idx_B);
-            });
-*/
+    BatchedCurl curl_contra(
+            creator_partial_derivative_tor1,
+            creator_partial_derivative_tor2,
+            creator_partial_derivative_tor3,
+            mapping_data.mapping,
+            mapping_data.get_metric);
+
+    mag_config.curlB_contra_alloc = DVectorFieldMem<
+            IdxRangeTor3D,
+            VectorIndexSet<
+                    Rho,
+                    Theta,
+                    Phi>>("curlB_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    mag_config.curlB_contra = get_field(mag_config.curlB_contra_alloc);
+    curl_contra(mag_config.curlB_contra, get_const_field(mag_config.B_contra));
 }
 
 std::optional<DFieldSpTor3DV2D> read_distribution_function(
@@ -496,38 +505,35 @@ DFieldMemTor3D read_electrostatic_potential(MeshData const& mesh)
     return electrostatic_potential;
 }
 
-VparTor2DVparVlasovSolver initialise_vlasov_solver(
+VlasovOperators initialise_vlasov_solver(
         MeshData const& mesh,
         SplineOperators const& splines,
         MappingData const& mapping_data,
         MagneticConfigData const& mag_config,
+        BstarOp const& Bstar,
         MPITransposeAllToAll<Tor3DSplit, V2DTor3DSplit> const& transpose)
 {
     // TODO: Adapt advection field operators for 5D geometry
     // AdvecFieldVpar/AdvecFieldTor2D expect Tor2D fields but mag_config now uses Tor3D
-    /*
     AdvecFieldVpar advection_field_vpar(
             mapping_data.mapping,
+            mapping_data.get_metric,
             get_const_field(mag_config.B_contra),
-            get_const_field(mag_config.Bstar_contra),
-            get_const_field(mag_config.gradB_cov));
-    AdvecFieldTor2D advection_field_tor2d(
-            mapping_data.mapping,
-            get_const_field(mag_config.B_contra),
-            get_const_field(mag_config.Bstar_contra),
-            get_const_field(mag_config.gradB_cov));
-    */
+            get_const_field(mapping_data.jacobian_alloc),
+            get_const_field(mag_config.gradB_cov),
+            Bstar);
+    //AdvecFieldTor2D [[maybe_unused]] advection_field_tor2d(
+    //        mapping_data.mapping,
+    //        get_const_field(mag_config.B_contra),
+    //        get_const_field(mag_config.gradB_cov),
+    //        get_const_field(mag_config.Bstar_contra));
 
     EulerBuilder characteristic_timestepper;
 
     // TODO: Adapt for 5D geometry - type mismatches with 4D Vlasov solver
     // Create a vpar advection operator
     // ERROR: PreallocatableSplineInterpolator has 5D types (IdxRangeSpTor3DV2D) but AdvectionVpar expects 4D
-    /*
-    AdvectionVpar advection_vpar(
-            spline_interpolator_vpar,
-            characteristic_timestepper);
-*/
+    AdvectionVpar advection_vpar(splines.spline_interpolator_vpar, characteristic_timestepper);
 
     // Create a (tor1,tor2) advection operator
     // ERROR: IdxRangeSpV2DTor3D (5D) doesn't match IdxRangeAdvecTor2D (4D) expected by SplineTor2DFootFinder
@@ -556,17 +562,15 @@ VparTor2DVparVlasovSolver initialise_vlasov_solver(
     // Initialisation of the Vlasov solver
     // ERROR: Multiple type mismatches - expects 4D types (IdxRangeSpTor2DMuAdvecVpar, Tor2DSplit, V2DSplit)
     //        but has 5D types (IdxRangeSpTor3DMuAdvecVpar, Tor3DSplit, V2DTor3DSplit)
-    /*
-    VparTor2DVparVlasovSolver vlasov_solver(
-            advection_field_vpar,
-            advection_vpar,
-            transpose,
-            advection_field_tor2d,
-            advection_tor2d);
-    return vlasov_solver;
-*/
-    // Placeholder - uncomment and fix above
-    throw std::runtime_error("Vlasov solver initialisation not yet adapted for 5D geometry");
+    Tor3DVparVlasovSolver vlasov_solver(advection_field_vpar, advection_vpar, transpose);
+    //advection_field_tor2d,
+    //advection_tor2d);
+    return {std::move(advection_field_vpar),
+            //std::move(advection_field_tor2d),
+            std::move(characteristic_timestepper),
+            std::move(advection_vpar),
+            //std::move(advection_tor2d),
+            std::move(vlasov_solver)};
 }
 
 /**
@@ -590,11 +594,12 @@ std::tuple<
         MPITransposeAllToAll<Tor3DSplit, V2DTor3DSplit>,
         SplineOperators,
         MagneticConfigData,
+        BstarOp,
         MappingData,
         std::optional<DFieldSpTor3DV2D>,
         DFieldMemSpTor3D,
         DFieldMemTor3D,
-        std::optional<VparTor2DVparVlasovSolver>>
+        std::optional<Tor3DVparVlasovSolver>>
 init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& params)
 {
     // Initialise mesh and MPI transpose
@@ -613,7 +618,12 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
 
     // Compute B_norm, gradB, and Bstar
     compute_B_norm_and_gradB(mag_config, mapping_data, mesh);
-    compute_Bstar(mag_config, mesh);
+    BstarOp
+            Bstar(mapping_data.mapping,
+                  mapping_data.get_metric,
+                  get_const_field(mag_config.B_contra),
+                  get_const_field(mag_config.B_norm),
+                  get_const_field(mag_config.curlB_contra));
 
     // Read distribution function (optional)
     std::optional<DFieldSpTor3DV2D> fdistribu_opt = read_distribution_function(mesh, params, rank);
@@ -626,7 +636,7 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
 
     // Initialise Vlasov solver
     // WARNING: Vlasov solver not yet adapted for 5D stellarator geometry
-    std::optional<VparTor2DVparVlasovSolver> vlasov_solver = std::nullopt;
+    std::optional<Tor3DVparVlasovSolver> vlasov_solver = std::nullopt;
     if (rank == 0) {
         std::cerr << "WARNING: Vlasov solver initialisation not yet adapted for 5D geometry. "
                   << "Returning empty solver.\n";
@@ -637,6 +647,7 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
             std::move(transpose),
             std::move(splines),
             std::move(mag_config),
+            std::move(Bstar),
             std::move(mapping_data),
             std::move(fdistribu_opt),
             std::move(density),
@@ -755,6 +766,7 @@ int main(int argc, char** argv)
           transpose,
           splines,
           mag_config,
+          Bstar,
           mapping_data,
           fdistribu_opt,
           density,

@@ -1,0 +1,702 @@
+// SPDX-License-Identifier: MIT
+#include <cmath>
+#include <iostream>
+
+#include <ddc/ddc.hpp>
+
+#include <paraconf.h>
+#include <pdi.h>
+
+#include "central_fdm_partial_derivatives.hpp"
+#include "charge_density_tokamak.hpp"
+#include "collision_config_tokamak.hpp"
+#include "collision_operator.hpp"
+#include "constant_partial_derivatives.hpp"
+#include "ddc_alias_inline_functions.hpp"
+#include "diagnostics.hpp"
+#include "fke_qnsolver_tokamak.hpp"
+#include "fluid_moments.hpp"
+#include "geometry_tokamak.hpp"
+//VG//#include "gmg_polar_poisson_like_solver.hpp"
+#include "gradient_creator.hpp"
+#include "gradient_gyro.hpp"
+#include "gyroaverage_operator.hpp"
+#include "io_helpers.hpp"
+#include "io_run_info.hpp"
+#include "magnetconfig_tokamaxi.hpp"
+#include "mapping_tokamaxi.hpp"
+#include "mesh_tokamak.hpp"
+#include "mpi_layout_tokamak.hpp"
+#include "mpi_scope_guard.hpp"
+#include "mpitransposealltoall.hpp"
+#include "neumann_spline_quadrature.hpp"
+#include "operators_tokamak.hpp"
+#include "paraconfpp.hpp"
+#include "pdi_helper.hpp"
+#include "polar_spline_fem_poisson_like_adapter.hpp"
+#include "pred_corr_tokamak.hpp"
+#include "simpson_quadrature.hpp"
+#include "species_info.hpp"
+#include "spline_definitions_tokamak.hpp"
+#include "timers.hpp"
+#include "tor2dtor3vpar_vlasovsolver_tokamak.hpp"
+#include "toroidal_axi_metric_tensor_evaluator.hpp"
+
+using std::cerr;
+using std::cout;
+using std::endl;
+using namespace tokamak_operators;
+namespace fs = std::filesystem;
+
+//VG//using GMGSolver
+//VG//        = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
+using GyroaverageOperatorType = GyroAverageOperator<
+        SplineTor2DInterpolator,
+        IdxRange<Species, GridMu>,
+        IdxRange<GridTor3>>;
+using PolarFEMSolver
+        = PolarSplineFEMAdapter<BSplinesTor1, BSplinesTor2, SplineTor2DInterpolator, IdxRangeTor3D>;
+
+//VG//enum class PoissonSolverType { POLAR_SPLINE_FEM, GMGPOLAR };
+
+void display_help(std::string const& exe)
+{
+    std::cerr << "usage: " << exe << " <config_file.yaml> <pdi_config.yaml>" << endl;
+    std::exit(EXIT_FAILURE);
+}
+
+char const* validate_yaml_path(char const* exe, char const* input_yaml_path)
+{
+    fs::path yml_path = input_yaml_path;
+    if (yml_path.extension() != ".yaml" && yml_path.extension() != ".yml") {
+        std::cerr << "Expected a .yaml file. Received : " << yml_path << endl;
+        display_help(exe);
+    }
+    return input_yaml_path;
+}
+
+
+//%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+//   MAIN
+//%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+int main(int argc, char** argv)
+{
+    Timers timers_init;
+    Timers timers_timestepper;
+    Timers timers_diagnostics;
+
+    if (argc != 3) {
+        display_help(argv[0]);
+    }
+    PC_tree_t conf_gyselax = PC_parse_path(validate_yaml_path(argv[0], argv[1]));
+    PC_tree_t conf_pdi = PC_parse_path(validate_yaml_path(argv[0], argv[2]));
+    PC_errhandler(PC_NULL_HANDLER);
+
+    MpiScopeGuard mpi_scope(argc, argv);
+    Kokkos::ScopeGuard kokkos_scope(argc, argv);
+    ddc::ScopeGuard ddc_scope(argc, argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    int nmpi;
+    MPI_Comm_size(MPI_COMM_WORLD, &nmpi);
+    write_run_info(rank, nmpi);
+
+    PDI_init(conf_pdi);
+
+    auto wtime_init = Timers::get_time();
+
+    //----------------------------------------------
+    // Extract information from the YAML file
+    //----------------------------------------------
+    //  - Input file names info
+    std::string initconfig_filename(PCpp_string(conf_gyselax, ".Input.initconfig_filename"));
+    std::string fdistribu_filename(PCpp_string(conf_gyselax, ".Input.fdistribu_filename"));
+    int const max_runs = static_cast<int>(PCpp_int(conf_gyselax, ".Input.max_runs"));
+    if (rank == 0) {
+        cout << "Input configuration file name: " << initconfig_filename << endl;
+        cout << "Input fdistribu file name: " << fdistribu_filename << endl;
+    }
+    int64_t initconfig_filename_size = initconfig_filename.size();
+    int64_t fdistribu_filename_size = fdistribu_filename.size();
+    PDI_multi_expose(
+            "ReadFileNames",
+            "initconfig_filename_size",
+            &initconfig_filename_size,
+            PDI_OUT,
+            "initconfig_filename",
+            initconfig_filename.c_str(),
+            PDI_OUT,
+            "fdistribu_filename_size",
+            &fdistribu_filename_size,
+            PDI_OUT,
+            "fdistribu_filename",
+            fdistribu_filename.c_str(),
+            PDI_OUT,
+            NULL);
+
+    // - Collisions Info
+    int const nbstep_collisions
+            = static_cast<int>(PCpp_int(conf_gyselax, ".Collisions.nbstep_coll"));
+
+    // - Gyroaverage Info
+    int const gyroaverage_nbpoints
+            = static_cast<int>(PCpp_int(conf_gyselax, ".Gyroaverage.nb_points"));
+    bool const gyroaverage_active = (gyroaverage_nbpoints != 0);
+    if (gyroaverage_active && rank == 0) {
+        std::cout << "Gyroaverage coefficients: ";
+        if (gyroaverage_nbpoints == -1)
+            std::cout << "loaded from file";
+        else
+            std::cout << "generate " << gyroaverage_nbpoints << " sample points";
+        std::cout << std::endl;
+    }
+
+    // - Algorithm Info
+    double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
+    int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
+    //bool const separated_parallel_advection
+    //        = PCpp_bool(conf_gyselax, ".Algorithm.separated_parallel_advection");
+    bool const flux_driven = PCpp_bool(conf_gyselax, ".Algorithm.flux_driven");
+    //VG//PoissonSolverType const poisson_solver_type
+    //VG//        = to_poisson_solver_type(PCpp_string(conf_gyselax, ".Algorithm.poisson_solver"));
+    //VG//if (rank == 0) {
+    //VG//    std::cout << "Separated parallel advection: "
+    //VG//              << (separated_parallel_advection ? "true" : "false") << std::endl;
+    //VG//    std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
+    //VG//}
+
+    // - Output info
+    double const dt_diag = PCpp_double(conf_gyselax, ".Output.dt_diag");
+    double const dt_fdistribu = PCpp_double(conf_gyselax, ".Output.dt_fdistribu");
+    bool const timers_sync = static_cast<bool>(PCpp_bool(conf_gyselax, ".Output.timers_sync"));
+
+    Timers::set_sync_mode(timers_sync);
+
+    //---------------------------------------------------------------------
+    // Initialisation of the mesh, i.e the IdxRange in all directions
+    //---------------------------------------------------------------------
+    auto wtime_step = Timers::get_time();
+
+    IdxRangeSpTor3DV2D idxrange_glob_sptor3Dv2D = read_initialise_mesh_tokamak(conf_gyselax);
+    IdxRangeSp idxrange_glob_kinsp(idxrange_glob_sptor3Dv2D);
+    IdxRangeTor1 idxrange_glob_tor1(idxrange_glob_sptor3Dv2D);
+    IdxRangeTor2 idxrange_glob_tor2(idxrange_glob_sptor3Dv2D);
+    IdxRangeTor3 idxrange_glob_tor3(idxrange_glob_sptor3Dv2D);
+    IdxRangeTor2D idxrange_glob_tor2d(idxrange_glob_sptor3Dv2D);
+    IdxRangeSpTor3D idxrange_glob_sptor3d(idxrange_glob_sptor3Dv2D);
+    IdxRangeVpar idxrange_glob_vpar(idxrange_glob_sptor3Dv2D);
+    IdxRangeMu idxrange_glob_mu(idxrange_glob_sptor3Dv2D);
+    IdxRangeV2D idxrange_glob_v2d(idxrange_glob_sptor3Dv2D);
+    check_mesh_consistency(idxrange_glob_sptor3Dv2D);
+    expose_mesh_to_pdi(idxrange_glob_sptor3Dv2D);
+
+    // Create MPI transpose for the distribution function between Tor2D-distributed and V2D-distributed layouts
+    MPITransposeAllToAll<Tor2DSplit, V2DSplit> transpose(idxrange_glob_sptor3Dv2D, MPI_COMM_WORLD);
+    IdxRangeSpTor3DV2D idxrange_sptor3Dv2D_tor2Dsplit(transpose.get_local_idx_range<Tor2DSplit>());
+    IdxRangeSpV2DTor3D idxrange_spv2Dtor3D_v2Dsplit(transpose.get_local_idx_range<V2DSplit>());
+
+    // Create MPI transpose for the data that has been integrated in vpar
+    IdxRangeSpTor3DMu const idxrange_glob_sptor3Dmu(
+            idxrange_glob_kinsp,
+            idxrange_glob_tor1,
+            idxrange_glob_tor2,
+            idxrange_glob_tor3,
+            idxrange_glob_mu);
+    // TODO: use different communicator
+    MPITransposeAllToAll<LayoutTor3DMu_Tor2DSplit, LayoutTor3DMu_MuSplit>
+            transpose_tor3D_mu(idxrange_glob_sptor3Dmu, MPI_COMM_WORLD, true);
+
+    //----------------------------------------------
+    // Initialisation of the splines interpolators
+    //----------------------------------------------
+    // Create splines interpolators in (rho,theta) direction
+    SplineTor2DInterpolator const spline_interpolator_tor2d(idxrange_glob_tor2d);
+    SplineTor2DFDistribInterpolator const spline_interpolator_fdistrib_tor2d(idxrange_glob_tor2d);
+    // Create splines interpolators in phi direction batched over all other directions
+    SplineTor3Interpolator spline_interpolator_tor3(idxrange_glob_tor3);
+    // Create splines interpolators in vpar direction batched over all other directions
+    SplineVparInterpolator spline_interpolator_vpar(idxrange_glob_vpar);
+
+
+    //----------------------------------------------
+    // Read (R,Z) coordinates and initialise
+    // the 3D mapping and the metric tensor evaluator
+    // for the transformation coordinates (rho, theta, phi) to (x, y, z)
+    //-------------------------------------------------------------------
+    ToroidalToCartesianMetricTensorEvaluator::StorageMemType
+            metric_precomp_alloc("metric_precomp", idxrange_glob_tor2d);
+
+    MappingData mapping_data = initialise_mapping(
+            idxrange_glob_tor2d,
+            spline_interpolator_tor2d,
+            metric_precomp_alloc);
+
+    //----------------------------------------------
+    // - Read magnetic configuration and initial equilibrium profiles
+    // -- B contravariant components
+    // -- mu0J contravariant components
+    // -- safety factor
+    // -- density (defined externally)
+    // -- temperature (defined externally)
+    // - Precompute the magnetic field norm and the gradient of the magnetic field norm
+    //----------------------------------------------
+    MagnetConfigData magnetconfig_data;
+    {
+        //----------------------------------------------
+        // Initialisation of the maths operators for the magnetic config.
+        // This is done in a dedicated scope to prevent accidental usage later
+        //----------------------------------------------
+        CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Rho> const creator_partial_derivative_rho;
+        CentralFDMPartialDerivativeCreator<IdxRangeTor2D, Theta> const
+                creator_partial_derivative_theta;
+        ConstantPartialDerivativeCreator<IdxRangeTor2D, Phi> const creator_partial_derivative_phi(
+                0.0);
+        GradientCreator<IdxRangeTor2D, Rho, Theta, Phi> gradient_cov(
+                creator_partial_derivative_rho,
+                creator_partial_derivative_theta,
+                creator_partial_derivative_phi);
+        magnetconfig_data = initialise_magnetic_config(
+                IdxRangeSpTor2D(idxrange_glob_sptor3Dv2D),
+                mapping_data,
+                creator_partial_derivative_rho,
+                creator_partial_derivative_theta,
+                creator_partial_derivative_phi,
+                gradient_cov,
+                false);
+    }
+
+    //----------------------------------------------
+    // Gyroaveraging operator
+    //----------------------------------------------
+    GyroaverageOperatorType::GyroCoeffsCoordsMem gyrocoeffs_coords_alloc;
+    GyroaverageOperatorType::GyroCoeffsWeightsMem gyrocoeffs_weights_alloc;
+
+    if (gyroaverage_nbpoints == -1) {
+        throw std::runtime_error(
+                "Loading gyroaverage coefficients from files is not implemented yet");
+        /*
+        TODO: read the number of sample points from the file
+        std::tie(gyrocoeffs_coords_alloc, gyrocoeffs_weights_alloc)
+                = GyroaverageOperatorType::build_empty_coefficients(
+                        IdxRange<Species, GridMu>(
+                                transpose_tor3D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>()),
+                        IdxRangeTor2D(
+                                transpose_tor3D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>()),
+                        gyroaverage_nbpoints_file);
+        TODO: Load the coefficients into the FieldMems
+        */
+    } else if (gyroaverage_nbpoints > 0) {
+        DFieldMem<IdxRange<Species, GridMu>> larmor_factor_params_alloc(
+                "larmor_factor_params",
+                IdxRange<Species, GridMu>(
+                        transpose_tor3D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>()));
+        DField<IdxRange<Species, GridMu>> larmor_factor_params
+                = get_field(larmor_factor_params_alloc);
+        DFieldMemTor2D larmor_factor_space_alloc(
+                "larmor_factor_space",
+                IdxRangeTor2D(transpose_tor3D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>()));
+        DFieldTor2D larmor_factor_space = get_field(larmor_factor_space_alloc);
+
+        std::source_location const location_gyroradius_spmu = std::source_location::current();
+        ddc::parallel_for_each(
+                location_gyroradius_spmu.function_name(),
+                Kokkos::DefaultExecutionSpace(),
+                get_idx_range(larmor_factor_params),
+                KOKKOS_LAMBDA(Idx<Species, GridMu> const idx_spmu) {
+                    Idx<Species> isp(idx_spmu);
+                    IdxMu imu(idx_spmu);
+
+                    double const mu = ddc::coordinate(imu);
+                    double const mass = ddc::discrete_space<Species>().mass(isp);
+                    double const charge = ddc::discrete_space<Species>().charge(isp);
+                    // rho = sqrt(2 mu m_s / B) / q_s
+                    larmor_factor_params(idx_spmu)
+                            = Kokkos::sqrt(2 * mu * mass) / Kokkos::fabs(charge);
+                });
+        DFieldTor2D const B_norm_proxy = magnetconfig_data.B_norm;
+        std::source_location const location_gyroradius_tor2D = std::source_location::current();
+        ddc::parallel_for_each(
+                location_gyroradius_tor2D.function_name(),
+                Kokkos::DefaultExecutionSpace(),
+                get_idx_range(larmor_factor_space),
+                KOKKOS_LAMBDA(IdxTor2D const idx_tor2d) {
+                    larmor_factor_space(idx_tor2d) = 1 / Kokkos::sqrt(B_norm_proxy(idx_tor2d));
+                });
+
+        std::tie(gyrocoeffs_coords_alloc, gyrocoeffs_weights_alloc)
+                = GyroaverageOperatorType::build_circular_coefficients(
+                        CartesianToCircular<R, Z, Rho, Theta>(),
+                        larmor_factor_params,
+                        larmor_factor_space,
+                        gyroaverage_nbpoints);
+    }
+
+    std::unique_ptr<GyroaverageOperatorType> gyroaverage_ptr(nullptr);
+
+    if (gyroaverage_active) {
+        gyroaverage_ptr = std::make_unique<GyroaverageOperatorType>(
+                spline_interpolator_tor2d,
+                gyrocoeffs_coords_alloc,
+                gyrocoeffs_weights_alloc);
+    }
+
+    // Gradient operators
+    CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Rho> const creator_partial_derivative_rho;
+    CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Theta> const creator_partial_derivative_theta;
+    CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Phi> const creator_partial_derivative_phi;
+    GradientCreator<IdxRangeTor3D, Rho, Theta, Phi> gradient_cov(
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            creator_partial_derivative_phi);
+    GradientGyro gradient_gyro(gradient_cov, transpose_tor3D_mu, gyroaverage_ptr);
+
+    //-------------------------------------------------------------
+    // Initialisation of Bstar operator for Bstar_parallel and Bstar
+    //  contravariant component computation
+    //-------------------------------------------------------------
+    BstarOp Bstars_op(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(magnetconfig_data.B_norm),
+            get_const_field(magnetconfig_data.curlB_contra));
+
+    timers_init.log("Magnetic configuration", wtime_step);
+
+    //----------------------------------------------
+    // - Read the distribution function (sp, tor1, tor2, tor3, vpar, mu)
+    // [TODO] Add the checking of the size of all dimensions in pdi_out.yml.hpp)
+    //----------------------------------------------
+    int64_t iter_globsimu;
+    double time_globsimu;
+    int64_t id_run;
+    int64_t id_diag;
+    int64_t id_fdistribu;
+    DFieldMemSpTor3DV2D_host fdistribu_sptor3Dv2D_tor2Dsplit_host(
+            "fdistribu_sptor3Dv2D_tor2Dsplit",
+            idxrange_sptor3Dv2D_tor2Dsplit);
+    PDI_expose_idx_range(idxrange_sptor3Dv2D_tor2Dsplit, "local_fdistribu");
+    std::ostringstream fd_name;
+    ddc::PdiEvent("read_fdistribu")
+            .with("id_run", id_run)
+            .with("id_diag", id_diag)
+            .with("id_fdistribu", id_fdistribu)
+            .with("iter_glob", iter_globsimu)
+            .with("time_fdistribu", time_globsimu)
+            .with("fdistribu", fdistribu_sptor3Dv2D_tor2Dsplit_host);
+    id_run += 1;
+
+    // --> Check if the number of runs has been reached and stop the simulation if it is the case
+    if (id_run > max_runs) {
+        if (rank == 0) {
+            cout << "\n END OF SIMULATION: The maximum number of runs (" << max_runs
+                 << ") has been reached." << endl;
+            return EXIT_SUCCESS;
+        }
+    }
+
+    //------------------------------------------------------
+    // Initialisation of the distribution function layouts
+    //------------------------------------------------------
+    // fdistribu at time tn on the Tor2DDistributed layout
+    auto fdistribu_tn_sptor3Dv2D_tor2Dsplit_alloc = ddc::create_mirror_view_and_copy(
+            Kokkos::DefaultExecutionSpace(),
+            get_field(fdistribu_sptor3Dv2D_tor2Dsplit_host));
+    DFieldSpTor3DV2D fdistribu_tn_sptor3Dv2D_tor2Dsplit
+            = get_field(fdistribu_tn_sptor3Dv2D_tor2Dsplit_alloc);
+
+    // fdistribu at time tn+1 on the Tor2DDistributed layout
+    DFieldMemSpTor3DV2D fdistribu_buffer_sptor3Dv2D_tor2Dsplit_alloc(
+            "fdistribu_buffer_sptor3Dv2D_tor2Dsplit",
+            get_idx_range(fdistribu_tn_sptor3Dv2D_tor2Dsplit));
+    DFieldSpTor3DV2D fdistribu_buffer_sptor3Dv2D_tor2Dsplit
+            = get_field(fdistribu_buffer_sptor3Dv2D_tor2Dsplit_alloc);
+
+    // temporary fdistribu on the V2DDistributed layout
+    DFieldMemSpV2DTor3D fdistribu_buffer_spv2Dtor3D_v2Dsplit_alloc(
+            "fdistribu_buffer_spv2Dtor3D_v2Dsplit",
+            idxrange_spv2Dtor3D_v2Dsplit);
+    DFieldSpV2DTor3D fdistribu_buffer_spv2Dtor3D_v2Dsplit
+            = get_field(fdistribu_buffer_spv2Dtor3D_v2Dsplit_alloc);
+
+    timers_init.log("Distribution functions", wtime_step);
+
+
+    //-------------------------------------------------------------------
+    // Initialisation of the electrostatic potential
+    //-------------------------------------------------------------------
+    IdxRangeTor3D idxrange_glob_tor3d(idxrange_spv2Dtor3D_v2Dsplit);
+    DFieldMemTor3D electrostatic_potential_alloc("electrostatic_potential", idxrange_glob_tor3d);
+    DFieldTor3D electrostatic_potential(get_field(electrostatic_potential_alloc));
+
+    //-------------------------------------------------------------------
+    // Initialisation of the Vlasov solver (advection operators)
+    //-------------------------------------------------------------------
+    // Initialisation of the advection field operators
+    AdvecFieldVpar advection_field_vpar(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.gradB_cov),
+            Bstars_op);
+    AdvecFieldTor2D advection_field_tor2d(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.gradB_cov),
+            Bstars_op);
+    AdvecFieldTor3 advection_field_tor3(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.gradB_cov),
+            Bstars_op);
+
+    // Create a timestepper to calculate the foot of the characteristics in the advection
+    EulerBuilder characteristic_timestepper_euler;
+    RK2Builder characteristic_timestepper_rk2;
+
+    // Create a vpar advection operator
+    // --> Create a spline interpolator in vpar direction
+    AdvectionVpar advection_vpar(spline_interpolator_vpar, characteristic_timestepper_euler);
+
+    // Create a tor3 advection operator
+    AdvectionTor3 advection_tor3(spline_interpolator_tor3, characteristic_timestepper_euler);
+
+    // Create a (tor1,tor2) advection operator
+    SplineTor2DFootFinder find_feet(
+            characteristic_timestepper_rk2,
+            mapping_data.mapping_tor2d_to_RZ,
+            spline_interpolator_tor2d);
+    IdxRangeTor1 idx_range_tor1_adv(
+            idxrange_glob_tor1
+                    .remove(IdxStepTor1(!flux_driven), // Don't advect at r=rmin unless flux driven
+                            IdxStepTor1(1))); // Don't advect at r=rmax
+    IdxRangeSpV2DTor3D idxrange_spv2Dtor3D_v2Dsplit_adv(
+            ddc::remove_dims_of(idxrange_spv2Dtor3D_v2Dsplit, idxrange_glob_tor1),
+            idx_range_tor1_adv);
+    AdvectionTor2D advection_tor2d(
+            spline_interpolator_fdistrib_tor2d,
+            find_feet,
+            mapping_data.mapping_tor2d_to_RZ,
+            idxrange_spv2Dtor3D_v2Dsplit_adv);
+
+    //--> Initialisation of the Vlasov solver
+    Tor2DTor3VparVlasovSolver vlasov_solver(
+            advection_field_vpar,
+            advection_vpar,
+            transpose,
+            advection_field_tor2d,
+            advection_field_tor3,
+            advection_tor2d,
+            advection_tor3,
+            idx_range_tor1_adv);
+
+    timers_init.log("Vlasov solver", wtime_step);
+
+    //----------------------------------------------
+    // Initialisation of the collision operator
+    //----------------------------------------------
+    if (nbstep_collisions != -1) {
+        int Nvpar(idxrange_glob_vpar.size());
+        int Nmu(idxrange_glob_mu.size());
+        if ((Nvpar < 128 || Nmu < 48) && (rank == 0)) {
+            std::cout << "Nvpar = " << Nvpar << " must be greater than 127." << std::endl;
+            std::cout << "Nmu = " << Nmu << " must be greater than 48." << std::endl;
+            std::exit(EXIT_FAILURE);
+        }
+    }
+    // Create and initialise a collision operator
+    DFieldMemVpar const coeff_intdvpar(
+            neumann_spline_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(
+                    idxrange_glob_vpar,
+                    spline_interpolator_vpar.get_builder()));
+    //VG// [QUESTION] Why do we use trapezoid quadrature and not spline here ?
+    DFieldMemMu const coeff_intdmu(
+            simpson_trapezoid_quadrature_coefficients_1d<
+                    Kokkos::DefaultExecutionSpace>(idxrange_glob_mu, Extremity::BACK));
+
+    IdxRangeTor2D idxrange_tor2Dsplit(idxrange_sptor3Dv2D_tor2Dsplit);
+    DFieldMemTor2D B_norm_coll_alloc("B_norm_coll", idxrange_tor2Dsplit);
+    ddc::parallel_deepcopy(
+            get_field(B_norm_coll_alloc),
+            magnetconfig_data.B_norm[idxrange_tor2Dsplit]);
+    IdxRangeSpTor2DVpar idxrange_Bstar_coll(idxrange_sptor3Dv2D_tor2Dsplit);
+    DFieldMemSpTor2DVpar Bstars_coll_alloc("Bstars_coll", idxrange_Bstar_coll);
+    DFieldSpTor2DVpar Bstars_coll(get_field(Bstars_coll_alloc));
+    BstarOp Bstars_coll_op(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(B_norm_coll_alloc),
+            get_const_field(magnetconfig_data.curlB_contra));
+    Bstars_coll_op(Bstars_coll);
+
+    std::unique_ptr<CollisionConfigurationSpTor3DV2D const> collision_configuration;
+    std::unique_ptr<CollisionOperator<CollisionConfigurationSpTor3DV2D>> collision_operator(
+            nullptr);
+    if (nbstep_collisions != -1) {
+        //VG: TODO// Check with Etienne the fact that we have to pass a local view for B_norm and Bstar_s because it does not seem to be the case
+        collision_configuration = std::make_unique<CollisionConfigurationSpTor3DV2D const>(
+                conf_gyselax,
+                idxrange_sptor3Dv2D_tor2Dsplit,
+                get_const_field(coeff_intdmu),
+                get_const_field(coeff_intdvpar),
+                get_const_field(B_norm_coll_alloc),
+                get_const_field(Bstars_coll_alloc));
+        collision_operator = std::make_unique<CollisionOperator<CollisionConfigurationSpTor3DV2D>>(
+                *collision_configuration);
+    }
+
+    timers_init.log("Collisions", wtime_step);
+
+    //----------------------------------------------
+    // Initialisation of the poisson solver for kinetic electrons
+    //----------------------------------------------
+    //--> Initialisation of the Poisson solver LHS
+    auto wtime_substep = Timers::get_time();
+
+    Tor3Split layout_tor3;
+    IdxRangeTor3 idx_range_tor3_tor3split(
+            layout_tor3.distribute_idx_range(idxrange_glob_sptor3d, nmpi, rank, true));
+
+    IdxRangeTor3D idxrange_tor3d_tor3split(idxrange_glob_tor2d, idx_range_tor3_tor3split);
+    DFieldMemTor3D coeff_alpha_alloc(idxrange_tor3d_tor3split);
+    DFieldMemTor3D coeff_beta_alloc(idxrange_tor3d_tor3split);
+    {
+        IdxRangeSpTor3D idxrange_sptor3d(idxrange_glob_kinsp, idxrange_tor3d_tor3split);
+        DFieldMemSpTor3D density_3d(idxrange_sptor3d);
+        ddc::parallel_copy(
+                Kokkos::DefaultExecutionSpace(),
+                density_3d,
+                get_const_field(magnetconfig_data.density_init_sptor2D));
+        FKEQNSolverTokamak::compute_alpha_beta(
+                get_field(coeff_alpha_alloc),
+                get_field(coeff_beta_alloc),
+                get_const_field(magnetconfig_data.B_norm),
+                get_const_field(density_3d));
+    }
+
+    PolarFEMSolver poisson_solver(
+            mapping_data.mapping_tor2d_to_RZ,
+            spline_interpolator_tor2d,
+            idxrange_tor3d_tor3split,
+            std::optional(10000), // Max iterations
+            std::optional(1.e-8), // Max tolerance
+            std::optional(false), // Logging
+            std::nullopt, // preconditioner block size
+            std::optional(GkoMatrixResidualNorm::INF)); // Residual norm
+    poisson_solver.update_coefficients(
+            get_const_field(coeff_alpha_alloc),
+            get_const_field(coeff_beta_alloc));
+    timers_init.log("QN equation/solver_lhs", wtime_substep);
+
+    //--> Initialisation of the Poisson solver RHS
+    DFieldMemVpar const coeff_intdvpar_trapezoid(
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_vpar));
+    DFieldMemMu const coeff_intdmu_trapezoid(
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_mu));
+    IdxRangeMu idx_range_mu_musplit(
+            transpose_tor3D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>());
+
+    ChargeDensityTokamak const compute_rhs(
+            MPI_COMM_WORLD,
+            transpose_tor3D_mu,
+            get_const_field(coeff_intdvpar_trapezoid),
+            get_const_field(coeff_intdmu_trapezoid[idx_range_mu_musplit]),
+            get_const_field(magnetconfig_data.density_init_sptor2D),
+            get_const_field(magnetconfig_data.temperature_init_sptor2D),
+            get_const_field(magnetconfig_data.Upar_init_sptor2D),
+            Bstars_op,
+            gyroaverage_ptr);
+
+    timers_init.log("QN equation/solver_rhs", wtime_substep);
+
+    //--> Initialisation of the FKE Poisson solver
+    FKEQNSolverTokamak
+            qn_solver(poisson_solver, compute_rhs, gradient_gyro, idx_range_tor3_tor3split);
+
+    timers_init.log("QN equation", wtime_step);
+
+    //----------------------------------------------
+    //--> Initialisation of the fluid moments
+    //----------------------------------------------
+    DFieldMemV2D const quadrature_coeffs_alloc(
+            trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_v2d));
+    Quadrature<IdxRangeV2D, IdxRangeSpTor3DV2D> const integrate_v2d(
+            get_const_field(quadrature_coeffs_alloc));
+    FluidMoments<BstarOp, IdxRangeSpTor3DV2D> fluid_moments_op(integrate_v2d, Bstars_op);
+
+    timers_init.log("Fluid moments", wtime_step);
+
+    //----------------------------------------------
+    // Initialisation of the diagnostics
+    //----------------------------------------------
+    Diagnostics diagnostics(
+            fluid_moments_op,
+            id_run,
+            time_globsimu,
+            id_diag,
+            dt_diag,
+            id_fdistribu,
+            dt_fdistribu);
+
+    timers_init.log("Diagnostics", wtime_step);
+
+    timers_init.log("TOTAL", wtime_init);
+    Timers::sync_point();
+
+    //---------------------------------------------------------------------
+    //-- Global algorithm in time
+    //---------------------------------------------------------------------
+    PredCorrTokamak predictor_corrector(
+            collision_operator,
+            vlasov_solver,
+            qn_solver,
+            diagnostics,
+            deltat,
+            nbstep_collisions);
+
+    predictor_corrector(
+            fdistribu_tn_sptor3Dv2D_tor2Dsplit,
+            fdistribu_buffer_sptor3Dv2D_tor2Dsplit,
+            fdistribu_buffer_spv2Dtor3D_v2Dsplit,
+            electrostatic_potential,
+            iter_globsimu,
+            time_globsimu,
+            nbiter,
+            timers_timestepper,
+            timers_diagnostics);
+
+    if (rank == 0) {
+        double total
+                = timers_init.total() + timers_timestepper.total() + timers_diagnostics.total();
+        std::cout << "============================================================" << std::endl;
+        print_timers(std::cout, "initialisation", timers_init);
+        print_timers(std::cout, "timestepper", timers_timestepper);
+        print_timers(std::cout, "diagnostics", timers_diagnostics);
+        std::cout << "============================================================" << std::endl;
+        std::cout << "Total runtime = " << total << " s" << std::endl;
+        std::cout << "============================================================" << std::endl;
+
+        write_timers_to_file(
+                rank,
+                id_run,
+                nbiter,
+                timers_init,
+                timers_timestepper,
+                timers_diagnostics);
+    }
+
+    PC_tree_destroy(&conf_pdi);
+
+    PC_tree_destroy(&conf_gyselax);
+
+    PDI_finalize();
+
+    return EXIT_SUCCESS;
+}

@@ -34,7 +34,7 @@ def run_command(cmd: list[str], dry_run: bool = False) -> tuple[bool, bool]:
         else:
             print(f"Error running command: {' '.join(cmd)}")
             if e.stderr:
-                raise RuntimeError(f"Houston, we have a problem: {e.stderr}")
+                raise RuntimeError(f"Houston, we have a problem: {e.stderr}") from e
             return False, False  # Failure, no changes
 
 
@@ -79,7 +79,7 @@ def main():
     parser.add_argument(
         "--exclude",
         nargs="+",
-        default=["__pycache__", ".git", "**/vendor/**", GYSELAX_HOME / "gyselalibxx"],
+        default=["__pycache__", ".git", "**/vendor/**", GYSELAX_HOME / "gyselalibxx", GYSELAX_HOME / "py_gyselax_env"],
         help="Patterns to exclude from formatting",
     )
     parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output")

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 
 add_library("math_tools_tokamaxi" STATIC
-	gradient_tokamaxi.cpp)
+	divergence_tokamaxi.cpp)
+	
 
 target_include_directories("math_tools_tokamaxi"
 	PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"

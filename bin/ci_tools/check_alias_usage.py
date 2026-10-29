@@ -58,8 +58,7 @@ for a in geometry_specific_aliases:
 
 # Report errors
 for f, a in problem_aliases.items():
-    rel_f = Path(f).relative_to(GYSELAX_ROOT)
-    print(f"The file {rel_f} contains aliases that are not defined for arbitrary geometry:")
+    print(f"The file {f} contains aliases that are not defined for arbitrary geometry:")
     print("    ", " ".join(a))
     print()
 

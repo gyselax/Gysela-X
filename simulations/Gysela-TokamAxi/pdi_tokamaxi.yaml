@@ -94,11 +94,6 @@ metadata:
   B_tor2_contra: tor1tor2_double
   B_tor3_contra: tor1tor2_double
 
-  #-- Magnetic config: mu0J_contra
-  mu0J_tor1_contra: tor1tor2_double
-  mu0J_tor2_contra: tor1tor2_double
-  mu0J_tor3_contra: tor1tor2_double
-
   #-- Magnetic config: safety_factor_tor1
   safety_factor_tor1: tor1_double
 
@@ -120,12 +115,17 @@ data:
 plugins:
   mpi:
   pycall:
-    on_event:
-      Plot_CS:
-        with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
-        exec: |
-          from gyselax.insitu import plot_poloidal_CS
-          plot_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
+     on_event:
+       Plot_CS:
+         with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
+         exec: |
+           from gyselax.insitu import plot_poloidal_CS
+           plot_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
+       Save_CS:
+         with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
+         exec: |
+           from gyselax.insitu.sim_utils import save_poloidal_CS
+           save_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
   decl_netcdf:
     #-- Read species info
     - file: '${initconfig_filename}'
@@ -181,23 +181,35 @@ plugins:
       read:
         mu: ~
 
-    #-- Read initial configuration
+    #-- Read mapping
     - file: '${initconfig_filename}'
-      on_event: [read_initial_config]
+      on_event: [read_mapping]
       read:
         R_coord: ~
         Z_coord: ~
+  
+    #-- Read magnetic field contravariant components
+    - file: '${initconfig_filename}'
+      on_event: [read_B_contra]
+      read:
         B_tor1_contra: ~
         B_tor2_contra: ~
         B_tor3_contra: ~
-        mu0J_tor1_contra: ~
-        mu0J_tor2_contra: ~
-        mu0J_tor3_contra: ~
-        safety_factor_tor1: ~
+
+    #-- Read norm of B
+    - file: '${initconfig_filename}'
+      on_event: [read_B_norm]
+      read:
+        B_norm: ~
+
+    #-- Read equilibrium profiles
+    - file: '${initconfig_filename}'
+      on_event: [read_equilibrium_profiles]
+      read:
         density_equil: ~
         temperature_equil: ~
         Upar_equil: ~
-
+  
     # -- Read distribution functions of all kinetic species
     - file: '${fdistribu_filename}'
       on_event: [read_fdistribu]
@@ -270,7 +282,7 @@ plugins:
         Upar: ~
         electrostatic_potential: ~
 
-    # -- Write full distribution function in GyselaX_fdistribu_d*.nc
+     # -- Write full distribution function in GyselaX_fdistribu_d*.nc
     - file: 'GyselaX_fdistribu_d${id_fdistribu:05}.nc'
       on_event: [write_changed_quantities]
       collision_policy: write_into

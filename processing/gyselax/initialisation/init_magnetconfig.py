@@ -45,6 +45,9 @@ def init_mesh(dic_mesh):
     for name in ["tor1", "tor2", "vpar", "mu"]:
         coords[name] = {"min": 0.0}
 
+    if "npts_tor3" in dic_mesh:
+        coords["tor3"] = {"min": 0.0}
+
     # Loop to extract coordinate names and their properties
     for key, val in dic_mesh.items():
         if "npts" in key:  # Check for number of cells
@@ -67,6 +70,11 @@ def init_mesh(dic_mesh):
     if "max_tor2" not in dic_mesh:
         coords["tor2"]["max"] = 2.0 * np.pi
         print(f'Info: max_tor2 is fixed to {coords["tor2"]["max"]} \n')
+
+    # Force max_tor3 to be equal to 2*pi if not provided in the input YAML file
+    if "npts_tor3" in dic_mesh and "max_tor3" not in dic_mesh:
+        coords["tor3"]["max"] = 2.0 * np.pi
+        print(f'Info: max_tor3 is fixed to {coords["tor3"]["max"]} \n')
 
     # Force min_vpar to be equal to -max_vpar if not provided in the input YAML file
     if "min_vpar" not in dic_mesh:
@@ -362,7 +370,7 @@ def init_radialprofiles(q0, qa, ds_fluidmoments):
     return ds_radialprofiles
 
 
-def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec=128, chunks=None):
+def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec=128, stellarator=False, chunks=None):
     """
     Initialise the complete magnetic configuration from YAML input file.
 
@@ -373,6 +381,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
     - Radial profiles (safety factor & pressure)
     - Geometry (GVEC or Culham)
     - Magnetic field
+    - stellarator
 
     Parameters:
     -----------
@@ -420,7 +429,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             ds_species_info,
             ds_mesh.coords["tor1"].values,
             ds_mesh.coords["tor2"].values,
-            ds_mesh.coords.get("tor3", None),
+            ds_mesh.coords.get("tor3", None) if stellarator else None,
             chunks=chunks,
             rhostar=dic_geom["rhostar"],
             aspect_ratio=dic_geom["aspect_ratio"],
@@ -454,7 +463,9 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                 rmax=rmax,
             )
             ds_geometry, ds_magnetfield = culhammc.to_gyselaX(
-                ds_mesh.coords["tor1"].values, ds_mesh.coords["tor2"].values, ds_mesh.coords.get("tor3", None)
+                ds_mesh.coords["tor1"].values,
+                ds_mesh.coords["tor2"].values,
+                ds_mesh.coords["tor3"] if stellarator else None,
             )
         elif magnet_cnfg_type == "gvec":
 
@@ -513,7 +524,9 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                 )
 
             ds_geometry, ds_magnetfield = gvecmc.to_gyselaX(
-                ds_mesh.coords["tor1"].values, ds_mesh.coords["tor2"].values, ds_mesh.coords.get("tor3", None)
+                ds_mesh.coords["tor1"].values,
+                ds_mesh.coords["tor2"].values,
+                ds_mesh.coords["tor3"] if stellarator else None,
             )
         else:
             raise ValueError(
@@ -521,7 +534,10 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             )
 
         # Normalisation with rhostar
-        length_normalisation = dic_geom["rhostar"]
+        if "gvec_file" in dic_geom:
+            length_normalisation = 1
+        else:
+            length_normalisation = dic_geom["rhostar"]
         unit_length = 1.0 / length_normalisation
         unit_length_square = 1.0 / (length_normalisation**2)
         unit_inv_length = length_normalisation
@@ -531,7 +547,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         ds_mesh["breakpoints_tor1"] = ds_mesh["breakpoints_tor1"] * unit_length
 
         ds_geometry.coords["tor1"] = ds_geometry.coords["tor1"] * unit_length
-        ds_geometry["R0"] = ds_geometry["R0"] * unit_length
+        if "gvec_file" not in dic_geom:
+            ds_geometry["R0"] = ds_geometry["R0"] * unit_length
         ds_geometry["R_coord"] = ds_geometry["R_coord"] * unit_length
         ds_geometry["Z_coord"] = ds_geometry["Z_coord"] * unit_length
         ds_geometry["CovariantMetricTensor_11"] = ds_geometry["CovariantMetricTensor_11"]

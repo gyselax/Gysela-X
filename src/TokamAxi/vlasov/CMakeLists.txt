@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 add_library("vlasov_tokamaxi" STATIC
-    vpartor2dvpar_vlasovsolver.cpp
+    tor2dvpar_vlasovsolver_tokamaxi.cpp
 )
 
 target_include_directories("vlasov_tokamaxi"

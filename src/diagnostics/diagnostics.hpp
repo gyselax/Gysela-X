@@ -7,8 +7,8 @@
 #include <iostream>
 
 #include <ddc/ddc.hpp>
+#include <ddc/pdi.hpp>
 
-#include "Bstar.hpp"
 #include "deriv_details.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_velocity.hpp"
