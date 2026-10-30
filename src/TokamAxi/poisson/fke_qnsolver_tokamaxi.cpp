@@ -6,8 +6,10 @@
 #include <iomanip>
 
 #include <ddc/ddc.hpp>
+#include <hip/hip_runtime.h>
 
 #include "fke_qnsolver_tokamaxi.hpp"
+
 
 void FKEQNSolverTokamAxi::compute_alpha_beta(
         DFieldTor2D const coeff_alpha,
@@ -64,23 +66,30 @@ void FKEQNSolverTokamAxi::operator()(
 
     // Compute RHS of the Quasi-Neutrality equation
     Kokkos::Profiling::pushRegion("(GX) QN RHS");
+    size_t mem_free, mem_total, line;
     DFieldMemTor2D rhs_alloc("rhs (FKEQNSolverTokamAxi::operator())", idxrange_tor2d);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN RHS " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
     timers.log("QN equation/RHS", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN RHS " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 
     // Solve the QN equation
     Kokkos::Profiling::pushRegion("(GX) QN Solve");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN Solve " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_poisson_solver(electrostatic_potential, get_const_field(rhs_alloc));
     timers.log("QN equation/solve", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN Solve " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 
     // Computation of the gradient of the gyroaveraged electric potential
     Kokkos::Profiling::pushRegion("(GX) Grad Phi");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Grad Phi " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_gradient_gyro(
             grad_gyropotential_cov_tor2Dsplit,
             grad_gyropotential_cov_v2Dsplit,
             get_const_field(electrostatic_potential));
     timers.log("QN equation/gradient Phi", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Grad Phi " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 }
