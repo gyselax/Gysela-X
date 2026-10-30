@@ -50,7 +50,7 @@ class ArchConfig:
             "max_rank_per_node": 8,
             "nthreads": 1,
             "thread_per_node": 128,
-            "run_cmd": "srun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
+            "run_cmd": "rm logger.out\n(for i in {1..99999}; do sleep 30; rocm-smi | head -n 8 | tail -n 1 >> logger.out; done)&\nsrun --label --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpu-bind=none --mem-bind=none",
             "extra_sbatch": ["#SBATCH --mem=0"],
             "extra_env": {
                 "MPICH_GPU_SUPPORT_ENABLED": "1",

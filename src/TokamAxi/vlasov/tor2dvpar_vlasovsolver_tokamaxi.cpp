@@ -76,34 +76,41 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
     IdxRangeSp idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
 
     auto wtime = Timers::get_time();
+    size_t mem_free, mem_total, line;
 
     //------------------------------------------------------
     //  Advection in vpar direction on dt/2
     //------------------------------------------------------
     // --> Computation of the advection field for vpar advection
     Kokkos::Profiling::pushRegion("(GX) Advection vpar coeffs");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs (vpar) " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_advectionfield_vpar(advecfield_vpar, grad_gyroPhi_cov_tor2Dsplit);
     timers.log("Vlasov equation/advection coeffs (vpar)", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs (vpar) " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 
     // --> Advection in vpar direction on dt/2
     Kokkos::Profiling::pushRegion("(GX) Advection vpar");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection vpar " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_advection_vpar(
             fdistribu_sptor2Dv2D_tor2Dsplit[idxrange_tor1split_advect],
             advecfield_vpar,
             0.5 * dt);
     timers.log("Vlasov equation/advection vpar", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection vpar " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 
     //---------------------------------------------------------------
     // Get the values of allfdistribu on the V2DDistributed layout
     //---------------------------------------------------------------
     Kokkos::Profiling::pushRegion("(GX) MPI Transpose");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/MPI transposition " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_transpose(
             Kokkos::DefaultExecutionSpace(),
             fdistribu_buffer_spv2Dtor2D_v2Dsplit,
             get_const_field(fdistribu_sptor2Dv2D_tor2Dsplit));
     timers.log("Vlasov equation/MPI transposition", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/MPI transposition " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 
     if (m_separated_parallel_advection) {
@@ -122,17 +129,21 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
 
         // --> Computation of the advection field for the theta parallel advection
         Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advectionfield_parallel(advecfield_parallel);
         timers.log("Vlasov equation/advection coeffs", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
 
         // --> Advection in theta parallel direction on dt/2
         Kokkos::Profiling::pushRegion("(GX) Advection parallel");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection parallel " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advection_parallel(
                 fdistribu_buffer_spv2Dtor2D_v2Dsplit[m_idx_range_tor1adv],
                 advecfield_parallel,
                 0.5 * dt);
         timers.log("Vlasov equation/advection parallel", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection parallel " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
 
         //---------------------------------------------------------------
@@ -140,28 +151,34 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
         Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advectionfield_tor2d(
                 advecfield_tor2d,
                 grad_gyroPhi_cov_v2Dsplit,
                 m_separated_parallel_advection);
         timers.log("Vlasov equation/advection coeffs", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
 
         // ---> Advection in (r,theta) direction on dt
         Kokkos::Profiling::pushRegion("(GX) Advection 2D");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection 2D " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
         timers.log("Vlasov equation/advection 2D", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection 2D " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
 
         //------------------------------------------------------
         //  Advection in theta direction on dt/2 (only parallel advection)
         //------------------------------------------------------
         Kokkos::Profiling::pushRegion("(GX) Advection parallel");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection parallel " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advection_parallel(
                 fdistribu_buffer_spv2Dtor2D_v2Dsplit[m_idx_range_tor1adv],
                 advecfield_parallel,
                 0.5 * dt);
         timers.log("Vlasov equation/advection parallel", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection parallel " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
     } else {
         //---------------------------------------------------------------
@@ -169,17 +186,21 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
         //---------------------------------------------------------------
         //--> Computation of the advection field for (r,theta) advection
         Kokkos::Profiling::pushRegion("(GX) Advection 2D coeffs");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs (2D) " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advectionfield_tor2d(
                 advecfield_tor2d,
                 grad_gyroPhi_cov_v2Dsplit,
                 m_separated_parallel_advection);
         timers.log("Vlasov equation/advection coeffs (2D)", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection coeffs (2D) " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
 
         // ---> Advection in (r,theta) direction on dt
         Kokkos::Profiling::pushRegion("(GX) Advection 2D");
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection 2D " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_advection_tor2d(fdistribu_buffer_spv2Dtor2D_v2Dsplit, advecfield_tor2d, dt);
         timers.log("Vlasov equation/advection 2D", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection 2D " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         Kokkos::Profiling::popRegion();
     }
 
@@ -187,21 +208,25 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
     // Get the values of allfdistribu on the Tor2DDistributed layout
     //---------------------------------------------------------------
     Kokkos::Profiling::pushRegion("(GX) MPI Transpose");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/MPI transposition " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_transpose(
             Kokkos::DefaultExecutionSpace(),
             fdistribu_sptor2Dv2D_tor2Dsplit,
             get_const_field(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
     timers.log("Vlasov equation/MPI transposition", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/MPI transposition " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 
     //---------------------------------------------------------------
     // Advection in vpar direction on dt/2
     //---------------------------------------------------------------
     Kokkos::Profiling::pushRegion("(GX) Advection vpar");
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection vpar " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_advection_vpar(
             fdistribu_sptor2Dv2D_tor2Dsplit[idxrange_tor1split_advect],
             advecfield_vpar,
             0.5 * dt);
     timers.log("Vlasov equation/advection vpar", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation/advection " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     Kokkos::Profiling::popRegion();
 }

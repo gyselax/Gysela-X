@@ -41,6 +41,7 @@ void PredCorrTokamAxi::operator()(
 {
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    size_t mem_free, mem_total, line;
 
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
             get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
@@ -71,6 +72,7 @@ void PredCorrTokamAxi::operator()(
 
     //--> Poisson solver
     auto wtime = Timers::get_time();
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN equation " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_qn_solver(
             electrostatic_potential,
             gradPhi_cov_tor2Dsplit,
@@ -78,8 +80,10 @@ void PredCorrTokamAxi::operator()(
             get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
             timers_timestepper);
     timers_timestepper.log("QN equation", wtime);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN equation " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
 
     //--> Diagnostics which do not write restart data
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Diagnostics " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
     m_diagnostics(
             0,
             iter_globsimu,
@@ -88,6 +92,7 @@ void PredCorrTokamAxi::operator()(
             get_const_field(electrostatic_potential),
             false,
             timers_diagnostics);
+    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Diagnostics " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
 
     for (int64_t iter_run = 1; iter_run < nbiter + 1; ++iter_run) {
         time_globsimu = time_globsimu + m_deltat;
@@ -105,10 +110,12 @@ void PredCorrTokamAxi::operator()(
             double const effectivedt = predratio * m_deltat;
 
             //--> Copy f(tn) into f(tn+1)
+            Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Copy of f " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
             ddc::parallel_deepcopy(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_tn_sptor2Dv2D_tor2Dsplit);
             timers_timestepper.log("Copy of f", wtime);
+            Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Copy of f " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
 
             // --> Collision operator on nbstep_collision * dt
             if (m_nbstep_collisions != -1) {
@@ -116,14 +123,17 @@ void PredCorrTokamAxi::operator()(
                     if (rank == 0) {
                         std::cout << iter_run << "- Collision operator" << std::endl;
                     }
+                    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Collisions " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
                     (*m_collision_operator)(
                             fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                             m_nbstep_collisions * m_deltat);
                     timers_timestepper.log("Collisions", wtime);
+                    Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Collisions " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
                 }
             }
 
             // --> Solve Vlasov
+            Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
             m_vlasov_solver(
                     fdistribu_tnp1_sptor2Dv2D_tor2Dsplit,
                     fdistribu_buffer_spv2Dtor2D_v2Dsplit,
@@ -132,8 +142,10 @@ void PredCorrTokamAxi::operator()(
                     effectivedt,
                     timers_timestepper);
             timers_timestepper.log("Vlasov equation", wtime);
+            Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Vlasov equation " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
 
             //--> Poisson solver
+            Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN equation " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
             m_qn_solver(
                     electrostatic_potential,
                     gradPhi_cov_tor2Dsplit,
@@ -141,19 +153,23 @@ void PredCorrTokamAxi::operator()(
                     get_const_field(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit),
                     timers_timestepper);
             timers_timestepper.log("QN equation", wtime);
+            Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "QN equation " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
         }
 
         //--> Copy f(tn) into f(tn+1)
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Copy of f " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         ddc::parallel_deepcopy(
                 fdistribu_tn_sptor2Dv2D_tor2Dsplit,
                 fdistribu_tnp1_sptor2Dv2D_tor2Dsplit);
         timers_timestepper.log("Copy of f", wtime);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Copy of f " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
 
         //----------------------------------------------
         // Save in I/O file
         //----------------------------------------------
 
         //--> Diagnostics (forcing restart data if `iter_run == nbiter`)
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Diagnostics " << (line = __LINE__) << " before " << ((mem_total-mem_free)/1024/1024) << std::endl;
         m_diagnostics(
                 iter_run,
                 iter_globsimu,
@@ -162,5 +178,6 @@ void PredCorrTokamAxi::operator()(
                 get_const_field(electrostatic_potential),
                 (iter_run == nbiter),
                 timers_diagnostics);
+        Kokkos::fence(); hipMemGetInfo(&mem_free, &mem_total); std::cout << "Diagnostics " << line << " after " << ((mem_total-mem_free)/1024/1024) << std::endl;
     }
 }
