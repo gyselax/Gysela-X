@@ -75,7 +75,7 @@ using SplineTor2DInterpolator = PolarSplineInterpolator<
         IdxRangeTor2D,
         CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>,
         ddc::SplineBuilderClosure::HERMITE,
-        ddc::detail::TypeSeq<
+        ddc::TypeSeq<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesTor1,
                         BSplinesTor2>, // boundary at rho=rhomin
@@ -89,7 +89,7 @@ using SplineTor2DFDistribInterpolator = PolarSplineInterpolator<
         IdxRangeTor2D,
         CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2>, Tor1>,
         FDistribSplineTor1ClosureCentral,
-        ddc::detail::TypeSeq<
+        ddc::TypeSeq<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesTor1,
                         BSplinesTor2>, // boundary at rho=rhomin
