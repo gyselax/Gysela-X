@@ -42,15 +42,15 @@ using SplineTor3DInterpolator = PolarSplineInterpolator<
         IdxRangeTor3D,
         CentralFDMPartialDerivative<IdxRange<GridTor1, GridTor2, GridTor3>, Tor1>,
         ddc::SplineBuilderClosure::HERMITE,
-        ddc::detail::TypeSeq<
+        ddc::TypeSeq<
                 ddc::NullExtrapolationRule, // boundary at rho=rhomin
                 ddc::NullExtrapolationRule>>; // boundary at rho=rhomax
 // Better extrapolation:
-//ddc::detail::TypeSeq<
+//ddc::TypeSeq<
 //        ddc::ConstantExtrapolationRule<Tor1, Tor2>, // boundary at rho=rhomin
 //        ddc::ConstantExtrapolationRule<Tor1, Tor2>>>; // boundary at rho=rhomax
 // Ideal extrapolation (matching Tokamak):
-//ddc::detail::TypeSeq<
+//ddc::TypeSeq<
 //        AcrossTheOriginExtrapolationRule<
 //                BSplinesTor1,
 //                BSplinesTor2>, // boundary at rho=rhomin

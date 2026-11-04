@@ -29,9 +29,9 @@ struct SplineEvaluatorSelector<
     using type = ddc::SplineEvaluatorND<
             ExecSpace,
             typename ExecSpace::memory_space,
-            ddc::detail::TypeSeq<BSplines1, BSplines2>,
-            ddc::detail::TypeSeq<Grid1, Grid2>,
-            ddc::detail::TypeSeq<
+            ddc::TypeSeq<BSplines1, BSplines2>,
+            ddc::TypeSeq<Grid1, Grid2>,
+            ddc::TypeSeq<
                     MinExtrapolationRuleTor1,
                     MaxExtrapolationRuleTor1,
                     ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
@@ -58,9 +58,9 @@ struct SplineEvaluatorSelector<
     using type = ddc::SplineEvaluatorND<
             ExecSpace,
             typename ExecSpace::memory_space,
-            ddc::detail::TypeSeq<BSplines1, BSplines2, BSplines3>,
-            ddc::detail::TypeSeq<Grid1, Grid2, Grid3>,
-            ddc::detail::TypeSeq<
+            ddc::TypeSeq<BSplines1, BSplines2, BSplines3>,
+            ddc::TypeSeq<Grid1, Grid2, Grid3>,
+            ddc::TypeSeq<
                     MinExtrapolationRuleTor1,
                     MaxExtrapolationRuleTor1,
                     ddc::PeriodicExtrapolationRule<typename BSplines2::continuous_dimension_type>,
@@ -99,7 +99,9 @@ template <
         std::size_t LagrangeDegree = 3>
 class PolarSplineInterpolator
 {
-    static_assert(ddc::type_seq_size_v<IdxRangeBSplines> == ddc::type_seq_size_v<IdxRangeGrids>);
+    static_assert(
+            ddc::type_seq_size_v<ddc::to_type_seq_t<
+                    IdxRangeBSplines>> == ddc::type_seq_size_v<ddc::to_type_seq_t<IdxRangeGrids>>);
 
     using BSplinesTor1 = ddc::type_seq_element_t<0, ddc::to_type_seq_t<IdxRangeBSplines>>;
     using InterpGridTor1 = ddc::type_seq_element_t<0, ddc::to_type_seq_t<IdxRangeGrids>>;

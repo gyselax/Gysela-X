@@ -47,7 +47,7 @@ private:
             Kokkos::DefaultExecutionSpace,
             IdxRange<PolarBSplinesTor1, BSplinesTor2>,
             IdxRange<PolarGridTor1, GridTor2>,
-            ddc::detail::TypeSeq<
+            ddc::TypeSeq<
                     ddc::NullExtrapolationRule, // boundary at rho=rhomin
                     ddc::ConstantExtrapolationRule<Tor1>>, // boundary at rho=rhomax
             ExtrapolationRule::Periodic,

@@ -90,9 +90,9 @@ using SplineRThetaBuilder = ddc::SplineBuilder2D<
 using SplineRThetaEvaluator = ddc::SplineEvaluatorND<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
-        ddc::detail::TypeSeq<BSplinesR, BSplinesTheta>,
-        ddc::detail::TypeSeq<GridR, GridTheta>,
-        ddc::detail::TypeSeq<
+        ddc::TypeSeq<BSplinesR, BSplinesTheta>,
+        ddc::TypeSeq<GridR, GridTheta>,
+        ddc::TypeSeq<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesR,
                         BSplinesTheta>, // boundary at r=0
@@ -116,9 +116,9 @@ using SplineRThetaBuilderRefined = ddc::SplineBuilder2D<
 using SplineRThetaEvaluatorRefined = ddc::SplineEvaluatorND<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
-        ddc::detail::TypeSeq<BSplinesRRefined, BSplinesThetaRefined>,
-        ddc::detail::TypeSeq<GridRRefined, GridThetaRefined>,
-        ddc::detail::TypeSeq<
+        ddc::TypeSeq<BSplinesRRefined, BSplinesThetaRefined>,
+        ddc::TypeSeq<GridRRefined, GridThetaRefined>,
+        ddc::TypeSeq<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesRRefined,
                         BSplinesThetaRefined>, // boundary at r=0
@@ -142,9 +142,9 @@ using SplineRThetaBuilderUniform = ddc::SplineBuilder2D<
 using SplineRThetaEvaluatorUniform = ddc::SplineEvaluatorND<
         Kokkos::DefaultExecutionSpace,
         typename Kokkos::DefaultExecutionSpace::memory_space,
-        ddc::detail::TypeSeq<BSplinesRUniform, BSplinesTheta>,
-        ddc::detail::TypeSeq<GridR, GridTheta>,
-        ddc::detail::TypeSeq<
+        ddc::TypeSeq<BSplinesRUniform, BSplinesTheta>,
+        ddc::TypeSeq<GridR, GridTheta>,
+        ddc::TypeSeq<
                 AcrossTheOriginExtrapolationRule<
                         BSplinesRUniform,
                         BSplinesTheta>, // boundary at r=0
