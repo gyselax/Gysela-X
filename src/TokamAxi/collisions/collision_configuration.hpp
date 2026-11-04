@@ -36,14 +36,11 @@ public:
      * @brief The constructor for the CollisionConfigurationSpTor2DV2D class.
      *
      * @param yaml_input_file yaml namelist file object.
-     * @param index_range_fdistribution index range of the whole distribution
-     * function.
+     * @param index_range_fdistribution index range of the whole distribution function.
      * @param coeff_intdmu quadrature coefficients.
      * @param coeff_intdvpar quadrature coefficients.
-     * @param[in] B_norm The norm of the magnetic field defined over the polar
-     * (r,theta) slice.
-     * @param[in] Bstar_s Bstar defined on the coordinates
-     * (species,r,theta,vpar).
+     * @param[in] B_norm The norm of the magnetic field defined over the polar (r,theta) slice.
+     * @param[in] Bstar_s Bstar defined on the coordinates (species,r,theta,vpar).
      */
     CollisionConfigurationSpTor2DV2D(
             PC_tree_t const& yaml_input_file,
@@ -61,7 +58,6 @@ public:
         CollisionConfigurationDataType::transpose_replicate_deep_copy(
                 get_field(m_operator_quantities.m_B_norm_allocation),
                 B_norm);
-
         CollisionConfigurationDataType::transpose_replicate_deep_copy(
                 get_field(m_operator_quantities.m_Bstar_s_allocation),
                 Bstar_s);
@@ -73,8 +69,8 @@ public:
     }
 
     /**
-     * @brief Can be used to obtain the quantities the operator needs for its
-     * initialisation, modification is not authorised.
+     * @brief Can be used to obtain the quantities the operator needs for its initialisation, modification is not
+     * authorised.
      *
      * @return const CollisionConfigurationDataType&
      */
