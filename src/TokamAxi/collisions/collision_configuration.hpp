@@ -39,8 +39,8 @@ public:
      * @param index_range_fdistribution index range of the whole distribution function.
      * @param coeff_intdmu quadrature coefficients.
      * @param coeff_intdvpar quadrature coefficients.
-     * @param[in] B_norm The norm of the magnetic field defined over the polar (r,theta) slice.
-     * @param[in] Bstar_s Bstar defined on the coordinates (species,r,theta,vpar).
+     * @param[in] B_norm The norm of the magnetic field.
+     * @param[in] Bstar_s Bstar defined on the coordinates.
      */
     CollisionConfigurationSpTor2DV2D(
             PC_tree_t const& yaml_input_file,
