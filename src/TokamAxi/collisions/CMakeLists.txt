@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: MIT
 
-add_library("collisions_tokamaxi" INTERFACE)
+add_library("geometry_collisions_tokamaxi" INTERFACE)
 
-target_include_directories("collisions_tokamaxi"
+target_sources("geometry_collisions_tokamaxi"
     INTERFACE
-        "${CMAKE_CURRENT_SOURCE_DIR}"
+        FILE_SET HEADERS
+            FILES
+                collision_configuration.hpp
 )
 
-target_link_libraries("collisions_tokamaxi"
+target_link_libraries("geometry_collisions_tokamaxi"
     INTERFACE
         gyselalibxx::collisions
+        gyselax::geometry_tokamaxi
 )
 
-add_library("gyselax::collisions_tokamaxi" ALIAS "collisions_tokamaxi")
+add_library("gyselax::geometry_collisions_tokamaxi" ALIAS "geometry_collisions_tokamaxi")

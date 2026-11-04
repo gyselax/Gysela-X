@@ -47,8 +47,6 @@ using std::endl;
 using namespace vlasov_vpar2dvpar;
 namespace fs = std::filesystem;
 
-using CollisionConfigurationSpTor2DV2D
-        = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using GMGSolver
         = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
 using GyroaverageOperatorType

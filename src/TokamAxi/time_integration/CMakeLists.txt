@@ -15,7 +15,7 @@ target_link_libraries("time_integration_tokamaxi"
     gyselalibxx::mpi_parallelisation
     gyselalibxx::speciesinfo
     gyselalibxx::utils
-    gyselax::collisions_tokamaxi
+    gyselax::geometry_collisions_tokamaxi
     gyselax::fluidmoments_gyselax
     gyselax::diagnostics_gyselax
     gyselax::gyrokinetic

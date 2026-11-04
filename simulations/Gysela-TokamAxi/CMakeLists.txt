@@ -20,7 +20,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselalibxx::speciesinfo
     gyselalibxx::timestepper
     gyselalibxx::utils
-    gyselax::collisions_tokamaxi
+    gyselax::geometry_collisions_tokamaxi
     gyselax::coord_transformations_tokamaxi
     gyselax::fluidmoments_gyselax
     gyselax::geometry_tokamaxi
