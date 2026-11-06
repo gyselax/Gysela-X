@@ -36,6 +36,7 @@ mkdir -p "${NODE_LOCAL}"
 } &>"${SLURM_JOB_ID}.environ" # env
 scontrol show hostnames &>"${SLURM_JOB_ID}.nodes"
 ldd -- "${CASE_INTEGRATOR_BINARY}" >"${SLURM_JOB_ID}.ldd"
+sha256sum -- "${CASE_INTEGRATOR_BINARY}" >"${SLURM_JOB_ID}.hash"
 
 export BINDING_VARIANT="Adastra_MI250_8TasksWith8ThreadsAnd1GPU"
 srun --ntasks-per-node=8 --cpu-bind=none --mem-bind=none --label \
