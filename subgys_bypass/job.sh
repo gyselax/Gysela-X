@@ -14,13 +14,28 @@ set -eu
 
 source environment.sh
 
-# export GX_ARCH=<MACHINE>
-# source bin/load_environment.sh
-# cd wk
-# python subgys.py ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi run_tokamaxi_RH_small.yaml --resudir D_RH_INIT --init=init_tokamaxi_RH_small.yaml
-# ```
-
 cd -- "${CASE_RESULT_DIRECTORY}"
+
+export MPICH_GPU_SUPPORT_ENABLED="1"
+# export MPICH_ALLTOALL_SYNC_FREQ="2"
+export MPICH_OFI_CXI_COUNTER_REPORT="2"
+
+NODE_LOCAL="/tmp/${USER}/${SLURM_JOB_ID}"
+export TMPDIR="${NODE_LOCAL}/tmp"
+export XDG_CACHE_HOME="${NODE_LOCAL}/cache"
+export XDG_CONFIG_HOME="${NODE_LOCAL}/config"
+export ROCFFT_RTC_CACHE_PATH="${NODE_LOCAL}/rocfft_rtc_cache.db"
+export AMD_COMGR_CACHE_DIR="${NODE_LOCAL}/comgr"
+export MIOPEN_USER_DB_PATH="${NODE_LOCAL}/miopen"
+export MIOPEN_CUSTOM_CACHE_DIR="${NODE_LOCAL}/miopen_cache"
+mkdir -p "${NODE_LOCAL}"
+
+{
+    export -p
+    export -f
+} &>"${SLURM_JOB_ID}.environ" # env
+scontrol show hostnames &>"${SLURM_JOB_ID}.nodes"
+ldd -- "${CASE_INTEGRATOR_BINARY}" >"${SLURM_JOB_ID}.ldd"
 
 export BINDING_VARIANT="Adastra_MI250_8TasksWith8ThreadsAnd1GPU"
 srun --ntasks-per-node=8 --cpu-bind=none --mem-bind=none --label \
