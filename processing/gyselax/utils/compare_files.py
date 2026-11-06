@@ -65,6 +65,8 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
             print("Common keys:")
             for key, result in comparison_results.items():
                 print(f"  {key}: {result}")
+                data1 = file1[key][()]
+                data2 = file2[key][()]
                 if result == "Different":
                     print(f"Data1 for key {key} = {data1}")
                     print(f"Data2 for key {key} = {data2}")
