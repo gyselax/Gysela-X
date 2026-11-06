@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 add_subdirectory(collisions)
+add_subdirectory(buffer_regions)
 add_subdirectory(coord_transformations)
 add_subdirectory(geometry)
 add_subdirectory(gyrokinetics)
