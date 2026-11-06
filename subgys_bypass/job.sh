@@ -39,4 +39,4 @@ ldd -- "${CASE_INTEGRATOR_BINARY}" >"${SLURM_JOB_ID}.ldd"
 
 export BINDING_VARIANT="Adastra_MI250_8TasksWith8ThreadsAnd1GPU"
 srun --ntasks-per-node=8 --cpu-bind=none --mem-bind=none --label \
-    -- embind "${CASE_INTEGRATOR_BINARY}" "${CASE_INTEGRATOR_CONFIGURATION}" "${CASE_DIAGNOSTICS_CONFIGURATION}"
+    -- embind "${CASE_INTEGRATOR_BINARY}" "${CASE_INTEGRATOR_CONFIGURATION}" "${CASE_DIAGNOSTICS_CONFIGURATION}" |& tee "${SLURM_JOB_ID}.log"

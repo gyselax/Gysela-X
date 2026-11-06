@@ -1,0 +1,259 @@
+0: ============================================================
+0: GyselaX Simulation - Version Information
+0: ============================================================
+0: Date: Fri Nov  6 13:42:49 2026
+0: Hostname: g1099
+0: User: malaboeuf
+0: MPI Processes: 8
+0: C++ Compiler: Clang 18.0.0
+0: Processor: x86_64
+0: 
+0: Git Branch: etiennemlb/subgys_bypass
+0: 
+0: Git Commits:
+0: - GyselaX: 8487d40-dev
+0: - gyselalibxx: 38bbac9b1
+0: - gysela_magnet_conf: f62d25275b7695c78f95d7aca51cbe679a1ef8b1
+0: ============================================================
+1: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+1: [13:42:49][MPI 000001][MPI] *** info: Plugin loaded successfully
+3: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+3: [13:42:49][MPI 000003][MPI] *** info: Plugin loaded successfully
+6: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+6: [13:42:49][MPI 000006][MPI] *** info: Plugin loaded successfully
+7: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+7: [13:42:49][MPI 000007][MPI] *** info: Plugin loaded successfully
+4: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+4: [13:42:49][MPI 000004][MPI] *** info: Plugin loaded successfully
+2: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+2: [13:42:49][MPI 000002][MPI] *** info: Plugin loaded successfully
+0: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+0: [13:42:49][MPI 000000][MPI] *** info: Plugin loaded successfully
+5: [13:42:49][Decl'NetCDF] *** info: Plugin loaded successfully
+5: [13:42:49][MPI 000005][MPI] *** info: Plugin loaded successfully
+1: [13:42:49][MPI 000001][PDI] *** info: Initialization successful
+7: [13:42:49][MPI 000007][PDI] *** info: Initialization successful
+6: [13:42:49][MPI 000006][PDI] *** info: Initialization successful
+3: [13:42:49][MPI 000003][PDI] *** info: Initialization successful
+4: [13:42:49][MPI 000004][PDI] *** info: Initialization successful
+2: [13:42:49][MPI 000002][PDI] *** info: Initialization successful
+0: [13:42:49][MPI 000000][PDI] *** info: Initialization successful
+0: Input configuration file name: GyselaX_initconfig.nc
+0: Input fdistribu file name: GyselaX_fdistribu_d00000.nc
+0: Separated parallel advection: false
+0: Flux driven: false
+5: [13:42:49][MPI 000005][PDI] *** info: Initialization successful
+1: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+3: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+7: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+6: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+2: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+4: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+5: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+0: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+0: iter_run = 1 / 100 ; iter_simu = 1; time_simu = 2
+0: iter_run = 2 / 100 ; iter_simu = 2; time_simu = 4
+0: iter_run = 3 / 100 ; iter_simu = 3; time_simu = 6
+0: iter_run = 4 / 100 ; iter_simu = 4; time_simu = 8
+0: 4- Collision operator
+0: iter_run = 5 / 100 ; iter_simu = 5; time_simu = 10
+0: iter_run = 6 / 100 ; iter_simu = 6; time_simu = 12
+0: iter_run = 7 / 100 ; iter_simu = 7; time_simu = 14
+0: iter_run = 8 / 100 ; iter_simu = 8; time_simu = 16
+0: 8- Collision operator
+0: iter_run = 9 / 100 ; iter_simu = 9; time_simu = 18
+0: iter_run = 10 / 100 ; iter_simu = 10; time_simu = 20
+0: iter_run = 11 / 100 ; iter_simu = 11; time_simu = 22
+0: iter_run = 12 / 100 ; iter_simu = 12; time_simu = 24
+0: 12- Collision operator
+0: iter_run = 13 / 100 ; iter_simu = 13; time_simu = 26
+0: iter_run = 14 / 100 ; iter_simu = 14; time_simu = 28
+0: iter_run = 15 / 100 ; iter_simu = 15; time_simu = 30
+0: iter_run = 16 / 100 ; iter_simu = 16; time_simu = 32
+0: 16- Collision operator
+0: iter_run = 17 / 100 ; iter_simu = 17; time_simu = 34
+0: iter_run = 18 / 100 ; iter_simu = 18; time_simu = 36
+0: iter_run = 19 / 100 ; iter_simu = 19; time_simu = 38
+0: iter_run = 20 / 100 ; iter_simu = 20; time_simu = 40
+0: 20- Collision operator
+0: iter_run = 21 / 100 ; iter_simu = 21; time_simu = 42
+0: iter_run = 22 / 100 ; iter_simu = 22; time_simu = 44
+0: iter_run = 23 / 100 ; iter_simu = 23; time_simu = 46
+0: iter_run = 24 / 100 ; iter_simu = 24; time_simu = 48
+0: 24- Collision operator
+0: iter_run = 25 / 100 ; iter_simu = 25; time_simu = 50
+0: iter_run = 26 / 100 ; iter_simu = 26; time_simu = 52
+0: iter_run = 27 / 100 ; iter_simu = 27; time_simu = 54
+0: iter_run = 28 / 100 ; iter_simu = 28; time_simu = 56
+0: 28- Collision operator
+0: iter_run = 29 / 100 ; iter_simu = 29; time_simu = 58
+0: iter_run = 30 / 100 ; iter_simu = 30; time_simu = 60
+0: iter_run = 31 / 100 ; iter_simu = 31; time_simu = 62
+0: iter_run = 32 / 100 ; iter_simu = 32; time_simu = 64
+0: 32- Collision operator
+0: iter_run = 33 / 100 ; iter_simu = 33; time_simu = 66
+0: iter_run = 34 / 100 ; iter_simu = 34; time_simu = 68
+0: iter_run = 35 / 100 ; iter_simu = 35; time_simu = 70
+0: iter_run = 36 / 100 ; iter_simu = 36; time_simu = 72
+0: 36- Collision operator
+0: iter_run = 37 / 100 ; iter_simu = 37; time_simu = 74
+0: iter_run = 38 / 100 ; iter_simu = 38; time_simu = 76
+0: iter_run = 39 / 100 ; iter_simu = 39; time_simu = 78
+0: iter_run = 40 / 100 ; iter_simu = 40; time_simu = 80
+0: 40- Collision operator
+0: iter_run = 41 / 100 ; iter_simu = 41; time_simu = 82
+0: iter_run = 42 / 100 ; iter_simu = 42; time_simu = 84
+0: iter_run = 43 / 100 ; iter_simu = 43; time_simu = 86
+0: iter_run = 44 / 100 ; iter_simu = 44; time_simu = 88
+0: 44- Collision operator
+0: iter_run = 45 / 100 ; iter_simu = 45; time_simu = 90
+0: iter_run = 46 / 100 ; iter_simu = 46; time_simu = 92
+0: iter_run = 47 / 100 ; iter_simu = 47; time_simu = 94
+0: iter_run = 48 / 100 ; iter_simu = 48; time_simu = 96
+0: 48- Collision operator
+0: iter_run = 49 / 100 ; iter_simu = 49; time_simu = 98
+0: iter_run = 50 / 100 ; iter_simu = 50; time_simu = 100
+0: iter_run = 51 / 100 ; iter_simu = 51; time_simu = 102
+0: iter_run = 52 / 100 ; iter_simu = 52; time_simu = 104
+0: 52- Collision operator
+0: iter_run = 53 / 100 ; iter_simu = 53; time_simu = 106
+0: iter_run = 54 / 100 ; iter_simu = 54; time_simu = 108
+0: iter_run = 55 / 100 ; iter_simu = 55; time_simu = 110
+0: iter_run = 56 / 100 ; iter_simu = 56; time_simu = 112
+0: 56- Collision operator
+0: iter_run = 57 / 100 ; iter_simu = 57; time_simu = 114
+0: iter_run = 58 / 100 ; iter_simu = 58; time_simu = 116
+0: iter_run = 59 / 100 ; iter_simu = 59; time_simu = 118
+0: iter_run = 60 / 100 ; iter_simu = 60; time_simu = 120
+0: 60- Collision operator
+0: iter_run = 61 / 100 ; iter_simu = 61; time_simu = 122
+0: iter_run = 62 / 100 ; iter_simu = 62; time_simu = 124
+0: iter_run = 63 / 100 ; iter_simu = 63; time_simu = 126
+0: iter_run = 64 / 100 ; iter_simu = 64; time_simu = 128
+0: 64- Collision operator
+0: iter_run = 65 / 100 ; iter_simu = 65; time_simu = 130
+0: iter_run = 66 / 100 ; iter_simu = 66; time_simu = 132
+0: iter_run = 67 / 100 ; iter_simu = 67; time_simu = 134
+0: iter_run = 68 / 100 ; iter_simu = 68; time_simu = 136
+0: 68- Collision operator
+0: iter_run = 69 / 100 ; iter_simu = 69; time_simu = 138
+0: iter_run = 70 / 100 ; iter_simu = 70; time_simu = 140
+0: iter_run = 71 / 100 ; iter_simu = 71; time_simu = 142
+0: iter_run = 72 / 100 ; iter_simu = 72; time_simu = 144
+0: 72- Collision operator
+0: iter_run = 73 / 100 ; iter_simu = 73; time_simu = 146
+0: iter_run = 74 / 100 ; iter_simu = 74; time_simu = 148
+0: iter_run = 75 / 100 ; iter_simu = 75; time_simu = 150
+0: iter_run = 76 / 100 ; iter_simu = 76; time_simu = 152
+0: 76- Collision operator
+0: iter_run = 77 / 100 ; iter_simu = 77; time_simu = 154
+0: iter_run = 78 / 100 ; iter_simu = 78; time_simu = 156
+0: iter_run = 79 / 100 ; iter_simu = 79; time_simu = 158
+0: iter_run = 80 / 100 ; iter_simu = 80; time_simu = 160
+0: 80- Collision operator
+0: iter_run = 81 / 100 ; iter_simu = 81; time_simu = 162
+0: iter_run = 82 / 100 ; iter_simu = 82; time_simu = 164
+0: iter_run = 83 / 100 ; iter_simu = 83; time_simu = 166
+0: iter_run = 84 / 100 ; iter_simu = 84; time_simu = 168
+0: 84- Collision operator
+0: iter_run = 85 / 100 ; iter_simu = 85; time_simu = 170
+0: iter_run = 86 / 100 ; iter_simu = 86; time_simu = 172
+0: iter_run = 87 / 100 ; iter_simu = 87; time_simu = 174
+0: iter_run = 88 / 100 ; iter_simu = 88; time_simu = 176
+0: 88- Collision operator
+0: iter_run = 89 / 100 ; iter_simu = 89; time_simu = 178
+0: iter_run = 90 / 100 ; iter_simu = 90; time_simu = 180
+0: iter_run = 91 / 100 ; iter_simu = 91; time_simu = 182
+0: iter_run = 92 / 100 ; iter_simu = 92; time_simu = 184
+0: 92- Collision operator
+0: iter_run = 93 / 100 ; iter_simu = 93; time_simu = 186
+0: iter_run = 94 / 100 ; iter_simu = 94; time_simu = 188
+0: iter_run = 95 / 100 ; iter_simu = 95; time_simu = 190
+0: iter_run = 96 / 100 ; iter_simu = 96; time_simu = 192
+0: 96- Collision operator
+0: iter_run = 97 / 100 ; iter_simu = 97; time_simu = 194
+0: iter_run = 98 / 100 ; iter_simu = 98; time_simu = 196
+0: iter_run = 99 / 100 ; iter_simu = 99; time_simu = 198
+0: iter_run = 100 / 100 ; iter_simu = 100; time_simu = 200
+0: 100- Collision operator
+0:  ---> Save distribution function at iteration 100 for time 200
+1: [13:43:25][MPI 000001][PDI] *** info: Finalization
+6: [13:43:25][MPI 000006][PDI] *** info: Finalization
+0: ============================================================
+0: Time for initialisation = 7.41863 s
+0:  - Fluid moments             = 0.000193787 s
+0:  - Collisions                = 0.0247981 s
+0:  - Vlasov solver             = 0.00129046 s
+0:  - QN equation               = 0.0620438 s
+0:     | solver_rhs                = 0.000383256 s
+0:     | solver_lhs                = 0.0616574 s
+0:  - Distribution functions    = 0.0470957 s
+0:  - Diagnostics               = 3.206e-06 s
+0:  - Magnetic configuration    = 7.28313 s
+0: Time for timestepper = 27 s
+0:  - Collisions                = 11.9479 s
+0:  - Vlasov equation           = 10.3207 s
+0:     | advection 2D              = 5.3983 s
+0:     | advection coeffs (2D)     = 0.272575 s
+0:     | advection coeffs (vpar)   = 0.265121 s
+0:     | advection vpar            = 1.44926 s
+0:     | MPI transposition         = 2.84449 s
+0:  - Copy of f                 = 0.0487817 s
+0:  - QN equation               = 4.68254 s
+0:     | gradient Phi              = 1.39488 s
+0:     | solve                     = 2.34039 s
+0:     | RHS                       = 0.939547 s
+0: Time for diagnostics = 1.00042 s
+0:  - Checkpointing             = 1.00042 s
+0:     | file writing              = 0.988065 s
+0:     | GPU-CPU transfers         = 0.0123567 s
+0: ============================================================
+0: Total runtime = 35.4191 s
+0: ============================================================
+2: [13:43:25][MPI 000002][PDI] *** info: Finalization
+7: [13:43:25][MPI 000007][PDI] *** info: Finalization
+4: [13:43:25][MPI 000004][PDI] *** info: Finalization
+5: [13:43:25][MPI 000005][PDI] *** info: Finalization
+3: [13:43:25][MPI 000003][PDI] *** info: Finalization
+0: [13:43:25][MPI 000000][PDI] *** info: Finalization
+0: --> Figure saved: poloidal_CS_Jacobian_determinant.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_11.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_12.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_13.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_21.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_22.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_23.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_31.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_32.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_33.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_11.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_12.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_13.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_21.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_22.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_23.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_31.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_32.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_33.png
+0: --> Figure saved: poloidal_CS_B_contra_rho.png
+0: --> Figure saved: poloidal_CS_B_contra_theta.png
+0: --> Figure saved: poloidal_CS_B_contra_phi.png
+0: --> Saved to NetCDF: GyselaX_B_contra_rho.nc
+0: --> Saved to NetCDF: GyselaX_B_contra_theta.nc
+0: --> Saved to NetCDF: GyselaX_B_contra_phi.nc
+7: [13:43:25][MPI 000007][MPI] *** info: Closing plugin
+7: [13:43:25][MPI 000007][Decl'NetCDF] *** info: Closing plugin
+6: [13:43:25][MPI 000006][MPI] *** info: Closing plugin
+6: [13:43:25][MPI 000006][Decl'NetCDF] *** info: Closing plugin
+4: [13:43:25][MPI 000004][MPI] *** info: Closing plugin
+4: [13:43:25][MPI 000004][Decl'NetCDF] *** info: Closing plugin
+2: [13:43:25][MPI 000002][MPI] *** info: Closing plugin
+2: [13:43:25][MPI 000002][Decl'NetCDF] *** info: Closing plugin
+3: [13:43:25][MPI 000003][MPI] *** info: Closing plugin
+3: [13:43:25][MPI 000003][Decl'NetCDF] *** info: Closing plugin
+5: [13:43:25][MPI 000005][MPI] *** info: Closing plugin
+5: [13:43:25][MPI 000005][Decl'NetCDF] *** info: Closing plugin
+1: [13:43:25][MPI 000001][MPI] *** info: Closing plugin
+1: [13:43:25][MPI 000001][Decl'NetCDF] *** info: Closing plugin
+0: [13:43:25][MPI 000000][MPI] *** info: Closing plugin
+0: [13:43:25][MPI 000000][Decl'NetCDF] *** info: Closing plugin
