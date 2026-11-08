@@ -209,18 +209,16 @@ int main(int argc, char** argv)
     //-------------------------------------------------------------------
     // Computation of divergence of B
     //-------------------------------------------------------------------
-    DivergenceContravariantTokamAxi divergence_contra(
-            creator_partial_derivative_rho,
-            creator_partial_derivative_theta,
-            get_const_field(mapping_data.jacobian));
-
     DFieldMemTor2D divB_alloc("divB", idxrange_glob_tor2d);
     DFieldTor2D divB = get_field(divB_alloc);
-    divergence_contra(divB, get_const_field(B_contra));
-    if (logical_PDI_plotCS) {
-        PDI_PlotCS(divB, "divB");
-        PDI_SaveCS(divB, "divB");
-    }
+    compute_divB(
+            divB,
+            idxrange_glob_tor2d,
+            mapping_data,
+            creator_partial_derivative_rho,
+            creator_partial_derivative_theta,
+            get_const_field(B_contra),
+            logical_PDI_plotCS);
     check_divB(get_const_field(divB));
 
     //-------------------------------------------------------------------

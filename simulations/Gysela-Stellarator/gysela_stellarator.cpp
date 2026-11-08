@@ -26,6 +26,7 @@
 #include "advection_field_vpar.hpp"
 #include "aliases_coordtransform_stellarator.hpp"
 #include "batched_curl.hpp"
+#include "batched_perp_projection.hpp"
 #include "bsl_advection_1d.hpp"
 #include "bsl_advection_polar.hpp"
 #include "central_fdm_partial_derivatives.hpp"
@@ -118,12 +119,16 @@ struct MagneticConfigData
     DVectorFieldTor3D<Rho, Theta, Phi> B_contra;
     DFieldMemTor3D B_norm_alloc;
     DFieldTor3D B_norm;
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlb_contra_alloc;
+    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlb_contra;
+    DFieldMemTor3D b_dot_curlb_alloc;
+    DFieldTor3D b_dot_curlb;
     DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov_alloc;
     DVectorField<IdxRangeTor3D, VectorIndexSet<Rho_cov, Theta_cov, Phi_cov>> gradB_cov;
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_perp_contra_alloc;
+    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_perp_contra;
     DVectorFieldMemSpTor3DVpar<Rho, Theta, Phi> Bstar_contra_alloc;
     DVectorFieldSpTor3DVpar<Rho, Theta, Phi> Bstar_contra;
-    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra_alloc;
-    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra;
 };
 
 // A structure containing information required to initialise the MappingData
@@ -402,12 +407,6 @@ void compute_B_norm_and_gradB(
     mag_config.B_norm = DFieldTor3D(get_field(mag_config.B_norm_alloc));
     // TODO: compute B_norm
 
-    mag_config.gradB_cov_alloc
-            = DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>>(
-                    IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
-    mag_config.gradB_cov
-            = DVectorField<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>>(
-                    get_field(mag_config.gradB_cov_alloc));
     CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Tor1> const creator_partial_derivative_tor1;
     CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Tor2> const creator_partial_derivative_tor2;
     CentralFDMPartialDerivativeCreator<IdxRangeTor3D, Tor3> const creator_partial_derivative_tor3;
@@ -416,7 +415,6 @@ void compute_B_norm_and_gradB(
             creator_partial_derivative_tor2,
             creator_partial_derivative_tor3);
     gradient_cov(mag_config.gradB_cov, get_const_field(mag_config.B_norm));
-
     BatchedCurl curl_contra(
             creator_partial_derivative_tor1,
             creator_partial_derivative_tor2,
@@ -424,14 +422,70 @@ void compute_B_norm_and_gradB(
             mapping_data.mapping,
             mapping_data.get_metric);
 
-    mag_config.curlB_contra_alloc = DVectorFieldMem<
+    // Compute curl(b) where b = B/|B|
+    mag_config.curlb_contra_alloc = DVectorFieldMem<
             IdxRangeTor3D,
             VectorIndexSet<
                     Rho,
                     Theta,
-                    Phi>>("curlB_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
-    mag_config.curlB_contra = get_field(mag_config.curlB_contra_alloc);
-    curl_contra(mag_config.curlB_contra, get_const_field(mag_config.B_contra));
+                    Phi>>("curlb_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    mag_config.curlb_contra = get_field(mag_config.curlb_contra_alloc);
+
+    // Create temporary field for unit vector b = B / |B|
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>>
+            b_contra_alloc("b_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> b_contra
+            = get_field(b_contra_alloc);
+
+    // Fill b_contra with normalised B
+    DConstFieldTor3D const& B_norm_proxy = get_const_field(mag_config.B_norm);
+    DVectorConstFieldTor3D<Rho, Theta, Phi> const& B_contra_proxy = mag_config.B_contra;
+    const std::source_location location_b = std::source_location::current();
+    ddc::parallel_for_each(
+            location_b.function_name(),
+            Kokkos::DefaultExecutionSpace(),
+            IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D),
+            KOKKOS_LAMBDA(IdxTor3D idx) {
+                double inv_B_norm = 1.0 / B_norm_proxy(idx);
+                ddcHelper::get<Rho>(b_contra)(idx)
+                        = ddcHelper::get<Rho>(B_contra_proxy)(idx) * inv_B_norm;
+                ddcHelper::get<Theta>(b_contra)(idx)
+                        = ddcHelper::get<Theta>(B_contra_proxy)(idx) * inv_B_norm;
+                ddcHelper::get<Phi>(b_contra)(idx)
+                        = ddcHelper::get<Phi>(B_contra_proxy)(idx) * inv_B_norm;
+            });
+
+    // Compute curl(b)
+    curl_contra(mag_config.curlb_contra, get_const_field(b_contra));
+
+    // Compute covariant coordinates of gradB
+    mag_config.gradB_cov_alloc
+            = DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>>(
+                    IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    mag_config.gradB_cov
+            = DVectorField<IdxRangeTor3D, VectorIndexSet<Tor1_cov, Tor2_cov, Tor3_cov>>(
+                    get_field(mag_config.gradB_cov_alloc));
+
+    // Compute curlB_perp_contra = curl(B) - b * (b . curl(B))
+    DVectorFieldMem<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>>
+            curlB_contra_alloc("curlB_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    DVectorField<IdxRangeTor3D, VectorIndexSet<Rho, Theta, Phi>> curlB_contra
+            = get_field(curlB_contra_alloc);
+    curl_contra(curlB_contra, get_const_field(mag_config.B_contra));
+
+    mag_config.curlB_perp_contra_alloc = DVectorFieldMemTor3D<
+            Rho,
+            Theta,
+            Phi>("curlB_perp_contra", IdxRangeTor3D(mesh.idxrange_glob_sptor3Dv2D));
+    mag_config.curlB_perp_contra = get_field(mag_config.curlB_perp_contra_alloc);
+    BatchedPerpProjection<IdxRangeTor3D, Tor3DToXYZ, ToroidalToCartesianMetricTensorEvaluator>
+            op_perp_projection(
+                    mapping_data.mapping,
+                    mapping_data.get_metric,
+                    get_const_field(mag_config.B_contra),
+                    get_const_field(mag_config.B_norm));
+
+    op_perp_projection(mag_config.curlB_perp_contra, get_const_field(curlB_contra));
 }
 
 std::optional<DFieldSpTor3DV2D> read_distribution_function(
@@ -517,7 +571,6 @@ VlasovOperators initialise_vlasov_solver(
     // AdvecFieldVpar/AdvecFieldTor2D expect Tor2D fields but mag_config now uses Tor3D
     AdvecFieldVpar advection_field_vpar(
             mapping_data.mapping,
-            mapping_data.get_metric,
             get_const_field(mag_config.B_contra),
             get_const_field(mapping_data.jacobian_alloc),
             get_const_field(mag_config.gradB_cov),
@@ -623,7 +676,8 @@ init_simulation(ConfigHandles const& configs, int rank, SimulationParams const& 
                   mapping_data.get_metric,
                   get_const_field(mag_config.B_contra),
                   get_const_field(mag_config.B_norm),
-                  get_const_field(mag_config.curlB_contra));
+                  get_const_field(mag_config.curlb_contra),
+                  get_const_field(mag_config.b_dot_curlb));
 
     // Read distribution function (optional)
     std::optional<DFieldSpTor3DV2D> fdistribu_opt = read_distribution_function(mesh, params, rank);
