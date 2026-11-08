@@ -1,5 +1,13 @@
 """
-Compare two HDF5 files.
+Compare two HDF5 (or NetCDF4) files.
+
+Exit code: 0 if every common dataset matches, 1 otherwise.
+
+Tolerance rule (when --absolute and/or --relative is given):
+    |a - b| <= atol + rtol * |b|
+A tolerance that is not given is 0 (NumPy would otherwise silently use
+rtol=1e-5, which is what made `--absolute=1e-20` still behave as a relative
+comparison).
 """
 
 import sys
@@ -7,6 +15,23 @@ from argparse import ArgumentParser
 
 import h5py
 import numpy as np
+
+MAX_DIFFS_SHOWN = 5
+
+
+def text_red(s):
+    """Adds the ANSI color escape codes for red"""
+    return f"\033[0;31m{s}\033[0;m"
+
+
+def text_green(s):
+    """Adds the ANSI color escape codes for green"""
+    return f"\033[0;32m{s}\033[0;m"
+
+
+def text_purple(s):
+    """Adds the ANSI color escape codes for purple"""
+    return f"\033[0;35m{s}\033[0;m"
 
 
 def setup_compare_hdf5_parser(parser):
@@ -16,61 +41,268 @@ def setup_compare_hdf5_parser(parser):
     parser.add_argument("file1", help="Path to the first HDF5 file.")
     parser.add_argument("file2", help="Path to the second HDF5 file.")
     parser.add_argument("-v", "--verbose", action="store_true", help="Print detailed output.")
-    parser.add_argument("--absolute", type=float, help="Absolute tolerance for comparison.")
-    parser.add_argument("--relative", type=float, help="Relative tolerance for comparison.")
+    parser.add_argument("--absolute", type=float, help="Absolute tolerance for comparison (default 0).")
+    parser.add_argument("--relative", type=float, help="Relative tolerance for comparison (default 0).")
+    parser.add_argument("--equal-nan", action="store_true", help="Treat NaNs at the same position as equal.")
+    parser.add_argument(
+        "--exclude", type=str, help="Comma-separated list of variable names to exclude from comparison."
+    )
 
 
-def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None, relative_tolerance=None):
+def collect_datasets(h5file):
     """
-    Compare two HDF5 files.
+    Return {path: dataset} for every dataset in the file, including those in sub-groups.
     """
-    # Open the HDF5 files
-    with h5py.File(file1_path, "r") as file1, h5py.File(file2_path, "r") as file2:
-        # Get the keys (dataset names) from both files
-        keys1 = set(file1.keys())
-        keys2 = set(file2.keys())
+    datasets = {}
 
-        # Find common keys and keys unique to each file
-        common_keys = keys1 & keys2
-        unique_keys1 = keys1 - keys2
-        unique_keys2 = keys2 - keys1
+    def visitor(name, obj):
+        if isinstance(obj, h5py.Dataset):
+            datasets[name] = obj
 
-        # Compare the common datasets
-        comparison_results = {}
-        all_identical = True
-        for key in common_keys:
-            data1 = file1[key][()]
-            data2 = file2[key][()]
+    h5file.visititems(visitor)
+    return datasets
 
-            if absolute_tolerance is not None:
-                if np.allclose(data1, data2, atol=absolute_tolerance):
-                    comparison_results[key] = "Identical"
+
+def is_numeric(arr):
+    """
+    Check if an array is numeric.
+    """
+    return np.issubdtype(arr.dtype, np.number)
+
+
+def difference_mask(data1, data2, atol, rtol, equal_nan):
+    """
+    Boolean array (mask_diffvalues), True where the two arrays differ (shapes must be equal).
+    """
+    if atol is None and rtol is None:
+        # Exact comparison
+        if is_numeric(data1) and is_numeric(data2) and equal_nan:
+            both_nan = np.isnan(data1) & np.isnan(data2)
+            return (data1 != data2) & ~both_nan
+        return data1 != data2
+
+    if not (is_numeric(data1) and is_numeric(data2)):
+        return data1 != data2
+
+    # Check if both arrays are integers
+    is_integer = np.issubdtype(data1.dtype, np.integer) and np.issubdtype(data2.dtype, np.integer)
+
+    if is_integer:
+        # For integers: use absolute difference with threshold of 0.5
+        # Since integers can only differ by whole numbers, any difference >= 0.5 means they're different
+        atol = 0.5 if atol is None else max(atol, 0.5)
+        return np.abs(data1 - data2) >= atol
+
+    atol = 0.0 if atol is None else atol
+    rtol = 0.0 if rtol is None else rtol
+    return ~np.isclose(data1, data2, atol=atol, rtol=rtol, equal_nan=equal_nan)
+
+
+def compare_datasets(data1, data2, atol, rtol, equal_nan):
+    """
+    Return (same_shape, is_identical, mask_diffvalues_or_None).
+    """
+    same_shape = data1.shape == data2.shape
+    if not same_shape:
+        return False, False, None
+    mask_diffvalues = np.asarray(difference_mask(data1, data2, atol, rtol, equal_nan))
+    is_identical = not mask_diffvalues.any()
+    return True, is_identical, mask_diffvalues
+
+
+def print_error_metrics(data1, data2, status):
+    """Print max absolute and relative error metrics for numeric data."""
+    if not (is_numeric(data1) and is_numeric(data2)):
+        return
+
+    d1 = data1.astype(np.float64)
+    d2 = data2.astype(np.float64)
+    abs_err = np.abs(d1 - d2)
+
+    # Check if both arrays are integers
+    is_integer = np.issubdtype(data1.dtype, np.integer) and np.issubdtype(data2.dtype, np.integer)
+
+    if not is_integer:
+        # Floats: always print error metrics
+        scale = np.maximum(np.abs(d1), np.abs(d2))
+        rel_err = np.divide(abs_err, scale, out=np.zeros_like(abs_err), where=scale > 0)
+        print(f"    max absolute difference = {np.max(abs_err):.17e}")
+        print(f"    max relative difference = {np.max(rel_err):.17e}")
+    else:
+        # Integers: only print error metrics if not identical
+        if status != "Identical":
+            print(f"    max absolute difference = {np.max(abs_err):.17e}")
+
+
+def report_difference(key, data1, data2, mask_diffvalues, status, atol=None, rtol=None):
+    """
+    Print a report of the differences between two datasets.
+
+    Args:
+        key: Variable name
+        data1, data2: Arrays to compare
+        mask_diffvalues: Boolean array where True indicates differing values
+        status: "Identical", "Different", or "Excluded"
+        atol: Absolute tolerance
+        rtol: Relative tolerance
+    """
+    # Deduce color from status
+    if status == "Excluded":
+        color_func = text_purple
+    elif status == "Identical":
+        color_func = text_green
+    else:  # "Different"
+        color_func = text_red
+
+    # Format tolerance info
+    atol_str = f"{atol:.0e}" if atol is not None else "None"
+    rtol_str = f"{rtol:.0e}" if rtol is not None else "None"
+    tol_info = f" (relative: {rtol_str}, absolute: {atol_str})"
+
+    # mask_diffvalues is now NEVER None (shape mismatches handled before calling)
+    n_diff = int(mask_diffvalues.sum())
+    print(f"    {color_func(status)} - {n_diff} of {mask_diffvalues.size} element(s) differ{tol_info}")
+
+    # Then print error metrics
+    print_error_metrics(data1, data2, status)
+
+    # Only print individual differences for non-identical arrays
+    if status != "Identical":
+        # Get all differing indices
+        diff_indices = np.argwhere(mask_diffvalues)
+
+        # Sort by absolute difference (descending)
+        if is_numeric(data1) and is_numeric(data2):
+            d1 = data1.astype(np.float64)
+            d2 = data2.astype(np.float64)
+            abs_err_all = np.abs(d1 - d2)
+            error_values = abs_err_all[mask_diffvalues]
+
+            # Get indices of top MAX_DIFFS_SHOWN within the mask
+            top_local_indices = np.argsort(-error_values)[:MAX_DIFFS_SHOWN]
+            top_indices = diff_indices[top_local_indices]
+        else:
+            # For non-numeric, just take first MAX_DIFFS_SHOWN
+            top_indices = diff_indices[:MAX_DIFFS_SHOWN]
+
+        # Print header
+        print("    Top differences:")
+
+        # Print top MAX_DIFFS_SHOWN
+        for i in top_indices:
+            i = tuple(int(k) for k in i)
+            v1 = data1[i] if i else data1
+            v2 = data2[i] if i else data2
+            if is_numeric(data1) and is_numeric(data2):
+                diff = abs(float(v1) - float(v2))
+
+                # Check if both arrays are integers
+                is_integer = np.issubdtype(data1.dtype, np.integer) and np.issubdtype(data2.dtype, np.integer)
+
+                if not is_integer:
+                    scale = max(abs(float(v1)), abs(float(v2)))
+                    rel = diff / scale if scale > 0 else 0.0
+                    print(f"    index {i}: {v1!r} vs {v2!r}  (|diff| = {diff:.17e}, relative = {rel:.3e})")
                 else:
-                    comparison_results[key] = "Different"
-                    all_identical = False
-            elif relative_tolerance is not None:
-                if np.allclose(data1, data2, rtol=relative_tolerance):
-                    comparison_results[key] = "Identical"
-                else:
-                    comparison_results[key] = "Different"
-                    all_identical = False
+                    print(f"    index {i}: {v1!r} vs {v2!r}  (|diff| = {diff:.17e})")
             else:
-                if np.array_equal(data1, data2):
-                    comparison_results[key] = "Identical"
-                else:
-                    comparison_results[key] = "Different"
-                    all_identical = False
-        # Display the results if verbose is True
+                print(f"    index {i}: {v1!r} vs {v2!r}")
+
+        if len(diff_indices) > MAX_DIFFS_SHOWN:
+            print(f"    ... and {len(diff_indices) - MAX_DIFFS_SHOWN} more")
+
+
+def compare_hdf5_files(
+    file1_path,
+    file2_path,
+    verbose,
+    absolute_tolerance=None,
+    relative_tolerance=None,
+    equal_nan=False,
+    exclude_vars=None,
+):
+    """
+    Compare two HDF5 files. Returns 0 if all common datasets match, 1 otherwise.
+    """
+    exclude_list = []
+    if exclude_vars:
+        exclude_list = [v.strip() for v in exclude_vars.split(",") if v.strip()]
+
+    with h5py.File(file1_path, "r") as file1, h5py.File(file2_path, "r") as file2:
+        datasets1 = collect_datasets(file1)
+        datasets2 = collect_datasets(file2)
+
+        keys1 = set(datasets1)
+        keys2 = set(datasets2)
+        common_keys = sorted(keys1 & keys2)
+        unique_keys1 = sorted(keys1 - keys2)
+        unique_keys2 = sorted(keys2 - keys1)
+
+        if exclude_list:
+            common_keys = [k for k in common_keys if k not in exclude_list]
+
+        all_identical = True
+        results = []  # (key, same_shape, is_identical, data1, data2, mask_diffvalues)
+        for key in common_keys:
+            data1 = datasets1[key][()]
+            data2 = datasets2[key][()]
+            data1 = np.asarray(data1)
+            data2 = np.asarray(data2)
+            same_shape, is_identical, mask_diffvalues = compare_datasets(
+                data1, data2, absolute_tolerance, relative_tolerance, equal_nan
+            )
+            if not same_shape or not is_identical:
+                all_identical = False
+            results.append((key, same_shape, is_identical, data1, data2, mask_diffvalues))
+
         if verbose:
+            if exclude_list:
+                print(f"Excluded variables: {', '.join(exclude_list)}")
             print("Common keys:")
-            for key, result in comparison_results.items():
-                print(f"  {key}: {result}")
-                data1 = file1[key][()]
-                data2 = file2[key][()]
-                if result == "Different":
-                    print(f"Data1 for key {key} = {data1}")
-                    print(f"Data2 for key {key} = {data2}")
-                    print(f"Difference for key {key} = {data1 - data2}")
+            for key, same_shape, is_identical, data1, data2, mask_diffvalues in results:
+                print(f"  {key}:")
+                # Handle shape mismatch separately
+                if not same_shape:
+                    # For shape mismatch, just print the shapes
+                    print(f"    Different - shape mismatch: {data1.shape} vs {data2.shape}")
+                else:
+                    # Normal comparison
+                    status = "Identical" if is_identical else "Different"
+                    report_difference(
+                        key, data1, data2, mask_diffvalues, status, atol=absolute_tolerance, rtol=relative_tolerance
+                    )
+
+            # Print error metrics for excluded float variables in purple
+            if exclude_list:
+                print("\nExcluded variables error metrics:")
+                for excl_var in exclude_list:
+                    if excl_var in datasets1 and excl_var in datasets2:
+                        excl_data1 = datasets1[excl_var][()]
+                        excl_data2 = datasets2[excl_var][()]
+                        excl_data1 = np.asarray(excl_data1)
+                        excl_data2 = np.asarray(excl_data2)
+
+                        # Only process floats
+                        if is_numeric(excl_data1) and is_numeric(excl_data2):
+                            is_integer = np.issubdtype(excl_data1.dtype, np.integer) and np.issubdtype(
+                                excl_data2.dtype, np.integer
+                            )
+                            if not is_integer:  # Only floats
+                                print(f"  {excl_var}:")
+                                excl_mask_diffvalues = np.asarray(
+                                    difference_mask(
+                                        excl_data1, excl_data2, absolute_tolerance, relative_tolerance, equal_nan
+                                    )
+                                )
+                                report_difference(
+                                    excl_var,
+                                    excl_data1,
+                                    excl_data2,
+                                    excl_mask_diffvalues,
+                                    "Excluded",
+                                    atol=absolute_tolerance,
+                                    rtol=relative_tolerance,
+                                )
 
             print(f"\nKeys unique to {file1_path}:")
             for key in unique_keys1:
@@ -80,26 +312,27 @@ def compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance=None,
             for key in unique_keys2:
                 print(f"  {key}")
 
-        # Return 0 if all common variables are the same, otherwise return 1
         return 0 if all_identical else 1
 
 
 def main(args=None):
     """
-    Compare two HDF5 files."
+    Compare two HDF5 files.
     """
-
     if args is None:
         parser = ArgumentParser(description="Compare two HDF5 files.")
         setup_compare_hdf5_parser(parser)
         args = parser.parse_args()
-    file1_path = args.file1
-    file2_path = args.file2
-    verbose = args.verbose
-    absolute_tolerance = args.absolute
-    relative_tolerance = args.relative
 
-    error_code = compare_hdf5_files(file1_path, file2_path, verbose, absolute_tolerance, relative_tolerance)
+    error_code = compare_hdf5_files(
+        args.file1,
+        args.file2,
+        args.verbose,
+        args.absolute,
+        args.relative,
+        args.equal_nan,
+        args.exclude,
+    )
     sys.exit(error_code)
 
 

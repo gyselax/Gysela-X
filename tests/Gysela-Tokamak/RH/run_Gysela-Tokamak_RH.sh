@@ -42,12 +42,14 @@ sed -i \
     -e 's/nbiter: *[0-9]\+/nbiter: 1/' \
     run_test_RH_rst.yaml
 
-#VG## Run 2 iterations on 4 MPI process
+# Run 2 iterations on 4 MPI process
 gys-init -i init_test_RH.yaml -f NetCDF -o D_RH_INIT
 mkdir -p D_RH_TEST_MPI4
 cp D_RH_INIT/*.nc D_RH_TEST_MPI4/
 (cd D_RH_TEST_MPI4 ; mpirun -n 4 ${GYSELAX_EXE} ../run_test_RH.yaml ../pdi_tokamak.yaml)
 
 # Test restart: Run two times 1 iterations on 1 MPI process
-${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamak.yaml --init D_RH_INIT --resudir D_RH_TEST_MPI1_RST --nmpi 1
-${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH.yaml --pdi_yaml pdi_tokamak.yaml --resudir D_RH_TEST_MPI1_RST --nmpi 1
+${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH_rst.yaml --pdi_yaml pdi_tokamak.yaml --init D_RH_INIT --resudir D_RH_TEST_MPI1_RST --nmpi 1
+${PYTHON3_EXE} ${GYSELAX_DIR}/wk/subgys.py ${GYSELAX_EXE} run_test_RH_rst.yaml --pdi_yaml pdi_tokamak.yaml --resudir D_RH_TEST_MPI1_RST --nmpi 1
+
+
