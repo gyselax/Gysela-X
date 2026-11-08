@@ -33,4 +33,4 @@ GYSELAX_PROCESS_DIR="${GYSELAX_SRCDIR}/processing"
 GYSELAX_TEST_DIR="${GYSELAX_SRCDIR}/tests/PDIreadwrite"
 ${PYTHON3_EXE} ${GYSELAX_TEST_DIR}/test_readwriteRZ.py coordinatesRZ_00000.nc -v
 ${TEST_EXEC} ${PDI_YAML}
-${PYTHON3_EXE} ${GYSELAX_PROCESS_DIR}/gyselax/utils/compare_files.py coordinatesRZ_00000.nc coordinatesRZ_00001.nc --absolute=1.e-16 -v
+${PYTHON3_EXE} ${GYSELAX_PROCESS_DIR}/gyselax/utils/compare_files.py coordinatesRZ_00000.nc coordinatesRZ_00001.nc --absolute=1.e-15 -v

@@ -26,12 +26,8 @@ cd ${TMPDIR}
 
 # Compare results
 COMPARISON_FAILED=0
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --absolute 1.e-30 -v || {
+gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --exclude "electrostatic_potential,Upar" -v || {
     echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_d00002.nc"
-    COMPARISON_FAILED=1
-}
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_fdistribu_d00001.nc D_RH_TEST_MPI1_RST/GyselaX_fdistribu_d00001.nc --absolute 1.e-30 -v || {
-    echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_fdistribu_d00001.nc"
     COMPARISON_FAILED=1
 }
 

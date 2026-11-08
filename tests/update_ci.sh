@@ -15,9 +15,20 @@ BRANCH="$2"
 SIMULATION_TYPE="$3"
 CI_FOLDER="$4"
 
+# Dictionary of valid simulation types
+VALID_SIMULATION_TYPES=("Gysela-TokamAxi" "Gysela-Tokamak" "Gysela-Stellarator")
+
 # 1. Test if SIMULATION_TYPE is valid
-if [ "$SIMULATION_TYPE" != "Gysela-TokamAxi" ] && [ "$SIMULATION_TYPE" != "Gysela-Stellarator" ]; then
-    echo "Error: SIMULATION_TYPE must be either Gysela-TokamAxi or Gysela-Stellarator"
+valid_type=false
+for type in "${VALID_SIMULATION_TYPES[@]}"; do
+    if [ "$SIMULATION_TYPE" = "$type" ]; then
+        valid_type=true
+        break
+    fi
+done
+
+if [ "$valid_type" = false ]; then
+    echo "Error: SIMULATION_TYPE must be one of: ${VALID_SIMULATION_TYPES[*]}"
     exit 1
 fi
 
@@ -81,19 +92,25 @@ SIMU_DIR="${CI_FOLDER}/${GX_ARCH}/${SIMULATION_CASE}"
 if [ ! -d "$SIMU_DIR" ]; then
 		mkdir -p "$SIMU_DIR"
 fi
-case "$SIMULATION_TYPE" in
-    Gysela-TokamAxi)
-        # Run Gysela-TokamAxi specific test
-        "$GYSGIT_DIR/tests/${SIMULATION_CASE}/run_Gysela-TokamAxi_RH.sh" \
-            "$GYSGIT_DIR" \
-            "$GYSGIT_DIR/build/simulations/${SIMULATION_TYPE}/${SIMULATION_TYPE}" \
-            "python3" \
-            "$SIMU_DIR"
-        ;;
-    *)
-        echo "Unknown simulation type: $SIMULATION_TYPE"
-        exit 1
-        ;;
-esac
+
+# Dictionary of run scripts for each simulation type
+declare -A RUN_SCRIPTS=(
+    ["Gysela-TokamAxi"]="run_Gysela-TokamAxi_RH.sh"
+    ["Gysela-Tokamak"]="run_Gysela-Tokamak_RH.sh"
+    ["Gysela-Stellarator"]="run_Gysela-Stellarator_RH.sh"
+)
+
+# Run the appropriate script
+RUN_SCRIPT="${RUN_SCRIPTS[$SIMULATION_TYPE]}"
+if [ -z "$RUN_SCRIPT" ]; then
+    echo "Unknown simulation type: $SIMULATION_TYPE"
+    exit 1
+fi
+
+"$GYSGIT_DIR/tests/${SIMULATION_CASE}/${RUN_SCRIPT}" \
+    "$GYSGIT_DIR" \
+    "$GYSGIT_DIR/build/simulations/${SIMULATION_TYPE}/${SIMULATION_TYPE}" \
+    "python3" \
+    "$SIMU_DIR"
 
 echo "Results saved to: $SIMU_DIR"

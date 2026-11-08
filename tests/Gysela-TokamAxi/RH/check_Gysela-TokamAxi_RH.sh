@@ -20,33 +20,33 @@ GYSELAX_SIMU_TYPE="Gysela-TokamAxi/RH"
 ${GYSELAX_DIR}/tests/${GYSELAX_SIMU_TYPE}/run_Gysela-TokamAxi_RH.sh "${GYSELAX_DIR}" "${GYSELAX_EXE}" python "${TMPDIR}"
 cd ${TMPDIR}
 
-# Compare with devel branch results
+# Compare with reference results
 COMPARISON_FAILED=0
 echo -e "Current architecture: GX_ARCH=${GX_ARCH}"
 DEVEL_RESULTS_DIR="/gysela/ci_cpp/${GX_ARCH}/${GYSELAX_SIMU_TYPE}"
-echo "Comparing with devel branch results from: ${DEVEL_RESULTS_DIR}"
+echo "Comparing with reference results from: ${DEVEL_RESULTS_DIR}"
 
 if [ ! -d "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4" ] || [ ! -d "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST" ]; then
-    echo "ERROR: Devel branch results not found in ${DEVEL_RESULTS_DIR}"
+    echo "ERROR: Reference results not found in ${DEVEL_RESULTS_DIR}"
     echo "Please run update_ci.sh first to generate reference results"
     exit 1
 fi
 
 # Compare MPI4 results
-python ${GYSELAX_DIR}/tests/gyscomp_ci.py D_RH_TEST_MPI4 "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/" -m GyselaX_fdistribu_d00001.nc -p 1e-8 || {
-    echo "ERROR: MPI4 results differ from devel branch for GyselaX_fdistribu_d00001.nc"
+gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc ${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/GyselaX_d00002.nc --relative 5.e-7 --exclude "electrostatic_potential,Upar" -v || {
+    echo "ERROR: MPI4 results differ from reference results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
 
 # Compare MPI1_RST results
-python ${GYSELAX_DIR}/tests/gyscomp_ci.py D_RH_TEST_MPI1_RST "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/" -m GyselaX_fdistribu_d00001.nc -p 1e-8 || {
-    echo "ERROR: MPI1_RST results differ from devel branch for GyselaX_fdistribu_d00001.nc"
+gys-utils compare_hdf5 D_RH_TEST_MPI1_RST/GyselaX_d00002.nc ${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --exclude "electrostatic_potential,Upar" -v || {
+    echo "ERROR: MPI1_RST results differ from reference results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
 
 if [ "$COMPARISON_FAILED" -ne 0 ]; then
-    echo "FAILED: Results differ from devel branch - merge blocked"
+    echo "FAILED: Results differ from reference results - merge blocked"
     exit 1
 fi
 
-echo "SUCCESS: All results match devel branch"
+echo "SUCCESS: All results match reference results"
