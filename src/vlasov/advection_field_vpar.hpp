@@ -10,7 +10,6 @@
 #include "ddc_aliases.hpp"
 #include "geometry_torus.hpp"
 #include "geometry_velocity.hpp"
-#include "metric_tensor_evaluator.hpp"
 #include "species_info.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
 
@@ -37,7 +36,6 @@ private:
     using BstarOp = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
 
     Toroidal3DToCartesianMapping m_mapping;
-    ToroidalToCartesianMetricTensorEvaluator m_get_metric;
 
     DVectorConstField<IdxRangeB, Tor3DBasis> m_B_contra;
     DConstField<IdxRangeB> m_jacobian;
@@ -47,13 +45,11 @@ private:
 public:
     explicit AdvectionFieldVpar(
             Toroidal3DToCartesianMapping const& mapping,
-            ToroidalToCartesianMetricTensorEvaluator const& get_metric,
             DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
             DConstField<IdxRangeB> const& jacobian,
             DVectorConstField<IdxRangeB, Tor3DBasis_cov> const& gradB_cov,
             BstarOp Bstar_op)
         : m_mapping(mapping)
-        , m_get_metric(get_metric)
         , m_B_contra(B_contra)
         , m_jacobian(jacobian)
         , m_gradB_cov(gradB_cov)
@@ -64,8 +60,9 @@ public:
     }
 
     /**
-     * @brief Computes the coefficient for the advection in vpar at a given mesh point.
-     *
+     * @brief Computes the advection field Avpar for the advection in vpar at a given mesh point, such that
+     *  \frac{d v_{\parallel}}{dt} = Avpar
+	 *  with Avpar = - \frac{1}{\sqrt{\hatAs} \frac{\mathbf{B}^\star_s}{B^\star_{\parallel s}} \cdot \boldsymbol{\nabla} \left(\mu  B + \hatZs \phi\right)} 
      * @param[in] idx_advecfield Index of that point.
      * @param[in] grad_gyroPhi_cov_tor2Dsplit Covariant gradient of the gyroaverage of Phi, distributed in space.
      *
@@ -80,60 +77,26 @@ public:
         IdxBstar idx_Bstar(idx_advecfield);
         IdxGradGryoPhi idx_gradPhi(idx_advecfield);
 
-        DTensor<Tor3DBasis_cov, Tor3DBasis_cov> const metric = m_get_metric(idx_B);
-        double const jacobian = m_jacobian(idx_B);
-        double const B_norm_point = norm(metric, m_B_contra(idx_B));
         double const Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
-        DVector<Tor1_cov, Tor2_cov, Tor3_cov> const B_cov_point
-                = tensor_mul(index<'i', 'j'>(metric), index<'j'>(m_B_contra(idx_B)));
-
-        //--> bstars.gradx^i
         DVector<Tor1, Tor2, Tor3> Bstar_contra_point = m_Bstar_op.get_Bstar_contra(idx_Bstar);
-        DVector<Tor1, Tor2, Tor3> bstar_contra_point = Bstar_contra_point / Bstar_parallel_point;
 
-        //--> bstar.gradB
         DVector<Tor1_cov, Tor2_cov, Tor3_cov> const gradB_cov_point = m_gradB_cov(idx_B);
-        double bstars_dot_gradB
-                = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(gradB_cov_point));
-        //--> bstar.gradPhi
         DVector<Tor1_cov, Tor2_cov, Tor3_cov> const grad_gyroPhi_cov_point
                 = grad_gyroPhi_cov_tor2Dsplit(idx_gradPhi);
-        double bstars_dot_gradPhi
-                = tensor_mul(index<'i'>(bstar_contra_point), index<'i'>(grad_gyroPhi_cov_point));
 
-        //--> vE.gradB
-        double const coeff = 1 / (B_norm_point * jacobian * Bstar_parallel_point);
-        double const vE_dot_gradB
-                = coeff
-                  * (ddcHelper::get<Tor1_cov>(gradB_cov_point)
-                             * (ddcHelper::get<Tor2_cov>(B_cov_point)
-                                        * ddcHelper::get<Tor3_cov>(grad_gyroPhi_cov_point)
-                                - ddcHelper::get<Tor3_cov>(B_cov_point)
-                                          * ddcHelper::get<Tor2_cov>(grad_gyroPhi_cov_point))
-                     + ddcHelper::get<Tor2_cov>(gradB_cov_point)
-                               * (ddcHelper::get<Tor3_cov>(B_cov_point)
-                                          * ddcHelper::get<Tor1_cov>(grad_gyroPhi_cov_point)
-                                  - ddcHelper::get<Tor1_cov>(B_cov_point)
-                                            * ddcHelper::get<Tor3_cov>(grad_gyroPhi_cov_point))
-                     + ddcHelper::get<Tor3_cov>(gradB_cov_point)
-                               * (ddcHelper::get<Tor1_cov>(B_cov_point)
-                                          * ddcHelper::get<Tor2_cov>(grad_gyroPhi_cov_point)
-                                  - ddcHelper::get<Tor2_cov>(B_cov_point)
-                                            * ddcHelper::get<Tor1_cov>(grad_gyroPhi_cov_point)));
+        double const mu = ddc::coordinate(IdxMu(idx_advecfield));
+        double const hat_Zs = charge(IdxSp(idx_Bstar));
+        double const hat_As = mass(IdxSp(idx_Bstar));
 
-        //--> Return:  - mus / sqrt(hat_As) * bstars.gradB -
-        //             hat_Zs / sqrt(hat_As) * bstars.gradPhi + vpars * vE.gradB / B_norm
-        double vpars = ddc::coordinate(IdxVpar(idx_Bstar));
-        double mus = ddc::coordinate(IdxMu(idx_advecfield));
-        double hat_Zs = charge(IdxSp(idx_Bstar));
-        double hat_As = mass(IdxSp(idx_Bstar));
-        double inv_sqrt_hatAs = 1. / Kokkos::sqrt(hat_As);
-        double advecfield_point = -mus * inv_sqrt_hatAs * bstars_dot_gradB
-                                  - hat_Zs * inv_sqrt_hatAs * bstars_dot_gradPhi
-                                  + vpars * vE_dot_gradB / B_norm_point;
+        DVector<Tor1_cov, Tor2_cov, Tor3_cov> grad_muB_plus_ZsPhi_cov_point
+                = mu * gradB_cov_point + hat_Zs * grad_gyroPhi_cov_point;
 
-        return advecfield_point;
+        double const Bstar_dot_grad
+                = scalar_product(Bstar_contra_point, grad_muB_plus_ZsPhi_cov_point);
+
+        return -Bstar_dot_grad / (Kokkos::sqrt(hat_As) * Bstar_parallel_point);
     }
+
 
     /**
      * @brief Computes the coefficient for the advection in vpar on the whole mesh.

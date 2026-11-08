@@ -9,14 +9,18 @@
 #include "metric_tensor_evaluator.hpp"
 #include "species_info.hpp"
 
+
 /**
  * @brief
-* 
-* Bstar operator where Bstar_s(x,vpar) , with x representing the 2D or 3D spatial dimensions
-* is defined for each species @f$ s @f$ as :
-*  @f$\hatBparstar(x,\vpar) = \hatB(x) +
-*     \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
-*/
+ * 
+ * Bstar operator where Bstar_s(x,vpar) , with x representing the 2D or 3D spatial dimensions
+ * is defined as:
+ * \boldsymbol{B}^{\star}_{s} = \boldsymbol{B} + \frac{\sqrt{\hatAs}}{\hatZs}  v_\parallel \boldsymbol{\nabla} \times \boldsymbol{b}
+ * and
+ * B^{\star}_{\parallel s} = \boldsymbol{b} \cdot \boldsymbol{B}^\star_{s}
+ *
+ * where \boldsymbol{b} = \boldsymbol{B} / |\boldsymbol{B}| is the unit magnetic field vector.
+ */
 template <class Toroidal3DToCartesianMapping, class IdxRangeBstar>
 class Bstar
 {
@@ -42,28 +46,36 @@ private:
     // Magnetic field B on the 2D poloidal cross-section in toroidal coordinates
     DConstField<IdxRangeB> m_B_norm;
 
-    // Contravariant components of the current density mu0_J
-    DVectorConstField<IdxRangeB, Tor3DBasis> m_mu0J_contra;
+    // Contravariant components of curl(b) where b = B/|B|
+    DVectorConstField<IdxRangeB, Tor3DBasis> m_curlb_contra;
+
+    // b · curl(b) where b = B/|B|
+    DConstField<IdxRangeB> m_b_dot_curlb;
 
 public:
     using idxrange_Bstar = IdxRangeBstar;
 
     /**
      * @brief The constructor for the Bstar class.
-     * @param[in] B_contra The magnetic field contravariant components
-     * @param[in] B_norm The magnetic field
-     * @param[in] mu0J_contra The current density contravariant components
+     * @param[in] mapping The mapping from toroidal to cartesian coordinates.
+     * @param[in] get_metric The metric tensor evaluator.
+     * @param[in] B_contra The magnetic field contravariant components.
+     * @param[in] B_norm The magnetic field norm.
+     * @param[in] curlb_contra The curl of unit magnetic field b contravariant components.
+     * @param[in] b_dot_curlb The dot product of b and curl(b).
      */
     Bstar(Toroidal3DToCartesianMapping const& mapping,
           ToroidalToCartesianMetricTensorEvaluator const& get_metric,
           DVectorConstField<IdxRangeB, Tor3DBasis> const& B_contra,
           DConstField<IdxRangeB> B_norm,
-          DVectorConstField<IdxRangeB, Tor3DBasis> const& mu0J_contra)
+          DVectorConstField<IdxRangeB, Tor3DBasis> const& curlb_contra,
+          DConstField<IdxRangeB> b_dot_curlb)
         : m_mapping(mapping)
         , m_get_metric(get_metric)
         , m_B_contra(B_contra)
         , m_B_norm(B_norm)
-        , m_mu0J_contra(mu0J_contra) {};
+        , m_curlb_contra(curlb_contra)
+        , m_b_dot_curlb(b_dot_curlb) {};
 
     ~Bstar() = default;
 
@@ -75,7 +87,6 @@ public:
         return m_B_norm;
     }
 
-
     /**
      * @return The magnetic field at a given position
      */
@@ -84,40 +95,10 @@ public:
         return m_B_norm(idx_B);
     }
 
-
-    /**
-     * @brief Computes the contravariant components of mu0J_perp at a specific position
-     * @param[in] idx_spatial Index of the spatial location where the components are computed.
-     * @return Value of mu0J_perp contravariant components at the asked position.
-     */
-    KOKKOS_FUNCTION DVector<Tor1, Tor2, Tor3> get_mu0Jperp_contra(IdxSpatial idx_spatial) const
-    {
-        IdxB idx_B(idx_spatial);
-        double const inv_B_norm_point = 1. / m_B_norm(idx_B);
-        //--> mu0J_parallel = mu0J.vec_b
-        double const mu0Jparallel_contra_point = scalar_product(
-                                                         m_get_metric(idx_spatial),
-                                                         m_mu0J_contra(idx_spatial),
-                                                         m_B_contra(idx_spatial))
-                                                 * inv_B_norm_point;
-        //--> mu0J_perp.gradxi = mu0J.gradxi - mu0J_parallel * b.gradxi
-        DVector<Tor1, Tor2, Tor3> mu0Jperp_contra_point(
-                ddcHelper::get<Tor1>(m_mu0J_contra(idx_B)),
-                ddcHelper::get<Tor2>(m_mu0J_contra(idx_B))
-                        - mu0Jparallel_contra_point * ddcHelper::get<Tor2>(m_B_contra(idx_B))
-                                  * inv_B_norm_point,
-                ddcHelper::get<Tor3>(m_mu0J_contra(idx_B))
-                        - mu0Jparallel_contra_point * ddcHelper::get<Tor3>(m_B_contra(idx_B))
-                                  * inv_B_norm_point);
-
-        return mu0Jperp_contra_point;
-    }
-
-
     /**
      * @brief Computes Bstar_parallel for each species @f$ s @f$ as,
-     *  @f$\hatBparstar(x,\vpar) = \hatB(x) + 
-     *      \frac{\sqrt{\hatAs}}{\hatZs}\frac{\hatvGpars}{\hatB} \vecb\cdot\hatvecJ @f$
+     * B^{\star}_{\parallel s} = \boldsymbol{b} \cdot \boldsymbol{B}^\star_{s}
+     * where \boldsymbol{B}^\star_{s} = \boldsymbol{B} + \frac{\sqrt{\hatAs}}{\hatZs} v_\parallel \boldsymbol{\nabla} \times \boldsymbol{b}
      * @param[in] idx_Bstar Index where Bstar is computed.
      * @return Value of Bstar_parallel at asked position.
      */
@@ -130,19 +111,18 @@ public:
         double const hat_As = mass(idx_kinsp);
         double const vpar = ddc::coordinate(idx_vpar);
         double const B_norm_point = m_B_norm(idx_spatial);
-        double const coeff_mu0J = Kokkos::sqrt(hat_As) * vpar / (hat_Zs * B_norm_point);
-        double const mu0_vecb_cdot_vecJ_point = scalar_product(
-                                                        m_get_metric(idx_spatial),
-                                                        m_mu0J_contra(idx_spatial),
-                                                        m_B_contra(idx_spatial))
-                                                / m_B_norm(idx_spatial);
-        // Bstar_parallel = B + sqrt(As)/Zs * vpar/B * b.mu0 J
-        return B_norm_point + coeff_mu0J * mu0_vecb_cdot_vecJ_point;
+
+        // Compute coefficient: sqrt(\hatAs) * v_parallel / \hatZs
+        double const coeff = Kokkos::sqrt(hat_As) * vpar / hat_Zs;
+
+        // Bstar_parallel = b · B + (sqrt(\hatAs) * v_parallel / \hatZs) * b · curl(b)
+        return B_norm_point + coeff * m_b_dot_curlb(idx_spatial);
     }
 
 
     /**
      * @brief Computes the contravariant components of Bstar at a specific position
+     * \boldsymbol{B}^\star_{s} = \boldsymbol{B} + \frac{\sqrt{\hatAs}}{\hatZs} v_\parallel \boldsymbol{\nabla} \times \boldsymbol{b}
      * @param[in] idx_Bstar Index where Bstar is computed.
      * @return Value of Bstar contravariant components at asked position.
      */
@@ -154,20 +134,22 @@ public:
         double const hat_Zs = charge(idx_kinsp);
         double const hat_As = mass(idx_kinsp);
         double const vpar = ddc::coordinate(idx_vpar);
-        double const B_norm_point = m_B_norm(idx_B);
-        double const coeff_mu0J = Kokkos::sqrt(hat_As) * vpar / (hat_Zs * B_norm_point);
-        DVector<Tor1, Tor2, Tor3> mu0J_contra_point = m_mu0J_contra(idx_B);
+
+        // Compute coefficient: sqrt(\hatAs) * v_parallel / \hatZs
+        double const coeff = Kokkos::sqrt(hat_As) * vpar / hat_Zs;
+
         DVector<Tor1, Tor2, Tor3> Bstar_contra_point;
-        // Bstar_contra = B_contra + \sqrt(As)/Zs * vpar/B * mu0J_contra
+
+        // Bstar = B + (sqrt(\hatAs) * v_parallel / \hatZs) * curl(b)
         ddcHelper::get<Tor1>(Bstar_contra_point)
                 = ddcHelper::get<Tor1>(m_B_contra)(idx_B)
-                  + coeff_mu0J * ddcHelper::get<Tor1>(mu0J_contra_point);
+                  + coeff * ddcHelper::get<Tor1>(m_curlb_contra)(idx_B);
         ddcHelper::get<Tor2>(Bstar_contra_point)
                 = ddcHelper::get<Tor2>(m_B_contra)(idx_B)
-                  + coeff_mu0J * ddcHelper::get<Tor2>(mu0J_contra_point);
+                  + coeff * ddcHelper::get<Tor2>(m_curlb_contra)(idx_B);
         ddcHelper::get<Tor3>(Bstar_contra_point)
                 = ddcHelper::get<Tor3>(m_B_contra)(idx_B)
-                  + coeff_mu0J * ddcHelper::get<Tor3>(mu0J_contra_point);
+                  + coeff * ddcHelper::get<Tor3>(m_curlb_contra)(idx_B);
 
         return Bstar_contra_point;
     }

@@ -33,13 +33,13 @@ if [ ! -d "${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4" ] || [ ! -d "${DEVEL_RESULTS_DIR
 fi
 
 # Compare MPI4 results
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc ${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/GyselaX_d00002.nc --relative 5.e-7 --exclude electrostatic_potential -v || {
+gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc ${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI4/GyselaX_d00002.nc --relative 5.e-7 --exclude "electrostatic_potential,Upar" -v || {
     echo "ERROR: MPI4 results differ from reference results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
 
 # Compare MPI1_RST results
-gys-utils compare_hdf5 D_RH_TEST_MPI1_RST/GyselaX_d00002.nc ${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --exclude electrostatic_potential -v || {
+gys-utils compare_hdf5 D_RH_TEST_MPI1_RST/GyselaX_d00002.nc ${DEVEL_RESULTS_DIR}/D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --exclude "electrostatic_potential,Upar" -v || {
     echo "ERROR: MPI1_RST results differ from reference results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }

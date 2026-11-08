@@ -360,7 +360,8 @@ int main(int argc, char** argv)
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(magnetconfig_data.B_contra),
             get_const_field(magnetconfig_data.B_norm),
-            get_const_field(magnetconfig_data.curlB_contra));
+            get_const_field(magnetconfig_data.curlb_contra),
+            get_const_field(magnetconfig_data.b_dot_curlb));
 
     timers_init.log("Magnetic configuration", wtime_step);
 
@@ -436,7 +437,6 @@ int main(int argc, char** argv)
     // Initialisation of the advection field operators
     AdvecFieldVpar advection_field_vpar(
             mapping_data.mapping_tor3d_to_cartesian,
-            mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(magnetconfig_data.B_contra),
             get_const_field(mapping_data.jacobian),
             get_const_field(magnetconfig_data.gradB_cov),
@@ -444,15 +444,19 @@ int main(int argc, char** argv)
     AdvecFieldTor2D advection_field_tor2d(
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian,
-            get_const_field(magnetconfig_data.B_contra),
             get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(magnetconfig_data.curlB_perp_contra),
+            get_const_field(magnetconfig_data.B_norm),
             get_const_field(magnetconfig_data.gradB_cov),
             Bstars_op);
     AdvecFieldTor3 advection_field_tor3(
             mapping_data.mapping_tor3d_to_cartesian,
             mapping_data.get_metric_tor3d_to_cartesian,
-            get_const_field(magnetconfig_data.B_contra),
             get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(magnetconfig_data.curlB_perp_contra),
+            get_const_field(magnetconfig_data.B_norm),
             get_const_field(magnetconfig_data.gradB_cov),
             Bstars_op);
 
@@ -533,7 +537,8 @@ int main(int argc, char** argv)
             mapping_data.get_metric_tor3d_to_cartesian,
             get_const_field(magnetconfig_data.B_contra),
             get_const_field(B_norm_coll_alloc),
-            get_const_field(magnetconfig_data.curlB_contra));
+            get_const_field(magnetconfig_data.curlb_contra),
+            get_const_field(magnetconfig_data.b_dot_curlb));
     Bstars_coll_op(Bstars_coll);
 
     std::unique_ptr<CollisionConfigurationSpTor3DV2D const> collision_configuration;
