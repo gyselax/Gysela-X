@@ -1,0 +1,29 @@
+# Rosenbluth-Hinton collisional test - run nu* = 0.0
+#   local ion collisionality at r0 = 0.5 a (eps0 = 0.1000, q = 1.4)
+#   nu_ref/Omega_c,ref = 0.000000e+00   ->  nu_ii = 0.000000e+00 Omega_c,ref
+#   expected t_c = inf Omega_c,ref^-1 ; run length = 58251 Omega_c,ref^-1
+#   (15 segments of nbiter*deltat = 4000)
+Input:
+  initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
+  fdistribu_filename: GyselaX_fdistribu_d00000.nc  # File containing the distribution function of all kinetic species
+  max_runs: 50                                   # Maximum of restarts
+
+Collisions:
+  nbstep_coll: 1
+  interspecies: true
+  nu_ref: 0.0
+
+Gyroaverage:
+  nb_points: 0
+
+Algorithm:
+  deltat: 2.0
+  nbiter: 2000
+  separated_parallel_advection: false
+  flux_driven: false
+  poisson_solver: PolarSplineFEM
+
+Output:
+  dt_diag: 100.
+  dt_fdistribu: 1500.
+  timers_sync: true
