@@ -1,0 +1,788 @@
+0: ============================================================
+0: GyselaX Simulation - Version Information
+0: ============================================================
+0: Date: Mon Nov  9 10:07:16 2026
+0: Hostname: g1259
+0: User: malaboeuf
+0: MPI Processes: 8
+0: C++ Compiler: Clang 18.0.0
+0: Processor: x86_64
+0: 
+0: Git Branch: etiennemlb/subgys_bypass
+0: 
+0: Git Commits:
+0: - GyselaX: 1449ad1-dev
+0: - gyselalibxx: 38bbac9b1
+0: - gysela_magnet_conf: f62d25275b7695c78f95d7aca51cbe679a1ef8b1
+0: ============================================================
+7: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+7: [10:07:16][MPI 000007][MPI] *** info: Plugin loaded successfully
+4: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+4: [10:07:16][MPI 000004][MPI] *** info: Plugin loaded successfully
+1: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+1: [10:07:16][MPI 000001][MPI] *** info: Plugin loaded successfully
+5: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+5: [10:07:16][MPI 000005][MPI] *** info: Plugin loaded successfully
+2: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+2: [10:07:16][MPI 000002][MPI] *** info: Plugin loaded successfully
+6: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+6: [10:07:16][MPI 000006][MPI] *** info: Plugin loaded successfully
+3: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+3: [10:07:16][MPI 000003][MPI] *** info: Plugin loaded successfully
+0: [10:07:16][Decl'NetCDF] *** info: Plugin loaded successfully
+0: [10:07:16][MPI 000000][MPI] *** info: Plugin loaded successfully
+7: [10:07:16][MPI 000007][PDI] *** info: Initialization successful
+4: [10:07:16][MPI 000004][PDI] *** info: Initialization successful
+1: [10:07:16][MPI 000001][PDI] *** info: Initialization successful
+6: [10:07:16][MPI 000006][PDI] *** info: Initialization successful
+5: [10:07:16][MPI 000005][PDI] *** info: Initialization successful
+2: [10:07:16][MPI 000002][PDI] *** info: Initialization successful
+3: [10:07:16][MPI 000003][PDI] *** info: Initialization successful
+0: [10:07:16][MPI 000000][PDI] *** info: Initialization successful
+0: Input configuration file name: GyselaX_initconfig.nc
+0: Input fdistribu file name: GyselaX_fdistribu_d00000.nc
+0: Separated parallel advection: false
+0: Flux driven: false
+7: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+1: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+2: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+4: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+5: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+3: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+6: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+0: divB: min = -1.6318e-13, max = 1.27404e-13, max_abs = 1.6318e-13
+1: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+1: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+1: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+1: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+1: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+1: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+1: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+1: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+1: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+1: 
+1: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+1: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+1: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+1: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+1: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+1: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+1: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+1: [KOLIOP][DEBUG] hat_As.data() : 0x154c0889b100
+1: [KOLIOP][DEBUG] hat_Zs.data() : 0x154c0889c100
+1: [KOLIOP][DEBUG] mug.data() : 0x154c0889f100
+1: [KOLIOP][DEBUG] vparg.data() : 0x154c088a0100
+1: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x154c08897100
+1: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x154c08896100
+1: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x154c088a1100
+1: [KOLIOP][DEBUG] B_norm.data() : 0x154c0889d100
+1: [KOLIOP][DEBUG] Bstar_s.data() : 0x154bd6400100
+3: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+3: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+3: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+3: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+3: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+3: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+3: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+3: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+3: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+3: 
+3: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+3: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+3: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+3: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+3: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+3: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+3: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+3: [KOLIOP][DEBUG] hat_As.data() : 0x1476c149b100
+3: [KOLIOP][DEBUG] hat_Zs.data() : 0x1476c149c100
+3: [KOLIOP][DEBUG] mug.data() : 0x1476c149f100
+3: [KOLIOP][DEBUG] vparg.data() : 0x1476c14a0100
+3: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x1476c1497100
+3: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x1476c1496100
+3: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x1476c14a1100
+3: [KOLIOP][DEBUG] B_norm.data() : 0x1476c149d100
+3: [KOLIOP][DEBUG] Bstar_s.data() : 0x1476afc00100
+7: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+7: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+7: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+7: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+7: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+7: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+7: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+7: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+7: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+7: 
+7: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+7: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+7: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+7: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+7: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+7: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+7: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+7: [KOLIOP][DEBUG] hat_As.data() : 0x1538ad09b100
+7: [KOLIOP][DEBUG] hat_Zs.data() : 0x1538ad09c100
+7: [KOLIOP][DEBUG] mug.data() : 0x1538ad09f100
+7: [KOLIOP][DEBUG] vparg.data() : 0x1538ad0a0100
+7: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x1538ad097100
+7: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x1538ad096100
+7: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x1538ad0a1100
+7: [KOLIOP][DEBUG] B_norm.data() : 0x1538ad09d100
+7: [KOLIOP][DEBUG] Bstar_s.data() : 0x1538ac400100
+0: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+0: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+0: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+0: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+0: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+0: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+0: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+0: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+0: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+0: 
+0: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+0: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+0: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+0: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+0: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+0: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+0: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+0: [KOLIOP][DEBUG] hat_As.data() : 0x154c90e9b100
+0: [KOLIOP][DEBUG] hat_Zs.data() : 0x154c90e9c100
+0: [KOLIOP][DEBUG] mug.data() : 0x154c90e9f100
+0: [KOLIOP][DEBUG] vparg.data() : 0x154c90ea0100
+0: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x154c90e97100
+0: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x154c90e96100
+0: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x154c90ea1100
+0: [KOLIOP][DEBUG] B_norm.data() : 0x154c90e9d100
+0: [KOLIOP][DEBUG] Bstar_s.data() : 0x154c6c400100
+5: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+5: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+5: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+5: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+5: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+5: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+5: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+5: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+5: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+5: 
+5: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+5: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+5: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+5: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+5: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+5: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+5: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+5: [KOLIOP][DEBUG] hat_As.data() : 0x14ac48297100
+5: [KOLIOP][DEBUG] hat_Zs.data() : 0x14ac4829c100
+5: [KOLIOP][DEBUG] mug.data() : 0x14ac4829f100
+5: [KOLIOP][DEBUG] vparg.data() : 0x14ac482a0100
+5: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x14ac48296100
+5: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x14ac48299100
+5: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x14ac482a1100
+5: [KOLIOP][DEBUG] B_norm.data() : 0x14ac4829d100
+5: [KOLIOP][DEBUG] Bstar_s.data() : 0x14ac15e00100
+4: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+4: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+4: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+4: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+4: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+4: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+4: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+4: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+4: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+4: 
+4: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+4: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+4: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+4: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+4: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+4: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+4: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+4: [KOLIOP][DEBUG] hat_As.data() : 0x14ecee89b100
+4: [KOLIOP][DEBUG] hat_Zs.data() : 0x14ecee89c100
+4: [KOLIOP][DEBUG] mug.data() : 0x14ecee89f100
+4: [KOLIOP][DEBUG] vparg.data() : 0x14ecee8a0100
+4: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x14ecee897100
+4: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x14ecee896100
+4: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x14ecee8a1100
+4: [KOLIOP][DEBUG] B_norm.data() : 0x14ecee89d100
+4: [KOLIOP][DEBUG] Bstar_s.data() : 0x14ecdd000100
+2: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+2: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+2: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+2: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+2: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+2: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+2: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+2: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+2: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+2: 
+2: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+2: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+2: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+2: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+2: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+2: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+2: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+2: [KOLIOP][DEBUG] hat_As.data() : 0x1517ade9b100
+2: [KOLIOP][DEBUG] hat_Zs.data() : 0x1517ade9c100
+2: [KOLIOP][DEBUG] mug.data() : 0x1517ade9f100
+2: [KOLIOP][DEBUG] vparg.data() : 0x1517adea0100
+2: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x1517ade97100
+2: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x1517ade96100
+2: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x1517adea1100
+2: [KOLIOP][DEBUG] B_norm.data() : 0x1517ade9d100
+2: [KOLIOP][DEBUG] Bstar_s.data() : 0x15179c600100
+6: [KOLIOP][DEBUG] hat_As.data() == nullptr : 0
+6: [KOLIOP][DEBUG] hat_Zs.data() == nullptr : 0
+6: [KOLIOP][DEBUG] mug.data() == nullptr : 0
+6: [KOLIOP][DEBUG] vparg.data() == nullptr : 0
+6: [KOLIOP][DEBUG] coeff_intdmu.data() == nullptr : 0
+6: [KOLIOP][DEBUG] coeff_intdvpar.data() == nullptr : 0
+6: [KOLIOP][DEBUG] coeff_AD_r.data() == nullptr : 0
+6: [KOLIOP][DEBUG] B_norm.data() == nullptr : 0
+6: [KOLIOP][DEBUG] Bstar_s.data() == nullptr : 0
+6: 
+6: [KOLIOP][DEBUG] static_cast<uint64_t>(mu_extent) : 32
+6: [KOLIOP][DEBUG] static_cast<uint64_t>(vpar_extent) : 256
+6: [KOLIOP][DEBUG] static_cast<uint64_t>(tor1_extent) : 8
+6: [KOLIOP][DEBUG] static_cast<uint64_t>(tor2_extent) : 64
+6: [KOLIOP][DEBUG] static_cast<uint64_t>(tor3_extent) : 1
+6: [KOLIOP][DEBUG] static_cast<uint64_t>(species_extent) : 2
+6: [KOLIOP][DEBUG] static_cast<bool>(collision_interspecies) : 1
+6: [KOLIOP][DEBUG] hat_As.data() : 0x14adb769b100
+6: [KOLIOP][DEBUG] hat_Zs.data() : 0x14adb769c100
+6: [KOLIOP][DEBUG] mug.data() : 0x14adb769f100
+6: [KOLIOP][DEBUG] vparg.data() : 0x14adb76a0100
+6: [KOLIOP][DEBUG] coeff_intdmu.data() : 0x14adb7697100
+6: [KOLIOP][DEBUG] coeff_intdvpar.data() : 0x14adb7696100
+6: [KOLIOP][DEBUG] coeff_AD_r.data() : 0x14adb76a1100
+6: [KOLIOP][DEBUG] B_norm.data() : 0x14adb769d100
+6: [KOLIOP][DEBUG] Bstar_s.data() : 0x14adb6a00100
+7: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+7: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+7: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+7: [KOLIOP][DEBUG] Block count (for each species): 1
+3: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+3: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+3: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+3: [KOLIOP][DEBUG] Block count (for each species): 1
+0: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+0: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+0: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+0: [KOLIOP][DEBUG] Block count (for each species): 1
+2: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+2: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+2: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+2: [KOLIOP][DEBUG] Block count (for each species): 1
+1: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+1: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+1: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+1: [KOLIOP][DEBUG] Block count (for each species): 1
+5: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+5: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+5: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+5: [KOLIOP][DEBUG] Block count (for each species): 1
+4: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+4: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+4: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+4: [KOLIOP][DEBUG] Block count (for each species): 1
+6: [KOLIOP][DEBUG] current_tor1_block_extent: 8
+6: [KOLIOP][DEBUG] current_tor2_block_extent: 64
+6: [KOLIOP][DEBUG] current_tor3_block_extent: 1
+6: [KOLIOP][DEBUG] Block count (for each species): 1
+0:  ---> Save diagnostic 0 at iteration 0 for time 0
+0:  -----> Not distributed quantities 
+0: iter_run = 1 / 200 ; iter_simu = 1; time_simu = 2
+0: 1- Collision operator
+0: iter_run = 2 / 200 ; iter_simu = 2; time_simu = 4
+0: 2- Collision operator
+0: iter_run = 3 / 200 ; iter_simu = 3; time_simu = 6
+0: 3- Collision operator
+0: iter_run = 4 / 200 ; iter_simu = 4; time_simu = 8
+0: 4- Collision operator
+0: iter_run = 5 / 200 ; iter_simu = 5; time_simu = 10
+0: 5- Collision operator
+0: iter_run = 6 / 200 ; iter_simu = 6; time_simu = 12
+0: 6- Collision operator
+0: iter_run = 7 / 200 ; iter_simu = 7; time_simu = 14
+0: 7- Collision operator
+0: iter_run = 8 / 200 ; iter_simu = 8; time_simu = 16
+0: 8- Collision operator
+0: iter_run = 9 / 200 ; iter_simu = 9; time_simu = 18
+0: 9- Collision operator
+0: iter_run = 10 / 200 ; iter_simu = 10; time_simu = 20
+0: 10- Collision operator
+0: iter_run = 11 / 200 ; iter_simu = 11; time_simu = 22
+0: 11- Collision operator
+0: iter_run = 12 / 200 ; iter_simu = 12; time_simu = 24
+0: 12- Collision operator
+0: iter_run = 13 / 200 ; iter_simu = 13; time_simu = 26
+0: 13- Collision operator
+0: iter_run = 14 / 200 ; iter_simu = 14; time_simu = 28
+0: 14- Collision operator
+0: iter_run = 15 / 200 ; iter_simu = 15; time_simu = 30
+0: 15- Collision operator
+0: iter_run = 16 / 200 ; iter_simu = 16; time_simu = 32
+0: 16- Collision operator
+0: iter_run = 17 / 200 ; iter_simu = 17; time_simu = 34
+0: 17- Collision operator
+0: iter_run = 18 / 200 ; iter_simu = 18; time_simu = 36
+0: 18- Collision operator
+0: iter_run = 19 / 200 ; iter_simu = 19; time_simu = 38
+0: 19- Collision operator
+0: iter_run = 20 / 200 ; iter_simu = 20; time_simu = 40
+0: 20- Collision operator
+0: iter_run = 21 / 200 ; iter_simu = 21; time_simu = 42
+0: 21- Collision operator
+0: iter_run = 22 / 200 ; iter_simu = 22; time_simu = 44
+0: 22- Collision operator
+0: iter_run = 23 / 200 ; iter_simu = 23; time_simu = 46
+0: 23- Collision operator
+0: iter_run = 24 / 200 ; iter_simu = 24; time_simu = 48
+0: 24- Collision operator
+0: iter_run = 25 / 200 ; iter_simu = 25; time_simu = 50
+0: 25- Collision operator
+0: iter_run = 26 / 200 ; iter_simu = 26; time_simu = 52
+0: 26- Collision operator
+0: iter_run = 27 / 200 ; iter_simu = 27; time_simu = 54
+0: 27- Collision operator
+0: iter_run = 28 / 200 ; iter_simu = 28; time_simu = 56
+0: 28- Collision operator
+0: iter_run = 29 / 200 ; iter_simu = 29; time_simu = 58
+0: 29- Collision operator
+0: iter_run = 30 / 200 ; iter_simu = 30; time_simu = 60
+0: 30- Collision operator
+0: iter_run = 31 / 200 ; iter_simu = 31; time_simu = 62
+0: 31- Collision operator
+0: iter_run = 32 / 200 ; iter_simu = 32; time_simu = 64
+0: 32- Collision operator
+0: iter_run = 33 / 200 ; iter_simu = 33; time_simu = 66
+0: 33- Collision operator
+0: iter_run = 34 / 200 ; iter_simu = 34; time_simu = 68
+0: 34- Collision operator
+0: iter_run = 35 / 200 ; iter_simu = 35; time_simu = 70
+0: 35- Collision operator
+0: iter_run = 36 / 200 ; iter_simu = 36; time_simu = 72
+0: 36- Collision operator
+0: iter_run = 37 / 200 ; iter_simu = 37; time_simu = 74
+0: 37- Collision operator
+0: iter_run = 38 / 200 ; iter_simu = 38; time_simu = 76
+0: 38- Collision operator
+0: iter_run = 39 / 200 ; iter_simu = 39; time_simu = 78
+0: 39- Collision operator
+0: iter_run = 40 / 200 ; iter_simu = 40; time_simu = 80
+0: 40- Collision operator
+0: iter_run = 41 / 200 ; iter_simu = 41; time_simu = 82
+0: 41- Collision operator
+0: iter_run = 42 / 200 ; iter_simu = 42; time_simu = 84
+0: 42- Collision operator
+0: iter_run = 43 / 200 ; iter_simu = 43; time_simu = 86
+0: 43- Collision operator
+0: iter_run = 44 / 200 ; iter_simu = 44; time_simu = 88
+0: 44- Collision operator
+0: iter_run = 45 / 200 ; iter_simu = 45; time_simu = 90
+0: 45- Collision operator
+0: iter_run = 46 / 200 ; iter_simu = 46; time_simu = 92
+0: 46- Collision operator
+0: iter_run = 47 / 200 ; iter_simu = 47; time_simu = 94
+0: 47- Collision operator
+0: iter_run = 48 / 200 ; iter_simu = 48; time_simu = 96
+0: 48- Collision operator
+0: iter_run = 49 / 200 ; iter_simu = 49; time_simu = 98
+0: 49- Collision operator
+0: iter_run = 50 / 200 ; iter_simu = 50; time_simu = 100
+0: 50- Collision operator
+0:  ---> Save diagnostic 1 at iteration 50 for time 100
+0:  -----> Not distributed quantities 
+0: iter_run = 51 / 200 ; iter_simu = 51; time_simu = 102
+0: 51- Collision operator
+0: iter_run = 52 / 200 ; iter_simu = 52; time_simu = 104
+0: 52- Collision operator
+0: iter_run = 53 / 200 ; iter_simu = 53; time_simu = 106
+0: 53- Collision operator
+0: iter_run = 54 / 200 ; iter_simu = 54; time_simu = 108
+0: 54- Collision operator
+0: iter_run = 55 / 200 ; iter_simu = 55; time_simu = 110
+0: 55- Collision operator
+0: iter_run = 56 / 200 ; iter_simu = 56; time_simu = 112
+0: 56- Collision operator
+0: iter_run = 57 / 200 ; iter_simu = 57; time_simu = 114
+0: 57- Collision operator
+0: iter_run = 58 / 200 ; iter_simu = 58; time_simu = 116
+0: 58- Collision operator
+0: iter_run = 59 / 200 ; iter_simu = 59; time_simu = 118
+0: 59- Collision operator
+0: iter_run = 60 / 200 ; iter_simu = 60; time_simu = 120
+0: 60- Collision operator
+0: iter_run = 61 / 200 ; iter_simu = 61; time_simu = 122
+0: 61- Collision operator
+0: iter_run = 62 / 200 ; iter_simu = 62; time_simu = 124
+0: 62- Collision operator
+0: iter_run = 63 / 200 ; iter_simu = 63; time_simu = 126
+0: 63- Collision operator
+0: iter_run = 64 / 200 ; iter_simu = 64; time_simu = 128
+0: 64- Collision operator
+0: iter_run = 65 / 200 ; iter_simu = 65; time_simu = 130
+0: 65- Collision operator
+0: iter_run = 66 / 200 ; iter_simu = 66; time_simu = 132
+0: 66- Collision operator
+0: iter_run = 67 / 200 ; iter_simu = 67; time_simu = 134
+0: 67- Collision operator
+0: iter_run = 68 / 200 ; iter_simu = 68; time_simu = 136
+0: 68- Collision operator
+0: iter_run = 69 / 200 ; iter_simu = 69; time_simu = 138
+0: 69- Collision operator
+0: iter_run = 70 / 200 ; iter_simu = 70; time_simu = 140
+0: 70- Collision operator
+0: iter_run = 71 / 200 ; iter_simu = 71; time_simu = 142
+0: 71- Collision operator
+0: iter_run = 72 / 200 ; iter_simu = 72; time_simu = 144
+0: 72- Collision operator
+0: iter_run = 73 / 200 ; iter_simu = 73; time_simu = 146
+0: 73- Collision operator
+0: iter_run = 74 / 200 ; iter_simu = 74; time_simu = 148
+0: 74- Collision operator
+0: iter_run = 75 / 200 ; iter_simu = 75; time_simu = 150
+0: 75- Collision operator
+0: iter_run = 76 / 200 ; iter_simu = 76; time_simu = 152
+0: 76- Collision operator
+0: iter_run = 77 / 200 ; iter_simu = 77; time_simu = 154
+0: 77- Collision operator
+0: iter_run = 78 / 200 ; iter_simu = 78; time_simu = 156
+0: 78- Collision operator
+0: iter_run = 79 / 200 ; iter_simu = 79; time_simu = 158
+0: 79- Collision operator
+0: iter_run = 80 / 200 ; iter_simu = 80; time_simu = 160
+0: 80- Collision operator
+0: iter_run = 81 / 200 ; iter_simu = 81; time_simu = 162
+0: 81- Collision operator
+0: iter_run = 82 / 200 ; iter_simu = 82; time_simu = 164
+0: 82- Collision operator
+0: iter_run = 83 / 200 ; iter_simu = 83; time_simu = 166
+0: 83- Collision operator
+0: iter_run = 84 / 200 ; iter_simu = 84; time_simu = 168
+0: 84- Collision operator
+0: iter_run = 85 / 200 ; iter_simu = 85; time_simu = 170
+0: 85- Collision operator
+0: iter_run = 86 / 200 ; iter_simu = 86; time_simu = 172
+0: 86- Collision operator
+0: iter_run = 87 / 200 ; iter_simu = 87; time_simu = 174
+0: 87- Collision operator
+0: iter_run = 88 / 200 ; iter_simu = 88; time_simu = 176
+0: 88- Collision operator
+0: iter_run = 89 / 200 ; iter_simu = 89; time_simu = 178
+0: 89- Collision operator
+0: iter_run = 90 / 200 ; iter_simu = 90; time_simu = 180
+0: 90- Collision operator
+0: iter_run = 91 / 200 ; iter_simu = 91; time_simu = 182
+0: 91- Collision operator
+0: iter_run = 92 / 200 ; iter_simu = 92; time_simu = 184
+0: 92- Collision operator
+0: iter_run = 93 / 200 ; iter_simu = 93; time_simu = 186
+0: 93- Collision operator
+0: iter_run = 94 / 200 ; iter_simu = 94; time_simu = 188
+0: 94- Collision operator
+0: iter_run = 95 / 200 ; iter_simu = 95; time_simu = 190
+0: 95- Collision operator
+0: iter_run = 96 / 200 ; iter_simu = 96; time_simu = 192
+0: 96- Collision operator
+0: iter_run = 97 / 200 ; iter_simu = 97; time_simu = 194
+0: 97- Collision operator
+0: iter_run = 98 / 200 ; iter_simu = 98; time_simu = 196
+0: 98- Collision operator
+0: iter_run = 99 / 200 ; iter_simu = 99; time_simu = 198
+0: 99- Collision operator
+0: iter_run = 100 / 200 ; iter_simu = 100; time_simu = 200
+0: 100- Collision operator
+0:  ---> Save diagnostic 2 at iteration 100 for time 200
+0:  -----> Not distributed quantities 
+0: iter_run = 101 / 200 ; iter_simu = 101; time_simu = 202
+0: 101- Collision operator
+0: iter_run = 102 / 200 ; iter_simu = 102; time_simu = 204
+0: 102- Collision operator
+0: iter_run = 103 / 200 ; iter_simu = 103; time_simu = 206
+0: 103- Collision operator
+0: iter_run = 104 / 200 ; iter_simu = 104; time_simu = 208
+0: 104- Collision operator
+0: iter_run = 105 / 200 ; iter_simu = 105; time_simu = 210
+0: 105- Collision operator
+0: iter_run = 106 / 200 ; iter_simu = 106; time_simu = 212
+0: 106- Collision operator
+0: iter_run = 107 / 200 ; iter_simu = 107; time_simu = 214
+0: 107- Collision operator
+0: iter_run = 108 / 200 ; iter_simu = 108; time_simu = 216
+0: 108- Collision operator
+0: iter_run = 109 / 200 ; iter_simu = 109; time_simu = 218
+0: 109- Collision operator
+0: iter_run = 110 / 200 ; iter_simu = 110; time_simu = 220
+0: 110- Collision operator
+0: iter_run = 111 / 200 ; iter_simu = 111; time_simu = 222
+0: 111- Collision operator
+0: iter_run = 112 / 200 ; iter_simu = 112; time_simu = 224
+0: 112- Collision operator
+0: iter_run = 113 / 200 ; iter_simu = 113; time_simu = 226
+0: 113- Collision operator
+0: iter_run = 114 / 200 ; iter_simu = 114; time_simu = 228
+0: 114- Collision operator
+0: iter_run = 115 / 200 ; iter_simu = 115; time_simu = 230
+0: 115- Collision operator
+0: iter_run = 116 / 200 ; iter_simu = 116; time_simu = 232
+0: 116- Collision operator
+0: iter_run = 117 / 200 ; iter_simu = 117; time_simu = 234
+0: 117- Collision operator
+0: iter_run = 118 / 200 ; iter_simu = 118; time_simu = 236
+0: 118- Collision operator
+0: iter_run = 119 / 200 ; iter_simu = 119; time_simu = 238
+0: 119- Collision operator
+0: iter_run = 120 / 200 ; iter_simu = 120; time_simu = 240
+0: 120- Collision operator
+0: iter_run = 121 / 200 ; iter_simu = 121; time_simu = 242
+0: 121- Collision operator
+0: iter_run = 122 / 200 ; iter_simu = 122; time_simu = 244
+0: 122- Collision operator
+0: iter_run = 123 / 200 ; iter_simu = 123; time_simu = 246
+0: 123- Collision operator
+0: iter_run = 124 / 200 ; iter_simu = 124; time_simu = 248
+0: 124- Collision operator
+0: iter_run = 125 / 200 ; iter_simu = 125; time_simu = 250
+0: 125- Collision operator
+0: iter_run = 126 / 200 ; iter_simu = 126; time_simu = 252
+0: 126- Collision operator
+0: iter_run = 127 / 200 ; iter_simu = 127; time_simu = 254
+0: 127- Collision operator
+0: iter_run = 128 / 200 ; iter_simu = 128; time_simu = 256
+0: 128- Collision operator
+0: iter_run = 129 / 200 ; iter_simu = 129; time_simu = 258
+0: 129- Collision operator
+0: iter_run = 130 / 200 ; iter_simu = 130; time_simu = 260
+0: 130- Collision operator
+0: iter_run = 131 / 200 ; iter_simu = 131; time_simu = 262
+0: 131- Collision operator
+0: iter_run = 132 / 200 ; iter_simu = 132; time_simu = 264
+0: 132- Collision operator
+0: iter_run = 133 / 200 ; iter_simu = 133; time_simu = 266
+0: 133- Collision operator
+0: iter_run = 134 / 200 ; iter_simu = 134; time_simu = 268
+0: 134- Collision operator
+0: iter_run = 135 / 200 ; iter_simu = 135; time_simu = 270
+0: 135- Collision operator
+0: iter_run = 136 / 200 ; iter_simu = 136; time_simu = 272
+0: 136- Collision operator
+0: iter_run = 137 / 200 ; iter_simu = 137; time_simu = 274
+0: 137- Collision operator
+0: iter_run = 138 / 200 ; iter_simu = 138; time_simu = 276
+0: 138- Collision operator
+0: iter_run = 139 / 200 ; iter_simu = 139; time_simu = 278
+0: 139- Collision operator
+0: iter_run = 140 / 200 ; iter_simu = 140; time_simu = 280
+0: 140- Collision operator
+0: iter_run = 141 / 200 ; iter_simu = 141; time_simu = 282
+0: 141- Collision operator
+0: iter_run = 142 / 200 ; iter_simu = 142; time_simu = 284
+0: 142- Collision operator
+0: iter_run = 143 / 200 ; iter_simu = 143; time_simu = 286
+0: 143- Collision operator
+0: iter_run = 144 / 200 ; iter_simu = 144; time_simu = 288
+0: 144- Collision operator
+0: iter_run = 145 / 200 ; iter_simu = 145; time_simu = 290
+0: 145- Collision operator
+0: iter_run = 146 / 200 ; iter_simu = 146; time_simu = 292
+0: 146- Collision operator
+0: iter_run = 147 / 200 ; iter_simu = 147; time_simu = 294
+0: 147- Collision operator
+0: iter_run = 148 / 200 ; iter_simu = 148; time_simu = 296
+0: 148- Collision operator
+0: iter_run = 149 / 200 ; iter_simu = 149; time_simu = 298
+0: 149- Collision operator
+0: iter_run = 150 / 200 ; iter_simu = 150; time_simu = 300
+0: 150- Collision operator
+0:  ---> Save diagnostic 3 at iteration 150 for time 300
+0:  -----> Not distributed quantities 
+0: iter_run = 151 / 200 ; iter_simu = 151; time_simu = 302
+0: 151- Collision operator
+0: iter_run = 152 / 200 ; iter_simu = 152; time_simu = 304
+0: 152- Collision operator
+0: iter_run = 153 / 200 ; iter_simu = 153; time_simu = 306
+0: 153- Collision operator
+0: iter_run = 154 / 200 ; iter_simu = 154; time_simu = 308
+0: 154- Collision operator
+0: iter_run = 155 / 200 ; iter_simu = 155; time_simu = 310
+0: 155- Collision operator
+0: iter_run = 156 / 200 ; iter_simu = 156; time_simu = 312
+0: 156- Collision operator
+0: iter_run = 157 / 200 ; iter_simu = 157; time_simu = 314
+0: 157- Collision operator
+0: iter_run = 158 / 200 ; iter_simu = 158; time_simu = 316
+0: 158- Collision operator
+0: iter_run = 159 / 200 ; iter_simu = 159; time_simu = 318
+0: 159- Collision operator
+0: iter_run = 160 / 200 ; iter_simu = 160; time_simu = 320
+0: 160- Collision operator
+0: iter_run = 161 / 200 ; iter_simu = 161; time_simu = 322
+0: 161- Collision operator
+0: iter_run = 162 / 200 ; iter_simu = 162; time_simu = 324
+0: 162- Collision operator
+0: iter_run = 163 / 200 ; iter_simu = 163; time_simu = 326
+0: 163- Collision operator
+0: iter_run = 164 / 200 ; iter_simu = 164; time_simu = 328
+0: 164- Collision operator
+0: iter_run = 165 / 200 ; iter_simu = 165; time_simu = 330
+0: 165- Collision operator
+0: iter_run = 166 / 200 ; iter_simu = 166; time_simu = 332
+0: 166- Collision operator
+0: iter_run = 167 / 200 ; iter_simu = 167; time_simu = 334
+0: 167- Collision operator
+0: iter_run = 168 / 200 ; iter_simu = 168; time_simu = 336
+0: 168- Collision operator
+0: iter_run = 169 / 200 ; iter_simu = 169; time_simu = 338
+0: 169- Collision operator
+0: iter_run = 170 / 200 ; iter_simu = 170; time_simu = 340
+0: 170- Collision operator
+0: iter_run = 171 / 200 ; iter_simu = 171; time_simu = 342
+0: 171- Collision operator
+0: iter_run = 172 / 200 ; iter_simu = 172; time_simu = 344
+0: 172- Collision operator
+0: iter_run = 173 / 200 ; iter_simu = 173; time_simu = 346
+0: 173- Collision operator
+0: iter_run = 174 / 200 ; iter_simu = 174; time_simu = 348
+0: 174- Collision operator
+0: iter_run = 175 / 200 ; iter_simu = 175; time_simu = 350
+0: 175- Collision operator
+0: iter_run = 176 / 200 ; iter_simu = 176; time_simu = 352
+0: 176- Collision operator
+0: iter_run = 177 / 200 ; iter_simu = 177; time_simu = 354
+0: 177- Collision operator
+0: iter_run = 178 / 200 ; iter_simu = 178; time_simu = 356
+0: 178- Collision operator
+0: iter_run = 179 / 200 ; iter_simu = 179; time_simu = 358
+0: 179- Collision operator
+0: iter_run = 180 / 200 ; iter_simu = 180; time_simu = 360
+0: 180- Collision operator
+0: iter_run = 181 / 200 ; iter_simu = 181; time_simu = 362
+0: 181- Collision operator
+0: iter_run = 182 / 200 ; iter_simu = 182; time_simu = 364
+0: 182- Collision operator
+0: iter_run = 183 / 200 ; iter_simu = 183; time_simu = 366
+0: 183- Collision operator
+0: iter_run = 184 / 200 ; iter_simu = 184; time_simu = 368
+0: 184- Collision operator
+0: iter_run = 185 / 200 ; iter_simu = 185; time_simu = 370
+0: 185- Collision operator
+0: iter_run = 186 / 200 ; iter_simu = 186; time_simu = 372
+0: 186- Collision operator
+0: iter_run = 187 / 200 ; iter_simu = 187; time_simu = 374
+0: 187- Collision operator
+0: iter_run = 188 / 200 ; iter_simu = 188; time_simu = 376
+0: 188- Collision operator
+0: iter_run = 189 / 200 ; iter_simu = 189; time_simu = 378
+0: 189- Collision operator
+0: iter_run = 190 / 200 ; iter_simu = 190; time_simu = 380
+0: 190- Collision operator
+0: iter_run = 191 / 200 ; iter_simu = 191; time_simu = 382
+0: 191- Collision operator
+0: iter_run = 192 / 200 ; iter_simu = 192; time_simu = 384
+0: 192- Collision operator
+0: iter_run = 193 / 200 ; iter_simu = 193; time_simu = 386
+0: 193- Collision operator
+0: iter_run = 194 / 200 ; iter_simu = 194; time_simu = 388
+0: 194- Collision operator
+0: iter_run = 195 / 200 ; iter_simu = 195; time_simu = 390
+0: 195- Collision operator
+0: iter_run = 196 / 200 ; iter_simu = 196; time_simu = 392
+0: 196- Collision operator
+0: iter_run = 197 / 200 ; iter_simu = 197; time_simu = 394
+0: 197- Collision operator
+0: iter_run = 198 / 200 ; iter_simu = 198; time_simu = 396
+0: 198- Collision operator
+0: iter_run = 199 / 200 ; iter_simu = 199; time_simu = 398
+0: 199- Collision operator
+0: iter_run = 200 / 200 ; iter_simu = 200; time_simu = 400
+0: 200- Collision operator
+0:  ---> Save diagnostic 4 at iteration 200 for time 400
+0:  -----> Not distributed quantities 
+0:  ---> Save distribution function at iteration 200 for time 400
+0: ============================================================
+0: Time for initialisation = 7.88399 s
+0:  - Fluid moments             = 0.000172845 s
+0:  - Collisions                = 0.0251702 s
+0:  - Vlasov solver             = 0.00145753 s
+0:  - QN equation               = 0.0620426 s
+0:     | solver_rhs                = 0.000365308 s
+0:     | solver_lhs                = 0.0616739 s
+0:  - Distribution functions    = 0.0459087 s
+0:  - Diagnostics               = 3.607e-06 s
+0:  - Magnetic configuration    = 7.7491 s
+0: Time for timestepper = 35.7484 s
+0:  - Collisions                = 6.23354 s
+0:  - Vlasov equation           = 20.5108 s
+0:     | advection 2D              = 10.7647 s
+0:     | advection coeffs (2D)     = 0.542026 s
+0:     | advection coeffs (vpar)   = 0.510421 s
+0:     | advection vpar            = 2.84285 s
+0:     | MPI transposition         = 5.66608 s
+0:  - Copy of f                 = 0.12818 s
+0:  - QN equation               = 8.8759 s
+0:     | gradient Phi              = 2.64714 s
+0:     | solve                     = 4.34093 s
+0:     | RHS                       = 1.8741 s
+0: Time for diagnostics = 0.70266 s
+0:  - Checkpointing             = 0.661906 s
+0:     | file writing              = 0.64989 s
+0:     | GPU-CPU transfers         = 0.0120109 s
+0:  - Moments                   = 0.0407544 s
+0:     | file writing              = 0.0236148 s
+0:     | GPU-CPU transfers         = 0.00124441 s
+0:     | computation               = 0.0155261 s
+0: ============================================================
+0: Total runtime = 44.3351 s
+0: ============================================================
+1: [10:08:00][MPI 000001][PDI] *** info: Finalization
+3: [10:08:00][MPI 000003][PDI] *** info: Finalization
+2: [10:08:00][MPI 000002][PDI] *** info: Finalization
+6: [10:08:00][MPI 000006][PDI] *** info: Finalization
+7: [10:08:00][MPI 000007][PDI] *** info: Finalization
+5: [10:08:00][MPI 000005][PDI] *** info: Finalization
+4: [10:08:00][MPI 000004][PDI] *** info: Finalization
+0: [10:08:00][MPI 000000][PDI] *** info: Finalization
+0: --> Figure saved: poloidal_CS_Jacobian_determinant.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_11.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_12.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_13.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_21.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_22.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_23.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_31.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_32.png
+0: --> Figure saved: poloidal_CS_CovariantMetricTensor_33.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_11.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_12.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_13.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_21.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_22.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_23.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_31.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_32.png
+0: --> Figure saved: poloidal_CS_ContravariantMetricTensor_33.png
+0: --> Figure saved: poloidal_CS_B_contra_rho.png
+0: --> Figure saved: poloidal_CS_B_contra_theta.png
+0: --> Figure saved: poloidal_CS_B_contra_phi.png
+0: --> Saved to NetCDF: GyselaX_B_contra_rho.nc
+0: --> Saved to NetCDF: GyselaX_B_contra_theta.nc
+0: --> Saved to NetCDF: GyselaX_B_contra_phi.nc
+4: [10:08:00][MPI 000004][MPI] *** info: Closing plugin
+4: [10:08:00][MPI 000004][Decl'NetCDF] *** info: Closing plugin
+5: [10:08:00][MPI 000005][MPI] *** info: Closing plugin
+5: [10:08:00][MPI 000005][Decl'NetCDF] *** info: Closing plugin
+3: [10:08:00][MPI 000003][MPI] *** info: Closing plugin
+3: [10:08:00][MPI 000003][Decl'NetCDF] *** info: Closing plugin
+7: [10:08:00][MPI 000007][MPI] *** info: Closing plugin
+7: [10:08:00][MPI 000007][Decl'NetCDF] *** info: Closing plugin
+2: [10:08:00][MPI 000002][MPI] *** info: Closing plugin
+2: [10:08:00][MPI 000002][Decl'NetCDF] *** info: Closing plugin
+6: [10:08:00][MPI 000006][MPI] *** info: Closing plugin
+6: [10:08:00][MPI 000006][Decl'NetCDF] *** info: Closing plugin
+1: [10:08:00][MPI 000001][MPI] *** info: Closing plugin
+1: [10:08:00][MPI 000001][Decl'NetCDF] *** info: Closing plugin
+0: [10:08:01][MPI 000000][MPI] *** info: Closing plugin
+0: [10:08:01][MPI 000000][Decl'NetCDF] *** info: Closing plugin

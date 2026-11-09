@@ -17,6 +17,9 @@ BINDING_SCRIPT="${PWD}/embind"
 
 cd -- "${CASE_RESULT_DIRECTORY}"
 
+export KOLIOP_DEBUG_PrepareBlockPosition=""
+export KOLIOP_DEBUG_koliop_Create=""
+
 export MPICH_GPU_SUPPORT_ENABLED="1"
 # export MPICH_ALLTOALL_SYNC_FREQ="2"
 export MPICH_OFI_CXI_COUNTER_REPORT="2"
