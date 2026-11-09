@@ -5,12 +5,12 @@
 #SBATCH --nodes=1
 #SBATCH --exclusive
 #SBATCH --output=%A.out
-#SBATCH --time=00:30:00
+#SBATCH --time=01:00:00
 #SBATCH --gpu-srange=800-1700
 
 set -eu
 
-# srun -- /opt/rocm-6.2.1/bin/rocm-smi -r
+srun -- /opt/rocm-6.2.1/bin/rocm-smi -r
 
 source environment.sh
 BINDING_SCRIPT="${PWD}/embind"
@@ -49,6 +49,11 @@ ldd -- "${CASE_INTEGRATOR_BINARY}" >"${SLURM_JOB_ID}.ldd"
 sha256sum -- "$(realpath -- ${CASE_INTEGRATOR_BINARY})" \
     "$(realpath -- ${CASE_INTEGRATOR_CONFIGURATION})" \
     "$(realpath -- ${CASE_DIAGNOSTICS_CONFIGURATION})" >"${SLURM_JOB_ID}.hash"
+
+echo "Integrator binary:        '${CASE_INTEGRATOR_BINARY}'"
+echo "Integrator configuration: '${CASE_INTEGRATOR_CONFIGURATION}'"
+echo "Diagnostic configuration: '${CASE_DIAGNOSTICS_CONFIGURATION}'"
+echo "Results directory:        '${CASE_RESULT_DIRECTORY}'"
 
 export BINDING_VARIANT="Adastra_MI250_8TasksWith8ThreadsAnd1GPU"
 srun --ntasks-per-node=8 --cpu-bind=none --mem-bind=none --label \
