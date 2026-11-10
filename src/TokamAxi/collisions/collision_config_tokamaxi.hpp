@@ -38,7 +38,7 @@ public:
     /**
      * @brief Phi grid.
      */
-    using GridPhiType = detail::InternalSpoofGridPhi;
+    using GridPhiType = detail::InternalSpoofGridTor3;
     /**
      * @brief Sp grid.
      */
@@ -77,7 +77,6 @@ public:
      */
     using CollisionConfigurationDataType = detail::CollisionConfigurationData<
             IdxRangeDistributionFunctionType,
-            GridSpType,
             GridPhiType,
             GridRType,
             GridThetaType,
