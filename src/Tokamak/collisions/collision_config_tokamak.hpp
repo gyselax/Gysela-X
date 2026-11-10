@@ -76,7 +76,6 @@ public:
      */
     using CollisionConfigurationDataType = detail::CollisionConfigurationData<
             IdxRangeDistributionFunctionType,
-            GridSpType,
             GridPhiType,
             GridRType,
             GridThetaType,
