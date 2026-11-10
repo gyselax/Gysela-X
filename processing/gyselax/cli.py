@@ -22,6 +22,10 @@ from argparse import ArgumentParser
 
 from gyselax.diagnostics.compare_slice import main as compare_main
 from gyselax.diagnostics.compare_slice import setup_compare_slice_parser
+from gyselax.diagnostics.conservation import main as conservation_main
+from gyselax.diagnostics.conservation import setup_conservation_parser
+from gyselax.diagnostics.conservation_2d import main as conservation_2d_main
+from gyselax.diagnostics.conservation_2d import setup_conservation_2d_parser
 from gyselax.diagnostics.copy_to_hdf5 import main as copy_to_hdf5_main
 from gyselax.diagnostics.copy_to_hdf5 import setup_copy_to_hdf5_parser
 from gyselax.diagnostics.copy_to_netcdf import main as copy_to_netcdf_main
@@ -30,10 +34,6 @@ from gyselax.diagnostics.extract_slice import main as extract_main
 from gyselax.diagnostics.extract_slice import setup_extract_slice_parser
 from gyselax.diagnostics.GAM_dynamics import main as GAM_dynamics_main
 from gyselax.diagnostics.GAM_dynamics import setup_GAM_dynamics_parser
-from gyselax.diagnostics.conservation import setup_conservation_parser
-from gyselax.diagnostics.conservation import main as conservation_main
-from gyselax.diagnostics.conservation_2d import setup_conservation_2d_parser
-from gyselax.diagnostics.conservation_2d import main as conservation_2d_main
 from gyselax.initialisation.gyselaX_init import main as init_main
 from gyselax.initialisation.gyselaX_init import setup_init_parser
 from gyselax.utils.compare_f90 import main as compare_f90_main
