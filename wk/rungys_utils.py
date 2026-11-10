@@ -192,6 +192,9 @@ def prepare_restart_files(execfile, run_yaml, resudir, init_args):
     elif init_args.is_dir():
         initdir = init_args.resolve()
         print(f"Initialisation from directory: {initdir}")
+    else:
+        print(f" -->> Error: {init_args} is neither an INIT_YAML file nor a folder.", file=sys.stderr)
+        sys.exit(1)
 
     # Find the last Gysela files contained in initdir folder and copy them in resudir folder if initdir and resudir are not the same
     [gysinitconfig_file, gysfdistribu_lastfile] = find_restart_files(initdir, IOfile_suffix)

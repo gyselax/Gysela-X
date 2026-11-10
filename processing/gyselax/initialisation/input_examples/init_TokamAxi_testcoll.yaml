@@ -18,9 +18,10 @@ Geometry:
   aspect_ratio : 4.0  # major radius / minor radius
   kappa : 1.2         # Elongation
   delta : 0.3         # Triangularity
-  option : "parabolic" # profile option for q profile
-  q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
-  qa : 2.0            # safety factor at the edge (parabolic profile)
+  q_profile:
+    type: parabolic   # profile option for q profile
+    q0 : 1.0            # safety factor on the magnetic axis (parabolic profile)
+    qa : 2.0            # safety factor at the edge (parabolic profile)
   beta : 0.001        # beta = p*mu0 / B**2
   Shafranov_shift : True # Shafranov shift activation
   thetastar : False   # Use thetastar (straight-field-line) coordinates. Not supported with gvec.
@@ -29,13 +30,21 @@ SpeciesInfo:
   - name: 'electron'
     charge: -1.
     mass: 0.0005
-    N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
-    T_min : 0.5      # minimum temperature, assuming a parabolic decreasing profile
+    density_profile:
+      type: parabolic
+      N_min: 0.2   # minimum density, assuming a parabolic decreasing profile
+    temperature_profile:
+      type: parabolic
+      T_min: 0.5   # minimum temperature, assuming a parabolic decreasing profile
   - name: 'ion'
     charge: 1.
     mass: 1.
-    N_min : 0.2      # minimum density, assuming a parabolic decreasing profile
-    T_min : 0.6      # minimum temperature, assuming a parabolic decreasing profile 
+    density_profile:
+      type: parabolic
+      N_min: 0.2   # minimum density, assuming a parabolic decreasing profile
+    temperature_profile:
+      type: parabolic
+      T_min: 0.6   # minimum temperature, assuming a parabolic decreasing profile
 
 Electric_perturbation:
   amplitude: 1.0
