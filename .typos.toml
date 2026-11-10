@@ -9,6 +9,7 @@ extend-ignore-re = ["capitalize()",
                     "gko_exec->\\S*",
                     "on_finalize:",
                     "colors.Normalize",
+                    "colors.CenteredNorm",
                     "spack concretize",
                     "'center left'",
                     "'center right'",
@@ -18,7 +19,7 @@ extend-ignore-re = ["capitalize()",
                     "compute-sanitizer",
                     "minimize_tol",
                     "init_fromBConly",
-                    "MinimizerType"
+                    "MinimizerType",
                     ]
 extend-ignore-identifiers-re = [
     "Comput. Phys. Commun.",
