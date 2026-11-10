@@ -146,7 +146,7 @@ def main(args=None):
         im = []
 
         fig, ax = plt.subplots(1, 3, figsize=(12, 4))
-        im.append(ax[0].pcolormesh(R_coord, Z_coord, dndt_rtheta_species, cmap="RdYlBu", norm=colors.CenteredNorm()))
+        im.append(ax[0].pcolormesh(R_coord, Z_coord, dndt_rtheta_species, cmap="RdYlBu", norm=colors.CentredNorm()))
         ax[0].set_xlabel("$R$")
         ax[0].set_ylabel("$Z$")
         ax[0].set_title(r"$\left<\frac{\partial n}{\partial t}\right>_t$")
@@ -154,14 +154,14 @@ def main(args=None):
         fig.colorbar(im[0], ax=ax[0])
 
         im.append(
-            ax[1].pcolormesh(R_coord, Z_coord, -divflux_rtheta_species, cmap="RdYlBu", norm=colors.CenteredNorm())
+            ax[1].pcolormesh(R_coord, Z_coord, -divflux_rtheta_species, cmap="RdYlBu", norm=colors.CentredNorm())
         )
         ax[1].set_xlabel("$R$")
         ax[1].set_title(r"$-\left<\nabla \cdot \Gamma\right>_t$")
         ax[1].set_aspect("equal", adjustable="box")
         fig.colorbar(im[1], ax=ax[1])
 
-        im.append(ax[2].pcolormesh(R_coord, Z_coord, bilan_rtheta_species, cmap="RdYlBu", norm=colors.CenteredNorm()))
+        im.append(ax[2].pcolormesh(R_coord, Z_coord, bilan_rtheta_species, cmap="RdYlBu", norm=colors.CentredNorm()))
         ax[2].set_xlabel("$R$")
         ax[2].set_title(r"$\left<\frac{\partial n}{\partial t} + \nabla \cdot \Gamma\right>_t$")
         ax[2].set_aspect("equal", adjustable="box")
@@ -204,7 +204,7 @@ def main(args=None):
             Z_coord,
             -divflux_rthetat.sel(time_diags=args.tend, species=i),
             cmap="RdYlBu",
-            norm=colors.CenteredNorm(),
+            norm=colors.CentredNorm(),
         )
         ax.quiver(
             R_coord.sel(tor1=slice(args.rmin, args.rmax, tor1_step), tor2=slice(0, 2 * np.pi, tor2_step)),
