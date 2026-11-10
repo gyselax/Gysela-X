@@ -215,7 +215,7 @@ def main(args=None):
         )
         ax.set_xlabel("$R$")
         ax.set_ylabel("$Z$")
-        ax.set_title("Species%d flux vector field at time %.2f" % (i, args.tend))
+        ax.set_title(f"Species{i} flux vector field at time {args.tend:.2f}")
         ax.set_aspect("equal", adjustable="box")
 
         fig_name = "fig_flux_vector_species" + str(i) + ".png"
