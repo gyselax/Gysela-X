@@ -11,6 +11,7 @@ Created on 2023-11-17
 @author (GVEC-adaption): P.Krah
 """
 
+import json
 import time
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from gysmc import CulhamMagnetConfig, GvecMagnetConfig, PressureProfile, QProfil
 from yaml.loader import SafeLoader
 
 import gyselax.utils.function_utils as fut
+import gyselax.utils.init_profile as init_prof_n_T
 import gyselax.utils.math_utils as mut
 
 
@@ -104,61 +106,136 @@ def init_species_info(dic_species_info):
     """
     Initialise species information from configuration dictionary.
 
-    Parameters:
-    -----------
-    dic_species_info : list
-        List of dictionaries containing species information with keys:
-        'mass', 'charge', 'N_min', 'T_min', 'name'
+    Numeric species properties (masses, charges) are stored as (species,)
+    variables. The density and temperature profile settings of each species
+    are validated and stored as JSON strings in the attributes
+    "density_profiles" and "temperature_profiles" (one dict per species,
+    in species order). Read them back with
+        json.loads(ds.attrs["density_profiles"])[isp]
 
-    Returns:
-    --------
-    xarray.Dataset
-        Dataset containing species information with masses, charges,
-        minimum densities and temperatures
+    Available profile types and their keys:
+        parabolic      : N_min (density) / T_min (temperature)
+        sech2_gradient : rpeak, kappa, deltar
+
+    Remark: this part
     """
+    required_keys = {
+        "parabolic": {"density": {"N_min"}, "temperature": {"T_min"}},
+        "sech2_gradient": {"density": {"rpeak", "kappa", "deltar"}, "temperature": {"rpeak", "kappa", "deltar"}},
+    }
+
     ispecies = np.arange(len(dic_species_info), dtype=np.int64)
     ds = xr.Dataset(coords={"species": ispecies})
-    for key, attr in [("mass", "masses"), ("charge", "charges"), ("N_min", "Ns_min"), ("T_min", "Ts_min")]:
+
+    ds["names"] = ("species", np.array([spec["name"] for spec in dic_species_info]))
+
+    for key, attr in [("mass", "masses"), ("charge", "charges")]:
         ds[attr] = ("species", np.array([spec[key] for spec in dic_species_info]))
+
+    for quantity in ("density", "temperature"):
+        block = f"{quantity}_profile"
+        profiles = []
+        for spec in dic_species_info:
+            where = f"Species '{spec['name']}', {block}"
+            if block not in spec:
+                raise KeyError(f"{where}: block is missing")
+            profile = spec[block]
+            ptype = profile.get("type")
+            if ptype not in required_keys:
+                raise ValueError(f"{where}: type = {ptype!r}, expected one of " f"{list(required_keys)}")
+            expected = required_keys[ptype][quantity]
+            given = set(profile) - {"type"}
+            missing, unknown = expected - given, given - expected
+            if missing:
+                raise ValueError(f"{where}: type '{ptype}' requires {sorted(expected)}; " f"missing {sorted(missing)}")
+            if unknown:
+                print(f"Note: {where}: keys {sorted(unknown)} are ignored by type '{ptype}'")
+            profiles.append({"type": ptype, **{k: float(profile[k]) for k in expected}})
+        ds.attrs[f"{quantity}_profiles"] = json.dumps(profiles)
+
     return ds
 
 
-def init_fluidmoments(ds_species_info, tor1_values, tor2_values, tor3_values=None, chunks=None):
+def init_fluidmoments(
+    ds_species_info, tor1_values, tor2_values, tor3_values=None, chunks=None, rhostar=None, aspect_ratio=None
+):
     """
     Initialisation of the fluid moments
 
     Parameters:
     -----------
+    ds_species_info : xarray.Dataset
+        Dataset built by init_species_info. The attributes "density_profiles"
+        and "temperature_profiles" hold, as JSON strings, one profile setting
+        per species:
+            {"type": "parabolic", "N_min" or "T_min": value}
+            {"type": "sech2_gradient", "rpeak": ..., "kappa": ..., "deltar": ...}
     tor1_values : array-like
-        Values for the tor1 coordinate
+        Values for the tor1 coordinate (r/a)
     tor2_values : array-like
         Values for the tor2 coordinate
     tor3_values : array-like or None
         Values for the tor3 coordinate. If None, creates 2D arrays (species, tor1, tor2).
         If provided, creates 3D arrays (species, tor1, tor2, tor3).
-    ds_species_info : xarray.Dataset
-        Dataset containing species information
+    chunks : dict or None
+        Dask chunks per dimension
+    rhostar, aspect_ratio : float or None
+        Geometry parameters, required if any profile has type sech2_gradient
     """
 
-    def _chunk_array(da, chunk_dict):
-        relevant_chunks = {k: v for k, v in chunk_dict.items() if k in da.dims}
-        return da.chunk(relevant_chunks)
+    def _chunk_array(arr, chunk_dict):
+        relevant_chunks = {k: v for k, v in chunk_dict.items() if k in arr.dims}
+        return arr.chunk(relevant_chunks)
 
     if chunks is None:
         chunks = {"species": "auto", "tor1": "auto", "tor2": "auto"}
 
+    species = ds_species_info.coords["species"].values
+    names = ds_species_info["names"].values
+    nspecies = ds_species_info.sizes["species"]
+    tor1_values = np.asarray(tor1_values)
     dr_tor1 = xr.DataArray(tor1_values, coords=[tor1_values], dims=["tor1"])
 
+    # [HBE]: I don't know if using json is the best choice to organise the
+    #           input profiles
+    profiles = {
+        "density": json.loads(ds_species_info.attrs["density_profiles"]),
+        "temperature": json.loads(ds_species_info.attrs["temperature_profiles"]),
+    }
+    min_key = {"density": "N_min", "temperature": "T_min"}
+
     # Initialise the density (N) and temperature (T) profiles for each species
-    density_da = fut.parabolic_prof(1.0, ds_species_info["Ns_min"], dr_tor1)
-    temp_da = fut.parabolic_prof(1.0, ds_species_info["Ts_min"], dr_tor1)
+    radial = {quantity: np.empty((nspecies, len(tor1_values))) for quantity in profiles}
+
+    for quantity, quantity_profiles in profiles.items():
+        for isp, prof in enumerate(quantity_profiles):
+            if prof["type"] == "parabolic":
+                radial[quantity][isp] = fut.parabolic_prof(1.0, prof[min_key[quantity]], dr_tor1).values
+            elif prof["type"] == "sech2_gradient":
+                if rhostar is None or aspect_ratio is None:
+                    raise ValueError("rhostar and aspect_ratio are required for sech2_gradient profiles")
+                ns0, Ts0 = init_prof_n_T.radial_profiles_choice1(
+                    tor1_values,
+                    kappa_ns0=prof["kappa"],
+                    deltar_ns0=prof["deltar"],
+                    kappa_Ts0=prof["kappa"],
+                    deltar_Ts0=prof["deltar"],
+                    rhostar=rhostar,
+                    aspect_ratio=aspect_ratio,
+                    rpeak=prof["rpeak"],
+                )
+                radial[quantity][isp] = ns0 if quantity == "density" else Ts0
+            else:
+                raise ValueError(f"Species '{names[isp]}', {quantity}_profile: unknown type {prof['type']!r}")
+
+    radial_coords = {"species": species, "tor1": tor1_values}
+    density_da = xr.DataArray(radial["density"], dims=("species", "tor1"), coords=radial_coords)
+    temp_da = xr.DataArray(radial["temperature"], dims=("species", "tor1"), coords=radial_coords)
 
     density_da = density_da.chunk({"tor1": chunks.get("tor1", "auto")})
     temp_da = temp_da.chunk({"tor1": chunks.get("tor1", "auto")})
 
-    nspecies = ds_species_info.sizes["species"]
-
-    coords = {"species": ds_species_info.coords["species"].values, "tor1": tor1_values, "tor2": tor2_values}
+    coords = {"species": species, "tor1": tor1_values, "tor2": tor2_values}
     dims = ["species", "tor1", "tor2"]
     shape = [nspecies, len(tor1_values), len(tor2_values)]
 
@@ -281,6 +358,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             ds_mesh.coords["tor2"].values,
             ds_mesh.coords.get("tor3", None) if stellarator else None,
             chunks=chunks,
+            rhostar=dic_geom["rhostar"],
+            aspect_ratio=dic_geom["aspect_ratio"],
         )
 
         end_time = time.time()
@@ -291,13 +370,15 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
 
             rmax = np.max(ds_mesh.coords["tor1"].values)
             q_profile = QProfile(
-                option=dic_geom["option"],
-                q_param1=dic_geom["q0"],
-                q_param2=dic_geom["qa"] - dic_geom["q0"],
+                option=dic_geom["q_profile"]["type"],
+                q_param1=dic_geom["q_profile"]["q0"],
+                q_param2=dic_geom["q_profile"]["qa"] - dic_geom["q_profile"]["q0"],
                 q_param3=2,
                 rmax=rmax,
             )
-            ds_radialprofiles = init_radialprofiles(dic_geom["q0"], dic_geom["qa"], ds_fluidmoments)
+            ds_radialprofiles = init_radialprofiles(
+                dic_geom["q_profile"]["q0"], dic_geom["q_profile"]["qa"], ds_fluidmoments
+            )
             pressure_profile = PressureProfile.from_ds_radialprofiles(ds_radialprofiles)
             culhammc = CulhamMagnetConfig(
                 major_radius=dic_geom["R0"],
@@ -353,14 +434,16 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
                     )
                 rmax = np.max(ds_mesh.coords["tor1"].values)
                 q_profile = QProfile(
-                    option=dic_geom["option"],
-                    q_param1=dic_geom["q0"],
-                    q_param2=dic_geom["qa"] - dic_geom["q0"],
+                    option=dic_geom["q_profile"]["type"],
+                    q_param1=dic_geom["q_profile"]["q0"],
+                    q_param2=dic_geom["q_profile"]["qa"] - dic_geom["q_profile"]["q0"],
                     q_param3=2,
                     rmax=rmax,
                     number_radial_points=number_radial_points_gvec,
                 )
-                ds_radialprofiles = init_radialprofiles(dic_geom["q0"], dic_geom["qa"], ds_fluidmoments)
+                ds_radialprofiles = init_radialprofiles(
+                    dic_geom["q_profile"]["q0"], dic_geom["q_profile"]["qa"], ds_fluidmoments
+                )
                 pressure_profile = PressureProfile.from_ds_radialprofiles(ds_radialprofiles)
                 gvecmc = GvecMagnetConfig(
                     major_radius=dic_geom["R0"],
