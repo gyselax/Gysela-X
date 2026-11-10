@@ -74,14 +74,14 @@ source ./bin/load_environment.sh || {
     echo "Failed to load environment"
     exit 1
 }
-if [ ! -d "build" ]; then
-    # --> Generate build system with CMake and build
-    cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/$GX_ARCH/toolchain.cmake || {
+# --> Generate build system with CMake and build
+if [ ! -d "build-dbg" ]; then
+    cmake -S . -B build-dbg -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake || {
         echo "CMake configuration failed"
         exit 1
     }
 fi
-cmake --build build --target $SIMULATION_TYPE -j 32 || {
+cmake --build  build-dbg --target $SIMULATION_TYPE -j 32 || {
     echo "Build failed"
     exit 1
 }
@@ -109,7 +109,7 @@ fi
 
 "$GYSGIT_DIR/tests/${SIMULATION_CASE}/${RUN_SCRIPT}" \
     "$GYSGIT_DIR" \
-    "$GYSGIT_DIR/build/simulations/${SIMULATION_TYPE}/${SIMULATION_TYPE}" \
+    "$GYSGIT_DIR/build-dbg/simulations/${SIMULATION_TYPE}/${SIMULATION_TYPE}" \
     "python3" \
     "$SIMU_DIR"
 

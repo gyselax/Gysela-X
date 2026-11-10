@@ -274,7 +274,7 @@ public:
         DVector<Tor1_cov, Tor2_cov, Tor3_cov> const gradB_cov_point = m_gradB_cov(idx_B);
         double const B_norm_point = m_B_norm(idx_B);
         double const Bstar_parallel_point = m_Bstar_op.get_Bstar_parallel(idx_Bstar);
-        double const curlB_perp_contra_point = m_curlB_perp_contra(idx_B);
+        DVector<Tor1, Tor2, Tor3> const curlB_perp_contra_point = m_curlB_perp_contra(idx_B);
         double const jacobian_point = m_jacobian(idx_B);
 
         return compute_vms_gradtor3d(
