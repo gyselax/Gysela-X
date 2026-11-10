@@ -29,6 +29,11 @@ types:
     subtype: double
     size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
 
+  sptor3D_double: &sptor3D_double
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor3_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+
 metadata:
   initconfig_filename_size: size_t
   initconfig_filename: {type: array, subtype: char, size: "$initconfig_filename_size"}
@@ -288,15 +293,17 @@ plugins:
           type: int64
         time_diag:
           type: double
+        #-- Fluid moments
         density:
-          type: sptor2D_double
-          dimensions: ['species','tor1','tor2']
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
         temperature:
-          type: sptor2D_double
-          dimensions: ['species','tor1','tor2']
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
         Upar:
-          type: sptor2D_double
-          dimensions: ['species','tor1','tor2']
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        #-- Electrostatic potential
         electrostatic_potential:
           type: tor3D_double
           dimensions: ['tor3','tor1','tor2']
