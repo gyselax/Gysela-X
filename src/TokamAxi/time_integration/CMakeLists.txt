@@ -15,10 +15,10 @@ target_link_libraries("time_integration_tokamaxi"
     gyselalibxx::mpi_parallelisation
     gyselalibxx::speciesinfo
     gyselalibxx::utils
-    gyselax::collisions_tokamaxi
     gyselax::buffer_regions_tokamaxi
-    gyselax::fluidmoments_gyselax
+    gyselax::collisions_tokamaxi
     gyselax::diagnostics_gyselax
+    gyselax::fluidmoments_gyselax
     gyselax::gyrokinetic
     gyselax::poisson_tokamaxi
     gyselax::timers_gyselax
