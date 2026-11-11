@@ -322,6 +322,43 @@ python_best_practices:
     reports:
       codequality: codeclimate.json
 
+gys_init:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        # Trigger if folders in processing are modified (usually Python)
+      - 'processing/**'
+  stage: test
+  tags:
+    - persee
+  needs: []
+  interruptible: true
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    export GX_ARCH=persee/xeon
+    source ${CI_PROJECT_DIR}/bin/load_environment.sh
+  script: |
+    # test Tokamak test case setup
+    sed -i \
+      -e 's/npts_tor1: *[0-9]\+/npts_tor1: 32/' \
+      -e 's/npts_tor2: *[0-9]\+/npts_tor2: 64/' \
+      -e 's/npts_tor3: *[0-9]\+/npts_tor3: 8/' \
+      -e 's/npts_vpar: *[0-9]\+/npts_vpar: 16/' \
+      -e 's/npts_mu: *[0-9]\+/npts_mu: 4/' \
+      simulations/Gysela-Tokamak/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml
+    gys-init -i simulations/Gysela-Tokamak/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml -f NetCDF -o D_RH_INIT_TOKAMAK
+    # test TokamAxi test case setup
+    sed -i \
+      -e 's/npts_tor1: *[0-9]\+/npts_tor1: 32/' \
+      -e 's/npts_tor2: *[0-9]\+/npts_tor2: 32/' \
+      -e 's/npts_vpar: *[0-9]\+/npts_vpar: 64/' \
+      -e 's/min_tor1: *[0-9.]\+/min_tor1: 0.01538462/' \
+      simulations/Gysela-TokamAxi/init_RH_ref_64x64x256x32_q3.5_me1600.yaml
+    gys-init -i simulations/Gysela-TokamAxi/init_RH_ref_64x64x256x32_q3.5_me1600.yaml -f NetCDF -o D_RH_INIT_TOKAMAXI
+    # test PDI test case setup
+    gys-init tests/PDIreadwrite/pdi_debug_input.yaml
+
 #markdown_best_practices:
 #  rules:
 #    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
