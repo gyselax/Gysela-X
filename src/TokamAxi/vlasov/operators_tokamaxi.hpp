@@ -46,6 +46,12 @@ using AdvecFieldTor2D = AdvectionFieldTor3D<
         IdxRangeTor2D,
         IdxRangeSpV2DTor2D>;
 
+using AdvecFieldTor2Dsplit = AdvectionFieldTor3D<
+        ToroidalAxiToCartesianMapping,
+        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        IdxRangeTor2D,
+        IdxRangeSpTor2DV2D>;
+
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
 using SplineTor2DFootFinder = PolarFootFinder<
         FootFindingSpace::LOGICAL,

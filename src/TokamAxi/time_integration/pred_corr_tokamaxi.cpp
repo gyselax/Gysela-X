@@ -14,7 +14,7 @@ PredCorrTokamAxi::PredCorrTokamAxi(
         std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
         IVlasovSolverTokamAxi const& vlasov_solver,
         IQNSolverTokamAxi const& qn_solver,
-        Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
+        Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& diagnostics,
         double deltat,
         int64_t nbstep_collisions,
         int64_t max_iter_pred_corr)
@@ -88,6 +88,7 @@ void PredCorrTokamAxi::operator()(
             time_globsimu,
             get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
             get_const_field(electrostatic_potential),
+            get_const_field(gradPhi_cov_tor2Dsplit),
             false,
             timers_diagnostics);
 
@@ -169,6 +170,7 @@ void PredCorrTokamAxi::operator()(
                 time_globsimu,
                 get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
                 get_const_field(electrostatic_potential),
+                get_const_field(gradPhi_cov_tor2Dsplit),
                 (iter_run == nbiter),
                 timers_diagnostics);
     }

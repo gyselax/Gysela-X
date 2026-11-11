@@ -688,10 +688,28 @@ int main(int argc, char** argv)
     timers_init.log("Fluid moments", wtime_step);
 
     //----------------------------------------------
+    //--> Initialisation of the fluxes
+    //----------------------------------------------
+    AdvecFieldTor2Dsplit advection_field_tor2dsplit(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(magnetconfig_data.curlB_perp_contra),
+            get_const_field(magnetconfig_data.B_norm),
+            get_const_field(magnetconfig_data.gradB_cov),
+            Bstars_op);
+    Fluxes<BstarOp, AdvecFieldTor2Dsplit, IdxRangeSpTor2DV2D>
+            fluxes_op(integrate_v2d, Bstars_op, advection_field_tor2dsplit);
+
+    timers_init.log("Fluxes", wtime_step);
+
+    //----------------------------------------------
     // Initialisation of the diagnostics
     //----------------------------------------------
     Diagnostics diagnostics(
             fluid_moments_op,
+            fluxes_op,
             id_run,
             time_globsimu,
             id_diag,

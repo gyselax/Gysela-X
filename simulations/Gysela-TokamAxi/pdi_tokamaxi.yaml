@@ -260,6 +260,7 @@ plugins:
           type: int64
         time_diag:
           type: double
+        #-- Fluid moments
         density:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
@@ -269,6 +270,17 @@ plugins:
         Upar:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
+        #-- Fluxes
+        particle_flux_GC_gradtor1:
+          type: sptor1tor2_double
+          dimensions: ['species','tor1','tor2']
+        parallel_momentum_flux_GC_gradtor1:
+          type: sptor1tor2_double
+          dimensions: ['species','tor1','tor2']
+        kinetic_energy_flux_GC_gradtor1:
+          type: sptor1tor2_double
+          dimensions: ['species','tor1','tor2']
+        #-- Electrostatic potential
         electrostatic_potential:
           type: tor1tor2_double
           dimensions: ['tor1','tor2']
@@ -280,6 +292,9 @@ plugins:
         density: ~
         temperature: ~
         Upar: ~
+        particle_flux_GC_gradtor1: ~
+        parallel_momentum_flux_GC_gradtor1: ~
+        kinetic_energy_flux_GC_gradtor1: ~
         electrostatic_potential: ~
 
      # -- Write full distribution function in GyselaX_fdistribu_d*.nc
