@@ -358,8 +358,8 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
             ds_mesh.coords["tor2"].values,
             ds_mesh.coords.get("tor3", None) if stellarator else None,
             chunks=chunks,
-            rhostar=dic_geom["rhostar"],
-            aspect_ratio=dic_geom["aspect_ratio"],
+            rhostar=dic_geom.get("rhostar"),
+            aspect_ratio=dic_geom.get("aspect_ratio"),
         )
 
         end_time = time.time()
