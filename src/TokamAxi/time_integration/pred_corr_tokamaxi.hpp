@@ -15,8 +15,7 @@
 class PredCorrTokamAxi
 {
 public:
-    using CollisionOperatorType = CollisionOperator<
-            CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>>;
+    using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor2DV2D>;
     using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
 
 private:
