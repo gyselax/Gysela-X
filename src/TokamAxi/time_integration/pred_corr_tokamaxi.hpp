@@ -9,6 +9,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "iqnsolver_tokamaxi.hpp"
 #include "ivlasovsolver_tokamaxi.hpp"
+#include "krook_radial_buffer.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 class PredCorrTokamAxi
@@ -23,6 +24,7 @@ private:
     int64_t m_nbstep_collisions;
     double m_deltat;
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
+    std::unique_ptr<KrookRadialBuffer> const& m_krook_radial_buffer;
     IVlasovSolverTokamAxi const& m_vlasov_solver;
     IQNSolverTokamAxi const& m_qn_solver;
     Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& m_diagnostics;
@@ -30,6 +32,7 @@ private:
 public:
     PredCorrTokamAxi(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
+            std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
             IVlasovSolverTokamAxi const& vlasov_solver,
             IQNSolverTokamAxi const& qn_solver,
             Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
