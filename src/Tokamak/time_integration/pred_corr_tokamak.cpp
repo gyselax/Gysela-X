@@ -13,7 +13,7 @@ PredCorrTokamak::PredCorrTokamak(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
         IVlasovSolverTokamak const& vlasov_solver,
         IQNSolverTokamak const& qn_solver,
-        Diagnostics<BstarOp, IdxRangeSpTor3DV2D>& diagnostics,
+        Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor3DV2D>& diagnostics,
         double deltat,
         int64_t nbstep_collisions,
         int64_t max_iter_pred_corr)
@@ -86,6 +86,7 @@ void PredCorrTokamak::operator()(
             time_globsimu,
             get_const_field(fdistribu_tn_sptor3Dv2D_tor2Dsplit),
             get_const_field(electrostatic_potential),
+            get_const_field(gradPhi_cov_tor2Dsplit),
             false,
             timers_diagnostics);
 
@@ -160,6 +161,7 @@ void PredCorrTokamak::operator()(
                 time_globsimu,
                 get_const_field(fdistribu_tn_sptor3Dv2D_tor2Dsplit),
                 get_const_field(electrostatic_potential),
+                get_const_field(gradPhi_cov_tor2Dsplit),
                 (iter_run == nbiter),
                 timers_diagnostics);
     }

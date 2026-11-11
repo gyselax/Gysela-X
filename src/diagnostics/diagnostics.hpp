@@ -11,6 +11,7 @@
 
 #include "deriv_details.hpp"
 #include "fluid_moments.hpp"
+#include "fluxes.hpp"
 #include "geometry_velocity.hpp"
 #include "species_info.hpp"
 #include "timers.hpp"
@@ -18,19 +19,27 @@
 /**
  * @brief A class that computes and writes the diagnostics and checkpointing data.
  */
-template <class BstarOp, class IdxRangeFdistribu>
+template <class BstarOp, class AdvectionFieldSpatialOp, class IdxRangeFdistribu>
 class Diagnostics
 {
     using IdxRangeSpSpatial = ddc::remove_dims_of_t<IdxRangeFdistribu, GridVpar, GridMu>;
     using IdxRangeSpatial = ddc::remove_dims_of_t<IdxRangeSpSpatial, Species>;
+    using IdxRangeFlux = ddc::remove_dims_of_t<IdxRangeFdistribu, GridVpar, GridMu>;
     using DConstFieldFDistribu_host = host_t<DConstField<IdxRangeFdistribu>>;
     using DFieldMemSpSpatial = DFieldMem<IdxRangeSpSpatial>;
     using DFieldSpSpatial = typename DFieldMemSpSpatial::span_type;
     using DFieldSpSpatial_host = host_t<DFieldSpSpatial>;
     using DConstFieldSpatial_host = host_t<DConstField<IdxRangeSpatial>>;
+    using DVectorFieldFluxMem = DVectorFieldMem<IdxRangeFlux, Tor3DBasis>;
+    using DVectorFieldFlux = typename DVectorFieldFluxMem::span_type;
+    using DVectorFieldFlux_host = host_t<DVectorFieldFlux>;
 
 private:
+    using IdxRangeGradGryoPhi = ddc::remove_dims_of_t<IdxRangeFdistribu, GridVpar>;
+    using DVectorConstFieldGradGryoPhi = DVectorConstField<IdxRangeGradGryoPhi, Tor3DBasis_cov>;
+
     FluidMoments<BstarOp, IdxRangeFdistribu> m_fluid_moments;
+    Fluxes<BstarOp, AdvectionFieldSpatialOp, IdxRangeFdistribu> m_fluxes;
     int64_t m_id_run;
     int64_t m_id_diag_fluid_moments;
     double m_dt_diag_fluid_moments;
@@ -44,6 +53,7 @@ public:
      * The constructor for the operator.
      *
      * @param[in] fluid_moments An operator which can compute fluid moments.
+     * @param[in] fluxes An operator which can compute fluxes.
      * @param[in] id_run Number of the current run.
      * @param[in] time_start_run Time at the start of the run.
      * @param[in] id_diag_fluid_moments Staring index of the main diagnostics.
@@ -53,6 +63,7 @@ public:
      */
     Diagnostics(
             FluidMoments<BstarOp, IdxRangeFdistribu> fluid_moments,
+            Fluxes<BstarOp, AdvectionFieldSpatialOp, IdxRangeFdistribu> fluxes,
             int64_t const id_run,
             double const time_start_run,
             int64_t const id_diag_fluid_moments,
@@ -60,6 +71,7 @@ public:
             int64_t const id_checkpointing,
             double const dt_checkpointing)
         : m_fluid_moments(fluid_moments)
+        , m_fluxes(fluxes)
         , m_id_run(id_run)
         , m_id_diag_fluid_moments(id_diag_fluid_moments)
         , m_dt_diag_fluid_moments(dt_diag_fluid_moments)
@@ -94,6 +106,7 @@ public:
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
      * @param[in] fdistribu The distribution function of all species, distributed in space.
      * @param[in] electrostatic_potential The electrostatic potential.
+     * @param[in] grad_gyroPhi_cov Covariant gradient of the gyroaverage of Phi.
      * @param[in] is_forced_checkpoint A flag used to force checkpointing after the last iteration of a run.
      * @param[in, out] timers An object containing timers.
      */
@@ -103,6 +116,7 @@ public:
             double const time_globsimu,
             ConstField<double, IdxRangeFdistribu> const fdistribu,
             ConstField<double, IdxRangeSpatial> const electrostatic_potential,
+            DVectorConstFieldGradGryoPhi const& grad_gyroPhi_cov,
             bool const force_save,
             Timers& timers)
     {
@@ -113,6 +127,7 @@ public:
                     time_globsimu,
                     fdistribu,
                     electrostatic_potential,
+                    grad_gyroPhi_cov,
                     timers);
             m_id_diag_fluid_moments += 1;
             m_next_diag_fluid_moments += m_dt_diag_fluid_moments;
@@ -130,11 +145,11 @@ private:
     /**
      * Diagnostics saving fluid moments and the electrostatic potential.
      *
-     * @param[in] iter_run Number of the current iteration in the current run.
      * @param[in] iter_globsimu Number of the current iteration including all past restarts.
      * @param[in] time_globsimu Time of the current iteration including all past restarts.
      * @param[in] fdistribu The distribution function of all species, distributed in space.
      * @param[in] electrostatic_potential The electrostatic potential.
+     * @param[in] grad_gyroPhi_cov Covariant gradient of the gyroaverage of Phi.
      * @param[in, out] timers An object containing timers.
      */
     void diag_fluid_moments(
@@ -142,6 +157,7 @@ private:
             double const time_globsimu,
             ConstField<double, IdxRangeFdistribu> const fdistribu,
             ConstField<double, IdxRangeSpatial> const electrostatic_potential,
+            DVectorConstFieldGradGryoPhi const& grad_gyroPhi_cov,
             Timers& timers)
     {
         int rank;
@@ -177,6 +193,30 @@ private:
                 get_const_field(fdistribu));
         timers.log("Moments/computation", wtime_step);
 
+        // --> Compute Fluxes and transfer them to Host
+        DFieldMemSpSpatial particle_flux_GC_alloc(
+                "particle_flux_GC (Diagnostics::diag_fluid_moments)",
+                idxrange_glob_sp_spatial);
+        DFieldMemSpSpatial parallel_momentum_flux_GC_alloc(
+                "parallel_momentum_flux_GC (Diagnostics::diag_fluid_moments)",
+                idxrange_glob_sp_spatial);
+        DFieldMemSpSpatial kinetic_energy_flux_GC_alloc(
+                "kinetic_energy_flux_GC (Diagnostics::diag_fluid_moments)",
+                idxrange_glob_sp_spatial);
+        DFieldSpSpatial particle_flux_GC(particle_flux_GC_alloc);
+        DFieldSpSpatial parallel_momentum_flux_GC(parallel_momentum_flux_GC_alloc);
+        DFieldSpSpatial kinetic_energy_flux_GC(kinetic_energy_flux_GC_alloc);
+
+        wtime_step = Timers::get_time();
+        m_fluxes.compute_all_fluxes_GC_gradtor1(
+                particle_flux_GC,
+                parallel_momentum_flux_GC,
+                kinetic_energy_flux_GC,
+                MPI_COMM_WORLD,
+                get_const_field(fdistribu),
+                grad_gyroPhi_cov);
+        timers.log("Fluxes/computation", wtime_step);
+
         // --> Transfer the fluid moments
         auto density_sp_spatial_host_alloc = ddc::create_mirror_view_and_copy(density_sp_spatial);
         auto temperature_sp_spatial_host_alloc
@@ -186,12 +226,23 @@ private:
         DFieldSpSpatial_host temperature_sp_spatial_host(temperature_sp_spatial_host_alloc);
         DFieldSpSpatial_host Upar_sp_spatial_host(Upar_sp_spatial_host_alloc);
 
+        // --> Transfer the fluxes
+        auto particle_flux_GC_host_alloc = ddc::create_mirror_view_and_copy(particle_flux_GC);
+        auto parallel_momentum_flux_GC_host_alloc
+                = ddc::create_mirror_view_and_copy(parallel_momentum_flux_GC);
+        auto kinetic_energy_flux_GC_host_alloc
+                = ddc::create_mirror_view_and_copy(kinetic_energy_flux_GC);
+        DFieldSpSpatial_host particle_flux_GC_host(particle_flux_GC_host_alloc);
+        DFieldSpSpatial_host parallel_momentum_flux_GC_host(parallel_momentum_flux_GC_host_alloc);
+        DFieldSpSpatial_host kinetic_energy_flux_GC_host(kinetic_energy_flux_GC_host_alloc);
+
         // --> Transfer the electrostatic potential
         auto electrostatic_potential_host_alloc
                 = ddc::create_mirror_view_and_copy(electrostatic_potential);
         DConstFieldSpatial_host electrostatic_potential_host(electrostatic_potential_host_alloc);
 
         timers.log("Moments/GPU-CPU transfers", wtime_step);
+        timers.log("Fluxes/GPU-CPU transfers", wtime_step);
         Kokkos::Profiling::popRegion();
 
         Kokkos::Profiling::pushRegion("(GX) WriteDiagnostics");
@@ -206,6 +257,9 @@ private:
                     .with("density", density_sp_spatial_host)
                     .with("temperature", temperature_sp_spatial_host)
                     .with("Upar", Upar_sp_spatial_host)
+                    .with("particle_flux_GC_gradtor1", particle_flux_GC_host)
+                    .with("parallel_momentum_flux_GC_gradtor1", parallel_momentum_flux_GC_host)
+                    .with("kinetic_energy_flux_GC_gradtor1", kinetic_energy_flux_GC_host)
                     .with("electrostatic_potential", electrostatic_potential_host);
         }
 
