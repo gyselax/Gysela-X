@@ -41,7 +41,7 @@ void ChargeDensityTokamak::operator()(
     ddc::select<GridTor3>(idxrange_tor3Dsplit) = idxrange_tor3split;
     IdxRangeSpMuTor3D idxrange_muTor3split
             = m_transpose_tor2D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>();
-    ddc::select<GridTor3>(idxrange_tor3Dsplit) = idxrange_tor3split;
+    ddc::select<GridTor3>(idxrange_muTor3split) = idxrange_tor3split;
     // Allocate working arrays for the RHS
     DFieldMemSpTor3DMu rhs_partial_tor3Dsplit_alloc("rhs_partial_tor3Dsplit", idxrange_tor3Dsplit);
     DFieldSpTor3DMu rhs_partial_tor3Dsplit = get_field(rhs_partial_tor3Dsplit_alloc);
