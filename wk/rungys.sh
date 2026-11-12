@@ -44,5 +44,5 @@ cp ${INITYAML} ${RESDIR}
 cp ${SIMUYAML} ${RESDIR}
 cp ${PDIYAML} ${RESDIR}
 cd ${RESDIR}
-gys-init -i ${INITYAML} -f NetCDF -o . -p
+gys-init -i ${INITYAML} -f NetCDF -o . -p -n ${NMPI}
 mpirun -n ${NMPI} ${GYSEXEC} ${SIMUYAML} ${PDIYAML}

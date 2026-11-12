@@ -502,6 +502,9 @@ std::optional<DFieldSpTor3DV2D> read_distribution_function(
     DFieldMemSpTor3DV2D_host fdistribu_sptor3Dv2D_tor3Dsplit_host(
             mesh.idxrange_sptor3Dv2D_tor3Dsplit);
     PDI_expose_idx_range(mesh.idxrange_sptor3Dv2D_tor3Dsplit, "local_fdistribu");
+    expose_mesh_to_pdi("local_tor1", IdxRangeTor1(mesh.idxrange_sptor3Dv2D_tor3Dsplit));
+    expose_mesh_to_pdi("local_tor2", IdxRangeTor2(mesh.idxrange_sptor3Dv2D_tor3Dsplit));
+    expose_mesh_to_pdi("local_tor3", IdxRangeTor3(mesh.idxrange_sptor3Dv2D_tor3Dsplit));
     ddc::PdiEvent("read_fdistribu")
             .with("id_run", id_run)
             .with("id_diag", id_diag)
@@ -803,6 +806,7 @@ int main(int argc, char** argv)
     /***********************************************************************************/
     ConfigHandles configs = parse_config_files(argc, argv);
     PDI_init(configs.conf_pdi);
+    PDI_expose("mpi_rank", &rank, PDI_OUT);
 
     SimulationParams params = extract_simulation_params(configs.conf_gyselax, rank);
     expose_filenames_to_pdi(params);

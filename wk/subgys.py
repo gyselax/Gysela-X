@@ -42,15 +42,15 @@ def run_gysela_and_restart(execfile, run_yaml, pdi_yaml, resudir, arch_config, n
         subprocess.run(run_cmd.split(), check=True)
 
         # Update restart files for next iteration
-        [_IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
-            execfile, run_yaml, resudir, resudir
+        [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+            execfile, run_yaml, resudir, resudir, nmpi
         )
 
         # Update run_gysela_tmp.yaml with the new restart files
         with open("run_gysela_tmp.yaml", "r", encoding="utf-8") as f:
             run_data_tmp = yaml.safe_load(f)
         run_data_tmp["Input"]["initconfig_filename"] = gysinitconfig_file.name
-        run_data_tmp["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
+        run_data_tmp["Input"]["fdistribu_filename"] = run_ut.fdistribu_prefix(gysfdistribu_lastfile, IOfile_suffix)
         with open("run_gysela_tmp.yaml", "w", encoding="utf-8") as f:
             yaml.dump(run_data_tmp, f)
 
@@ -127,10 +127,22 @@ def submit_job(args):
     # Create result_folder
     run_ut.create_resu_folder(gyseladir, resudir, active_project=active_project)
 
-    # Prepare the restart files (to start or restart a simulation)
-    [_IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
-        execfile, run_yaml, resudir, init_args
-    )
+    # In batch mode, a new initialisation is computed by the batch job on the MPI processes of its allocation
+    batch_init = None
+    if arch_config["submission_mode"] == "batch" and init_args.is_file():
+        batch_init = run_ut.prepare_batch_init(run_yaml, init_args, resudir, args.nmpi)
+    if batch_init is not None:
+        [IOfile_suffix, gysinitconfig_file, init_cmd] = batch_init
+        gysfdistribu_prefix = run_ut.INIT_FDISTRIBU_PREFIX
+        id_run = 1
+    else:
+        # Prepare the restart files (to start or restart a simulation)
+        [IOfile_suffix, gysinitconfig_file, gysfdistribu_lastfile] = run_ut.prepare_restart_files(
+            execfile, run_yaml, resudir, init_args, args.nmpi
+        )
+        init_cmd = None
+        gysfdistribu_prefix = run_ut.fdistribu_prefix(gysfdistribu_lastfile, IOfile_suffix)
+        id_run = 1 + run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
 
     # Copy the YAML files in resudir
     shutil.copy(run_yaml, resudir)
@@ -151,8 +163,6 @@ def submit_job(args):
             print(f" The period {varname} must be a multiple of {deltat=}")
             sys.exit(1)
 
-    # Always prepare restart files and update run_gysela_tmp.yaml
-    id_run = 1 + run_ut.extract_value_fromfile(gysfdistribu_lastfile, "id_run")
     print(f"Current run: {id_run} / {max_runs}")
     nb_restarts = max_runs - id_run
     if nb_restarts > 0:
@@ -165,7 +175,7 @@ def submit_job(args):
     with open("run_gysela_tmp.yaml", "r", encoding="utf-8") as f:
         run_data_tmp = yaml.safe_load(f)
     run_data_tmp["Input"]["initconfig_filename"] = gysinitconfig_file.name
-    run_data_tmp["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
+    run_data_tmp["Input"]["fdistribu_filename"] = gysfdistribu_prefix
     with open("run_gysela_tmp.yaml", "w", encoding="utf-8") as f:
         yaml.dump(run_data_tmp, f)
 
@@ -180,6 +190,8 @@ def submit_job(args):
             "run_gysela_tmp.yaml",
             pdi_yaml,
             resudir_name=resudir.name,
+            init_cmd=init_cmd,
+            initconfig_file=gysinitconfig_file,
         )
         shutil.copy(batch_script_file, wkdir)
         os.chdir(wkdir)

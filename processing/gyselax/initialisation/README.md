@@ -42,6 +42,33 @@ By default, the results are saved in NetCDF format. If you want to save the resu
 python gyselaX_init.py -i <YAMLinputFileName> -o GyselaX_TokamAxi_00000.h5
 ```
 
+## Distribution function files
+
+The distribution function is saved as one file per MPI process of the simulation,
+`GyselaX_fdistribu_d00000_r<rank>.nc`, each file holding the block of data read by that rank.
+**The number of files, `-n`, must be the number of MPI processes the simulation will run with.**
+
+```bash
+gys-init -i <YAMLinputFileName> -o <output_folder> -n <simulation_mpi_processes>
+```
+
+`gys-init` then launches itself on `-n` MPI processes, which compute and write the files in parallel:
+
+- inside a SLURM allocation (`salloc` or a batch job), with `srun`, spread over all the nodes of the
+  allocation (`-N/--nodes` to use fewer), each process using all the cores left to it;
+- on a local computer, with `mpiexec` when it and `mpi4py` are available (e.g. from the spack environment);
+- otherwise, a single process writes all the files, which is slower but gives the same files.
+
+The `--> Launching:` line shows the command used. Without `-n`, the number of files is `SLURM_NTASKS`
+inside a SLURM job, and 1 otherwise.
+
+Writing is limited by the computation of the Maxwellian when each process has few cores, and by
+the file system otherwise. The defaults give each process all its cores, which is the fastest setting;
+`-t` sets the number of threads per process explicitly. The memory needed is about 1 GB per process.
+
+`gys-init` can also be launched with MPI directly (`srun -n 64 gys-init ...`); it then writes the
+files without launching other processes. `--serial` writes all the files from the current process.
+
 ## Visualisation
 
 You can activate the generation of figures by adding the option "-p" when calling `gyselaX_init.py`:

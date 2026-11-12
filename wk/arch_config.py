@@ -35,7 +35,7 @@ class ArchConfig:
             "max_rank_per_node": 8,
             "nthreads": 48,
             "thread_per_node": 384,
-            "run_cmd": "srun -l --nodes={nodes} --ntasks-per-node={max_rank_per_node} --cpus-per-task={nthreads} --threads-per-core=2",
+            "run_cmd": "srun -l --nodes={nodes} --ntasks={tasks} --ntasks-per-node={max_rank_per_node} --cpus-per-task={nthreads} --threads-per-core=2",
             "extra_env": {
                 "OMP_DISPLAY_AFFINITY": "TRUE",
                 "OMP_PROC_BIND": "CLOSE",
