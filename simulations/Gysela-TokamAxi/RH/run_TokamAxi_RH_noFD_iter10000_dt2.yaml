@@ -1,6 +1,6 @@
 Input:
   initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
-  fdistribu_filename: GyselaX_fdistribu_d00000.nc  # File containing the distribution function of all kinetic species
+  fdistribu_filename: GyselaX_fdistribu_d00000     # Prefix of the distribution function files, one per MPI process: <prefix>_r<mpi_rank>.nc
   max_runs: 10                                     # Maximum of restarts
 
 Collisions:

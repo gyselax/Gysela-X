@@ -10,9 +10,23 @@ import arch_config as arch_ut
 
 
 def generate_batch_script(
-    arch_config, args, gyseladir, resudir, execfile, run_yaml_file, pdi_yaml_file, resudir_name=None
+    arch_config,
+    args,
+    gyseladir,
+    resudir,
+    execfile,
+    run_yaml_file,
+    pdi_yaml_file,
+    resudir_name=None,
+    init_cmd=None,
+    initconfig_file=None,
 ):
-    """Generate SLURM batch script for job submission."""
+    """
+    Generate SLURM batch script for job submission.
+
+    When init_cmd is given, the job first runs it to compute the initial state, unless initconfig_file
+    already exists (resubmitted jobs of the same simulation).
+    """
 
     node_count = (args.nmpi + arch_config["max_rank_per_node"] - 1) // arch_config["max_rank_per_node"]
     active_project = arch_ut.get_active_project()
@@ -73,6 +87,18 @@ def generate_batch_script(
             "set +v",
             "",
             f"cd {resudir}",
+        ]
+    )
+    if init_cmd is not None:
+        script_lines.extend(
+            [
+                f"if [ ! -f {initconfig_file} ]; then",
+                f"    {init_cmd} 1>> {resudir}/gys_init.out 2>> {resudir}/gys_init.err || exit 1",
+                "fi",
+            ]
+        )
+    script_lines.extend(
+        [
             run_cmd,
             "",
             "# Auto-restart check",

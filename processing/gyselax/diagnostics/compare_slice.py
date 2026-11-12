@@ -173,8 +173,16 @@ def main(args=None):
             ]
 
         dims_state_dict = {dims: val for dims, val in zip(dim_keys, selects_and_shapes)}
+        # 3D geometries: same plots in the tor3=0 plane
+        for dims, (selects, shape) in list(dims_state_dict.items()):
+            if "tor1" in dims and "tor3" not in dims:
+                dims_3d = dims[: dims.index("tor1")] + ("tor3",) + dims[dims.index("tor1") :]
+                dims_state_dict.setdefault(dims_3d, ([f"{s},tor3=0" if s else "tor3=0" for s in selects], shape))
 
         q_dims = field[args.dataset].dims
+        if q_dims not in dims_state_dict:
+            print(f"No default slices for {args.dataset} with dimensions {q_dims}: select a slice with -s")
+            sys.exit(1)
         str_selects, shape_dict = dims_state_dict[q_dims]
         fig, axs = plt.subplots(**shape_dict)
         axs = axs.flatten()

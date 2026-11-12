@@ -5,6 +5,7 @@
 #include "mpi_layout_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
 #include "operators_tokamaxi.hpp"
+#include "vlasov_operators_tokamaxi.hpp"
 
 /**
  * @brief A class that solves a Vlasov equation using Strang's splitting
@@ -17,13 +18,13 @@
  */
 class Tor2DVparVlasovSolverTokamAxi : public IVlasovSolverTokamAxi
 {
-    vlasov_tokamaxi::AdvecFieldVpar const& m_advectionfield_vpar;
-    vlasov_tokamaxi::AdvectionVpar const& m_advection_vpar;
+    tokamaxi_operators::AdvecFieldVpar const& m_advectionfield_vpar;
+    tokamaxi_operators::AdvectionVpar const& m_advection_vpar;
     MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& m_transpose;
-    vlasov_tokamaxi::AdvecFieldTor2D const& m_advectionfield_tor2d;
-    vlasov_tokamaxi::AdvectionTor2D const& m_advection_tor2d;
-    vlasov_tokamaxi::AdvecFieldParallel const& m_advectionfield_parallel;
-    vlasov_tokamaxi::AdvectionParallel const& m_advection_parallel;
+    tokamaxi_operators::AdvecFieldTor2D const& m_advectionfield_tor2d;
+    tokamaxi_operators::AdvectionTor2D const& m_advection_tor2d;
+    tokamaxi_operators::AdvecFieldParallel const& m_advectionfield_parallel;
+    tokamaxi_operators::AdvectionParallel const& m_advection_parallel;
     Curvilinear2DToRZ m_mapping_tor2d_to_RZ;
     bool const& m_separated_parallel_advection;
     IdxRangeTor1 m_idx_range_tor1adv;
@@ -42,13 +43,13 @@ public:
      * @param[in] idx_range_tor1adv The toroidal index range of the advected elements of the distribution function.
      */
     Tor2DVparVlasovSolverTokamAxi(
-            vlasov_tokamaxi::AdvecFieldVpar const& advectionfield_vpar,
-            vlasov_tokamaxi::AdvectionVpar const& advection_vpar,
+            tokamaxi_operators::AdvecFieldVpar const& advectionfield_vpar,
+            tokamaxi_operators::AdvectionVpar const& advection_vpar,
             MPITransposeAllToAll<Tor2DSplit, V2DSplit> const& transpose,
-            vlasov_tokamaxi::AdvecFieldTor2D const& advectionfield_tor2d,
-            vlasov_tokamaxi::AdvectionTor2D const& advection_tor2d,
-            vlasov_tokamaxi::AdvecFieldParallel const& advectionfield_parallel,
-            vlasov_tokamaxi::AdvectionParallel const& advection_parallel,
+            tokamaxi_operators::AdvecFieldTor2D const& advectionfield_tor2d,
+            tokamaxi_operators::AdvectionTor2D const& advection_tor2d,
+            tokamaxi_operators::AdvecFieldParallel const& advectionfield_parallel,
+            tokamaxi_operators::AdvectionParallel const& advection_parallel,
             Curvilinear2DToRZ const& mapping_tor2d_to_RZ,
             bool const& separated_parallel_advection,
             IdxRangeTor1 idx_range_tor1adv);

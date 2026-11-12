@@ -17,7 +17,6 @@
 #include "fke_qnsolver_tokamak.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamak.hpp"
-//VG//#include "gmg_polar_poisson_like_solver.hpp"
 #include "gradient_creator.hpp"
 #include "gradient_gyro.hpp"
 #include "gyroaverage_operator.hpp"
@@ -31,6 +30,7 @@
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "operators_tokamak.hpp"
+#include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "polar_spline_fem_poisson_like_adapter.hpp"
@@ -103,6 +103,7 @@ int main(int argc, char** argv)
     write_run_info(rank, nmpi);
 
     PDI_init(conf_pdi);
+    PDI_expose("mpi_rank", &rank, PDI_OUT);
 
     auto wtime_init = Timers::get_time();
 
@@ -378,6 +379,8 @@ int main(int argc, char** argv)
             "fdistribu_sptor3Dv2D_tor2Dsplit",
             idxrange_sptor3Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor3Dv2D_tor2Dsplit, "local_fdistribu");
+    expose_mesh_to_pdi("local_tor1", IdxRangeTor1(idxrange_sptor3Dv2D_tor2Dsplit));
+    expose_mesh_to_pdi("local_tor2", IdxRangeTor2(idxrange_sptor3Dv2D_tor2Dsplit));
     std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
             .with("id_run", id_run)
@@ -635,14 +638,30 @@ int main(int argc, char** argv)
     Quadrature<IdxRangeV2D, IdxRangeSpTor3DV2D> const integrate_v2d(
             get_const_field(quadrature_coeffs_alloc));
     FluidMoments<BstarOp, IdxRangeSpTor3DV2D> fluid_moments_op(integrate_v2d, Bstars_op);
-
     timers_init.log("Fluid moments", wtime_step);
+
+    //----------------------------------------------
+    //--> Initialisation of the fluxes
+    //----------------------------------------------
+    AdvecFieldTor2Dsplit advection_field_tor2dsplit(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(magnetconfig_data.curlB_perp_contra),
+            get_const_field(magnetconfig_data.B_norm),
+            get_const_field(magnetconfig_data.gradB_cov),
+            Bstars_op);
+    Fluxes<BstarOp, AdvecFieldTor2Dsplit, IdxRangeSpTor3DV2D>
+            fluxes_op(integrate_v2d, Bstars_op, advection_field_tor2dsplit);
+    timers_init.log("Fluxes", wtime_step);
 
     //----------------------------------------------
     // Initialisation of the diagnostics
     //----------------------------------------------
     Diagnostics diagnostics(
             fluid_moments_op,
+            fluxes_op,
             id_run,
             time_globsimu,
             id_diag,

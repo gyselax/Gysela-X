@@ -2,7 +2,7 @@
 
 #include "tor2dvpar_vlasovsolver_tokamaxi.hpp"
 
-using namespace vlasov_tokamaxi;
+using namespace tokamaxi_operators;
 
 Tor2DVparVlasovSolverTokamAxi::Tor2DVparVlasovSolverTokamAxi(
         AdvecFieldVpar const& advectionfield_vpar,

@@ -10,13 +10,15 @@
 #include "geometry_torus.hpp"
 #include "iqnsolver_tokamak.hpp"
 #include "ivlasovsolver_tokamak.hpp"
+#include "operators_tokamak.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 class PredCorrTokamak
 {
 public:
     using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor3DV2D>;
-    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+    using BstarOp = tokamak_operators::BstarOp;
+    using AdvecFieldSpatialOp = tokamak_operators::AdvecFieldTor2Dsplit;
 
 private:
     int64_t m_max_iter_pred_corr;
@@ -25,14 +27,14 @@ private:
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
     IVlasovSolverTokamak const& m_vlasov_solver;
     IQNSolverTokamak const& m_qn_solver;
-    Diagnostics<BstarOp, IdxRangeSpTor3DV2D>& m_diagnostics;
+    Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor3DV2D>& m_diagnostics;
 
 public:
     PredCorrTokamak(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
             IVlasovSolverTokamak const& vlasov_solver,
             IQNSolverTokamak const& qn_solver,
-            Diagnostics<BstarOp, IdxRangeSpTor3DV2D>& diagnostics,
+            Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor3DV2D>& diagnostics,
             double deltat,
             int64_t nbstep_collisions,
             int64_t max_iter_pred_corr = 2);

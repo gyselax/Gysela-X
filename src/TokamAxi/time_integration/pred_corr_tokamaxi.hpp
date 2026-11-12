@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Bstar.hpp"
+#include "advection_field_tor3d.hpp"
 #include "aliases_coordtransform_tokamaxi.hpp"
 #include "collision_config_tokamaxi.hpp"
 #include "collision_operator.hpp"
@@ -9,30 +10,33 @@
 #include "geometry_tokamaxi.hpp"
 #include "iqnsolver_tokamaxi.hpp"
 #include "ivlasovsolver_tokamaxi.hpp"
-#include "toroidal_axi_metric_tensor_evaluator.hpp"
+#include "krook_radial_buffer.hpp"
+#include "operators_tokamaxi.hpp"
 
 class PredCorrTokamAxi
 {
 public:
-    using CollisionOperatorType = CollisionOperator<
-            CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>>;
-    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+    using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor2DV2D>;
+    using BstarOp = tokamaxi_operators::BstarOp;
+    using AdvecFieldSpatialOp = tokamaxi_operators::AdvecFieldTor2Dsplit;
 
 private:
     int64_t m_max_iter_pred_corr;
     int64_t m_nbstep_collisions;
     double m_deltat;
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
+    std::unique_ptr<KrookRadialBuffer> const& m_krook_radial_buffer;
     IVlasovSolverTokamAxi const& m_vlasov_solver;
     IQNSolverTokamAxi const& m_qn_solver;
-    Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& m_diagnostics;
+    Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& m_diagnostics;
 
 public:
     PredCorrTokamAxi(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
+            std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
             IVlasovSolverTokamAxi const& vlasov_solver,
             IQNSolverTokamAxi const& qn_solver,
-            Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
+            Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& diagnostics,
             double deltat,
             int64_t nbstep_collisions,
             int64_t max_iter_pred_corr = 2);

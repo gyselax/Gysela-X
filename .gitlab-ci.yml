@@ -313,13 +313,49 @@ python_best_practices:
       python -m pylint ${PythonFiles} --exit-zero --output ${reviewdog_input} --rcfile=${pylint_rc}
       python bin/ci_tools/clean_review_dog_comments.py
       curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s
-      cat ${reviewdog_input}
-      cat ${reviewdog_input} | ./bin/reviewdog -efm="%f:%l:%c: %m" -reporter=gitlab-mr-discussion -fail-level=any
+      ./bin/reviewdog -efm="%f:%l:%c: %m" -reporter=local -filter-mode=added \
+        -diff="git diff --no-ext-diff --unified=0 $CI_MERGE_REQUEST_DIFF_BASE_SHA HEAD" \
+        -fail-level=any  < ${reviewdog_input}  | sed 's/^/\x1b[1;31m/; s/$/\x1b[0m/'
     fi
   artifacts:
     expire_in: 4 days
     reports:
       codequality: codeclimate.json
+
+gys_init:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        # Trigger if folders in processing are modified (usually Python)
+      - 'processing/**'
+  stage: test
+  tags:
+    - persee
+  needs: []
+  interruptible: true
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
+  before_script: |
+    export GX_ARCH=persee/xeon
+    source ${CI_PROJECT_DIR}/bin/load_environment.sh
+  script: |
+    # test Tokamak test case setup
+    sed -i \
+      -e 's/npts_tor1: *[0-9]\+/npts_tor1: 32/' \
+      -e 's/npts_tor2: *[0-9]\+/npts_tor2: 64/' \
+      -e 's/npts_tor3: *[0-9]\+/npts_tor3: 8/' \
+      -e 's/npts_vpar: *[0-9]\+/npts_vpar: 16/' \
+      -e 's/npts_mu: *[0-9]\+/npts_mu: 4/' \
+      simulations/Gysela-Tokamak/RH/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml
+    gys-init -i simulations/Gysela-Tokamak/RH/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml -f NetCDF -o D_RH_INIT_TOKAMAK
+    # test TokamAxi test case setup
+    sed -i \
+      -e 's/npts_tor1: *[0-9]\+/npts_tor1: 32/' \
+      -e 's/npts_tor2: *[0-9]\+/npts_tor2: 32/' \
+      -e 's/npts_vpar: *[0-9]\+/npts_vpar: 64/' \
+      -e 's/min_tor1: *[0-9.]\+/min_tor1: 0.01538462/' \
+      simulations/Gysela-TokamAxi/RH/init_RH_ref_64x64x256x32_q3.5_me1600.yaml
+    gys-init -i simulations/Gysela-TokamAxi/RH/init_RH_ref_64x64x256x32_q3.5_me1600.yaml -f NetCDF -o D_RH_INIT_TOKAMAXI
 
 #markdown_best_practices:
 #  rules:

@@ -23,6 +23,7 @@
 #include "gyroaverage_operator.hpp"
 #include "io_helpers.hpp"
 #include "io_run_info.hpp"
+#include "krook_radial_buffer.hpp"
 #include "magnetconfig_tokamaxi.hpp"
 #include "mapping_tokamaxi.hpp"
 #include "mesh_tokamaxi.hpp"
@@ -31,6 +32,7 @@
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "operators_tokamaxi.hpp"
+#include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "polar_spline_fem_poisson_like_adapter.hpp"
@@ -40,15 +42,14 @@
 #include "timers.hpp"
 #include "tor2dvpar_vlasovsolver_tokamaxi.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
+#include "vlasov_operators_tokamaxi.hpp"
 
 using std::cerr;
 using std::cout;
 using std::endl;
-using namespace vlasov_tokamaxi;
+using namespace tokamaxi_operators;
 namespace fs = std::filesystem;
 
-using CollisionConfigurationSpTor2DV2D
-        = CollisionConfiguration<Species, GridTor1, GridTor2, GridVpar, GridMu>;
 using GMGSolver
         = GMGPolarPoissonLikeSolver<Curvilinear2DToRZ, GridTor1, GridTor2, SplineTor2DInterpolator>;
 using PolarFEMSolver
@@ -116,6 +117,7 @@ int main(int argc, char** argv)
     write_run_info(rank, nmpi);
 
     PDI_init(conf_pdi);
+    PDI_expose("mpi_rank", &rank, PDI_OUT);
 
     auto wtime_init = Timers::get_time();
 
@@ -177,6 +179,23 @@ int main(int argc, char** argv)
         std::cout << "Separated parallel advection: "
                   << (separated_parallel_advection ? "true" : "false") << std::endl;
         std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
+    }
+
+    //[HB] - Krook Radial Buffer Zone Info : I don't know if it is the most beautiful
+    //[HB]  way to read info
+    bool const krook_buffer_enabled
+            = (PC_status(PC_get(conf_gyselax, ".KrookRadialBuffer")) == PC_OK)
+              && PCpp_bool(conf_gyselax, ".KrookRadialBuffer.enabled");
+    double buffer_rho_centre = 0.;
+    double buffer_width = 0.0;
+
+    if (krook_buffer_enabled) {
+        buffer_rho_centre = PCpp_double(conf_gyselax, ".KrookRadialBuffer.rho_centre");
+        buffer_width = PCpp_double(conf_gyselax, ".KrookRadialBuffer.width");
+        if (rank == 0) {
+            std::cout << "Krook radial buffer parameters read. rho_centre = " << buffer_rho_centre
+                      << ", width = " << buffer_width << endl;
+        }
     }
 
     // - Output info
@@ -373,6 +392,8 @@ int main(int argc, char** argv)
             "fdistribu_sptor2Dv2D_tor2Dsplit",
             idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
+    expose_mesh_to_pdi("local_tor1", IdxRangeTor1(idxrange_sptor2Dv2D_tor2Dsplit));
+    expose_mesh_to_pdi("local_tor2", IdxRangeTor2(idxrange_sptor2Dv2D_tor2Dsplit));
     std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
             .with("id_run", id_run)
@@ -426,6 +447,45 @@ int main(int argc, char** argv)
     DFieldMemTor2D electrostatic_potential_alloc("electrostatic_potential", idxrange_glob_tor2d);
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
 
+    //-------------------------------------------------------------------
+    // Initialisation of Krook buffer region
+    //-------------------------------------------------------------------
+    std::optional<DFieldMemSpTor2DV2D> fdistribu_eq_alloc;
+    std::unique_ptr<KrookRadialBuffer> krook_radial_buffer;
+
+    if (krook_buffer_enabled) {
+        host_t<DFieldMemSp> buffer_krook_coeff_alloc(idxrange_glob_kinsp);
+        int ncoeff = 0;
+        PC_len(PC_get(conf_gyselax, ".KrookRadialBuffer.buffer_krook_coeff"), &ncoeff);
+        if (ncoeff != static_cast<int>(idxrange_glob_kinsp.size())) {
+            cerr << "ERROR: KrookRadialBuffer.buffer_krook_coeff must have one value per "
+                    "kinetic species ("
+                 << idxrange_glob_kinsp.size() << "), got " << ncoeff << endl;
+            std::exit(EXIT_FAILURE);
+        }
+
+        for (IdxSp const isp : idxrange_glob_kinsp) {
+            int const i = (isp - idxrange_glob_kinsp.front()).value();
+            std::string const key
+                    = ".KrookRadialBuffer.buffer_krook_coeff[" + std::to_string(i) + "]";
+            buffer_krook_coeff_alloc(isp) = PCpp_double(conf_gyselax, key);
+        }
+
+        // Fill the buffer region target distribution
+        // To ask: is it the better way (to use &) to go with in DDC and GYSELA?
+        DFieldMemSpTor2DV2D& fdistribu_eq
+                = fdistribu_eq_alloc.emplace(idxrange_sptor2Dv2D_tor2Dsplit);
+
+        // Copy the initial distribution function as relaxation function
+        ddc::parallel_deepcopy(get_field(fdistribu_eq), fdistribu_tn_sptor2Dv2D_tor2Dsplit);
+
+        krook_radial_buffer = std::make_unique<KrookRadialBuffer>(
+                KrookRadialBuffer::IdxRangeSpTor1(idxrange_glob_kinsp, idxrange_glob_tor1),
+                get_const_field(buffer_krook_coeff_alloc),
+                buffer_rho_centre,
+                buffer_width,
+                get_const_field(fdistribu_eq));
+    }
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
     //-------------------------------------------------------------------
@@ -633,10 +693,28 @@ int main(int argc, char** argv)
     timers_init.log("Fluid moments", wtime_step);
 
     //----------------------------------------------
+    //--> Initialisation of the fluxes
+    //----------------------------------------------
+    AdvecFieldTor2Dsplit advection_field_tor2dsplit(
+            mapping_data.mapping_tor3d_to_cartesian,
+            mapping_data.get_metric_tor3d_to_cartesian,
+            get_const_field(mapping_data.jacobian),
+            get_const_field(magnetconfig_data.B_contra),
+            get_const_field(magnetconfig_data.curlB_perp_contra),
+            get_const_field(magnetconfig_data.B_norm),
+            get_const_field(magnetconfig_data.gradB_cov),
+            Bstars_op);
+    Fluxes<BstarOp, AdvecFieldTor2Dsplit, IdxRangeSpTor2DV2D>
+            fluxes_op(integrate_v2d, Bstars_op, advection_field_tor2dsplit);
+
+    timers_init.log("Fluxes", wtime_step);
+
+    //----------------------------------------------
     // Initialisation of the diagnostics
     //----------------------------------------------
     Diagnostics diagnostics(
             fluid_moments_op,
+            fluxes_op,
             id_run,
             time_globsimu,
             id_diag,
@@ -654,6 +732,7 @@ int main(int argc, char** argv)
     //---------------------------------------------------------------------
     PredCorrTokamAxi predictor_corrector(
             collision_operator,
+            krook_radial_buffer,
             vlasov_solver,
             qn_solver,
             diagnostics,

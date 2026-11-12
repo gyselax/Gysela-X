@@ -11,9 +11,10 @@ using std::endl;
 
 PredCorrTokamAxi::PredCorrTokamAxi(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
+        std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
         IVlasovSolverTokamAxi const& vlasov_solver,
         IQNSolverTokamAxi const& qn_solver,
-        Diagnostics<BstarOp, IdxRangeSpTor2DV2D>& diagnostics,
+        Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& diagnostics,
         double deltat,
         int64_t nbstep_collisions,
         int64_t max_iter_pred_corr)
@@ -21,6 +22,7 @@ PredCorrTokamAxi::PredCorrTokamAxi(
     , m_nbstep_collisions(nbstep_collisions)
     , m_deltat(deltat)
     , m_collision_operator(collision_operator)
+    , m_krook_radial_buffer(krook_radial_buffer)
     , m_vlasov_solver(vlasov_solver)
     , m_qn_solver(qn_solver)
     , m_diagnostics(diagnostics)
@@ -86,6 +88,7 @@ void PredCorrTokamAxi::operator()(
             time_globsimu,
             get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
             get_const_field(electrostatic_potential),
+            get_const_field(gradPhi_cov_tor2Dsplit),
             false,
             timers_diagnostics);
 
@@ -121,6 +124,13 @@ void PredCorrTokamAxi::operator()(
                             m_nbstep_collisions * m_deltat);
                     timers_timestepper.log("Collisions", wtime);
                 }
+            }
+
+            // --> Krook relaxation in the outer radial buffer for
+            //          damping numerical errors emerging close LCFS
+            if (m_krook_radial_buffer) {
+                (*m_krook_radial_buffer)(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit, effectivedt);
+                timers_timestepper.log("Krook relaxation", wtime);
             }
 
             // --> Solve Vlasov
@@ -160,6 +170,7 @@ void PredCorrTokamAxi::operator()(
                 time_globsimu,
                 get_const_field(fdistribu_tn_sptor2Dv2D_tor2Dsplit),
                 get_const_field(electrostatic_potential),
+                get_const_field(gradPhi_cov_tor2Dsplit),
                 (iter_run == nbiter),
                 timers_diagnostics);
     }
