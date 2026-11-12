@@ -29,10 +29,12 @@ from gyselax.diagnostics.copy_to_netcdf import (
     setup_copy_to_netcdf_parser,
 )
 from gyselax.utils.compare_files import (
-    main as compare_hdf5_main,
+    compare_fdistribu_main,
+    setup_compare_fdistribu_parser,
+    setup_compare_hdf5_parser,
 )
 from gyselax.utils.compare_files import (
-    setup_compare_hdf5_parser,
+    main as compare_hdf5_main,
 )
 from gyselax.utils.convert_f90 import main as convert_f90_main
 from gyselax.utils.convert_f90 import setup_convert_f90_parser
@@ -53,6 +55,12 @@ def main():
     compare_hdf5_parser = subparsers.add_parser("compare_hdf5", help="Compare HDF5 files")
     setup_compare_hdf5_parser(compare_hdf5_parser)
     compare_hdf5_parser.set_defaults(func=compare_hdf5_main)
+
+    compare_fdistribu_parser = subparsers.add_parser(
+        "compare_fdistribu", help="Compare per-process distribution function files with a single file"
+    )
+    setup_compare_fdistribu_parser(compare_fdistribu_parser)
+    compare_fdistribu_parser.set_defaults(func=compare_fdistribu_main)
 
     convert_f90_parser = subparsers.add_parser("convert_f90", help="Convert Gysela f90 results")
     setup_convert_f90_parser(convert_f90_parser)

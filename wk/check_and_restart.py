@@ -19,6 +19,7 @@ from pathlib import Path
 
 import rungys_utils as run_ut
 import yaml
+from gyselax.initialisation.init_distribution_function import fdistribu_rank_filename
 
 
 def check_and_restart(resudir, batch_script_path):
@@ -47,15 +48,17 @@ def check_and_restart(resudir, batch_script_path):
             run_data = yaml.safe_load(f)
             max_runs = run_data["Input"]["max_runs"]
 
-        gysfdistribu_prevfile = resudir_path / run_data["Input"]["fdistribu_filename"]
+        [IOfile_suffix, _] = run_ut.check_file_format(run_data["Input"]["initconfig_filename"])
+        gysfdistribu_prevfile = resudir_path / fdistribu_rank_filename(
+            run_data["Input"]["fdistribu_filename"], 0, IOfile_suffix
+        )
         id_run = 1 + run_ut.extract_value_fromfile(gysfdistribu_prevfile, "id_run")
 
         print(f"Current run: {id_run} / {max_runs}")
 
         if int(id_run) < max_runs:
             # Determine the new restart data
-            gysfdistribu_ext = "." + run_data["Input"]["fdistribu_filename"].rsplit(".", maxsplit=1)[-1]
-            [_, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir_path, gysfdistribu_ext)
+            [_, gysfdistribu_lastfile] = run_ut.find_restart_files(resudir_path, IOfile_suffix)
 
             if not gysfdistribu_lastfile.exists():
                 print("No restart data found. Stopping.")
@@ -68,7 +71,7 @@ def check_and_restart(resudir, batch_script_path):
                 return False
 
             # Update run_gysela_tmp.yaml with the latest fdistribu_filename
-            run_data["Input"]["fdistribu_filename"] = gysfdistribu_lastfile.name
+            run_data["Input"]["fdistribu_filename"] = run_ut.fdistribu_prefix(gysfdistribu_lastfile, IOfile_suffix)
 
             with open(run_yaml_tmp, "w", encoding="utf-8") as f:
                 yaml.dump(run_data, f)

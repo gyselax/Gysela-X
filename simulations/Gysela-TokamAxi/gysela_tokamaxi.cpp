@@ -32,6 +32,7 @@
 #include "mpitransposealltoall.hpp"
 #include "neumann_spline_quadrature.hpp"
 #include "operators_tokamaxi.hpp"
+#include "output.hpp"
 #include "paraconfpp.hpp"
 #include "pdi_helper.hpp"
 #include "polar_spline_fem_poisson_like_adapter.hpp"
@@ -115,6 +116,7 @@ int main(int argc, char** argv)
     write_run_info(rank, nmpi);
 
     PDI_init(conf_pdi);
+    PDI_expose("mpi_rank", &rank, PDI_OUT);
 
     auto wtime_init = Timers::get_time();
 
@@ -389,6 +391,8 @@ int main(int argc, char** argv)
             "fdistribu_sptor2Dv2D_tor2Dsplit",
             idxrange_sptor2Dv2D_tor2Dsplit);
     PDI_expose_idx_range(idxrange_sptor2Dv2D_tor2Dsplit, "local_fdistribu");
+    expose_mesh_to_pdi("local_tor1", IdxRangeTor1(idxrange_sptor2Dv2D_tor2Dsplit));
+    expose_mesh_to_pdi("local_tor2", IdxRangeTor2(idxrange_sptor2Dv2D_tor2Dsplit));
     std::ostringstream fd_name;
     ddc::PdiEvent("read_fdistribu")
             .with("id_run", id_run)

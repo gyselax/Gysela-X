@@ -49,8 +49,11 @@ metadata:
   id_fdistribu: int64
 
   #-- Parallel data
+  mpi_rank: int
   local_fdistribu_starts: { type: array, subtype: size_t, size: 6 }
   local_fdistribu_extents: { type: array, subtype: size_t, size: 6 }
+  local_tor1: { type: array, subtype: double, size: [ '$local_fdistribu_extents[2]' ] }
+  local_tor2: { type: array, subtype: double, size: [ '$local_fdistribu_extents[3]' ] }
 
   #-- Species info
   species:
@@ -240,8 +243,8 @@ plugins:
         temperature_equil: ~
         Upar_equil: ~
   
-    # -- Read distribution functions of all kinetic species
-    - file: '${fdistribu_filename}'
+    # -- Read the local distribution function of all kinetic species (one file per MPI process)
+    - file: '${fdistribu_filename}_r${mpi_rank:05}.nc'
       on_event: [read_fdistribu]
       variables:
         iter_glob:
@@ -265,10 +268,7 @@ plugins:
         id_run: ~
         id_diag: ~
         id_fdistribu: ~
-        fdistribu:
-          variable_selection:
-            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]', '$local_fdistribu_starts[5]' ]
-            subsize: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+        fdistribu: ~
 
     # -- Write evolution of quantities that are not distributed in GyselaX_d*.nc
     - file: 'GyselaX_d${id_diag:05}.nc'
@@ -331,11 +331,10 @@ plugins:
         kinetic_energy_flux_GC_gradtor1: ~
         electrostatic_potential: ~
 
-     # -- Write full distribution function in GyselaX_fdistribu_d*.nc
-    - file: 'GyselaX_fdistribu_d${id_fdistribu:05}.nc'
+    # -- Write the local distribution function in GyselaX_fdistribu_d*_r<mpi_rank>.nc (one file per MPI process)
+    - file: 'GyselaX_fdistribu_d${id_fdistribu:05}_r${mpi_rank:05}.nc'
       on_event: [write_changed_quantities]
       collision_policy: write_into
-      communicator: $MPI_COMM_WORLD
       variables:
         species:
           type: array
@@ -343,10 +342,14 @@ plugins:
           size: [ '$species_extents[0]' ]
           dimensions: ['species']
         tor1:
-          type: tor1_double
+          type: array
+          subtype: double
+          size: [ '$local_fdistribu_extents[2]' ]
           dimensions: ['tor1']
         tor2:
-          type: tor2_double
+          type: array
+          subtype: double
+          size: [ '$local_fdistribu_extents[3]' ]
           dimensions: ['tor2']
         tor3:
           type: tor3_double
@@ -375,11 +378,11 @@ plugins:
           type: array
           subtype: double
           dimensions: ['species', 'tor3', 'tor1', 'tor2', 'vpar', 'mu']
-          size: [ '$species_extents[0]', '$tor3_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]', '$vpar_extents[0]', '$mu_extents[0]' ]
+          size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
       write:
         species: ~
-        tor1: ~
-        tor2: ~
+        local_tor1: {variable: tor1}
+        local_tor2: {variable: tor2}
         tor3: ~
         vpar: ~
         mu: ~
@@ -388,8 +391,5 @@ plugins:
         id_run: ~
         id_diag: ~
         id_fdistribu: ~
-        fdistribu:
-          variable_selection:
-            start: [ '$local_fdistribu_starts[0]', '$local_fdistribu_starts[1]', '$local_fdistribu_starts[2]', '$local_fdistribu_starts[3]', '$local_fdistribu_starts[4]', '$local_fdistribu_starts[5]' ]
-            subsize: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+        fdistribu: ~
 trace: ~

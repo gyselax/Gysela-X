@@ -13,6 +13,7 @@ from pathlib import Path
 import arch_config as arch_ut
 import xarray as xr
 import yaml  # PyYAML
+from gyselax.initialisation.init_distribution_function import fdistribu_rank_filename
 
 
 def generate_case_filename(resu_yaml: Path, nb_mpi=1, arch_name=""):
@@ -98,14 +99,24 @@ def deduce_file_suffix(IOfile_format: str):
     return IOfile_suffix
 
 
-def prepare_inputfiles_fromYAML(init_YAMLfile, resudir: Path, IOfile_format="NetCDF"):
+# Prefix of the distribution function files written by gys-init
+INIT_FDISTRIBU_PREFIX = "GyselaX_fdistribu_d00000"
+
+
+def gys_init_command(init_YAMLfile, resudir: Path, IOfile_format="NetCDF", nmpi=1):
+    """Command computing in resudir the initial state described by init_YAMLfile, for nmpi MPI processes."""
+    return f"gys-init -i {init_YAMLfile} -f {IOfile_format} -o {resudir} -p -n {nmpi}"
+
+
+def prepare_inputfiles_fromYAML(init_YAMLfile, resudir: Path, IOfile_format="NetCDF", nmpi=1):
     """
     Prepare the input files that correspond to the initialisation of Gysela, i.e
      run automatically the python script GyselaX_init.py based on the parameters given in the initYAMLfile.
     This generates three files containing:
       - GyselaX_initconfig.nc[or .h5]: the magnetic configuration,
       - GyselaX_d00000.nc[or .h5] the initial fluid moments (density, temperature, mean velocity) and the electrostatic potential
-      - GyselaX_fdistribu_d00000.nc[or .h5] the initial distribution function of each kinetic species
+      - GyselaX_fdistribu_d00000_r<rank>.nc[or .h5] the initial distribution function of each kinetic species,
+        one file per MPI process of the simulation (nmpi files)
     All are saved in resudir folder.
     """
 
@@ -114,13 +125,34 @@ def prepare_inputfiles_fromYAML(init_YAMLfile, resudir: Path, IOfile_format="Net
     IOfile_suffix = deduce_file_suffix(IOfile_format)
     gysinitconfig_file = resudir / f"GyselaX_initconfig{IOfile_suffix}"
     if not gysinitconfig_file.exists():
-        run_cmd = f"gys-init -i {init_YAMLfile} -f {IOfile_format} -o {resudir} -p"
+        run_cmd = gys_init_command(init_YAMLfile, resudir, IOfile_format, nmpi)
         subprocess.run(run_cmd.split(), check=True)
         shutil.copy(init_YAMLfile, resudir)
     else:
         print(f" -->> {gysinitconfig_file} already exists")
 
     return gysinitconfig_file
+
+
+def prepare_batch_init(run_yaml, init_YAMLfile, resudir: Path, nmpi=1):
+    """
+    Prepare the initialisation of a simulation run by its batch job, where gys-init writes the
+    distribution function files in parallel on the MPI processes of the allocation.
+
+    Returns:
+        [IOfile_suffix, gysinitconfig_file, init_cmd], or None when resudir already contains an initialisation
+    """
+    with open(run_yaml, "r", encoding="utf-8") as f:
+        run_data = yaml.safe_load(f)
+    [IOfile_suffix, IOfile_format] = check_file_format(run_data["Input"]["initconfig_filename"])
+    gysinitconfig_file = resudir / f"GyselaX_initconfig{IOfile_suffix}"
+    if gysinitconfig_file.exists():
+        print(f" -->> {gysinitconfig_file} already exists")
+        return None
+    shutil.copy(init_YAMLfile, resudir)
+    init_cmd = gys_init_command(resudir / Path(init_YAMLfile).name, resudir, IOfile_format, nmpi)
+    print(f"Initialisation with YAML file {init_YAMLfile}, run at the start of the batch job: {init_cmd}")
+    return [IOfile_suffix, gysinitconfig_file, init_cmd]
 
 
 def find_maxvalue(file_pattern: str, variable_name: str):
@@ -144,19 +176,30 @@ def find_maxvalue(file_pattern: str, variable_name: str):
     return [Path(max_file), max_value]
 
 
+def fdistribu_prefix(rank0_file: Path, IOfile_suffix=".nc"):
+    """Prefix of the distribution function files of a snapshot, from the file of MPI process 0."""
+    return Path(rank0_file).name.removesuffix(fdistribu_rank_filename("", 0, IOfile_suffix))
+
+
+def fdistribu_rank_files(rank0_file: Path, IOfile_suffix=".nc"):
+    """Distribution function files of all the MPI processes for the snapshot of rank0_file."""
+    prefix = Path(rank0_file).parent / fdistribu_prefix(rank0_file, IOfile_suffix)
+    return sorted(Path(f) for f in glob.glob(f"{prefix}_r[0-9][0-9][0-9][0-9][0-9]{IOfile_suffix}"))
+
+
 def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
     """
-    Find the three input files (NetCDF of HDF5) needed to run Gysela, i.e:
+    Find the input files (NetCDF of HDF5) needed to run Gysela, i.e:
       - GyselaX_initconfig.nc[or .h5]
-      - GyselaX_d<last_diags>.nc[or .h5]
-      - GyselaX_fdistribu_d<last_fdistribu>.nc[or .h5]
+      - GyselaX_fdistribu_d<last_fdistribu>_r00000.nc[or .h5], the file of MPI process 0 of the
+        last distribution function snapshot (see fdistribu_rank_files for the files of all processes)
     """
     gysinitconfig_filename = f"GyselaX_initconfig{IOfile_suffix}"
     gysinitconfig_file = rundir / gysinitconfig_filename
     try:
         with open(gysinitconfig_file, "rb"):
             [gysfdistribu_lastfile, gysfdistribu_lasttime] = find_maxvalue(
-                f"{rundir}/GyselaX_fdistribu_d*{IOfile_suffix}", "time_fdistribu"
+                f"{rundir}/{fdistribu_rank_filename('GyselaX_fdistribu_d*', 0, IOfile_suffix)}", "time_fdistribu"
             )
             id_run = extract_value_fromfile(gysfdistribu_lastfile, "id_run")
             print(f"Latest fdistribu file: {gysfdistribu_lastfile} at time {gysfdistribu_lasttime} for run {id_run}")
@@ -168,7 +211,7 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
     return [gysinitconfig_file, gysfdistribu_lastfile]
 
 
-def prepare_restart_files(execfile, run_yaml, resudir, init_args):
+def prepare_restart_files(execfile, run_yaml, resudir, init_args, nmpi=1):
     """Read restart files"""
     # Extract the real path for Gysela and set Python environment variable
     gyseladir = Path(str(execfile).split("/build", maxsplit=1)[0])
@@ -188,7 +231,7 @@ def prepare_restart_files(execfile, run_yaml, resudir, init_args):
     if init_args.is_file():
         init_YAMLfile = init_args
         initdir = resudir
-        prepare_inputfiles_fromYAML(init_YAMLfile, initdir, IOfile_format)
+        prepare_inputfiles_fromYAML(init_YAMLfile, initdir, IOfile_format, nmpi)
     elif init_args.is_dir():
         initdir = init_args.resolve()
         print(f"Initialisation from directory: {initdir}")
@@ -198,11 +241,21 @@ def prepare_restart_files(execfile, run_yaml, resudir, init_args):
 
     # Find the last Gysela files contained in initdir folder and copy them in resudir folder if initdir and resudir are not the same
     [gysinitconfig_file, gysfdistribu_lastfile] = find_restart_files(initdir, IOfile_suffix)
+    gysfdistribu_files = fdistribu_rank_files(gysfdistribu_lastfile, IOfile_suffix)
+    if len(gysfdistribu_files) != nmpi:
+        # TODO: restart from a snapshot saved for a different number of MPI processes (redistribute the files)
+        print(
+            f" -->> Error: {fdistribu_prefix(gysfdistribu_lastfile, IOfile_suffix)} is saved for "
+            f"{len(gysfdistribu_files)} MPI processes but the run uses {nmpi}.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if initdir.resolve() != resudir.resolve():
         print(f" -->> Copy {gysinitconfig_file} into {resudir}")
         shutil.copy(gysinitconfig_file, resudir)
-        print(f" -->> Copy {gysfdistribu_lastfile} into {resudir}")
-        shutil.copy(initdir / gysfdistribu_lastfile, resudir)
+        print(f" -->> Copy the {nmpi} files of {fdistribu_prefix(gysfdistribu_lastfile, IOfile_suffix)} into {resudir}")
+        for gysfdistribu_file in gysfdistribu_files:
+            shutil.copy(gysfdistribu_file, resudir)
 
     return [
         IOfile_suffix,

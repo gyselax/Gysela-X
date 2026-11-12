@@ -1,16 +1,28 @@
 # Remove file locking for faster file access
+import fnmatch
 import glob
 import os
+import threading
 import warnings
 from typing import Any
 
 import dask
+import dask.array as dsa
 import matplotlib.pyplot as plt
+import netCDF4
 import numpy as np
 import xarray as xr
 from matplotlib import animation
 
+from gyselax.initialisation.init_distribution_function import MPI_DISTRIBUTED_DIMS
+
 os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
+
+# Reads through netCDF4/HDF5 are serialised with the lock xarray uses for them
+try:
+    from xarray.backends.netCDF4_ import NETCDF4_PYTHON_LOCK as _NETCDF4_LOCK
+except ImportError:
+    _NETCDF4_LOCK = threading.Lock()
 
 TIME_DIAG = "time_diag"
 TIME_FDISTRIBU = "time_fdistribu"
@@ -20,6 +32,15 @@ _FILE_PATTERNS = {
     TIME_DIAG: "GyselaX_d*.nc",
     TIME_FDISTRIBU: "GyselaX_fdistribu_d*.nc",
 }
+
+# Distribution functions saved as one file per MPI process: GyselaX_fdistribu_d<N>_r<rank>.nc
+_RANK_FILE_PATTERN = "_r[0-9][0-9][0-9][0-9][0-9].nc"
+
+# Relative tolerance below which coordinates are considered equal up to rounding
+_COORD_RTOL = 1e-12
+
+# Maximum size of the dask chunks of the distribution function
+_FDISTRIBU_CHUNK_BYTES = 128 * 1024**2
 
 _BOOKKEEPING_NAME_MARKERS = ("iter", "nb")
 _BOOKKEEPING_NAMES = {"id_run"}
@@ -56,7 +77,133 @@ def _preprocess_time_family(ds: xr.Dataset, time_var: str) -> xr.Dataset:
     return ds
 
 
-def _open_time_family(data_dir: str, time_var: str) -> xr.Dataset | None:
+def _snap_to_static_coords(ds: xr.Dataset, static_coords: dict[str, np.ndarray]) -> xr.Dataset:
+    """
+    Replace the coordinates of the dimensions distributed over MPI processes by the nearest values of
+    the static dataset when they only differ by rounding, as the simulation recomputes uniform grids.
+    """
+    for dim, static_values in static_coords.items():
+        if dim in ds.coords:
+            ds = ds.assign_coords({dim: _snap_values(ds[dim].values, static_values)})
+    return ds
+
+
+def _snap_values(values: np.ndarray, static_values: np.ndarray) -> np.ndarray:
+    """The nearest values of static_values when values only differ from them by rounding, values otherwise."""
+    nearest = static_values[np.abs(values[:, None] - static_values[None, :]).argmin(axis=1)]
+    tolerance = _COORD_RTOL * max(1.0, float(np.max(np.abs(static_values))))
+    return nearest if np.all(np.abs(nearest - values) <= tolerance) else values
+
+
+class _LazyNetCDFVariable:
+    """Array-like access to a variable of a netCDF file, which is opened only when values are read."""
+
+    def __init__(self, path: str, name: str, shape: tuple[int, ...], dtype: np.dtype):
+        self.path = path
+        self.name = name
+        self.shape = tuple(shape)
+        self.dtype = np.dtype(dtype)
+        self.ndim = len(self.shape)
+
+    def __getitem__(self, key):
+        with _NETCDF4_LOCK, netCDF4.Dataset(self.path) as nc:
+            nc.set_auto_mask(False)
+            return np.asarray(nc[self.name][key])
+
+
+def _fdistribu_chunks(path: str, time_var: str) -> dict[str, int] | None:
+    """
+    Dask chunks reading contiguous blocks of the distribution function stored in path: the trailing
+    dimensions are kept whole and the leading ones are split, within _FDISTRIBU_CHUNK_BYTES per chunk.
+    Slices of a contiguous file are then read in a few large pieces, whatever the dimension order.
+
+    Returns None when the file has no distribution function.
+    """
+    with netCDF4.Dataset(path) as nc:
+        if "fdistribu" not in nc.variables:
+            return None
+        var = nc["fdistribu"]
+        dims, shape, itemsize = var.dimensions, var.shape, var.dtype.itemsize
+    chunks = {time_var: 1}
+    block_bytes = itemsize
+    for dim, size in reversed(list(zip(dims, shape))):
+        chunks[dim] = max(1, min(size, _FDISTRIBU_CHUNK_BYTES // block_bytes))
+        block_bytes *= chunks[dim]
+    return chunks
+
+
+def _open_rank_files(rank_files: list[str], time_var: str, static_coords: dict[str, np.ndarray]) -> xr.Dataset:
+    """
+    Lazily stitch together a distribution function saved as one file per MPI process.
+
+    All the snapshots are decomposed as the first one: the files of the first snapshot give the block
+    of the global grid held by each MPI process, and only the file of process 0 of every snapshot is
+    opened, to read its time and scalars.
+    """
+    snapshots: dict[str, list[str]] = {}
+    for path in rank_files:
+        snapshots.setdefault(path[: -len("_r00000.nc")], []).append(path)
+    prefixes = sorted(snapshots)
+    nranks = len(snapshots[prefixes[0]])
+    for prefix in prefixes:
+        if len(snapshots[prefix]) != nranks:
+            raise ValueError(f"{prefix}: {len(snapshots[prefix])} files per MPI process, {nranks} for {prefixes[0]}.")
+
+    # Block of the global grid held by each MPI process, from the first snapshot
+    local_coords = []
+    for path in snapshots[prefixes[0]]:
+        with netCDF4.Dataset(path) as nc:
+            var = nc["fdistribu"]
+            dims, dtype = var.dimensions, var.dtype
+            coords = {d: np.asarray(nc[d][:]) for d in dims}
+        local_coords.append(
+            {d: _snap_values(v, static_coords[d]) if d in static_coords else v for d, v in coords.items()}
+        )
+    global_coords = {d: np.unique(np.concatenate([c[d] for c in local_coords])) for d in dims}
+    starts = [{d: int(np.searchsorted(global_coords[d], c[d][0])) for d in dims} for c in local_coords]
+    split_dims = [d for d in dims if len(local_coords[0][d]) < len(global_coords[d])]
+    grid = {d: sorted({start[d] for start in starts}) for d in split_dims}
+
+    file_chunks = _fdistribu_chunks(snapshots[prefixes[0]][0], time_var)
+
+    def _stitch(paths):
+        blocks = {}
+        for path, coords, start in zip(paths, local_coords, starts):
+            shape = tuple(len(coords[d]) for d in dims)
+            chunks = tuple(min(file_chunks[d], n) for d, n in zip(dims, shape))
+            array = dsa.from_array(
+                _LazyNetCDFVariable(path, "fdistribu", shape, dtype),
+                chunks=chunks,
+                name=f"fdistribu-{dask.base.tokenize(path)}",
+                meta=np.empty((0,) * len(shape), dtype=dtype),
+            )
+            blocks[tuple(grid[d].index(start[d]) for d in split_dims)] = array
+
+        def _concatenate(level, index):
+            if level == len(split_dims):
+                return blocks[index]
+            parts = [_concatenate(level + 1, index + (i,)) for i in range(len(grid[split_dims[level]]))]
+            return dsa.concatenate(parts, axis=dims.index(split_dims[level]))
+
+        return _concatenate(0, ())
+
+    # Time and scalars of every snapshot, from the file of process 0
+    scalars = []
+    for prefix in prefixes:
+        with netCDF4.Dataset(snapshots[prefix][0]) as nc:
+            nc.set_auto_mask(False)
+            scalars.append({name: var[...].item() for name, var in nc.variables.items() if var.ndim == 0})
+    # iter_fdistribu is lost because it is only written during initialisation
+    common_scalars = set.intersection(*(set(values) for values in scalars)) - {time_var}
+
+    data_vars = {"fdistribu": ((time_var, *dims), dsa.stack([_stitch(snapshots[p]) for p in prefixes], axis=0))}
+    for name in sorted(common_scalars):
+        data_vars[name] = ((time_var,), np.array([values[name] for values in scalars]))
+    coords = {time_var: np.array([values[time_var] for values in scalars]), **global_coords}
+    return xr.Dataset(data_vars, coords=coords)
+
+
+def _open_time_family(data_dir: str, time_var: str, static_coords: dict[str, np.ndarray]) -> xr.Dataset | None:
     """
     Open every file belonging to one time family (time_diag or
     time_fdistribu) as a dask-backed Dataset concatenated along
@@ -69,10 +216,20 @@ def _open_time_family(data_dir: str, time_var: str) -> xr.Dataset | None:
     if not file_list:
         return None
 
+    rank_files = [f for f in file_list if fnmatch.fnmatch(f, f"*{_RANK_FILE_PATTERN}")]
+    if rank_files:
+        if len(rank_files) != len(file_list):
+            raise ValueError(f"{data_dir!r} mixes single files and files per MPI process matching {pattern!r}.")
+        return _open_rank_files(rank_files, time_var, static_coords)
+
+    chunks = _DEFAULT_CHUNKS_BY_FAMILY[time_var]
+    if time_var == TIME_FDISTRIBU:
+        chunks = _fdistribu_chunks(file_list[0], time_var) or chunks
+
     ds = xr.open_mfdataset(
         file_list,
         engine="netcdf4",
-        preprocess=lambda d: _preprocess_time_family(d, time_var),
+        preprocess=lambda d: _snap_to_static_coords(_preprocess_time_family(d, time_var), static_coords),
         combine="nested",
         concat_dim=time_var,
         data_vars="minimal",
@@ -80,7 +237,7 @@ def _open_time_family(data_dir: str, time_var: str) -> xr.Dataset | None:
         compat="override",
         mask_and_scale=False,
         parallel=False,
-        chunks=_DEFAULT_CHUNKS_BY_FAMILY[time_var],
+        chunks=chunks,
     )
     return ds
 
@@ -99,12 +256,16 @@ def load_simulation_dataset(data_dir: str) -> xr.Dataset:
     """
     Build the combined Gysela dataset for one simulation directory.
 
+    The distribution function can be saved in a shared file or as one file per MPI
+    process; the files are opened lazily and stitched together.
     """
-    pieces = [_open_static(data_dir)]
+    ds_static = _open_static(data_dir)
+    pieces = [ds_static]
+    static_coords = {dim: ds_static[dim].values for dim in MPI_DISTRIBUTED_DIMS if dim in ds_static.coords}
 
     found_any_time_family = False
     for time_var in (TIME_DIAG, TIME_FDISTRIBU):
-        ds = _open_time_family(data_dir, time_var)
+        ds = _open_time_family(data_dir, time_var, static_coords)
         if ds is not None:
             pieces.append(ds)
             found_any_time_family = True
@@ -553,8 +714,7 @@ class Field:
 
     def _plot_time_3d(self, quantity, meta, figname, ax=None, cmap="RdBu", interpolation="None"):
         """
-        Animate a 2D slice over time, with a small lookahead prefetch
-        thread pool so frame N+1..N+k load while frame N is being drawn.
+        Animate a 2D slice over time. The slice is read once for all the frames.
         """
         da = meta["data"]
         dims = meta["dims"]
@@ -570,48 +730,16 @@ class Field:
         else:
             fig = ax.figure
 
-        vmin, vmax = dask.compute(da.min(), da.max())
-        min_value = vmin.item()
-        max_value = vmax.item()
+        da = da.compute()
+        min_value = float(np.nanmin(da.values))
+        max_value = float(np.nanmax(da.values))
         if min_value < 0.0:
             max_value = max(abs(min_value), abs(max_value))
             min_value = -max_value
             cmap = "seismic"
 
-        import threading
-        from concurrent.futures import ThreadPoolExecutor
-
-        _PREFETCH_DEPTH = 3
-        _frame_cache: dict[int, Any] = {}
-        _cache_lock = threading.Lock()
-        _executor = ThreadPoolExecutor(max_workers=1)
-
-        def _load_frame(frame_idx):
-            return da.isel({time_name: frame_idx}).compute().data
-
         def _get_frame(frame_idx):
-            with _cache_lock:
-                cached = _frame_cache.pop(frame_idx, None)
-            frame_data = cached if cached is not None else _load_frame(frame_idx)
-
-            n_frames = len(time_values)
-            for ahead in range(1, _PREFETCH_DEPTH + 1):
-                next_idx = frame_idx + ahead
-                if next_idx >= n_frames:
-                    break
-                with _cache_lock:
-                    already_pending = next_idx in _frame_cache
-                if not already_pending:
-                    with _cache_lock:
-                        _frame_cache[next_idx] = None
-
-                    def _prefetch(idx=next_idx):
-                        result = _load_frame(idx)
-                        with _cache_lock:
-                            _frame_cache[idx] = result
-
-                    _executor.submit(_prefetch)
-            return frame_data
+            return da.isel({time_name: frame_idx}).values
 
         if pcolormesh_dict:
             interp_method = "flat" if interpolation == "None" else "gouraud"
@@ -620,7 +748,7 @@ class Field:
                 if interp_method == "flat"
                 else {"shading": "gouraud", "infer_intervals": False}
             )
-            first_frame = da.isel({time_name: 0}).compute()
+            first_frame = da.isel({time_name: 0})
             pcm = first_frame.plot.pcolormesh(
                 ax=ax,
                 **pcolormesh_dict,
@@ -636,12 +764,12 @@ class Field:
             def update(frame_idx):
                 sec = time_values[frame_idx]
                 frame_data = _get_frame(frame_idx)
-                pcm.set_array(np.asarray(frame_data).ravel())
+                pcm.set_array(np.asarray(frame_data))
                 title.set_text(f"{display_quantity} at {sec:.3f}s{sel_str}")
                 return pcm, title
 
         else:
-            first_slice = da.isel({time_name: 0}).compute()
+            first_slice = da.isel({time_name: 0})
             x_vals = first_slice.coords[dims[0]].values
             y_vals = first_slice.coords[dims[1]].values
             extent = [x_vals[0], x_vals[-1], y_vals[0], y_vals[-1]]
@@ -668,11 +796,8 @@ class Field:
                 return im, title
 
         figname = figname.replace(".png", ".mp4")
-        try:
-            ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
-            ani.save(figname, writer="ffmpeg", extra_args=["-vcodec", "mpeg4"])
-        finally:
-            _executor.shutdown(wait=False)
+        ani = animation.FuncAnimation(fig, update, frames=len(time_values), blit=False)
+        ani.save(figname, writer="ffmpeg", extra_args=["-vcodec", "mpeg4"])
         plt.close(ax.figure)
         print(f"--> Animation saved: {figname}")
 
@@ -709,6 +834,7 @@ class Field:
         str_select = str_select.replace(" ", "")
         dict_select = parse_str_select(str_select) if str_select else {}
         timestep_locked = "time" in dict_select
+        output_dir = output_dir or ""
 
         if timestep_locked:
             meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords, delta=delta)
@@ -763,27 +889,17 @@ class Field:
     def map_to_cartesian(self):
         """
         Convert toroidal coordinates (R, Z, tor1, tor2, tor3) into
-        Cartesian coordinates (x, y, z).
+        Cartesian coordinates (x, y, z), each with dimensions (tor1, tor2, tor3).
         """
         if self.spatial_dim != 3:
             raise ValueError(f"Expected 3D data, but got {self.spatial_dim}D data")
 
-        R_coord = self.ds["R_coord"]
-        Z_coord = self.ds["Z_coord"]
-        tor1 = self.ds["tor1"]
-        tor2 = self.ds["tor2"]
-        tor3 = self.ds["tor3"]
-
-        phi_values = np.broadcast_to(tor3.values.reshape((1, 1, -1)), R_coord.shape)
-        phi = xr.DataArray(
-            phi_values,
-            dims=("tor1", "tor2", "tor3"),
-            coords={"tor1": tor1.values, "tor2": tor2.values, "tor3": tor3.values},
-        )
-        phi = phi.broadcast_like(R_coord)
-        x = R_coord * np.cos(phi)
-        y = -R_coord * np.sin(phi)
-        return x, y, Z_coord
+        phi = self.ds["tor3"]
+        R_coord, Z_coord, phi = xr.broadcast(self.ds["R_coord"], self.ds["Z_coord"], phi)
+        dims = ("tor1", "tor2", "tor3")
+        x = (R_coord * np.cos(phi)).transpose(*dims)
+        y = (-R_coord * np.sin(phi)).transpose(*dims)
+        return x, y, Z_coord.transpose(*dims)
 
     def export_to_vtk(self, quantity: str, filename: str | None = None, timestep: int = 0):
         """
@@ -804,7 +920,7 @@ class Field:
         dict_select = {"species": 0, "vpar": 0, "mu": 0}
         time_name = self.time_dim_of(quantity)
         dict_select[time_name] = timestep
-        ds = _apply_selection(self.ds[quantity], dict_select)
+        ds = _apply_selection(self.ds[quantity], dict_select).transpose("tor1", "tor2", "tor3")
 
         data = ds.values.astype(np.float32)
         x = x.values.astype(np.float32)
@@ -821,8 +937,7 @@ class Field:
         structured_grid.SetDimensions(nz, ny, nx)
 
         points = vtk.vtkPoints()
-        for i in range(nx * ny * nz):
-            points.InsertNextPoint(x_vtk[i], y_vtk[i], z_vtk[i])
+        points.SetData(numpy_support.numpy_to_vtk(np.column_stack([x_vtk, y_vtk, z_vtk]), deep=True))
         structured_grid.SetPoints(points)
 
         vtk_data = numpy_support.numpy_to_vtk(data_vtk, deep=True, array_type=vtk.VTK_FLOAT)
@@ -876,9 +991,10 @@ class Field:
             ax.set_xlabel("tor1")
             ax.set_ylabel(quantity)
 
+        potential_select = "time=-1,tor3=0" if "tor3" in self.ds["electrostatic_potential"].dims else "time=-1"
         self.plot_slice(
             "electrostatic_potential",
-            str_select="time=-1",
+            str_select=potential_select,
             ax=axs[0][2],
             cartesian_coords=True,
             interpolation=interpolation,
@@ -964,6 +1080,7 @@ class Field:
             ds2 = ds2 - ds2_full.isel({time_name: 0})
             display_quantity = rf"$\Delta$ {quantity}"
 
+        ds1, ds2 = dask.compute(ds1, ds2)
         diff = ds1 - ds2
 
         def resolve_time(field, t):

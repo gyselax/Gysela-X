@@ -41,10 +41,9 @@ sed -i \
     -e 's/nbiter: *[0-9]\+/nbiter: 1/' \
     run_test_RH_rst.yaml
 
-# Run 2 iterations on 4 MPI process
-gys-init -i init_test_RH.yaml -f NetCDF -o D_RH_INIT
-mkdir -p D_RH_TEST_MPI4
-cp D_RH_INIT/*.nc D_RH_TEST_MPI4/
+# Run 2 iterations on 4 MPI process (one distribution function file per MPI process)
+gys-init -i init_test_RH.yaml -f NetCDF -o D_RH_INIT -n 1
+gys-init -i init_test_RH.yaml -f NetCDF -o D_RH_TEST_MPI4 -n 4
 (cd D_RH_TEST_MPI4 ; mpirun -n 4 ${GYSELAX_EXE} ../run_test_RH.yaml ../pdi_tokamaxi.yaml)
 
 # Test restart: Run two times 1 iterations on 1 MPI process
