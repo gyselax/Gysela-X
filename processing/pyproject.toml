@@ -14,6 +14,7 @@ dependencies = [
     "h5py",
     "imageio",
     "matplotlib",
+    "mpi4py",
     "netcdf4",
     "numexpr",
     "numpy",
