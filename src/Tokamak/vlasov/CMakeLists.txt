@@ -20,6 +20,7 @@ target_link_libraries("vlasov_tokamak"
     gyselax::coord_transformations_gyselax
     gyselax::coord_transformations_tokamaxi
     gyselax::geometry_tokamak
+    gyselax::operators_tokamak
     gyselax::timers_gyselax
     gyselax::vlasov_gyselax
 )

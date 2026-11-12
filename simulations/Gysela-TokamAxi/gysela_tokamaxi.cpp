@@ -42,11 +42,12 @@
 #include "timers.hpp"
 #include "tor2dvpar_vlasovsolver_tokamaxi.hpp"
 #include "toroidal_axi_to_cartesian.hpp"
+#include "vlasov_operators_tokamaxi.hpp"
 
 using std::cerr;
 using std::cout;
 using std::endl;
-using namespace vlasov_tokamaxi;
+using namespace tokamaxi_operators;
 namespace fs = std::filesystem;
 
 using GMGSolver

@@ -13,6 +13,7 @@
 #include "gyroaverage_operator.hpp"
 #include "mpi_layout_tokamak.hpp"
 #include "mpitransposealltoall.hpp"
+#include "operators_tokamak.hpp"
 #include "quadrature.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 
@@ -28,6 +29,8 @@
  */
 class ChargeDensityTokamak
 {
+    using BstarOp = tokamak_operators::BstarOp;
+
 private:
     MPI_Comm m_comm;
     MPITransposeAllToAll<LayoutTor3DMu_Tor2DSplit, LayoutTor3DMu_MuSplit> m_transpose_tor2D_mu;
@@ -37,7 +40,6 @@ private:
     DConstFieldSpTor2D m_temperature_equil;
     DConstFieldSpTor2D m_Upar_equil;
 
-    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
     BstarOp m_Bstars_op;
 
     using GyroaverageOperatorType = GyroAverageOperator<

@@ -21,6 +21,7 @@ target_link_libraries("poisson_tokamaxi"
     gyselalibxx::utils
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
+    gyselax::operators_tokamaxi
     gyselax::timers_gyselax
 )
 
