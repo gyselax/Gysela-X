@@ -10,13 +10,12 @@
 
 namespace stellarator_operators {
 
-using BstarOp = Bstar<Tor3DToXYZ, IdxRangeSpTor3DVpar>;
+using MetricTensor = MetricTensorEvaluator<Tor3DToXYZ, CoordTor3D>;
 
-using AdvecFieldVpar = AdvectionFieldVpar<
-        Tor3DToXYZ,
-        MetricTensorEvaluator<Tor3DToXYZ, CoordTor3D>,
-        IdxRangeTor3D,
-        IdxRangeSpTor3DV2D>;
+using BstarOp = Bstar<Tor3DToXYZ, IdxRangeSpTor3DVpar, MetricTensor>;
+
+using AdvecFieldVpar
+        = AdvectionFieldVpar<Tor3DToXYZ, MetricTensor, IdxRangeTor3D, IdxRangeSpTor3DV2D, BstarOp>;
 
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
