@@ -14,7 +14,9 @@
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 
 namespace tokamaxi_operators {
-using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+using MetricTensor = MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>;
+
+using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar, MetricTensor>;
 
 using Mapping2D = Curvilinear2DToRZ;
 using IdxRangeSpTor2DMuAdvecVpar
@@ -22,9 +24,10 @@ using IdxRangeSpTor2DMuAdvecVpar
 
 using AdvecFieldVpar = AdvectionFieldVpar<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpTor2DV2D>;
+        IdxRangeSpTor2DV2D,
+        BstarOp>;
 
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
@@ -36,15 +39,17 @@ using AdvectionVpar = BslAdvection1D<
 
 using AdvecFieldTor2D = AdvectionFieldTor3D<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpV2DTor2D>;
+        IdxRangeSpV2DTor2D,
+        BstarOp>;
 
 using AdvecFieldTor2Dsplit = AdvectionFieldTor3D<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpTor2DV2D>;
+        IdxRangeSpTor2DV2D,
+        BstarOp>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor2D;
 using SplineTor2DFootFinder = PolarFootFinder<

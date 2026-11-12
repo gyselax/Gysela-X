@@ -18,11 +18,7 @@ class PredCorrTokamak
 public:
     using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor3DV2D>;
     using BstarOp = tokamak_operators::BstarOp;
-    using AdvecFieldSpatialOp = AdvectionFieldTor3D<
-            ToroidalAxiToCartesianMapping,
-            MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
-            IdxRangeTor2D,
-            IdxRangeSpTor3DV2D>;
+    using AdvecFieldSpatialOp = tokamak_operators::AdvecFieldTor2Dsplit;
 
 private:
     int64_t m_max_iter_pred_corr;

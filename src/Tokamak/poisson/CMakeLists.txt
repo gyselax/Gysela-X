@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 
 add_library("poisson_tokamak" STATIC
-    charge_density_tokamak.cpp
     fke_qnsolver_tokamak.cpp
     nullqnsolver_tokamak.cpp
 )
@@ -22,6 +21,7 @@ target_link_libraries("poisson_tokamak"
     gyselax::geometry_tokamak
     gyselax::gyrokinetic
     gyselax::operators_tokamak
+    gyselax::poisson
     gyselax::timers_gyselax
 )
 

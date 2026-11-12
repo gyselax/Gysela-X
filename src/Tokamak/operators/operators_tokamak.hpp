@@ -15,13 +15,16 @@
 
 namespace tokamak_operators {
 
-using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+using MetricTensor = MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>;
+
+using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar, MetricTensor>;
 
 using AdvecFieldVpar = AdvectionFieldVpar<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpTor3DV2D>;
+        IdxRangeSpTor3DV2D,
+        BstarOp>;
 
 using AdvectionVpar = BslAdvection1D<
         GridVpar,
@@ -33,15 +36,17 @@ using AdvectionVpar = BslAdvection1D<
 
 using AdvecFieldTor2D = AdvectionFieldTor3D<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpV2DTor3D>;
+        IdxRangeSpV2DTor3D,
+        BstarOp>;
 
 using AdvecFieldTor2Dsplit = AdvectionFieldTor3D<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpTor3DV2D>;
+        IdxRangeSpTor3DV2D,
+        BstarOp>;
 
 using IdxRangeAdvecTor2D = IdxRangeSpV2DTor3D;
 using SplineTor2DFootFinder = PolarFootFinder<
@@ -58,9 +63,10 @@ using AdvectionTor2D = BslAdvectionPolar<
 
 using AdvecFieldTor3 = AdvectionFieldTor3D<
         ToroidalAxiToCartesianMapping,
-        MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
+        MetricTensor,
         IdxRangeTor2D,
-        IdxRangeSpV2DTor3D>;
+        IdxRangeSpV2DTor3D,
+        BstarOp>;
 using AdvectionTor3 = BslAdvection1D<
         GridTor3,
         IdxRangeSpV2DTor3D,

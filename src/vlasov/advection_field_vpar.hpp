@@ -18,7 +18,8 @@ template <
         class Toroidal3DToCartesianMapping,
         class ToroidalToCartesianMetricTensorEvaluator,
         class IdxRangeB,
-        class IdxRangeAdvecField>
+        class IdxRangeAdvecField,
+        class BstarOp>
 class AdvectionFieldVpar
 {
     // Check that template parameters match expectations
@@ -33,7 +34,6 @@ private:
     using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxGradGryoPhi = typename IdxRangeGradGryoPhi::discrete_element_type;
     using IdxB = typename IdxRangeB::discrete_element_type;
-    using BstarOp = Bstar<Toroidal3DToCartesianMapping, IdxRangeBstar>;
 
     Toroidal3DToCartesianMapping m_mapping;
 

@@ -21,21 +21,26 @@
  *
  * where \boldsymbol{b} = \boldsymbol{B} / |\boldsymbol{B}| is the unit magnetic field vector.
  */
-template <class Toroidal3DToCartesianMapping, class IdxRangeBstar>
+template <class Toroidal3DToCartesianMapping, class IdxRangeBstar, class MetricTensorType>
 class Bstar
 {
     static_assert(is_mapping_v<Toroidal3DToCartesianMapping>);
 
 private:
-    using IdxBstar = typename IdxRangeBstar::discrete_element_type;
     using IdxRangeB = ddc::remove_dims_of_t<IdxRangeBstar, Species, GridVpar>;
-    using IdxB = typename IdxRangeB::discrete_element_type;
     using IdxRangeSpatial = ddc::remove_dims_of_t<IdxRangeBstar, Species, GridVpar>;
     using IdxSpatial = typename IdxRangeSpatial::discrete_element_type;
     using CoordSpatial = ddc::coordinate_of_t<IdxSpatial>;
-    using ToroidalToCartesianMetricTensorEvaluator
-            = MetricTensorEvaluator<Toroidal3DToCartesianMapping, CoordSpatial>;
+    using ToroidalToCartesianMetricTensorEvaluator = MetricTensorType;
 
+public:
+    // The type of the Idx used to access an element of Bstar
+    using IdxBstar = typename IdxRangeBstar::discrete_element_type;
+
+    // The type of the Idx used to access an element of B
+    using IdxB = typename IdxRangeB::discrete_element_type;
+
+private:
     // For mapping and metric definition
     Toroidal3DToCartesianMapping m_mapping;
     ToroidalToCartesianMetricTensorEvaluator m_get_metric;

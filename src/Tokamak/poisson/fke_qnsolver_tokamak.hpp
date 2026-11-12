@@ -7,6 +7,7 @@
 #include "gradient_gyro.hpp"
 #include "ipolar_poisson_like_solver.hpp"
 #include "iqnsolver_tokamak.hpp"
+#include "mpi_layout_tokamak.hpp"
 #include "vector_field.hpp"
 
 /**

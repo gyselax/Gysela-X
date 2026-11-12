@@ -5,6 +5,7 @@
 #include "gradient_gyro.hpp"
 #include "ipolar_poisson_like_solver.hpp"
 #include "iqnsolver_tokamaxi.hpp"
+#include "mpi_layout_tokamaxi.hpp"
 
 /**
  * @brief An operator which solves the Quasi-Neutrality equation
