@@ -839,8 +839,8 @@ class Field:
         if timestep_locked:
             meta = self._prepare_static_slice(quantity, dict_select, cartesian_coords, delta=delta)
             if figname is None:
-                figname = os.path.join(output_dir, meta["figname"])
-            else:
+                figname = meta["figname"]
+            if output_dir is not None:
                 figname = os.path.join(output_dir, figname)
             ndim = meta["data"].ndim
             plotter = self._PLOTTERS_STATIC.get(ndim)
@@ -855,8 +855,8 @@ class Field:
 
         meta = self._prepare_dynamic_slice(quantity, dict_select, cartesian_coords, delta=delta)
         if figname is None:
-            figname = os.path.join(output_dir, meta["figname"])
-        else:
+            figname = meta["figname"]
+        if output_dir is not None:
             figname = os.path.join(output_dir, figname)
         ndim = meta["data"].ndim
         plotter = self._PLOTTERS_DYNAMIC.get(ndim)
