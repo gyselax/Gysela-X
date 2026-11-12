@@ -47,6 +47,9 @@ def setup_compare_hdf5_parser(parser):
     parser.add_argument(
         "--exclude", type=str, help="Comma-separated list of variable names to exclude from comparison."
     )
+    parser.add_argument(
+        "--var", type=str, help="Comma-separated list of variable names to include in comparison (all others excluded)."
+    )
 
 
 def collect_datasets(h5file):
@@ -220,6 +223,7 @@ def compare_hdf5_files(
     relative_tolerance=None,
     equal_nan=False,
     exclude_vars=None,
+    var_vars=None,
 ):
     """
     Compare two HDF5 files. Returns 0 if all common datasets match, 1 otherwise.
@@ -227,6 +231,14 @@ def compare_hdf5_files(
     exclude_list = []
     if exclude_vars:
         exclude_list = [v.strip() for v in exclude_vars.split(",") if v.strip()]
+
+    var_list = []
+    if var_vars:
+        var_list = [v.strip() for v in var_vars.split(",") if v.strip()]
+
+    if var_list and exclude_list:
+        print("Error: --var and --exclude are mutually exclusive. Please use only one.")
+        return 1
 
     with h5py.File(file1_path, "r") as file1, h5py.File(file2_path, "r") as file2:
         datasets1 = collect_datasets(file1)
@@ -238,7 +250,13 @@ def compare_hdf5_files(
         unique_keys1 = sorted(keys1 - keys2)
         unique_keys2 = sorted(keys2 - keys1)
 
-        if exclude_list:
+        if var_list:
+            missing_vars = [v for v in var_list if v not in common_keys]
+            if missing_vars:
+                print(f"Error: The following variables in --var do not exist in both files: {', '.join(missing_vars)}")
+                return 1
+            common_keys = [k for k in common_keys if k in var_list]
+        elif exclude_list:
             common_keys = [k for k in common_keys if k not in exclude_list]
 
         all_identical = True
@@ -256,7 +274,9 @@ def compare_hdf5_files(
             results.append((key, same_shape, is_identical, data1, data2, mask_diffvalues))
 
         if verbose:
-            if exclude_list:
+            if var_list:
+                print(f"Included variables: {', '.join(var_list)}")
+            elif exclude_list:
                 print(f"Excluded variables: {', '.join(exclude_list)}")
             print("Common keys:")
             for key, same_shape, is_identical, data1, data2, mask_diffvalues in results:
@@ -272,7 +292,7 @@ def compare_hdf5_files(
                         key, data1, data2, mask_diffvalues, status, atol=absolute_tolerance, rtol=relative_tolerance
                     )
 
-            # Print error metrics for excluded float variables in purple
+            # Print error metrics for excluded float variables in purple (only when using --exclude)
             if exclude_list:
                 print("\nExcluded variables error metrics:")
                 for excl_var in exclude_list:
@@ -332,6 +352,7 @@ def main(args=None):
         args.relative,
         args.equal_nan,
         args.exclude,
+        args.var,
     )
     sys.exit(error_code)
 
