@@ -20,6 +20,7 @@ target_link_libraries("vlasov_stellarator"
     gyselax::coord_transformations_gyselax
     gyselax::coord_transformations_stellarator
     gyselax::geometry_stellarator
+    gyselax::operators_stellarator
     gyselax::timers_gyselax
     gyselax::vlasov_gyselax
 )

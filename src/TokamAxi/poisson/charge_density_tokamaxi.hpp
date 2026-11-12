@@ -6,13 +6,13 @@
 
 #include <ddc/ddc.hpp>
 
-#include "Bstar.hpp"
 #include "aliases_coordtransform_tokamaxi.hpp"
 #include "ddc_helper.hpp"
 #include "geometry_tokamaxi.hpp"
 #include "gyroaverage_operator.hpp"
 #include "mpi_layout_tokamaxi.hpp"
 #include "mpitransposealltoall.hpp"
+#include "operators_tokamaxi.hpp"
 #include "quadrature.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
 
@@ -28,6 +28,8 @@
  */
 class ChargeDensityTokamAxi
 {
+    using BstarOp = tokamaxi_operators::BstarOp;
+
 private:
     MPI_Comm m_comm;
     MPITransposeAllToAll<LayoutTor2DMu_Tor2DSplit, LayoutTor2DMu_MuSplit> m_transpose_tor2D_mu;
@@ -37,7 +39,6 @@ private:
     DConstFieldSpTor2D m_temperature_equil;
     DConstFieldSpTor2D m_Upar_equil;
 
-    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
     BstarOp m_Bstars_op;
 
     using GyroaverageOperatorType

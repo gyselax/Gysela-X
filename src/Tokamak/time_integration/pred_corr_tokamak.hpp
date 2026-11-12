@@ -17,7 +17,7 @@ class PredCorrTokamak
 {
 public:
     using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor3DV2D>;
-    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+    using BstarOp = tokamak_operators::BstarOp;
     using AdvecFieldSpatialOp = AdvectionFieldTor3D<
             ToroidalAxiToCartesianMapping,
             MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,

@@ -17,7 +17,7 @@ class PredCorrTokamAxi
 {
 public:
     using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor2DV2D>;
-    using BstarOp = Bstar<ToroidalAxiToCartesianMapping, IdxRangeSpTor2DVpar>;
+    using BstarOp = tokamaxi_operators::BstarOp;
     using AdvecFieldSpatialOp = AdvectionFieldTor3D<
             ToroidalAxiToCartesianMapping,
             MetricTensorEvaluator<ToroidalAxiToCartesianMapping, CoordTor2D>,
