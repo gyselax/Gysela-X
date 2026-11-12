@@ -13,7 +13,7 @@ Gyroaverage:
 
 Algorithm:
   deltat: 2.
-  nbiter: 2000
+  nbiter: 3000
   separated_parallel_advection: false
   flux_driven: false
   poisson_solver: PolarSplineFEM

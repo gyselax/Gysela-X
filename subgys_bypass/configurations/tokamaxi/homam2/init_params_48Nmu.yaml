@@ -1,0 +1,50 @@
+# Rosenbluth-Hinton collisional test - shared initial state for all runs
+# Test radius r0 = 0.5 a  ->  eps0 = 0.1000, q = 1.4
+Mesh:
+  npts_tor1: 64      # number of interpolation points in the radial direction
+  npts_tor2: 64      # number of interpolation points in the poloidal direction
+  npts_vpar: 256     # number of interpolation points in the parallel velocity direction
+  npts_mu: 48        # number of interpolation points in the adiabatic invariant direction
+
+  max_tor1: 1.0
+  max_vpar: 7.0
+  max_mu: 12.0
+
+Geometry:
+  rhostar: 0.00625   # rho_ref / a
+  aspect_ratio: 5.0 # major radius / minor radius  (RH test: eps0 = 0.1 at r = a/2)
+  kappa: 1.          # Elongation
+  delta: 0.          # Triangularity
+  option: "parabolic" # profile option for q profile
+  q0: 1.4             # safety factor on the magnetic axis (flat profile: q0 = qa)
+  qa: 1.4             # safety factor at the edge
+  beta: 0.0          # beta = p*mu0 / B**2
+  Shafranov_shift: False # Shafranov shift activation
+  thetastar: False   # Use thetastar (straight-field-line) coordinates. Not supported with gvec.
+
+SpeciesInfo:
+  - name: 'electron'
+    charge: -1.
+    mass: 0.00062500000000000000
+    profile_choice: 0
+    N_min: 1.0      # minimum density, assuming a parabolic decreasing profile
+    T_min: 1.0      # minimum temperature, assuming a parabolic decreasing profile
+    rpeak: 0.5
+    kappa_ns0: 0.0
+    deltar_ns0: 0.2
+    kappa_Ts0: 0.0   # flat temperature profile for the RH test (was 6.0)
+    deltar_Ts0: 0.2
+  - name: 'ion'
+    charge: 1.
+    mass: 1.0
+    profile_choice: 0
+    N_min: 1.0      # minimum density, assuming a parabolic decreasing profile
+    T_min: 1.0      # minimum temperature, assuming a parabolic decreasing profile
+    rpeak: 0.5
+    kappa_ns0: 0.0
+    deltar_ns0: 0.2
+    kappa_Ts0: 0.0   # flat temperature profile for the RH test (was 6.0)
+    deltar_Ts0: 0.2
+Electric_perturbation:
+  amplitude: 0.007
+  radial_mode_number: 0
