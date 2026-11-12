@@ -60,7 +60,7 @@ FILE(GLOB_RECURSE MarkdownSources
 	"${gyselaX_SOURCE_DIR}/src/*README.md"
 	"${gyselaX_SOURCE_DIR}/tests/*README.md"
 	"${gyselaX_SOURCE_DIR}/simulations/*README.md"
-	"${gyselaX_SOURCE_DIR}/gyselalibxx/toolchains/*README.md"
+	"${gyselaX_SOURCE_DIR}/spack-stack/*README.md"
 	"${gyselaX_SOURCE_DIR}/gyselalibxx/src/*README.md")
 
 message(STATUS ${MarkdownSources})

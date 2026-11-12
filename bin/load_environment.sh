@@ -16,12 +16,12 @@ cd ..
 
 
 # Step 0: Check that a GX_ARCH is set
-if [ ! -d "gyselalibxx/toolchains" ]; then
-    echo -e "\033[0;31mError\033[0m: gyselalibxx/toolchains was not found"
+if [ ! -d "spack-stack" ]; then
+    echo -e "\033[0;31mError\033[0m: spack-stack was not found"
     cd "${path_backup}"
     return 1
 fi
-list_archs=$(find gyselalibxx/toolchains/ -type f -name environment.sh -exec dirname {} \; | cut -d/ -f3- | sort | uniq)
+list_archs=$(find spack-stack/ -type f -name environment.sh -exec dirname {} \; | cut -d/ -f2- | sort | uniq)
 if [ -z "${GX_ARCH}" ]; then
     echo -e "\033[0;31mError\033[0m: 'GX_ARCH' is not set"
     echo "Set it using 'export GX_ARCH=XXX' where 'XXX' is one of:"
@@ -43,7 +43,7 @@ echo
 # Step 1: Spack env
 echo -e "\033[0;35mLoading environment\033[0m"
 
-env_file="gyselalibxx/toolchains/${GX_ARCH}/environment.sh"
+env_file="spack-stack/${GX_ARCH}/environment.sh"
 if [ ! -f "${env_file}" ]; then
     echo -e "\033[0;31mError\033[0m: '${env_file}' was not found (is your architecture valid?)"
     echo "Set it using 'export GX_ARCH=XXX' where 'XXX' is one of:"
