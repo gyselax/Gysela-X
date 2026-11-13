@@ -89,7 +89,7 @@ def main():
 
     conservation_parser = subparsers.add_parser(
         "conservation",
-        help="Conservation laws diagnostics in 2D poloidal plane (R,Z)",
+        help="Conservation laws diagnostics",
         formatter_class=argparse.RawTextHelpFormatter,
     )
     setup_conservation_parser(conservation_parser)
