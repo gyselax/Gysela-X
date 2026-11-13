@@ -44,7 +44,7 @@ function Restart() {
     # 1=dataset.[nc|h5] 2=key
     function GetDatasetValue() { python3 -c "import xarray as x,sys; print(x.open_dataset(sys.argv[1])[sys.argv[2]].values.item())" "${1}" "${2}"; }
     # 1=run config.yaml 2=key
-    function GetConfigurationValue() { sed -n "s/^ *${2}: *\([^ #]*\).*/\1/p" "${1}"; }
+    function GetConfigurationValue() { sed -n "s/^ *${2}: *\([^ #]*\).*/\1/p" "${1}" | head -n 1; }
     shopt -s nullglob
     local LATEST_RESTART_FILE="$(for RESTART_FILE in GyselaX_fdistribu_d*.{nc,h5}; do
         echo "$(GetDatasetValue "${RESTART_FILE}" "time_fdistribu") $(basename -- "${RESTART_FILE}")"
@@ -59,23 +59,33 @@ function Restart() {
     local MAXIMUM_RESTART="$(GetConfigurationValue "integrator.yaml" "max_runs")"
     local DELTA_T="$(GetConfigurationValue "integrator.yaml" "deltat")"
     local NITER_PER_RUN="$(GetConfigurationValue "integrator.yaml" "nbiter")"
-    local END_TIME_POINT="$((MAXIMUM_RESTART * DELTA_T * NITER_PER_RUN))"
+    if [[ -z "${LATEST_RESTART_INDEX}" || -z "${LATEST_RESTART_TIME}" || -z "${MAXIMUM_RESTART}" || -z "${DELTA_T}" || -z "${NITER_PER_RUN}" ]]; then
+        echo "# [ERROR]: failed to read id_run/time_fdistribu from ${LATEST_RESTART_FILE} or max_runs/deltat/nbiter from integrator.yaml."
+        exit 1
+    fi
+    local END_TIME_POINT="$(awk -v a="${MAXIMUM_RESTART}" -v b="${DELTA_T}" -v c="${NITER_PER_RUN}" 'BEGIN{print a*b*c}')"
     echo "################################################################################"
-    echo "# RESTART"
+    echo "# RESTART@$(date --iso-8601=seconds)"
     echo "# Wanted  simulation max_runs:   ${MAXIMUM_RESTART}"
     echo "# Current restart    id_run:     ${LATEST_RESTART_INDEX}"
     echo "# Wanted  simulation time point: ${END_TIME_POINT}"
     echo "# Current restart    time point: ${LATEST_RESTART_TIME}"
-    if ((!(LATEST_RESTART_TIME < END_TIME_POINT))); then
+    if awk -v t="${LATEST_RESTART_TIME}" -v e="${END_TIME_POINT}" 'BEGIN{exit !(t >= e)}'; then
         echo "# In-simulation evolution has been processed: ${LATEST_RESTART_TIME} >= ${END_TIME_POINT}"
         echo "################################################################################"
         return 1
     fi
     if ((!(LATEST_RESTART_INDEX < MAXIMUM_RESTART))); then
-        echo "# All restart have been done, not scheduling another run: ${LATEST_RESTART_INDEX} < ${MAXIMUM_RESTART}"
+        echo "# All restart have been done, not scheduling another run: ${LATEST_RESTART_INDEX} >= ${MAXIMUM_RESTART}"
         echo "################################################################################"
         return 1
     fi
+    if [[ "${LATEST_RESTART_TIME}" == "${PREVIOUS_RESTART_TIME:-}" ]]; then
+        echo "# [ERROR]: the last run did not produce a newer restart (still at time ${LATEST_RESTART_TIME}), stopping."
+        echo "################################################################################"
+        exit 1
+    fi
+    PREVIOUS_RESTART_TIME="${LATEST_RESTART_TIME}"
     sed -i "s|^\( *fdistribu_filename:\).*|\1 ${LATEST_RESTART_FILE}|" "integrator.yaml"
     echo "# (Re-)Starting the integrator with state: ${LATEST_RESTART_FILE}"
     echo "################################################################################"
@@ -109,8 +119,9 @@ mkdir -p "${NODE_LOCAL}" "${TMPDIR}" "${XDG_CACHE_HOME}" "${XDG_CONFIG_HOME}" \
          "${MIOPEN_CUSTOM_CACHE_DIR}"
 '
 
-while Restart; do
-    srun --ntasks-per-node=8 --cpu-bind=none --mem-bind=none --label \
+TIMEFORMAT="# Restart took %3R s"
+while time Restart; do
+    time srun --ntasks-per-node=8 --cpu-bind=none --mem-bind=none --label \
         -- "${SLURM_SUBMIT_DIR}/embind" \
         "./integrator" "integrator.yaml" "diagnostics.yaml"
 done |& tee "${SLURM_JOB_ID}.log"
