@@ -5,7 +5,7 @@
 #SBATCH --nodes=1
 #SBATCH --exclusive
 #SBATCH --output=%A.out
-#SBATCH --time=01:00:00
+#SBATCH --time=06:00:00
 #SBATCH --gpu-srange=800-1700
 
 set -eu -o pipefail
@@ -55,15 +55,29 @@ function Restart() {
         exit 1
     fi
     local LATEST_RESTART_INDEX="$(GetDatasetValue "${LATEST_RESTART_FILE}" "id_run")"
+    local LATEST_RESTART_TIME="$(GetDatasetValue "${LATEST_RESTART_FILE}" "time_fdistribu")"
     local MAXIMUM_RESTART="$(GetConfigurationValue "integrator.yaml" "max_runs")"
+    local DELTA_T="$(GetConfigurationValue "integrator.yaml" "deltat")"
+    local NITER_PER_RUN="$(GetConfigurationValue "integrator.yaml" "nbiter")"
+    local END_TIME_POINT="$((MAXIMUM_RESTART * DELTA_T * NITER_PER_RUN))"
+    echo "################################################################################"
+    echo "# RESTART"
+    echo "# Wanted  simulation max_runs:   ${MAXIMUM_RESTART}"
+    echo "# Current restart    id_run:     ${LATEST_RESTART_INDEX}"
+    echo "# Wanted  simulation time point: ${END_TIME_POINT}"
+    echo "# Current restart    time point: ${LATEST_RESTART_TIME}"
+    if ((!(LATEST_RESTART_TIME < END_TIME_POINT))); then
+        echo "# In-simulation evolution has been processed: ${LATEST_RESTART_TIME} >= ${END_TIME_POINT}"
+        echo "################################################################################"
+        return 1
+    fi
     if ((!(LATEST_RESTART_INDEX < MAXIMUM_RESTART))); then
-        echo "All restart have been done, not scheduling another run."
+        echo "# All restart have been done, not scheduling another run: ${LATEST_RESTART_INDEX} < ${MAXIMUM_RESTART}"
+        echo "################################################################################"
         return 1
     fi
     sed -i "s|^\( *fdistribu_filename:\).*|\1 ${LATEST_RESTART_FILE}|" "integrator.yaml"
-    echo "################################################################################"
-    echo "# RESTART"
-    echo "# (Re-)Starting the integrator with simulation state: ${LATEST_RESTART_FILE}"
+    echo "# (Re-)Starting the integrator with state: ${LATEST_RESTART_FILE}"
     echo "################################################################################"
 }
 

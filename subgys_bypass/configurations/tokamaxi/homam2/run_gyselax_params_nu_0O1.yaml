@@ -25,5 +25,5 @@ Algorithm:
 
 Output:
   dt_diag: 100.
-  dt_fdistribu: 1500.
+  dt_fdistribu: 1000.
   timers_sync: true
