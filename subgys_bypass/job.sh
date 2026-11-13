@@ -10,6 +10,16 @@
 
 set -eu -o pipefail
 
+# Only one job at a time per result directory. The lock is released automatically when the job ends.
+exec 9>>"${CASE_RESULT_DIRECTORY}/gyselax.lock"
+if ! flock --nonblock 9; then
+    echo "[ERROR] Job $(cat -- "${CASE_RESULT_DIRECTORY}/gyselax.lock") is already running in '${CASE_RESULT_DIRECTORY}', exiting."
+    exit 1
+fi
+echo "[INFO] Taking ownership of '${CASE_RESULT_DIRECTORY}'."
+: >"${CASE_RESULT_DIRECTORY}/gyselax.lock"
+echo "${SLURM_JOB_ID}" >&9
+
 srun -- /opt/rocm-6.2.1/bin/rocm-smi -r
 
 ################################################################################
@@ -65,7 +75,7 @@ function Restart() {
     fi
     local END_TIME_POINT="$(awk -v a="${MAXIMUM_RESTART}" -v b="${DELTA_T}" -v c="${NITER_PER_RUN}" 'BEGIN{print a*b*c}')"
     echo "################################################################################"
-    echo "# RESTART@$(date --iso-8601=seconds)"
+    echo "# RESTART $(date --iso-8601=seconds)"
     echo "# Wanted  simulation max_runs:   ${MAXIMUM_RESTART}"
     echo "# Current restart    id_run:     ${LATEST_RESTART_INDEX}"
     echo "# Wanted  simulation time point: ${END_TIME_POINT}"
