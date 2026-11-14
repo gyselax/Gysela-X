@@ -1,5 +1,7 @@
 #pragma once
 
+#include <mpi.h>
+
 #include <iostream>
 #include <string>
 
@@ -8,7 +10,9 @@
 
 #include <pdi.h>
 
-#include "ddc_aliases_torus.hpp"
+#include "ddc_aliases.hpp"
+#include "pdi_helper.hpp"
+
 
 /**
  * @brief Trigger a PDI debug event to plot a 2D field in the poloidal cross-section.
@@ -18,7 +22,23 @@
  * @param field_name
  *      Name of the field used in the diagnostic plot.
  */
-void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name);
+template <class DFieldTor12>
+void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name)
+{
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    if (rank == 0) {
+        // Coopy the data to host
+        auto field_host_alloc = ddc::create_mirror_view_and_copy(field);
+        host_t<DFieldTor12> field_host(field_host_alloc);
+
+        // Trigger the PDI event with the field
+        ddc::PdiEvent("Plot_CS")
+                .with("field_name", field_name.c_str())
+                .with("data_tor2D", field_host);
+    }
+}
 
 /**
  * @brief Trigger a PDI event to save a 2D field to a NetCDF file.
@@ -29,7 +49,23 @@ void PDI_PlotCS(DFieldTor12 const& field, std::string const& field_name);
  * @param field The 2D field to save.
  * @param field_name Name of the field. Must contain only alphanumeric characters, '_', or '-'.
  */
-void PDI_SaveCS(DFieldTor12 const& field, std::string const& field_name);
+template <class DFieldTor12>
+void PDI_SaveCS(DFieldTor12 const& field, std::string const& field_name)
+{
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+
+    if (rank == 0) {
+        // Coopy the data to host
+        auto field_host_alloc = ddc::create_mirror_view_and_copy(field);
+        host_t<DFieldTor12> field_host(field_host_alloc);
+
+        // Trigger the PDI event with the field
+        ddc::PdiEvent("Save_CS")
+                .with("field_name", field_name.c_str())
+                .with("data_tor2D", field_host);
+    }
+}
 
 /**
  * @brief 
