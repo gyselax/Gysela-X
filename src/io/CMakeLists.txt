@@ -17,7 +17,7 @@ add_custom_command(
         ${PROJECT_SOURCE_DIR}/.git/HEAD
 )
 
-add_library(gyselax_io_helpers STATIC io_helpers.cpp io_run_info.cpp "${VERSION_CPP}")
+add_library(gyselax_io_helpers STATIC io_run_info.cpp "${VERSION_CPP}")
 
 target_include_directories(gyselax_io_helpers PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
