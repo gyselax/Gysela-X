@@ -105,6 +105,9 @@ metadata:
   temperature_equil: sptor1tor2_double
   Upar_equil: sptor1tor2_double
 
+  #-- Initial krook profiles
+  krook_bc_profile: sptor1tor2_double 
+
 data:
   #-- Distribution function
   fdistribu:
@@ -212,6 +215,12 @@ plugins:
         density_equil: ~
         temperature_equil: ~
         Upar_equil: ~
+    
+    #-- Read Krook profiles
+    - file: '${initconfig_filename}'
+      on_event: [read_krook_profiles]
+      read:
+        krook_bc_profile: ~
 
     # -- Read the local distribution function of all kinetic species (one file per MPI process)
     - file: '${fdistribu_filename}_r${mpi_rank:05}.nc'

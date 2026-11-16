@@ -11,7 +11,7 @@ using std::endl;
 
 PredCorrTokamAxi::PredCorrTokamAxi(
         std::unique_ptr<CollisionOperatorType> const& collision_operator,
-        std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
+        std::unique_ptr<KrookOp> const& krook_operator,
         IVlasovSolverTokamAxi const& vlasov_solver,
         IQNSolverTokamAxi const& qn_solver,
         Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& diagnostics,
@@ -22,7 +22,7 @@ PredCorrTokamAxi::PredCorrTokamAxi(
     , m_nbstep_collisions(nbstep_collisions)
     , m_deltat(deltat)
     , m_collision_operator(collision_operator)
-    , m_krook_radial_buffer(krook_radial_buffer)
+    , m_krook_operator(krook_operator)
     , m_vlasov_solver(vlasov_solver)
     , m_qn_solver(qn_solver)
     , m_diagnostics(diagnostics)
@@ -126,10 +126,9 @@ void PredCorrTokamAxi::operator()(
                 }
             }
 
-            // --> Krook relaxation in the outer radial buffer for
-            //          damping numerical errors emerging close LCFS
-            if (m_krook_radial_buffer) {
-                (*m_krook_radial_buffer)(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit, effectivedt);
+            // --> Krook relaxation for damping numerical errors
+            if (m_krook_operator) {
+                (*m_krook_operator)(fdistribu_tnp1_sptor2Dv2D_tor2Dsplit, effectivedt);
                 timers_timestepper.log("Krook relaxation", wtime);
             }
 

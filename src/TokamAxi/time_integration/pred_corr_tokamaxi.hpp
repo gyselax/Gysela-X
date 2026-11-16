@@ -10,7 +10,7 @@
 #include "geometry_tokamaxi.hpp"
 #include "iqnsolver_tokamaxi.hpp"
 #include "ivlasovsolver_tokamaxi.hpp"
-#include "krook_radial_buffer.hpp"
+#include "krook.hpp"
 #include "operators_tokamaxi.hpp"
 
 class PredCorrTokamAxi
@@ -19,13 +19,14 @@ public:
     using CollisionOperatorType = CollisionOperator<CollisionConfigurationSpTor2DV2D>;
     using BstarOp = tokamaxi_operators::BstarOp;
     using AdvecFieldSpatialOp = tokamaxi_operators::AdvecFieldTor2Dsplit;
+    using KrookOp = tokamaxi_operators::KrookOp;
 
 private:
     int64_t m_max_iter_pred_corr;
     int64_t m_nbstep_collisions;
     double m_deltat;
     std::unique_ptr<CollisionOperatorType> const& m_collision_operator;
-    std::unique_ptr<KrookRadialBuffer> const& m_krook_radial_buffer;
+    std::unique_ptr<KrookOp> const& m_krook_operator;
     IVlasovSolverTokamAxi const& m_vlasov_solver;
     IQNSolverTokamAxi const& m_qn_solver;
     Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& m_diagnostics;
@@ -33,7 +34,7 @@ private:
 public:
     PredCorrTokamAxi(
             std::unique_ptr<CollisionOperatorType> const& collision_operator,
-            std::unique_ptr<KrookRadialBuffer> const& krook_radial_buffer,
+            std::unique_ptr<KrookOp> const& krook_operator,
             IVlasovSolverTokamAxi const& vlasov_solver,
             IQNSolverTokamAxi const& qn_solver,
             Diagnostics<BstarOp, AdvecFieldSpatialOp, IdxRangeSpTor2DV2D>& diagnostics,

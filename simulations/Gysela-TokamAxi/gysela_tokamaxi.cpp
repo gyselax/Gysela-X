@@ -14,6 +14,7 @@
 #include "collision_operator.hpp"
 #include "constant_partial_derivatives.hpp"
 #include "ddc_alias_inline_functions.hpp"
+#include "ddc_aliases_tokamaxi.hpp"
 #include "fke_qnsolver_tokamaxi.hpp"
 #include "fluid_moments.hpp"
 #include "geometry_tokamaxi.hpp"
@@ -23,7 +24,7 @@
 #include "gyroaverage_operator.hpp"
 #include "io_helpers.hpp"
 #include "io_run_info.hpp"
-#include "krook_radial_buffer.hpp"
+#include "krook.hpp"
 #include "magnetconfig_tokamaxi.hpp"
 #include "mapping_tokamaxi.hpp"
 #include "mesh_tokamaxi.hpp"
@@ -167,6 +168,12 @@ int main(int argc, char** argv)
         std::cout << std::endl;
     }
 
+    // - Krook operator info
+    bool const krook_bc_enabled = PCpp_bool(conf_gyselax, ".KrookOperator.krook_bc_enabled");
+    if (rank == 0) {
+        std::cout << "Krook operator" << (krook_bc_enabled ? "true" : "false") << std::endl;
+    }
+
     // - Algorithm Info
     double const deltat = PCpp_double(conf_gyselax, ".Algorithm.deltat");
     int const nbiter = static_cast<int>(PCpp_int(conf_gyselax, ".Algorithm.nbiter"));
@@ -179,23 +186,6 @@ int main(int argc, char** argv)
         std::cout << "Separated parallel advection: "
                   << (separated_parallel_advection ? "true" : "false") << std::endl;
         std::cout << "Flux driven: " << (flux_driven ? "true" : "false") << std::endl;
-    }
-
-    //[HB] - Krook Radial Buffer Zone Info : I don't know if it is the most beautiful
-    //[HB]  way to read info
-    bool const krook_buffer_enabled
-            = (PC_status(PC_get(conf_gyselax, ".KrookRadialBuffer")) == PC_OK)
-              && PCpp_bool(conf_gyselax, ".KrookRadialBuffer.enabled");
-    double buffer_rho_centre = 0.;
-    double buffer_width = 0.0;
-
-    if (krook_buffer_enabled) {
-        buffer_rho_centre = PCpp_double(conf_gyselax, ".KrookRadialBuffer.rho_centre");
-        buffer_width = PCpp_double(conf_gyselax, ".KrookRadialBuffer.width");
-        if (rank == 0) {
-            std::cout << "Krook radial buffer parameters read. rho_centre = " << buffer_rho_centre
-                      << ", width = " << buffer_width << endl;
-        }
     }
 
     // - Output info
@@ -440,7 +430,6 @@ int main(int argc, char** argv)
 
     timers_init.log("Distribution functions", wtime_step);
 
-
     //-------------------------------------------------------------------
     // Initialisation of the electrostatic potential
     //-------------------------------------------------------------------
@@ -448,44 +437,21 @@ int main(int argc, char** argv)
     DFieldTor2D electrostatic_potential(get_field(electrostatic_potential_alloc));
 
     //-------------------------------------------------------------------
-    // Initialisation of Krook buffer region
+    // Initialisation of Krook coefficients and Krook operator
     //-------------------------------------------------------------------
-    std::optional<DFieldMemSpTor2DV2D> fdistribu_eq_alloc;
-    std::unique_ptr<KrookRadialBuffer> krook_radial_buffer;
-
-    if (krook_buffer_enabled) {
-        host_t<DFieldMemSp> buffer_krook_coeff_alloc(idxrange_glob_kinsp);
-        int ncoeff = 0;
-        PC_len(PC_get(conf_gyselax, ".KrookRadialBuffer.buffer_krook_coeff"), &ncoeff);
-        if (ncoeff != static_cast<int>(idxrange_glob_kinsp.size())) {
-            cerr << "ERROR: KrookRadialBuffer.buffer_krook_coeff must have one value per "
-                    "kinetic species ("
-                 << idxrange_glob_kinsp.size() << "), got " << ncoeff << endl;
-            std::exit(EXIT_FAILURE);
-        }
-
-        for (IdxSp const isp : idxrange_glob_kinsp) {
-            int const i = (isp - idxrange_glob_kinsp.front()).value();
-            std::string const key
-                    = ".KrookRadialBuffer.buffer_krook_coeff[" + std::to_string(i) + "]";
-            buffer_krook_coeff_alloc(isp) = PCpp_double(conf_gyselax, key);
-        }
-
-        // Fill the buffer region target distribution
-        // To ask: is it the better way (to use &) to go with in DDC and GYSELA?
-        DFieldMemSpTor2DV2D& fdistribu_eq
-                = fdistribu_eq_alloc.emplace(idxrange_sptor2Dv2D_tor2Dsplit);
-
-        // Copy the initial distribution function as relaxation function
-        ddc::parallel_deepcopy(get_field(fdistribu_eq), fdistribu_tn_sptor2Dv2D_tor2Dsplit);
-
-        krook_radial_buffer = std::make_unique<KrookRadialBuffer>(
-                KrookRadialBuffer::IdxRangeSpTor1(idxrange_glob_kinsp, idxrange_glob_tor1),
-                get_const_field(buffer_krook_coeff_alloc),
-                buffer_rho_centre,
-                buffer_width,
-                get_const_field(fdistribu_eq));
+    std::unique_ptr<KrookOp> krook_operator;
+    if (krook_bc_enabled) {
+        DFieldMemSpTor2D krook_total_profile_alloc(idxrange_glob_sptor2d);
+        DFieldSpTor2D krook_total_profile(get_field(krook_total_profile_alloc));
+        KrookOp::read_krook_total_profile(krook_total_profile, conf_gyselax);
+        // Initialise Krook operator
+        krook_operator = std::make_unique<KrookOp>(
+                get_const_field(magnetconfig_data.density_init_sptor2D),
+                get_const_field(magnetconfig_data.temperature_init_sptor2D),
+                get_const_field(magnetconfig_data.Upar_init_sptor2D),
+                get_const_field(krook_total_profile_alloc));
     }
+
     //-------------------------------------------------------------------
     // Initialisation of the Vlasov solver (advection operators)
     //-------------------------------------------------------------------
@@ -732,7 +698,7 @@ int main(int argc, char** argv)
     //---------------------------------------------------------------------
     PredCorrTokamAxi predictor_corrector(
             collision_operator,
-            krook_radial_buffer,
+            krook_operator,
             vlasov_solver,
             qn_solver,
             diagnostics,
