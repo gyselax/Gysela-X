@@ -94,6 +94,7 @@ def init_mesh(dic_mesh):
             coord_info["breakpoints"] = np.linspace(coord_info["min"], coord_info["max"], nb_bkpoints[name])
             coord_info["grid"] = mut.get_greville_points(coord_info["breakpoints"], **param_dims[name])
         # end if mu
+
     # Create the xarray Dataset with the extracted coordinates
     ds_mesh = xr.Dataset(
         data_vars={f"breakpoints_{name}": coord_info["breakpoints"] for name, coord_info in coords.items()},
@@ -477,6 +478,7 @@ def init_all(inputYAMLfile, magnet_cnfg_type="culham", number_radial_points_gvec
         ds_mesh.coords["tor1"] = ds_mesh.coords["tor1"] * unit_length
         ds_mesh["breakpoints_tor1"] = ds_mesh["breakpoints_tor1"] * unit_length
 
+        ds_geometry["length_normalisation"] = length_normalisation
         ds_geometry.coords["tor1"] = ds_geometry.coords["tor1"] * unit_length
         if "gvec_file" not in dic_geom:
             ds_geometry["R0"] = ds_geometry["R0"] * unit_length

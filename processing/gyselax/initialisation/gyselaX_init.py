@@ -25,7 +25,7 @@ from yaml.loader import SafeLoader
 
 from gyselax.initialisation import init_distribution_function as init_fdistribu
 from gyselax.initialisation import init_electric_potential as init_potential
-from gyselax.initialisation import init_magnetconfig
+from gyselax.initialisation import init_krook, init_magnetconfig
 from gyselax.initialisation import plotting_initial_state as plotting
 from gyselax.utils.function_utils import align_chunks, save_xarray_dataset
 
@@ -225,6 +225,9 @@ def compute_initial_state(args):
 
     ds_fluidmoments["density_fluct"] = da_density_fluct
 
+    # Compute the krook profile
+    ds_krook_profile = init_krook.compute_krook_profiles(ds_species_info, ds_geometry, input_YAMLfile)
+
     ds_diags = ds_fluidmoments
     ds_diags["time_init"] = 0.0
 
@@ -233,6 +236,7 @@ def compute_initial_state(args):
         "fluidmoments": ds_fluidmoments.compute(),
         "potential": da_potential,
         "density_fluct": da_density_fluct,
+        "krook_profile": ds_krook_profile,
     }
 
 
@@ -252,6 +256,7 @@ def save_initconfig_and_plots(state, output_folder, output_suffix, plot_bool):
     output_initconfig_file = output_folder / f"GyselaX_initconfig{output_suffix}"
     save_xarray_dataset(ds_magnetconfig, output_initconfig_file)
     save_xarray_dataset(ds_fluidmoments, output_initconfig_file, update=True)
+    save_xarray_dataset(state["krook_profile"], output_initconfig_file, update=True)
 
 
 def scatter_from_root(comm, items):

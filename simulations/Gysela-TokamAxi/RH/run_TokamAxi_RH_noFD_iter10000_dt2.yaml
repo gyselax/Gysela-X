@@ -11,6 +11,9 @@ Collisions:
 Gyroaverage:
   nb_points: 0
 
+KrookOperator:
+  krook_bc_enabled: false
+
 Algorithm:
   deltat: 2.
   nbiter: 10000

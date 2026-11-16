@@ -15,6 +15,7 @@ target_link_libraries("operators_tokamaxi" INTERFACE
     gyselalibxx::advection
 
     gyselax::gyrokinetic
+    gyselax::krook
     gyselax::vlasov_gyselax
 
     gyselax::coord_transformations_tokamaxi

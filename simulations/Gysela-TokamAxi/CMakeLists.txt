@@ -25,6 +25,7 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselax::fluidmoments_gyselax
     gyselax::geometry_tokamaxi
     gyselax::gyrokinetic
+    gyselax::krook
     gyselax::math_tools_tokamaxi
     gyselax::magnetconfig_tokamaxi
     gyselax::poisson
@@ -33,7 +34,6 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
     gyselax::vlasov_tokamaxi
     gyselax::io_helpers
     gyselax::timers_gyselax
-    gyselax::buffer_regions_tokamaxi
     PDI::PDI_C
     paraconf::paraconf
 )

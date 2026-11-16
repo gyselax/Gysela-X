@@ -9,6 +9,7 @@
 #include "bsl_advection_polar.hpp"
 #include "euler.hpp"
 #include "geometry_tokamaxi.hpp"
+#include "krook.hpp"
 #include "polar_foot_finder.hpp"
 #include "rk2.hpp"
 #include "toroidal_axi_metric_tensor_evaluator.hpp"
@@ -69,4 +70,6 @@ using AdvectionParallel = BslAdvection1D<
         SplineTor2Interpolator,
         SplineTor2Interpolator,
         RK2Builder>;
+
+using KrookOp = KrookOperator<IdxRangeSpTor2DV2D, IdxRangeSpTor2D, IdxRangeSpTor2D>;
 } // namespace tokamaxi_operators
