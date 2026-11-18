@@ -168,30 +168,33 @@ private:
                 IdxRangeSp(get_idx_range(fdistribu)),
                 get_idx_range(electrostatic_potential));
 
-        DFieldMemSpSpatial density_sp_spatial_alloc(
-                "density_sp_spatial (Diagnostics::operator())",
+        DFieldMemSpSpatial
+                density_GC_alloc("density_GC (Diagnostics::operator())", idxrange_glob_sp_spatial);
+        DFieldMemSpSpatial parallel_momentum_GC_alloc(
+                "parallel_momentum_GC (Diagnostics::operator())",
                 idxrange_glob_sp_spatial);
-        DFieldMemSpSpatial temperature_sp_spatial_alloc(
-                "temperature_sp_spatial (Diagnostics::operator())",
+        DFieldMemSpSpatial parallel_pressure_GC_alloc(
+                "parallel_pressure_GC (Diagnostics::operator())",
                 idxrange_glob_sp_spatial);
-        DFieldMemSpSpatial Upar_sp_spatial_alloc(
-                "Upar_sp_spatial (Diagnostics::operator())",
+        DFieldMemSpSpatial perpendicular_pressure_GC_alloc(
+                "perpendicular_pressure_GC (Diagnostics::operator())",
                 idxrange_glob_sp_spatial);
-        DFieldSpSpatial density_sp_spatial(density_sp_spatial_alloc);
-        DFieldSpSpatial temperature_sp_spatial(temperature_sp_spatial_alloc);
-        DFieldSpSpatial Upar_sp_spatial(Upar_sp_spatial_alloc);
+        DFieldSpSpatial density_GC(density_GC_alloc);
+        DFieldSpSpatial parallel_momentum_GC(parallel_momentum_GC_alloc);
+        DFieldSpSpatial parallel_pressure_GC(parallel_pressure_GC_alloc);
+        DFieldSpSpatial perpendicular_pressure_GC(perpendicular_pressure_GC_alloc);
 
         auto wtime_step = Timers::get_time();
 
         Kokkos::Profiling::pushRegion("(GX) ComputeDiagnostics");
         // --> Compute Fluid moments and transfer them to Host
-        m_fluid_moments.compute_all_moments(
+        m_fluid_moments.compute_density_parallelmomentum_pressures(
                 MPI_COMM_WORLD,
-                density_sp_spatial,
-                Upar_sp_spatial,
-                temperature_sp_spatial,
+                density_GC,
+                parallel_momentum_GC,
+                parallel_pressure_GC,
+                perpendicular_pressure_GC,
                 get_const_field(fdistribu));
-        timers.log("Moments/computation", wtime_step);
 
         // --> Compute Fluxes and transfer them to Host
         DFieldMemSpSpatial particle_flux_GC_alloc(
@@ -207,7 +210,6 @@ private:
         DFieldSpSpatial parallel_momentum_flux_GC(parallel_momentum_flux_GC_alloc);
         DFieldSpSpatial kinetic_energy_flux_GC(kinetic_energy_flux_GC_alloc);
 
-        wtime_step = Timers::get_time();
         m_fluxes.compute_all_fluxes_GC_gradtor1(
                 particle_flux_GC,
                 parallel_momentum_flux_GC,
@@ -215,16 +217,22 @@ private:
                 MPI_COMM_WORLD,
                 get_const_field(fdistribu),
                 grad_gyroPhi_cov);
-        timers.log("Fluxes/computation", wtime_step);
+
+        timers.log("Diagnostics/computation", wtime_step);
 
         // --> Transfer the fluid moments
-        auto density_sp_spatial_host_alloc = ddc::create_mirror_view_and_copy(density_sp_spatial);
-        auto temperature_sp_spatial_host_alloc
-                = ddc::create_mirror_view_and_copy(temperature_sp_spatial);
-        auto Upar_sp_spatial_host_alloc = ddc::create_mirror_view_and_copy(Upar_sp_spatial);
-        DFieldSpSpatial_host density_sp_spatial_host(density_sp_spatial_host_alloc);
-        DFieldSpSpatial_host temperature_sp_spatial_host(temperature_sp_spatial_host_alloc);
-        DFieldSpSpatial_host Upar_sp_spatial_host(Upar_sp_spatial_host_alloc);
+        wtime_step = Timers::get_time();
+        auto density_GC_host_alloc = ddc::create_mirror_view_and_copy(density_GC);
+        auto parallel_momentum_GC_host_alloc
+                = ddc::create_mirror_view_and_copy(parallel_momentum_GC);
+        auto parallel_pressure_GC_host_alloc
+                = ddc::create_mirror_view_and_copy(parallel_pressure_GC);
+        auto perpendicular_pressure_GC_host_alloc
+                = ddc::create_mirror_view_and_copy(perpendicular_pressure_GC);
+        DFieldSpSpatial_host density_GC_host(density_GC_host_alloc);
+        DFieldSpSpatial_host parallel_momentum_GC_host(parallel_momentum_GC_host_alloc);
+        DFieldSpSpatial_host parallel_pressure_GC_host(parallel_pressure_GC_host_alloc);
+        DFieldSpSpatial_host perpendicular_pressure_GC_host(perpendicular_pressure_GC_host_alloc);
 
         // --> Transfer the fluxes
         auto particle_flux_GC_host_alloc = ddc::create_mirror_view_and_copy(particle_flux_GC);
@@ -241,8 +249,8 @@ private:
                 = ddc::create_mirror_view_and_copy(electrostatic_potential);
         DConstFieldSpatial_host electrostatic_potential_host(electrostatic_potential_host_alloc);
 
-        timers.log("Moments/GPU-CPU transfers", wtime_step);
-        timers.log("Fluxes/GPU-CPU transfers", wtime_step);
+        timers.log("Diagnostics/GPU-CPU transfers", wtime_step);
+
         Kokkos::Profiling::popRegion();
 
         Kokkos::Profiling::pushRegion("(GX) WriteDiagnostics");
@@ -254,19 +262,21 @@ private:
             ddc::PdiEvent("write_notdistrib_changed_quantities")
                     .with("id_diag", m_id_diag_fluid_moments)
                     .with("time_diag", time_globsimu)
-                    .with("density", density_sp_spatial_host)
-                    .with("temperature", temperature_sp_spatial_host)
-                    .with("Upar", Upar_sp_spatial_host)
+                    .with("density_GC", density_GC_host)
+                    .with("parallel_momentum_GC", parallel_momentum_GC_host)
+                    .with("parallel_pressure_GC", parallel_pressure_GC_host)
+                    .with("perpendicular_pressure_GC", perpendicular_pressure_GC_host)
                     .with("particle_flux_GC_gradtor1", particle_flux_GC_host)
                     .with("parallel_momentum_flux_GC_gradtor1", parallel_momentum_flux_GC_host)
                     .with("kinetic_energy_flux_GC_gradtor1", kinetic_energy_flux_GC_host)
                     .with("electrostatic_potential", electrostatic_potential_host);
         }
 
-        timers.log("Moments/file writing", wtime_step);
+        timers.log("Diagnostics/file writing", wtime_step);
+
         Kokkos::Profiling::popRegion();
 
-        timers.log("Moments", wtime);
+        timers.log("Diagnostics", wtime);
     }
 
     /**

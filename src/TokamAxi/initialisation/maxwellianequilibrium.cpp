@@ -48,7 +48,7 @@ void MaxwellianEquilibrium::compute_maxwellian(
     IdxRangeTor2D const idxrange_tor2d(get_idx_range(fMaxwellian));
 
     // Compute fM(vpar,mu) = (2*PI*T)**(-1.5)*n*exp(-energy) with
-    //  - n the density, T the temperature and Upar the mean velocity
+    //  - n the density, T the temperature and Upar the parallel momentum
     //  - B the magnetic field and
     //  - energy = (0.5*(vpar-Upar)**2+mu*B)/T
     const std::source_location location = std::source_location::current();

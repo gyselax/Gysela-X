@@ -12,4 +12,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add saving of Rosenbluth-Hinton non-regression tests results
+- Change the saving of the guiding-centre (GC) fluid moments: so density, Upar and temperature are replaced by density_GC, parallel_momentum_GC, parallel_pressure_GC and perpendicular_pressure_GC.
 

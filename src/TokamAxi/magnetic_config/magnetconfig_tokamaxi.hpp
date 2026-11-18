@@ -20,8 +20,8 @@ struct MagnetConfigData
     DFieldSpTor2D density_init_sptor2D;
     DFieldMemSpTor2D temperature_init_sptor2D_alloc;
     DFieldSpTor2D temperature_init_sptor2D;
-    DFieldMemSpTor2D Upar_init_sptor2D_alloc;
-    DFieldSpTor2D Upar_init_sptor2D;
+    DFieldMemSpTor2D parallel_momentum_init_sptor2D_alloc;
+    DFieldSpTor2D parallel_momentum_init_sptor2D;
 
     // For pre-computed norm of B
     DFieldMemTor2D B_norm_alloc;
@@ -59,7 +59,7 @@ void read_B_contra(
 void read_equilibrium_profiles(
         DFieldMemSpTor2D& density_alloc,
         DFieldMemSpTor2D& temperature_alloc,
-        DFieldMemSpTor2D& Upar_alloc,
+        DFieldMemSpTor2D& parallel_momentum_alloc,
         IdxRangeSpTor2D const& idxrange);
 
 void compute_divB(

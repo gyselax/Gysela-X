@@ -41,7 +41,7 @@ private:
     // Target distribution function f_eq
     DConstField<IdxRangeEquilMoments> m_density_equil;
     DConstField<IdxRangeEquilMoments> m_temperature_equil;
-    DConstField<IdxRangeEquilMoments> m_Upar_equil;
+    DConstField<IdxRangeEquilMoments> m_parallel_momentum_equil;
 
     // Krook total profile
     DConstField<IdxRangeKrookCoeff> m_krook_total_profile;
@@ -54,11 +54,11 @@ public:
     KrookOperator(
             DConstField<IdxRangeEquilMoments> const& density_equil,
             DConstField<IdxRangeEquilMoments> const& temperature_equil,
-            DConstField<IdxRangeEquilMoments> const& Upar_equil,
+            DConstField<IdxRangeEquilMoments> const& parallel_momentum_equil,
             DConstField<IdxRangeKrookCoeff> const& krook_total_profile)
         : m_density_equil(density_equil)
         , m_temperature_equil(temperature_equil)
-        , m_Upar_equil(Upar_equil)
+        , m_parallel_momentum_equil(parallel_momentum_equil)
         , m_krook_total_profile(krook_total_profile) {};
 
     ~KrookOperator() = default;
@@ -80,7 +80,8 @@ public:
                 = get_const_field(m_density_equil);
         DConstField<IdxRangeEquilMoments> const temperature_equil_proxy
                 = get_const_field(m_temperature_equil);
-        DConstField<IdxRangeEquilMoments> const Upar_equil_proxy = get_const_field(m_Upar_equil);
+        DConstField<IdxRangeEquilMoments> const parallel_momentum_equil_proxy
+                = get_const_field(m_parallel_momentum_equil);
         DConstField<IdxRangeKrookCoeff> const krook_total_profile_proxy
                 = get_const_field(m_krook_total_profile);
 
@@ -97,13 +98,15 @@ public:
                     IdxMu const idx_mu(idx_fdistribu);
                     double const density_equil_s = density_equil_proxy(idx_equil_moments);
                     double const temperature_equil_s = temperature_equil_proxy(idx_equil_moments);
-                    double const Upar_equil_s = Upar_equil_proxy(idx_equil_moments);
+                    double const parallel_momentum_equil_s
+                            = parallel_momentum_equil_proxy(idx_equil_moments);
                     double const vpar = ddc::coordinate(idx_vpar);
                     double const mu = ddc::coordinate(idx_mu);
                     double const inv_2piT = 1. / (2. * M_PI * temperature_equil_s);
                     double const coeff_maxw = Kokkos::sqrt(inv_2piT) * inv_2piT;
                     double const Bnorm_point = 1.0; //VG// B_norm(idx_b)
-                    double const energy = (0.5 * (vpar - Upar_equil_s) * (vpar - Upar_equil_s)
+                    double const energy = (0.5 * (vpar - parallel_momentum_equil_s)
+                                                   * (vpar - parallel_momentum_equil_s)
                                            + mu * Bnorm_point)
                                           / temperature_equil_s;
                     double const fequil_s = coeff_maxw * density_equil_s * Kokkos::exp(-energy);

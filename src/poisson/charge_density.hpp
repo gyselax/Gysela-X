@@ -80,7 +80,7 @@ private:
     Quadrature<IdxRangeMu, IdxRangeMuSpace> m_quadrature_mu;
     DConstField<IdxRangeEquilMoments> m_density_equil;
     DConstField<IdxRangeEquilMoments> m_temperature_equil;
-    DConstField<IdxRangeEquilMoments> m_Upar_equil;
+    DConstField<IdxRangeEquilMoments> m_parallel_momentum_equil;
 
     BstarOp m_Bstars_op;
 
@@ -95,7 +95,7 @@ public:
      * @param[in] quadrature_coeffs_dmu Coefficients of the quadrature in mu.
      * @param[in] density_equil The Equilibrium density of the species.
      * @param[in] temperature_equil Equilibrium temperature of the species.
-     * @param[in] Upar_equil Equilibrium parallel velocity of the species.
+     * @param[in] parallel_momentum_equil Equilibrium parallel velocity of the species.
      * @param[in] Bstars_op Operator representing Bstar.
      * @param[in] gyroaverage_ptr Gyroaverage operator (or nullptr).
      */
@@ -106,7 +106,7 @@ public:
             DConstFieldMu const& quadrature_coeffs_dmu,
             DConstField<IdxRangeEquilMoments> const& density_equil,
             DConstField<IdxRangeEquilMoments> const& temperature_equil,
-            DConstField<IdxRangeEquilMoments> const& Upar_equil,
+            DConstField<IdxRangeEquilMoments> const& parallel_momentum_equil,
             BstarOp const& Bstars_op,
             std::unique_ptr<GyroaverageOperatorType> const& gyroaverage_ptr)
         : m_comm(comm)
@@ -115,7 +115,7 @@ public:
         , m_quadrature_mu(quadrature_coeffs_dmu)
         , m_density_equil(density_equil)
         , m_temperature_equil(temperature_equil)
-        , m_Upar_equil(Upar_equil)
+        , m_parallel_momentum_equil(parallel_momentum_equil)
         , m_Bstars_op(Bstars_op)
         , m_gyroaverage_ptr(gyroaverage_ptr)
     {
@@ -161,7 +161,8 @@ public:
                 = get_const_field(m_density_equil);
         DConstField<IdxRangeEquilMoments> const temperature_equil_proxy
                 = get_const_field(m_temperature_equil);
-        DConstField<IdxRangeEquilMoments> const Upar_equil_proxy = get_const_field(m_Upar_equil);
+        DConstField<IdxRangeEquilMoments> const parallel_momentum_equil_proxy
+                = get_const_field(m_parallel_momentum_equil);
         m_quadrature_vpar(
                 Kokkos::DefaultExecutionSpace(),
                 rhs_partial_sp_space_mu,
@@ -175,12 +176,14 @@ public:
                     IdxMu const idx_mu(idx_fdistribu);
                     double const density_equil_s = density_equil_proxy(idx_equil_moments);
                     double const temperature_equil_s = temperature_equil_proxy(idx_equil_moments);
-                    double const Upar_equil_s = Upar_equil_proxy(idx_equil_moments);
+                    double const parallel_momentum_equil_s
+                            = parallel_momentum_equil_proxy(idx_equil_moments);
                     double const vpar = ddc::coordinate(idx_vpar);
                     double const mu = ddc::coordinate(idx_mu);
                     double const inv_2piT = 1. / (2. * M_PI * temperature_equil_s);
                     double const coeff_maxw = Kokkos::sqrt(inv_2piT) * inv_2piT;
-                    double const energy = (0.5 * (vpar - Upar_equil_s) * (vpar - Upar_equil_s)
+                    double const energy = (0.5 * (vpar - parallel_momentum_equil_s)
+                                                   * (vpar - parallel_momentum_equil_s)
                                            + mu * Bstars_op_proxy.get_B_norm(idx_b))
                                           / temperature_equil_s;
                     double const fequil_s = coeff_maxw * density_equil_s * Kokkos::exp(-energy);

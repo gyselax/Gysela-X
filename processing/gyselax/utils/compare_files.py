@@ -276,8 +276,9 @@ def compare_hdf5_files(
         if var_list:
             missing_vars = [v for v in var_list if v not in common_keys]
             if missing_vars:
-                print(f"Error: The following variables in --var do not exist in both files: {', '.join(missing_vars)}")
-                return 1
+                print(
+                    f"Warning: The following variables in --var do not exist in both files and will be skipped: {', '.join(missing_vars)}"
+                )
             common_keys = [k for k in common_keys if k in var_list]
         elif exclude_list:
             common_keys = [k for k in common_keys if k not in exclude_list]

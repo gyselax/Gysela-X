@@ -90,10 +90,10 @@ def Maxwellian_func(As_loc, N_loc, Upar_loc, T_loc, B_loc, vpar_loc, mu_loc):
     return N_loc * (As_loc / (2.0 * np.pi * T_loc)) ** 1.5 * np.exp(-Energy)
 
 
-# Plot the cross-section of the 3 fluid moments: density, Upar and temperature
+# Plot the cross-section of the 3 fluid moments: density, parallel_momentum and temperature
 def plot_profiles(ds_gysela, figure_name):
     """
-    Plot the cross-section of the 3 fluid moments: density, Upar and temperature
+    Plot the cross-section of the 3 fluid moments: density, parallel_momentum and temperature
     """
 
     # Figure : Profiles
@@ -104,7 +104,7 @@ def plot_profiles(ds_gysela, figure_name):
     ax11.set_ylabel("$N_e / N_e^{ref}$", fontsize=20)
 
     ax12 = fig1.add_subplot(312)
-    ax12.plot(ds_gysela.grid_tor1.data, ds_gysela.Upar_sptor2D.data[:, 0])
+    ax12.plot(ds_gysela.grid_tor1.data, ds_gysela.parallel_momentum_sptor2D.data[:, 0])
     ax12.set_ylabel("$U_{\\parallel, e} / v_{Te}^{ref}$", fontsize=20)
 
     ax13 = fig1.add_subplot(313)
@@ -135,7 +135,7 @@ def create_Xarray_from_hdf5_restartfile(hdf5_restart_file):
                 data_vars={
                     "electrostatic_potential_tor2D": (["tor1", "tor2"], h5f["electrostatic_potential_tor2D"][()]),
                     "density_sptor2D": (["species", "tor1", "tor2"], h5f["density_sptor2D"][()]),
-                    "Upar_sptor2D": (["species", "tor1", "tor2"], h5f["Upar_sptor2D"][()]),
+                    "parallel_momentum_sptor2D": (["species", "tor1", "tor2"], h5f["parallel_momentum_sptor2D"][()]),
                     "temperature_sptor2D": (["species", "tor1", "tor2"], h5f["temperature_sptor2D"][()]),
                     "fdistribu_sptor2Dv2D": (
                         ["species", "tor1", "tor2", "vpar", "mu"],

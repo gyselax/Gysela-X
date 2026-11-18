@@ -1,4 +1,4 @@
-"""Write GyselaX_d<NNNNN>.nc: density, temperature, Upar, electrostatic_potential."""
+"""Write GyselaX_d<NNNNN>.nc: density, temperature, parallel_momentum, electrostatic_potential."""
 
 import netCDF4 as nc
 import numpy as np
@@ -90,7 +90,7 @@ def build_diag_dataset(
         pot_dims = _potential_dims(phi_mode)
         ds.createVariable("density", "f8", sp_dims)[:] = density
         ds.createVariable("temperature", "f8", sp_dims)[:] = temperature
-        ds.createVariable("Upar", "f8", sp_dims)[:] = upar
+        ds.createVariable("parallel_momentum", "f8", sp_dims)[:] = upar
         ds.createVariable("electrostatic_potential", "f8", pot_dims)[:] = potential
         ds.phi_reduction = phi_mode
         ds.source = "moment3D+Phi3D"
@@ -104,7 +104,7 @@ def build_diag_dataset_fallback(
     """Fallback for runs without moment3D/Phi3D:
     density/temperature from rprof_GC (1D FSA profiles, no phi/theta dependence).
     electrostatic_potential from Phi2D.
-    Upar is NOT available from this source and is omitted.
+    parallel_momentum is NOT available from this source and is omitted.
 
     Note: phi_mode='none' is not supported here because rprof_GC carries no
     phi information.  The mode is silently treated as 'mean' (same result
@@ -151,4 +151,4 @@ def build_diag_dataset_fallback(
         ds.createVariable("electrostatic_potential", "f8", ("tor1", "tor2"))[:] = potential
         ds.phi_reduction = phi_mode
 
-    progress(f"  wrote {out_path} (fallback source, no Upar)")
+    progress(f"  wrote {out_path} (fallback source, no parallel_momentum)")

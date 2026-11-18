@@ -46,8 +46,8 @@ def plot_init_profiles(ds_magnetconf, ds_fluidmoments, save_folder="."):
 
     # Parallel velocity
     # Average over tor2 and tor3 (if present) dimensions
-    dims_to_average = [dim for dim in ds_fluidmoments.Upar_equil.dims if dim not in ["species", "tor1"]]
-    Upar_sp_meantor2 = ds_fluidmoments.Upar_equil.mean(dim=dims_to_average)
+    dims_to_average = [dim for dim in ds_fluidmoments.parallel_momentum_equil.dims if dim not in ["species", "tor1"]]
+    Upar_sp_meantor2 = ds_fluidmoments.parallel_momentum_equil.mean(dim=dims_to_average)
     Upar_sp_meantor2.plot(ax=axs[1][1], x="tor1", hue="species", marker="o")
     axs[1][1].set_xlabel("$r/a$")
     axs[1][1].set_ylabel(r"$<U_{\parallel,s}>_\theta$")

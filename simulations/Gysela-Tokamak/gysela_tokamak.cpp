@@ -618,7 +618,7 @@ int main(int argc, char** argv)
             get_const_field(coeff_intdmu_trapezoid[idx_range_mu_musplit]),
             get_const_field(magnetconfig_data.density_init_sptor2D),
             get_const_field(magnetconfig_data.temperature_init_sptor2D),
-            get_const_field(magnetconfig_data.Upar_init_sptor2D),
+            get_const_field(magnetconfig_data.parallel_momentum_init_sptor2D),
             Bstars_op,
             gyroaverage_ptr);
 
