@@ -217,7 +217,7 @@ initialise_mesh_and_MPI_transpose(PC_tree_t conf_gyselax, int rank, SimulationPa
     IdxRangeTor1 idxrange_glob_tor1 = init_bsplines_and_mesh<
             GridTor1,
             BSplinesTor1,
-            SplineInterpPointsR>(conf_gyselax, "tor1");
+            SplineInterpPointsTor1>(conf_gyselax, "tor1");
     IdxRangeTor2 idxrange_glob_tor2 = init_bsplines_and_mesh<
             GridTor2,
             BSplinesTor2,
