@@ -5,7 +5,7 @@ convert_f90 — Convert f90 GYSELA results to GyselaX NetCDF.
 Writes three file types into OUT_DIR:
   GyselaX_initconfig.nc          static geometry, grids, equilibrium profiles
   GyselaX_d<N>.nc                time-resolved 2D fields (density, temperature,
-                                 Upar, electrostatic potential)
+                                 parallel_momentum, electrostatic potential)
   GyselaX_fdistribu_d<N>.nc      distribution function f(r, θ, v∥, μ)
 
 Distribution function sources (--source), in auto-detection order:
@@ -17,7 +17,7 @@ Phi reduction (--phi-reduction): mean (default), a specific integer slice
 index (e.g. 3), or none to keep the full phi axis.
 
 Diagnostic fields fall back to rprof_GC + Phi2D when moment3D/Phi3D are
-absent (Upar unavailable in that case).
+absent (parallel_momentum unavailable in that case).
 """
 
 import argparse
@@ -206,7 +206,9 @@ def convert_diags(species_dirs, minor_radius, mesh, out_dir, phi_mode, phi_index
             )
         return len(common)
 
-    progress("  no moment3D+Phi3D data; trying rprof_GC+Phi2D fallback (density/temperature only, no Upar)")
+    progress(
+        "  no moment3D+Phi3D data; trying rprof_GC+Phi2D fallback (density/temperature only, no parallel_momentum)"
+    )
 
     rprof_per_species = [sources.index_rprof_gc(d) for d in species_dirs]
     phi2d_map = sources.index_phi2d(species_dirs[0])

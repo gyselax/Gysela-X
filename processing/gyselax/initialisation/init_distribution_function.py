@@ -245,7 +245,7 @@ def fdistribu_inputs(ds_initconfig, ds_fluidmoments):
 
     Args:
         ds_initconfig (xarray.Dataset): Magnetic configuration (B_norm, vpar, mu, coordinates)
-        ds_fluidmoments (xarray.Dataset): Fluid moments (density_equil, density_fluct, temperature_equil, Upar_equil)
+        ds_fluidmoments (xarray.Dataset): Fluid moments (density_equil, density_fluct, temperature_equil, parallel_momentum_equil)
 
     Returns:
         dict: 'dims' of fdistribu, 'distributed_dims' over the MPI processes, 'coords' {dim: values},
@@ -255,7 +255,7 @@ def fdistribu_inputs(ds_initconfig, ds_fluidmoments):
     density, temperature, upar = xr.broadcast(
         ds_fluidmoments["density_equil"] + ds_fluidmoments["density_fluct"],
         ds_fluidmoments["temperature_equil"],
-        ds_fluidmoments["Upar_equil"],
+        ds_fluidmoments["parallel_momentum_equil"],
     )
     b_norm_dims = ds_initconfig["B_norm"].dims
     if "tor3" in density.dims and "tor3" not in b_norm_dims:

@@ -62,7 +62,7 @@ def load_equilibrium(geometry_choice, output_prefix):
             "B_tor3_contra": ds_gysela.B_tor3_contra,
             "density_sptor2D": ds_gysela.density_sptor2D,
             "temperature_sptor2D": ds_gysela.temperature_sptor2D,
-            "Upar_sptor2D": ds_gysela.Upar_sptor2D,
+            "parallel_momentum_sptor2D": ds_gysela.parallel_momentum_sptor2D,
             "species": ds_gysela.species,
         }
     )

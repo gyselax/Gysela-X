@@ -954,7 +954,7 @@ class Field:
         """
         Plot poloidal cross-section profiles for the field data. Similar behaviour to original method.
         """
-        other_quantities = ["Upar", "density", "temperature"]
+        other_quantities = ["parallel_momentum", "density", "temperature"]
 
         _, axs = plt.subplots(2, 3, figsize=(15, 8))
 

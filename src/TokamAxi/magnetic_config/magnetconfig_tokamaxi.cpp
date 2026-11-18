@@ -48,28 +48,31 @@ void read_B_contra(
 void read_equilibrium_profiles(
         DFieldMemSpTor2D& density_alloc,
         DFieldMemSpTor2D& temperature_alloc,
-        DFieldMemSpTor2D& Upar_alloc,
+        DFieldMemSpTor2D& parallel_momentum_alloc,
         IdxRangeSpTor2D const& idxrange)
 {
     // Initialise equilibrium fields
     density_alloc = DFieldMemSpTor2D("density_init_sptor2D", idxrange);
     temperature_alloc = DFieldMemSpTor2D("temperature_init_sptor2D", idxrange);
-    Upar_alloc = DFieldMemSpTor2D("Upar_init_sptor2D", idxrange);
+    parallel_momentum_alloc = DFieldMemSpTor2D("parallel_momentum_init_sptor2D", idxrange);
 
     // Create mirror views and copy data from device to host
     auto density_alloc_host = ddc::create_mirror_view_and_copy(get_field(density_alloc));
     auto temperature_alloc_host = ddc::create_mirror_view_and_copy(get_field(temperature_alloc));
-    auto Upar_alloc_host = ddc::create_mirror_view_and_copy(get_field(Upar_alloc));
+    auto parallel_momentum_alloc_host
+            = ddc::create_mirror_view_and_copy(get_field(parallel_momentum_alloc));
 
     // Read equilibrium data from PDI
     ddc::PdiEvent("read_equilibrium_profiles")
             .with("density_equil", density_alloc_host)
             .with("temperature_equil", temperature_alloc_host)
-            .with("Upar_equil", Upar_alloc_host);
+            .with("parallel_momentum_equil", parallel_momentum_alloc_host);
 
     ddc::parallel_deepcopy(get_field(density_alloc), get_const_field(density_alloc_host));
     ddc::parallel_deepcopy(get_field(temperature_alloc), get_const_field(temperature_alloc_host));
-    ddc::parallel_deepcopy(get_field(Upar_alloc), get_const_field(Upar_alloc_host));
+    ddc::parallel_deepcopy(
+            get_field(parallel_momentum_alloc),
+            get_const_field(parallel_momentum_alloc_host));
 }
 
 
@@ -155,13 +158,14 @@ MagnetConfigData initialise_magnetic_config(
     read_equilibrium_profiles(
             magnetconfig_data.density_init_sptor2D_alloc,
             magnetconfig_data.temperature_init_sptor2D_alloc,
-            magnetconfig_data.Upar_init_sptor2D_alloc,
+            magnetconfig_data.parallel_momentum_init_sptor2D_alloc,
             idxrange_glob_sptor2d);
     magnetconfig_data.density_init_sptor2D
             = get_field(magnetconfig_data.density_init_sptor2D_alloc);
     magnetconfig_data.temperature_init_sptor2D
             = get_field(magnetconfig_data.temperature_init_sptor2D_alloc);
-    magnetconfig_data.Upar_init_sptor2D = get_field(magnetconfig_data.Upar_init_sptor2D_alloc);
+    magnetconfig_data.parallel_momentum_init_sptor2D
+            = get_field(magnetconfig_data.parallel_momentum_init_sptor2D_alloc);
 
     //-------------------------------------------------------------------
     // Pre-computation of norm of B

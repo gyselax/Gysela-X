@@ -123,7 +123,7 @@ metadata:
   #-- Initial equilibrium fluid moments
   density_equil: sptor2D_double
   temperature_equil: sptor2D_double
-  Upar_equil: sptor2D_double
+  parallel_momentum_equil: sptor2D_double
 
 data:
   #-- Distribution function
@@ -241,7 +241,7 @@ plugins:
       read:
         density_equil: ~
         temperature_equil: ~
-        Upar_equil: ~
+        parallel_momentum_equil: ~
   
     # -- Read the local distribution function of all kinetic species (one file per MPI process)
     - file: '${fdistribu_filename}_r${mpi_rank:05}.nc'
@@ -294,13 +294,16 @@ plugins:
         time_diag:
           type: double
         #-- Fluid moments
-        density:
+        density_GC:
           type: sptor3D_double
           dimensions: ['species','tor3','tor1','tor2']
-        temperature:
+        parallel_momentum_GC:
           type: sptor3D_double
           dimensions: ['species','tor3','tor1','tor2']
-        Upar:
+        parallel_pressure_GC:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        perpendicular_pressure_GC:
           type: sptor3D_double
           dimensions: ['species','tor3','tor1','tor2']
         #-- Fluxes
@@ -323,9 +326,10 @@ plugins:
         tor2: ~
         tor3: ~
         time_diag: ~
-        density: ~
-        temperature: ~
-        Upar: ~
+        density_GC: ~
+        parallel_momentum_GC: ~
+        parallel_pressure_GC: ~
+        perpendicular_pressure_GC: ~
         particle_flux_GC_gradtor1: ~
         parallel_momentum_flux_GC_gradtor1: ~
         kinetic_energy_flux_GC_gradtor1: ~

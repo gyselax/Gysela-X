@@ -26,7 +26,7 @@ cd ${TMPDIR}
 
 # Compare results
 COMPARISON_FAILED=0
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --var "density, temperature" -v || {
+gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --var "density_GC, parallel_pressure_GC, perpendicular_pressure_GC" -v || {
     echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
@@ -34,10 +34,6 @@ gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/Gysel
     echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
-#VG#gys-utils compare_fdistribu D_RH_TEST_MPI4/GyselaX_fdistribu_d00001 D_RH_TEST_MPI1_RST/GyselaX_fdistribu_d00001 --absolute 1.e-30 || {
-#VG#    echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_fdistribu_d00001.nc"
-#VG#    COMPARISON_FAILED=1
-#VG#}
 
 if [ "$COMPARISON_FAILED" -ne 0 ]; then
     echo "FAILED: Results with 4 MPI differ from restart with 1 MPI - merge blocked"

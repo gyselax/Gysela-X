@@ -79,7 +79,7 @@ def build_initconfig(
         ds.createVariable("Z_coord", "f8", ("tor1", "tor2"))[:] = Z_2d.T
         ds.createVariable("density_init", "f8", ("species", "tor1", "tor2"))[:] = density_init
         ds.createVariable("temperature_init", "f8", ("species", "tor1", "tor2"))[:] = temperature_init
-        ds.createVariable("Upar_init", "f8", ("species", "tor1", "tor2"))[:] = upar_init
+        ds.createVariable("parallel_momentum_init", "f8", ("species", "tor1", "tor2"))[:] = upar_init
         ds.createVariable("time_init", "f8")[...] = time_init
 
         def _write_2d(name, arr2d):

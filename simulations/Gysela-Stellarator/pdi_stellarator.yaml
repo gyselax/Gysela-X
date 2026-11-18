@@ -121,7 +121,7 @@ data:
   #-- Fluid moments
   density_sptor3D: sptor3D_double
   temperature_sptor3D: sptor3D_double
-  Upar_sptor3D: sptor3D_double
+  parallel_momentum_sptor3D: sptor3D_double
   
   #-- Electrostatic potential
   electrostatic_potential_tor3D: tor3D_double
@@ -260,13 +260,16 @@ plugins:
           type: int64
         time_diag:
           type: double
-        density:
+        density_GC:
           type: sptor3D_double
           dimensions: ['species','tor1','tor2','tor3']
-        temperature:
+        parallel_momentum_GC:
           type: sptor3D_double
           dimensions: ['species','tor1','tor2','tor3']
-        Upar:
+        parallel_pressure_GC:
+          type: sptor3D_double
+          dimensions: ['species','tor1','tor2','tor3']
+        perpendicular_pressure_GC:
           type: sptor3D_double
           dimensions: ['species','tor1','tor2','tor3']
         electrostatic_potential:
@@ -278,9 +281,10 @@ plugins:
         tor2: ~
         tor3: ~
         time_diag: ~
-        density: ~
-        temperature: ~
-        Upar: ~
+        density_GC: ~
+        parallel_momentum_GC: ~
+        parallel_pressure_GC: ~
+        perpendicular_pressure_GC: ~
         electrostatic_potential: ~
 
     # -- Write the local distribution function in GyselaX_fdistribu_d*_r<mpi_rank>.nc (one file per MPI process)

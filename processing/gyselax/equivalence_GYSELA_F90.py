@@ -74,7 +74,7 @@ safety_factor = "safety_factor_tor1"
 
 # C++ variables with no equivalence in Fortran
 # - R0                       Dataset {SCALAR}
-# - Upar_init                Dataset {2, 32, 64}
+# - parallel_momentum_init   Dataset {2, 32, 64}
 # - beta                     Dataset {SCALAR}
 # - charges                  Dataset {2}
 # - current_tor1             Dataset {32}

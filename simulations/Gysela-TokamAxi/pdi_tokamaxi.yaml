@@ -103,7 +103,7 @@ metadata:
   #-- Initial equilibrium fluid moments
   density_equil: sptor1tor2_double
   temperature_equil: sptor1tor2_double
-  Upar_equil: sptor1tor2_double
+  parallel_momentum_equil: sptor1tor2_double
 
   #-- Initial krook profiles
   krook_bc_profile: sptor1tor2_double 
@@ -214,7 +214,7 @@ plugins:
       read:
         density_equil: ~
         temperature_equil: ~
-        Upar_equil: ~
+        parallel_momentum_equil: ~
     
     #-- Read Krook profiles
     - file: '${initconfig_filename}'
@@ -270,13 +270,16 @@ plugins:
         time_diag:
           type: double
         #-- Fluid moments
-        density:
+        density_GC:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        temperature:
+        parallel_momentum_GC:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
-        Upar:
+        parallel_pressure_GC:
+          type: sptor1tor2_double
+          dimensions: ['species','tor1','tor2']
+        perpendicular_pressure_GC:
           type: sptor1tor2_double
           dimensions: ['species','tor1','tor2']
         #-- Fluxes
@@ -298,9 +301,10 @@ plugins:
         tor1: ~
         tor2: ~
         time_diag: ~
-        density: ~
-        temperature: ~
-        Upar: ~
+        density_GC: ~
+        parallel_momentum_GC: ~
+        parallel_pressure_GC: ~
+        perpendicular_pressure_GC: ~
         particle_flux_GC_gradtor1: ~
         parallel_momentum_flux_GC_gradtor1: ~
         kinetic_energy_flux_GC_gradtor1: ~

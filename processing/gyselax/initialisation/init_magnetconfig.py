@@ -245,7 +245,7 @@ def init_fluidmoments(
         dims.append("tor3")
         shape.append(len(tor3_values))
 
-    # Initialisation of the mean velocity (Upar)
+    # Initialisation of the parallel momentum (Upar)
     # [TODO] See how Upar must be initialised
     Upar_da = xr.DataArray(da.zeros(tuple(shape), chunks=chunks), dims=dims, coords=coords)
 
@@ -257,7 +257,7 @@ def init_fluidmoments(
         data_vars={
             "density_equil": density_full,
             "temperature_equil": temp_full,
-            "Upar_equil": Upar_da,
+            "parallel_momentum_equil": Upar_da,
         },
         coords=coords,
     )
