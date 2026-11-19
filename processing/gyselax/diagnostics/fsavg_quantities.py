@@ -1,6 +1,6 @@
 """Flux-surface-averaged guiding-centre quantities from 3D fields.
 
-One function per quantity of gc_fluid_moments (LaTeX gc_moments_tex),
+One function per quantity of gc_fluid_moments (LaTeX project gc_moments_tex),
 numbered as in the document. Every quantity is
 
     Q(rho) = < Q3D(rho, theta, phi) >_FS
@@ -35,7 +35,7 @@ as the Fortran MagneticConfig) and fields_X.pointwise (named xarray dims); the
 diagnostics are fsavg_profiles.py, radial_velocities.py, temperature_ir.py and
 collisions.py.
 
-Use
+Typical use
 -----------
     import fsavg_quantities as fq
     grid  = geom.fs_grid(Nphi)                        # Js, Js_int, dtheta, dphi
@@ -45,6 +45,31 @@ Use
 
 with n3d, dPhi_* of shape (Nrho, Ntheta, Nphi) (Nphi = 1 for a 2D run).
 
+Shapes and grids
+----------------
+Coordinates (rho, theta, phi). Fields, fluxes AND geometry (Js, B, g22, b_i,
+...) are 3D in general: (Nrho, Ntheta, Nphi). Axisymmetric geometry may be
+given as (Nrho, Ntheta); it is broadcast along phi without a copy.
+Js_int is (Nrho,): int Js dtheta dphi on each flux surface. dtheta, dphi
+default to uniform periodic grids over 2*pi without repeated endpoint
+(2*pi/Ntheta, 2*pi/Nphi); pass them explicitly otherwise (e.g. one field
+period of a stellarator).
+
+Which velocity moments to pass
+------------------------------
+GYSELA: d3v = 2 pi B*_par dvpar dmu,  B*_par = B + (sqrt(As)/Zs) vpar mu0 J.b / B.
+
+  * terms without a drift (items 1, 6, 7, 8): standard moments
+        M = int f (...) 2 pi B*_par dvpar dmu
+  * drift and parallel-streaming terms (items 2-5, 11-13): every drift
+    carries 1/B*_par, which cancels the B*_par of the Jacobian. Passing
+        B * Mtilde,   Mtilde = int f (...) 2 pi dvpar dmu   (no B*)
+    makes these functions EXACT. Standard moments M instead give the
+    approximation B*_par -> B, accurate to O(rho*).
+
+GYSELA's saved 3D moments (Fortran n_GC, V_GC, Ppar_GC, Pperp_GC) are standard
+moments: convert them with moments_from_gysela. For Gysela-X++ (density, Upar,
+temperature) see fields_X.isotropic_moments.
 """
 import numpy as np
 

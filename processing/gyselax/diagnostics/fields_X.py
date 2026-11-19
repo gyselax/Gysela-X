@@ -18,7 +18,7 @@ Layout: every field is an xarray DataArray with named dimensions, in general
 electrostatic potential has no species. Nothing here depends on the order of
 the dimensions in the files.
 
-Conventions (confirmed by the Gysela-X++ team, November 2026; they are
+Conventions (confirmed by the Gysela-X++ developers, November 2026; they are
 the Fortran ones, see implementation_status.md):
   N1  vpar, Upar are normalised to the thermal speed of their own species,
       sqrt(T_ref/m_s): Upar_common = Upar / sqrt(A_s), kinetic energy

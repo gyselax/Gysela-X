@@ -2,7 +2,7 @@
 
 The file is read by gyselax.diagnostics.Field; GeometryX takes the resulting
 Field (or its xarray Dataset) and provides every geometric quantity needed by
-fsavg_quantities.py, under the same attribute names as the Fortran
+fsavg_quantities.py, under the SAME attribute names as the Fortran
 MagneticConfig (Js, Js_int, B, g22, B_theta, b_phi, dB_dtheta, mu0J_par, ...),
 so the formula library is used unchanged.
 
