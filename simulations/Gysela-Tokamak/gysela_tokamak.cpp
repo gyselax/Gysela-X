@@ -598,9 +598,11 @@ int main(int argc, char** argv)
             std::optional(false), // Logging
             std::nullopt, // preconditioner block size
             std::optional(GkoMatrixResidualNorm::INF)); // Residual norm
-    poisson_solver.update_coefficients(
-            get_const_field(coeff_alpha_alloc),
-            get_const_field(coeff_beta_alloc));
+    if (coeff_alpha_alloc.size() > 0) {
+        poisson_solver.update_coefficients(
+                get_const_field(coeff_alpha_alloc),
+                get_const_field(coeff_beta_alloc));
+    }
     timers_init.log("QN equation/solver_lhs", wtime_substep);
 
     //--> Initialisation of the Poisson solver RHS
@@ -625,8 +627,12 @@ int main(int argc, char** argv)
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolverTokamak
-            qn_solver(poisson_solver, compute_rhs, gradient_gyro, idx_range_tor3_tor3split);
+    FKEQNSolverTokamak qn_solver(
+            poisson_solver,
+            compute_rhs,
+            gradient_gyro,
+            layout_tor3,
+            idx_range_tor3_tor3split);
 
     timers_init.log("QN equation", wtime_step);
 
