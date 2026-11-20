@@ -168,7 +168,7 @@ def plot_profiles(ds, species_info, output_dir, radius=None, minor_radius=None):
     for ax, q in zip(axes, names):
         for i, (y, lab) in enumerate(curves(q, {"tor1": ir})):
             st = px.style(i)
-            if t.size < 3:                       # one or two times: a line alone is invisible
+            if t.size < 3:                       
                 st.update(marker="o", ms=6, markevery=1)
             ax.plot(t, y, label=lab, **st)
         # for i, (y, lab) in enumerate(curves(q, {"tor1": ir})):
