@@ -56,11 +56,16 @@ private:
     using IdxRangeSpMuSpace = ddc::remove_dims_of_t<IdxRangeFDistribV2DSplit, GridVpar>;
     using IdxRangeMuSpace = ddc::remove_dims_of_t<IdxRangeSpMuSpace, Species>;
 
+    static bool constexpr has_tor3 = ddc::in_tags_v<GridTor3, ddc::to_type_seq_t<IdxRangeSpace>>;
+
     // IdxRange<GridTor3> or IdxRange<>
     using IdxRangeTor3 = ddc::remove_dims_of_t<IdxRangeSpace, GridTor1, GridTor2>;
 
     using LayoutMu_Tor2DSplit = MPILayout<IdxRangeSpSpaceMu, GridTor2, GridTor1>;
-    using LayoutMu_MuSplit = MPILayout<IdxRangeSpMuSpace, GridMu>;
+    using LayoutMu_MuTor3Split = std::conditional_t<
+            has_tor3,
+            MPILayout<IdxRangeSpMuSpace, GridMu, GridTor3>,
+            MPILayout<IdxRangeSpMuSpace, GridMu>>;
 
     /// Discrete elements (the per-geometry generated Idx... aliases are not available here).
     using IdxFDistrib = typename IdxRangeFDistribTor2DSplit::discrete_element_type;
@@ -72,10 +77,8 @@ private:
     using IdxBstar = typename BstarOp::IdxBstar;
     using IdxB = typename BstarOp::IdxB;
 
-    static bool constexpr has_tor3 = ddc::in_tags_v<GridTor3, ddc::to_type_seq_t<IdxRangeSpace>>;
-
-    MPI_Comm m_comm;
-    MPITransposeAllToAll<LayoutMu_Tor2DSplit, LayoutMu_MuSplit> m_transpose_tor2D_mu;
+    MPI_Comm m_comm_tor3split;
+    MPITransposeAllToAll<LayoutMu_Tor2DSplit, LayoutMu_MuTor3Split> m_transpose_tor2D_mutor3;
     Quadrature<IdxRangeVpar, IdxRangeFDistribTor2DSplit> m_quadrature_vpar;
     Quadrature<IdxRangeMu, IdxRangeMuSpace> m_quadrature_mu;
     DConstField<IdxRangeEquilMoments> m_density_equil;
@@ -101,7 +104,8 @@ public:
      */
     explicit ChargeDensity(
             MPI_Comm const& comm,
-            MPITransposeAllToAll<LayoutMu_Tor2DSplit, LayoutMu_MuSplit> const& transpose_tor2D_mu,
+            MPITransposeAllToAll<LayoutMu_Tor2DSplit, LayoutMu_MuTor3Split> const&
+                    transpose_tor2D_mutor3,
             DConstFieldVpar const& quadrature_coeffs_dvpar,
             DConstFieldMu const& quadrature_coeffs_dmu,
             DConstField<IdxRangeEquilMoments> const& density_equil,
@@ -109,8 +113,7 @@ public:
             DConstField<IdxRangeEquilMoments> const& parallel_momentum_equil,
             BstarOp const& Bstars_op,
             std::unique_ptr<GyroaverageOperatorType> const& gyroaverage_ptr)
-        : m_comm(comm)
-        , m_transpose_tor2D_mu(transpose_tor2D_mu)
+        : m_transpose_tor2D_mutor3(transpose_tor2D_mutor3)
         , m_quadrature_vpar(quadrature_coeffs_dvpar)
         , m_quadrature_mu(quadrature_coeffs_dmu)
         , m_density_equil(density_equil)
@@ -119,6 +122,20 @@ public:
         , m_Bstars_op(Bstars_op)
         , m_gyroaverage_ptr(gyroaverage_ptr)
     {
+        if constexpr (has_tor3) {
+            int rank;
+            MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+            IdxRangeTor3 idxrange_tor3_global(
+                    transpose_tor2D_mutor3.template get_local_idx_range<LayoutMu_Tor2DSplit>());
+            IdxRangeTor3 idxrange_tor3_split(
+                    transpose_tor2D_mutor3.template get_local_idx_range<LayoutMu_MuTor3Split>());
+            assert(idxrange_tor3_global.size() % idxrange_tor3_split.size() == 0);
+            int tor3_rank = (idxrange_tor3_split.front() - idxrange_tor3_global.front()).value()
+                            / idxrange_tor3_split.size();
+            MPI_Comm_split(comm, tor3_rank, rank, &m_comm_tor3split);
+        } else {
+            m_comm_tor3split = comm;
+        }
     }
 
     /**
@@ -131,15 +148,9 @@ public:
             DConstField<IdxRangeFDistribTor2DSplit> const& allfdistribu_tor2Dsplit) const
     {
         IdxRangeSpSpaceMu idxrange_space_split
-                = m_transpose_tor2D_mu.template get_local_idx_range<LayoutMu_Tor2DSplit>();
+                = m_transpose_tor2D_mutor3.template get_local_idx_range<LayoutMu_Tor2DSplit>();
         IdxRangeSpMuSpace idxrange_tor3_mu_split
-                = m_transpose_tor2D_mu.template get_local_idx_range<LayoutMu_MuSplit>();
-
-        if constexpr (has_tor3) {
-            IdxRangeTor3 idxrange_tor3split(get_idx_range<GridTor3>(charge_density_tor3split));
-            idxrange_space_split = idxrange_space_split.restrict_with(idxrange_tor3split);
-            idxrange_tor3_mu_split = idxrange_tor3_mu_split.restrict_with(idxrange_tor3split);
-        }
+                = m_transpose_tor2D_mutor3.template get_local_idx_range<LayoutMu_MuTor3Split>();
 
         // Allocate working arrays for the RHS
         DFieldMem<IdxRangeSpSpaceMu>
@@ -195,7 +206,7 @@ public:
                 });
 
         // Transpose to have all the information in the cross-section
-        m_transpose_tor2D_mu(
+        m_transpose_tor2D_mutor3(
                 Kokkos::DefaultExecutionSpace(),
                 rhs_partial_sp_mu_space,
                 get_const_field(rhs_partial_sp_space_mu));
@@ -229,6 +240,6 @@ public:
                 charge_density_tor3split.size(),
                 MPI_type_descriptor_t<double>,
                 MPI_SUM,
-                m_comm);
+                m_comm_tor3split);
     }
 };

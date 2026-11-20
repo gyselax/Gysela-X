@@ -1,9 +1,9 @@
 Mesh:
   npts_tor1: 64      # number of interpolation points in the radial direction
   npts_tor2: 64      # number of interpolation points in the poloidal direction
-  npts_tor3: 8       # number of interpolation points in the poloidal direction
+  npts_tor3: 4       # number of interpolation points in the poloidal direction
   npts_vpar: 256     # number of interpolation points in the parallel velocity direction
-  npts_mu: 32        # number of interpolation points in the adiabatic invariant direction
+  npts_mu: 4        # number of interpolation points in the adiabatic invariant direction
 
   max_tor1: 1.0
   max_vpar: 7.0

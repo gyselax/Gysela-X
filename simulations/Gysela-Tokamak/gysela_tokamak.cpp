@@ -204,9 +204,12 @@ int main(int argc, char** argv)
             idxrange_glob_tor2,
             idxrange_glob_tor3,
             idxrange_glob_mu);
-    // TODO: use different communicator
+
     MPITransposeAllToAll<LayoutTor3DMu_Tor2DSplit, LayoutTor3DMu_MuSplit>
             transpose_tor3D_mu(idxrange_glob_sptor3Dmu, MPI_COMM_WORLD, true);
+
+    MPITransposeAllToAll<LayoutTor3DMu_Tor2DSplit, LayoutTor3DMu_MuTor3Split>
+            transpose_tor3D_mutor3(idxrange_glob_sptor3Dmu, MPI_COMM_WORLD);
 
     //----------------------------------------------
     // Initialisation of the splines interpolators
@@ -569,10 +572,8 @@ int main(int argc, char** argv)
     auto wtime_substep = Timers::get_time();
 
     Tor3Split layout_tor3;
-    int nmpi_tor3 = std::min(idxrange_glob_tor3.size(), std::size_t(nmpi));
-    int rank_tor3 = rank % nmpi_tor3;
     IdxRangeTor3 idx_range_tor3_tor3split(
-            layout_tor3.distribute_idx_range(idxrange_glob_sptor3d, nmpi_tor3, rank_tor3, true));
+            transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_MuTor3Split>());
 
     IdxRangeTor3D idxrange_tor3d_tor3split(idxrange_glob_tor2d, idx_range_tor3_tor3split);
     DFieldMemTor3D coeff_alpha_alloc(idxrange_tor3d_tor3split);
@@ -613,11 +614,11 @@ int main(int argc, char** argv)
     DFieldMemMu const coeff_intdmu_trapezoid(
             trapezoid_quadrature_coefficients<Kokkos::DefaultExecutionSpace>(idxrange_glob_mu));
     IdxRangeMu idx_range_mu_musplit(
-            transpose_tor3D_mu.get_local_idx_range<LayoutTor3DMu_MuSplit>());
+            transpose_tor3D_mutor3.get_local_idx_range<LayoutTor3DMu_MuTor3Split>());
 
     ChargeDensityTokamak const compute_rhs(
             MPI_COMM_WORLD,
-            transpose_tor3D_mu,
+            transpose_tor3D_mutor3,
             get_const_field(coeff_intdvpar_trapezoid),
             get_const_field(coeff_intdmu_trapezoid[idx_range_mu_musplit]),
             get_const_field(magnetconfig_data.density_init_sptor2D),
