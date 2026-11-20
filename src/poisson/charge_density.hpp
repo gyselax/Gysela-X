@@ -137,8 +137,8 @@ public:
 
         if constexpr (has_tor3) {
             IdxRangeTor3 idxrange_tor3split(get_idx_range<GridTor3>(charge_density_tor3split));
-            ddc::select<GridTor3>(idxrange_space_split) = idxrange_tor3split;
-            ddc::select<GridTor3>(idxrange_tor3_mu_split) = idxrange_tor3split;
+            idxrange_space_split = idxrange_space_split.restrict_with(idxrange_tor3split);
+            idxrange_tor3_mu_split = idxrange_tor3_mu_split.restrict_with(idxrange_tor3split);
         }
 
         // Allocate working arrays for the RHS
