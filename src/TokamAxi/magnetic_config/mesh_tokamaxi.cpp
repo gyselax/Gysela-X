@@ -18,7 +18,7 @@ IdxRangeTor2D read_initialise_mesh_tor2d(PC_tree_t conf_gyselax)
     IdxRangeTor1 const idxrange_glob_tor1 = init_bsplines_and_mesh<
             GridTor1,
             BSplinesTor1,
-            SplineInterpPointsR>(conf_gyselax, "tor1");
+            SplineInterpPointsTor1>(conf_gyselax, "tor1");
     IdxRangeTor2 const idxrange_glob_tor2 = init_bsplines_and_mesh<
             GridTor2,
             BSplinesTor2,

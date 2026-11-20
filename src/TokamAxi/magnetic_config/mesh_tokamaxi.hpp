@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include "geometry_tokamaxi.hpp"
 #include "io_helpers.hpp"
 
 IdxRangeTor2D read_initialise_mesh_tor2d(PC_tree_t conf_gyselax);

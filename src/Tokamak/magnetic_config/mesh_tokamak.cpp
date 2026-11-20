@@ -10,7 +10,6 @@
 #include "species_init.hpp"
 #include "spline_definitions_tokamak.hpp"
 
-
 IdxRangeSpTor3DV2D read_initialise_mesh_tokamak(PC_tree_t conf_gyselax)
 {
     IdxRangeSp const idxrange_glob_kinsp = init_kinetic_species();
