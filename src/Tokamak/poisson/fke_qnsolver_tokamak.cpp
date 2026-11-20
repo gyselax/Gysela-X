@@ -74,11 +74,9 @@ void FKEQNSolverTokamak::operator()(
 
     // Solve the QN equation
     Kokkos::Profiling::pushRegion("(GX) QN Solve");
-    if (idxrange_tor3d_tor3split.size() > 0) {
-        m_poisson_solver(
-                electrostatic_potential[m_idxrange_tor3_tor3split],
-                get_const_field(rhs_alloc));
-    }
+    m_poisson_solver(
+            electrostatic_potential[m_idxrange_tor3_tor3split],
+            get_const_field(rhs_alloc));
     timers.log("QN equation/solve", wtime);
     Kokkos::Profiling::popRegion();
 
