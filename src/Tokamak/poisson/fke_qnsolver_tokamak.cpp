@@ -68,9 +68,7 @@ void FKEQNSolverTokamak::operator()(
     // Compute RHS of the Quasi-Neutrality equation
     Kokkos::Profiling::pushRegion("(GX) QN RHS");
     DFieldMemTor3D rhs_alloc("rhs (FKEQNSolverTokamak::operator())", idxrange_tor3d_tor3split);
-    if (idxrange_tor3d_tor3split.size() > 0) {
-        m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor3Dv2D_tor2Dsplit));
-    }
+    m_compute_rhs(get_field(rhs_alloc), get_const_field(fdistribu_sptor3Dv2D_tor2Dsplit));
     timers.log("QN equation/RHS", wtime);
     Kokkos::Profiling::popRegion();
 
