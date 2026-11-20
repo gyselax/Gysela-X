@@ -167,7 +167,12 @@ def plot_profiles(ds, species_info, output_dir, radius=None, minor_radius=None):
     t = ds[tn].values
     for ax, q in zip(axes, names):
         for i, (y, lab) in enumerate(curves(q, {"tor1": ir})):
-            ax.plot(t, y, label=lab, **px.style(i))
+            st = px.style(i)
+            if t.size < 3:                       # one or two times: a line alone is invisible
+                st.update(marker="o", ms=6, markevery=1)
+            ax.plot(t, y, label=lab, **st)
+        # for i, (y, lab) in enumerate(curves(q, {"tor1": ir})):
+        #     ax.plot(t, y, label=lab, **px.style(i))
         px.finish(ax, "time", ds[q].attrs["label"], legend=(q == names[0]))
     px.save(fig, output_dir, f"fig_fsavg_time_traces_t{t_final:g}.png",
             f"Diag-post-process: flux-surface averages at tor1 = {ds['tor1'].values[ir]:.4g}")
