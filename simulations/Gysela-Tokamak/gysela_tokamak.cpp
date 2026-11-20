@@ -569,8 +569,10 @@ int main(int argc, char** argv)
     auto wtime_substep = Timers::get_time();
 
     Tor3Split layout_tor3;
+    int nmpi_tor3 = std::min(idxrange_glob_tor3.size(), std::size_t(nmpi));
+    int rank_tor3 = rank % nmpi_tor3;
     IdxRangeTor3 idx_range_tor3_tor3split(
-            layout_tor3.distribute_idx_range(idxrange_glob_sptor3d, nmpi, rank, true));
+            layout_tor3.distribute_idx_range(idxrange_glob_sptor3d, nmpi_tor3, rank_tor3, true));
 
     IdxRangeTor3D idxrange_tor3d_tor3split(idxrange_glob_tor2d, idx_range_tor3_tor3split);
     DFieldMemTor3D coeff_alpha_alloc(idxrange_tor3d_tor3split);
