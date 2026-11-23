@@ -53,7 +53,7 @@ FKEQNSolverTokamak::FKEQNSolverTokamak(
     IdxRangeMu idxrange_mu_split(
             transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_MuTor3Split>());
     assert(idxrange_mu_global.size() % idxrange_mu_split.size() == 0);
-    m_n_mu = idxrange_mu_global.size() % idxrange_mu_split.size();
+    m_n_mu = idxrange_mu_global.size() / idxrange_mu_split.size();
     int mu_rank = (idxrange_mu_split.front() - idxrange_mu_global.front()).value()
                   / idxrange_mu_split.size();
     MPI_Comm_split(MPI_COMM_WORLD, mu_rank, rank, &m_comm_musplit);
@@ -108,6 +108,8 @@ void FKEQNSolverTokamak::operator()(
         }
     }
 
+    Kokkos::fence();
+
     MPI_Allgatherv(
             MPI_IN_PLACE,
             idxrange_tor3d_tor3split.size(),
@@ -118,14 +120,12 @@ void FKEQNSolverTokamak::operator()(
             MPI_DOUBLE,
             m_comm_musplit);
 
-    std::cout << "Grad gyro" << std::endl;
     // Computation of the gradient of the gyroaveraged electric potential
     Kokkos::Profiling::pushRegion("(GX) Grad Phi");
     m_gradient_gyro(
             grad_gyropotential_cov_tor2Dsplit,
             grad_gyropotential_cov_v2Dsplit,
             get_const_field(electrostatic_potential));
-    std::cout << "Done Grad gyro" << std::endl;
     timers.log("QN equation/gradient Phi", wtime);
     Kokkos::Profiling::popRegion();
 }
