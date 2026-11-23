@@ -3,17 +3,23 @@ Diagnostics of particle radial conservation
 
 Usage :
         python conservation.py -i <input_dir> -ri <rmin> -rf <rmax> -ti <tstart> -tf <tend>
+                               [--formats png pdf] [--dpi 300] [--species-labels ions electrons]
 """
 
 import argparse
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import AutoMinorLocator
 
 from gyselax.diagnostics.Field import Field
 
 # Radial particle flux: name saved now, then the name of earlier outputs
 PARTICLE_FLUX_NAMES = ("particle_flux_gradtor1", "particle_flux_GC_gradtor1")
+
+# Figure widths for journal layouts (inches): single and double column
+SINGLE_COLUMN = 3.5
+DOUBLE_COLUMN = 7.2
 
 
 def setup_conservation_parser(parser):
@@ -68,6 +74,86 @@ def setup_conservation_parser(parser):
         help="End time for analysis  (default : last diagnostic time)",
         default=-1.0,
     )
+    parser.add_argument(
+        "--formats",
+        nargs="+",
+        default=["png", "pdf"],
+        help="Output formats (default : png pdf)",
+    )
+    parser.add_argument(
+        "--dpi",
+        type=int,
+        default=300,
+        help="Resolution of raster outputs (default : 300)",
+    )
+    parser.add_argument(
+        "--species-labels",
+        nargs="+",
+        default=None,
+        help="Names of the species in file order, e.g. 'ions electrons' (default : species index)",
+    )
+
+
+# --------------------------------------------------------------------------
+# Plot style
+# --------------------------------------------------------------------------
+def set_publication_style():
+    """Matplotlib settings for publication-quality figures."""
+    plt.rcParams.update({
+        "font.family": "serif",
+        "mathtext.fontset": "cm",
+        "font.size": 9,
+        "axes.labelsize": 9,
+        "axes.titlesize": 9,
+        "legend.fontsize": 8,
+        "xtick.labelsize": 8,
+        "ytick.labelsize": 8,
+        "axes.linewidth": 0.8,
+        "lines.linewidth": 1.4,
+        "xtick.direction": "in",
+        "ytick.direction": "in",
+        "xtick.top": True,
+        "ytick.right": True,
+        "xtick.minor.visible": True,
+        "ytick.minor.visible": True,
+        "xtick.major.size": 3.5,
+        "ytick.major.size": 3.5,
+        "xtick.minor.size": 2.0,
+        "ytick.minor.size": 2.0,
+        "axes.grid": False,
+        "grid.linestyle": ":",
+        "grid.linewidth": 0.5,
+        "grid.alpha": 0.6,
+        "legend.frameon": False,
+        "savefig.bbox": "tight",
+        "savefig.pad_inches": 0.02,
+        "axes.formatter.use_mathtext": True,
+        "axes.formatter.limits": (-3, 4),
+    })
+
+
+def add_grid(ax, on_image=False):
+    """Major and minor grid lines; lighter on top of colour maps."""
+    color = "k" if on_image else "0.6"
+    alpha = 0.25 if on_image else 0.6
+    ax.grid(True, which="major", linestyle=":", linewidth=0.5, color=color, alpha=alpha)
+    ax.grid(True, which="minor", linestyle=":", linewidth=0.3, color=color, alpha=alpha * 0.5)
+    ax.xaxis.set_minor_locator(AutoMinorLocator())
+    ax.yaxis.set_minor_locator(AutoMinorLocator())
+
+
+def save_figure(fig, stem, formats, dpi):
+    for fmt in formats:
+        name = f"{stem}.{fmt}"
+        fig.savefig(name, dpi=dpi)
+        print("Figure saved: " + name)
+    plt.close(fig)
+
+
+def species_label(i, labels):
+    if labels is not None and int(i) < len(labels):
+        return labels[int(i)]
+    return f"species {int(i)}"
 
 
 def get_particle_flux(field_diag):
@@ -88,6 +174,11 @@ def main(args=None):
         parser = argparse.ArgumentParser(description="Diagnostics for particle evolution, flux and conservation")
         setup_conservation_parser(parser)
         args = parser.parse_args()
+
+    formats = getattr(args, "formats", ["png", "pdf"])
+    dpi = getattr(args, "dpi", 300)
+    labels = getattr(args, "species_labels", None)
+    set_publication_style()
 
     # Read the data file
     field_diag = Field(args.input_dir)
@@ -118,84 +209,69 @@ def main(args=None):
     dndt_r = dndt_rt.sel(time_window).mean(dim=time_name)
     dflux_rhodr_r = dflux_rhodr_rt.sel(time_window).mean(dim=time_name)
 
-    # Plotting of the evolution of the terms in the conservation equation
-    for i in species.values:
-        im = []
-        fig, ax = plt.subplots(1, 2, sharey=True)
+    r_window = {"tor1": slice(args.rmin, args.rmax)}
+    r_sel = tor1.sel(r_window)
+    t_sel = time.sel(time_window)
 
-        dndt_rt_sel = dndt_rt.sel(time_window).sel(species=i, tor1=slice(args.rmin, args.rmax))
-        dflux_rhodr_rt_sel = dflux_rhodr_rt.sel(time_window).sel(species=i, tor1=slice(args.rmin, args.rmax))
-        dndt_rt_sel = dndt_rt_sel.transpose(time_name, "tor1")
-        dflux_rhodr_rt_sel = dflux_rhodr_rt_sel.transpose(time_name, "tor1")
+    # ------------------------------------------------------------------
+    # Figure 1: space-time maps of the two terms (shared colour scale)
+    # ------------------------------------------------------------------
+    for i in species.values:
+        dndt_rt_sel = dndt_rt.sel(time_window).sel(species=i, **r_window).transpose(time_name, "tor1")
+        dflux_rhodr_rt_sel = dflux_rhodr_rt.sel(time_window).sel(species=i, **r_window).transpose(time_name, "tor1")
 
         vabsmax = float(np.max([np.abs(dndt_rt_sel).max(), np.abs(dflux_rhodr_rt_sel).max()]))
 
-        im.append(
-            ax[0].pcolormesh(
-                tor1.sel(tor1=slice(args.rmin, args.rmax)),
-                time.sel(time_window),
-                dndt_rt_sel,
-                cmap="RdBu",
-                vmin=-vabsmax,
-                vmax=vabsmax,
-            )
+        fig, ax = plt.subplots(1, 2, sharey=True, figsize=(DOUBLE_COLUMN, 3.0), constrained_layout=True)
+        panels = (
+            (dndt_rt_sel, r"$\partial_t \langle n \rangle_\theta$"),
+            (-dflux_rhodr_rt_sel, r"$-\partial_r \langle \Gamma_r \rangle_\theta$"),
         )
-        ax[0].set_xlabel("$r$")
-        ax[0].set_ylabel("time")
-        ax[0].set_title(r"$\partial_t <n>_\theta$")
-
-        im.append(
-            ax[1].pcolormesh(
-                tor1.sel(tor1=slice(args.rmin, args.rmax)),
-                time.sel(time_window),
-                -dflux_rhodr_rt_sel,
-                cmap="RdBu",
-                vmin=-vabsmax,
-                vmax=vabsmax,
+        for k, (axis, (data, title)) in enumerate(zip(ax, panels)):
+            im = axis.pcolormesh(
+                r_sel, t_sel, data,
+                cmap="RdBu_r", vmin=-vabsmax, vmax=vabsmax,
+                shading="auto", rasterized=True,
             )
-        )
-        ax[1].set_xlabel("$r$")
-        ax[1].set_title(r"$-\partial_r <\Gamma>_\theta$")
+            axis.set_xlabel(r"$r$")
+            axis.set_title(f"({'ab'[k]}) {title}", loc="left")
+            add_grid(axis, on_image=True)
+        ax[0].set_ylabel(r"$t$")
+        cbar = fig.colorbar(im, ax=ax, orientation="vertical", pad=0.02, aspect=30)
+        cbar.set_label("rate of change of density")
+        cbar.ax.minorticks_on()
+        fig.suptitle(species_label(i, labels).capitalize())
 
-        fig.suptitle("Species " + str(i))
+        save_figure(fig, f"fig_conservation_terms_species{int(i)}", formats, dpi)
 
-        # Adjust layout
-        plt.tight_layout()
-        fig.colorbar(im[0], ax=ax, orientation="vertical")
-        fig_name = "fig_conservation_terms_species" + str(i) + ".png"
-        fig.savefig(fig_name)
-        print("Figure saved: " + fig_name)
-
-    # Plotting of the time-averaged terms in the conservation equation
+    # ------------------------------------------------------------------
+    # Figure 2: time-averaged radial profiles of the balance
+    # ------------------------------------------------------------------
     for i in species.values:
-        fig, ax = plt.subplots(1, 1)
-        ax.plot(
-            tor1.sel(tor1=slice(args.rmin, args.rmax)),
-            dndt_r.sel(species=i, tor1=slice(args.rmin, args.rmax)),
-            label=r"$\partial_t <n>_\theta$",
-        )
-        ax.plot(
-            tor1.sel(tor1=slice(args.rmin, args.rmax)),
-            -dflux_rhodr_r.sel(species=i, tor1=slice(args.rmin, args.rmax)),
-            label=r"$-\partial_\rho <\Gamma>_\theta$",
-        )
-        ax.plot(
-            tor1.sel(tor1=slice(args.rmin, args.rmax)),
-            dndt_r.sel(species=i, tor1=slice(args.rmin, args.rmax))
-            + dflux_rhodr_r.sel(species=i, tor1=slice(args.rmin, args.rmax)),
-            label=r"$\partial_t <n>_\theta + \partial_\rho <\Gamma>_\theta$",
-        )
-        ax.set_xlabel("$r$")
-        ax.legend()
-        ax.set_title("Species " + str(i))
+        dndt = dndt_r.sel(species=i, **r_window)
+        mdiv = -dflux_rhodr_r.sel(species=i, **r_window)
+        residual = dndt - mdiv  # = dndt + d(flux)/dr
 
-        # Adjust layout
-        plt.tight_layout()
-        fig_name = "fig_conservation_time_averaged_species" + str(i) + ".png"
-        fig.savefig(fig_name)
-        print("Figure saved: " + fig_name)
+        fig, ax = plt.subplots(1, 1, figsize=(SINGLE_COLUMN, 2.6), constrained_layout=True)
+        ax.axhline(0.0, color="0.4", linewidth=0.6)
+        ax.plot(r_sel, dndt, color="C0", linestyle="-",
+                label=r"$\partial_t \langle n \rangle_\theta$")
+        ax.plot(r_sel, mdiv, color="C3", linestyle="--",
+                label=r"$-\partial_r \langle \Gamma_r \rangle_\theta$")
+        ax.plot(r_sel, residual, color="k", linestyle="-.", linewidth=1.0,
+                label=r"$\partial_t \langle n \rangle_\theta + \partial_r \langle \Gamma_r \rangle_\theta$")
+        ax.set_xlabel(r"$r$")
+        ax.set_ylabel("time-averaged rate")
+        ax.set_xlim(float(r_sel.min()), float(r_sel.max()))
+        add_grid(ax)
+        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.10), ncol=2,
+                  handlelength=2.2, columnspacing=1.2)
+        ax.set_title(
+            r"%s, $t \in [%.4g,\,%.4g]$" % (species_label(i, labels).capitalize(), args.tstart, args.tend),
+            loc="right", pad=10, fontsize=8)
+
+        save_figure(fig, f"fig_conservation_time_averaged_species{int(i)}", formats, dpi)
 
 
 if __name__ == "__main__":
-
     main()
