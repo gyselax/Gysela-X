@@ -54,9 +54,6 @@ FKEQNSolverTokamak::FKEQNSolverTokamak(
             transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_MuTor3Split>());
     assert(idxrange_mu_global.size() % idxrange_mu_split.size() == 0);
     m_n_mu = idxrange_mu_global.size() / idxrange_mu_split.size();
-    int mu_rank = (idxrange_mu_split.front() - idxrange_mu_global.front()).value()
-                  / idxrange_mu_split.size();
-    MPI_Comm_split(MPI_COMM_WORLD, mu_rank, rank, &m_comm_musplit);
 }
 
 void FKEQNSolverTokamak::operator()(
@@ -118,7 +115,7 @@ void FKEQNSolverTokamak::operator()(
             recv_counts.data(),
             recv_displs.data(),
             MPI_DOUBLE,
-            m_comm_musplit);
+            MPI_COMM_WORLD);
 
     // Computation of the gradient of the gyroaveraged electric potential
     Kokkos::Profiling::pushRegion("(GX) Grad Phi");

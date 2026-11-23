@@ -33,7 +33,6 @@ private:
     ChargeDensityTokamak const& m_compute_rhs;
     GradientGyroType const& m_gradient_gyro;
     IdxRangeTor3 m_idxrange_tor3_tor3split;
-    MPI_Comm m_comm_musplit;
     int m_n_mu;
 
 public:
