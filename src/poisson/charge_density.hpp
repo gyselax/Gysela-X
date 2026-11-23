@@ -64,7 +64,7 @@ private:
     using LayoutMu_Tor2DSplit = MPILayout<IdxRangeSpSpaceMu, GridTor2, GridTor1>;
     using LayoutMu_MuTor3Split = std::conditional_t<
             has_tor3,
-            MPILayout<IdxRangeSpMuSpace, GridMu, GridTor3>,
+            MPILayout<IdxRangeSpMuSpace, GridTor3, GridMu>,
             MPILayout<IdxRangeSpMuSpace, GridMu>>;
 
     /// Discrete elements (the per-geometry generated Idx... aliases are not available here).

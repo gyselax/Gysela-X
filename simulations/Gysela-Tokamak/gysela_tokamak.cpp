@@ -571,7 +571,6 @@ int main(int argc, char** argv)
     //--> Initialisation of the Poisson solver LHS
     auto wtime_substep = Timers::get_time();
 
-    Tor3Split layout_tor3;
     IdxRangeTor3 idx_range_tor3_tor3split(
             transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_MuTor3Split>());
 
@@ -630,12 +629,8 @@ int main(int argc, char** argv)
     timers_init.log("QN equation/solver_rhs", wtime_substep);
 
     //--> Initialisation of the FKE Poisson solver
-    FKEQNSolverTokamak qn_solver(
-            poisson_solver,
-            compute_rhs,
-            gradient_gyro,
-            layout_tor3,
-            idx_range_tor3_tor3split);
+    FKEQNSolverTokamak
+            qn_solver(poisson_solver, compute_rhs, gradient_gyro, transpose_tor3D_mutor3);
 
     timers_init.log("QN equation", wtime_step);
 
