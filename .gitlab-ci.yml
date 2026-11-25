@@ -128,6 +128,9 @@ cmake_debug_tests:
     - persee
   variables:
     GIT_SUBMODULE_STRATEGY: normal
+    OMP_NUM_THREADS: 16
+    OMP_PLACES: threads
+    OMP_PROC_BIND: spread
   before_script: |
     git config --global --add safe.directory ${CI_PROJECT_DIR}
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx
@@ -184,6 +187,9 @@ cmake_gpu_debug_tests:
     - persee
   variables:
     GIT_SUBMODULE_STRATEGY: normal
+    OMP_NUM_THREADS: 8
+    OMP_PLACES: threads
+    OMP_PROC_BIND: spread
   before_script: |
     git config --global --add safe.directory ${CI_PROJECT_DIR}
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
@@ -337,6 +343,9 @@ gys_init:
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
+    OMP_NUM_THREADS: 16
+    OMP_PLACES: threads
+    OMP_PROC_BIND: spread
   before_script: |
     export GX_ARCH=persee/xeon
     source ${CI_PROJECT_DIR}/bin/load_environment.sh
