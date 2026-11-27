@@ -1,0 +1,24 @@
+Input:
+  initconfig_filename: GyselaX_initconfig.nc       # File containing initial magnetic configuration
+  fdistribu_filename: GyselaX_fdistribu_d00000     # Prefix of the distribution function files, one per MPI process: <prefix>_r<mpi_rank>.nc
+  max_runs: 1                                      # Maximum of restarts
+
+Collisions:
+  nbstep_coll: 2
+  interspecies: true
+  nu_ref: 0.
+
+Gyroaverage:
+  nb_points: 8
+
+Algorithm:
+  deltat: 2.
+  nbiter: 4
+  separated_parallel_advection: false
+  flux_driven: false
+  poisson_solver: PolarSplineFEM
+
+Output:
+  dt_diag: 2.
+  dt_fdistribu: 8.
+  timers_sync: true
