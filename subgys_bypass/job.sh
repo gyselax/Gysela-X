@@ -20,7 +20,7 @@ source environment.sh
 # Only one job at a time per result directory. The lock is released automatically when the job ends.
 exec 9>>"${CASE_RESULT_DIRECTORY}/gyselax.lock"
 if ! flock --nonblock 9; then
-    echo "[ERROR] Job $(cat -- "${CASE_RESULT_DIRECTORY}/gyselax.lock") is already running in '${CASE_RESULT_DIRECTORY}', exiting."
+    echo "[ERROR] Job $(cat -- "${CASE_RESULT_DIRECTORY}/gyselax.lock") is already running in '${CASE_RESULT_DIRECTORY}', exiting." >&2
     exit 1
 fi
 echo "[INFO] Taking ownership of '${CASE_RESULT_DIRECTORY}'."
@@ -29,14 +29,27 @@ echo "${SLURM_JOB_ID}" >&9
 
 cd -- "${CASE_RESULT_DIRECTORY}"
 
-echo "Results directory:        '${CASE_RESULT_DIRECTORY}'"
-echo "Integrator binary:        '${CASE_INTEGRATOR_BINARY}'"
-echo "Integrator configuration: '${CASE_INTEGRATOR_CONFIGURATION}'"
-echo "Diagnostic configuration: '${CASE_DIAGNOSTICS_CONFIGURATION}'"
+if [ ! -f "GyselaX_initconfig.nc" ]; then
+    echo "[INFO] Initializing for: '${CASE_INITIALIZATION_CONFIGURATION}' in '${CASE_RESULT_DIRECTORY}'"
+    gys-init \
+        --input_file "${CASE_INITIALIZATION_CONFIGURATION}" \
+        --format_files NetCDF \
+        --output_folder "${CASE_RESULT_DIRECTORY}" \
+        --plots \
+        --nprocs "$((SLURM_NNODES * 8))" \
+        --nodes "$((SLURM_NNODES))"
+else
+    echo "[INFO] Already initialized."
+fi
 
-cp --no-clobber -- "${CASE_INTEGRATOR_BINARY}" "integrator"
-cp --no-clobber -- "${CASE_INTEGRATOR_CONFIGURATION}" "integrator.yaml"
-cp --no-clobber -- "${CASE_DIAGNOSTICS_CONFIGURATION}" "diagnostics.yaml"
+echo "[INFO] Results directory:        '${CASE_RESULT_DIRECTORY}'"
+echo "[INFO] Integrator binary:        '${CASE_INTEGRATOR_BINARY}'"
+echo "[INFO] Integrator configuration: '${CASE_INTEGRATOR_CONFIGURATION}'"
+echo "[INFO] Diagnostic configuration: '${CASE_DIAGNOSTICS_CONFIGURATION}'"
+
+cp -- "${CASE_INTEGRATOR_BINARY}" "integrator"
+cp -- "${CASE_INTEGRATOR_CONFIGURATION}" "integrator.yaml"
+cp -- "${CASE_DIAGNOSTICS_CONFIGURATION}" "diagnostics.yaml"
 
 {
     export -p
@@ -52,53 +65,57 @@ sha256sum -- \
 
 function Restart() {
     # 1=dataset.[nc|h5] 2=key
-    function GetDatasetValue() { python3 -c "import xarray as x,sys; print(x.open_dataset(sys.argv[1])[sys.argv[2]].values.item())" "${1}" "${2}"; }
+    function GetDatasetValue() { python3 -c "import h5py,sys; print(h5py.File(sys.argv[1])[sys.argv[2]][()].item())" "${1}" "${2}"; }
     # 1=run config.yaml 2=key
     function GetConfigurationValue() { sed -n "s/^ *${2}: *\([^ #]*\).*/\1/p" "${1}" | head -n 1; }
     shopt -s nullglob
-    local LATEST_RESTART_FILE="$(for RESTART_FILE in GyselaX_fdistribu_d*.{nc,h5}; do
+    # NOTE: Only look at the rank zero file.
+    local RESTART_FILE LATEST_RESTART_FILE LATEST_RESTART_INDEX LATEST_RESTART_TIME
+    local MAXIMUM_RESTART DELTA_T NITER_PER_RUN END_TIME_POINT LATEST_RESTART_FILE_NO_RANK
+    LATEST_RESTART_FILE="$(for RESTART_FILE in GyselaX_fdistribu_d[0-9][0-9][0-9][0-9][0-9]_r00000.nc; do
         echo "$(GetDatasetValue "${RESTART_FILE}" "time_fdistribu") $(basename -- "${RESTART_FILE}")"
     done | sort -g | tail -1 | cut -d' ' -f2-)"
     shopt -u nullglob
     if [[ "${LATEST_RESTART_FILE}" == "" ]]; then
-        echo "No (initial) restart found, you have to initialize the simulation first."
+        echo "[ERROR] No (initial) restart found, you have to initialize the simulation first." >&2
         exit 1
     fi
-    local LATEST_RESTART_INDEX="$(GetDatasetValue "${LATEST_RESTART_FILE}" "id_run")"
-    local LATEST_RESTART_TIME="$(GetDatasetValue "${LATEST_RESTART_FILE}" "time_fdistribu")"
-    local MAXIMUM_RESTART="$(GetConfigurationValue "integrator.yaml" "max_runs")"
-    local DELTA_T="$(GetConfigurationValue "integrator.yaml" "deltat")"
-    local NITER_PER_RUN="$(GetConfigurationValue "integrator.yaml" "nbiter")"
+    LATEST_RESTART_INDEX="$(GetDatasetValue "${LATEST_RESTART_FILE}" "id_run")"
+    LATEST_RESTART_TIME="$(GetDatasetValue "${LATEST_RESTART_FILE}" "time_fdistribu")"
+    MAXIMUM_RESTART="$(GetConfigurationValue "integrator.yaml" "max_runs")"
+    DELTA_T="$(GetConfigurationValue "integrator.yaml" "deltat")"
+    NITER_PER_RUN="$(GetConfigurationValue "integrator.yaml" "nbiter")"
     if [[ -z "${LATEST_RESTART_INDEX}" || -z "${LATEST_RESTART_TIME}" || -z "${MAXIMUM_RESTART}" || -z "${DELTA_T}" || -z "${NITER_PER_RUN}" ]]; then
-        echo "# [ERROR]: failed to read id_run/time_fdistribu from ${LATEST_RESTART_FILE} or max_runs/deltat/nbiter from integrator.yaml."
+        echo "[ERROR] Failed to read id_run/time_fdistribu from '${LATEST_RESTART_FILE}' or max_runs/deltat/nbiter from 'integrator.yaml'." >&2
         exit 1
     fi
-    local END_TIME_POINT="$(awk -v a="${MAXIMUM_RESTART}" -v b="${DELTA_T}" -v c="${NITER_PER_RUN}" 'BEGIN{print a*b*c}')"
-    echo "################################################################################"
-    echo "# RESTART $(date --iso-8601=seconds)"
-    echo "# Wanted  simulation max_runs:   ${MAXIMUM_RESTART}"
-    echo "# Current restart    id_run:     ${LATEST_RESTART_INDEX}"
-    echo "# Wanted  simulation time point: ${END_TIME_POINT}"
-    echo "# Current restart    time point: ${LATEST_RESTART_TIME}"
+    END_TIME_POINT="$(awk -v a="${MAXIMUM_RESTART}" -v b="${DELTA_T}" -v c="${NITER_PER_RUN}" 'BEGIN{print a*b*c}')"
+    echo "[INFO] ################################################################################"
+    echo "[INFO] # RESTART $(date --iso-8601=seconds)"
+    echo "[INFO] # Wanted  simulation max_runs:   ${MAXIMUM_RESTART}"
+    echo "[INFO] # Current restart    id_run:     ${LATEST_RESTART_INDEX}"
+    echo "[INFO] # Wanted  simulation time point: ${END_TIME_POINT}"
+    echo "[INFO] # Current restart    time point: ${LATEST_RESTART_TIME}"
     if awk -v t="${LATEST_RESTART_TIME}" -v e="${END_TIME_POINT}" 'BEGIN{exit !(t >= e)}'; then
-        echo "# In-simulation evolution has been processed: ${LATEST_RESTART_TIME} >= ${END_TIME_POINT}"
-        echo "################################################################################"
+        echo "[INFO] # In-simulation evolution has been processed: ${LATEST_RESTART_TIME} >= ${END_TIME_POINT}"
+        echo "[INFO] ################################################################################"
         return 1
     fi
     if ((!(LATEST_RESTART_INDEX < MAXIMUM_RESTART))); then
-        echo "# All restart have been done, not scheduling another run: ${LATEST_RESTART_INDEX} >= ${MAXIMUM_RESTART}"
-        echo "################################################################################"
+        echo "[INFO] # All restart have been done, not scheduling another run: ${LATEST_RESTART_INDEX} >= ${MAXIMUM_RESTART}"
+        echo "[INFO] ################################################################################"
         return 1
     fi
     if [[ "${LATEST_RESTART_TIME}" == "${PREVIOUS_RESTART_TIME:-}" ]]; then
-        echo "# [ERROR]: the last run did not produce a newer restart (still at time ${LATEST_RESTART_TIME}), stopping."
-        echo "################################################################################"
+        echo "[ERROR] # The last run did not produce a newer restart (still at time ${LATEST_RESTART_TIME}), stopping." >&2
+        echo "[ERROR] ################################################################################" >&2
         exit 1
     fi
     PREVIOUS_RESTART_TIME="${LATEST_RESTART_TIME}"
-    sed -i "s|^\( *fdistribu_filename:\).*|\1 ${LATEST_RESTART_FILE}|" "integrator.yaml"
-    echo "# (Re-)Starting the integrator with state: ${LATEST_RESTART_FILE}"
-    echo "################################################################################"
+    LATEST_RESTART_FILE_NO_RANK="${LATEST_RESTART_FILE%_r[0-9][0-9][0-9][0-9][0-9].nc}"
+    sed -i "s|^\( *fdistribu_filename:\).*|\1 ${LATEST_RESTART_FILE_NO_RANK}|" "integrator.yaml"
+    echo "[INFO] # (Re-)Starting the integrator with state: ${LATEST_RESTART_FILE_NO_RANK}"
+    echo "[INFO] ################################################################################"
 }
 
 ################################################################################
