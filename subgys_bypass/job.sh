@@ -10,6 +10,13 @@
 
 set -eu -o pipefail
 
+srun -- /opt/rocm-6.2.1/bin/rocm-smi -r >/dev/null
+
+################################################################################
+# Case setup
+
+source environment.sh
+
 # Only one job at a time per result directory. The lock is released automatically when the job ends.
 exec 9>>"${CASE_RESULT_DIRECTORY}/gyselax.lock"
 if ! flock --nonblock 9; then
@@ -19,13 +26,6 @@ fi
 echo "[INFO] Taking ownership of '${CASE_RESULT_DIRECTORY}'."
 : >"${CASE_RESULT_DIRECTORY}/gyselax.lock"
 echo "${SLURM_JOB_ID}" >&9
-
-srun -- /opt/rocm-6.2.1/bin/rocm-smi -r
-
-################################################################################
-# Case setup
-
-source environment.sh
 
 cd -- "${CASE_RESULT_DIRECTORY}"
 
