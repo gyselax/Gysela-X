@@ -16,12 +16,19 @@ from gyselax.diagnostics.Field import Field
 
 # Radial particle flux: name saved now, then the name of earlier outputs
 PARTICLE_FLUX_NAMES = ("particle_flux_gradtor1", "particle_flux_GC_gradtor1")
+DENSITY_NAMES = ("density_GC", "density")
 
 # Figure widths for journal layouts (inches): single and double column
 SINGLE_COLUMN = 3.5
 DOUBLE_COLUMN = 7.2
 
-
+def get_first(field_diag, names):
+    """The first of `names` saved in the run."""
+    for name in names:
+        if name in field_diag:
+            return field_diag[name]
+    raise KeyError(f"None of {names} found in the run")
+    
 def setup_conservation_parser(parser):
     """Setup the parser for the conservation command."""
     parser.add_argument(
@@ -182,7 +189,7 @@ def main(args=None):
 
     # Read the data file
     field_diag = Field(args.input_dir)
-    density = field_diag["density"]
+    density = get_first(field_diag, DENSITY_NAMES)
     flux_rho = get_particle_flux(field_diag)
     time_name = next(d for d in density.dims if d.startswith("time"))
     tor1 = field_diag["tor1"]
