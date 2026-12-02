@@ -27,8 +27,9 @@ anisotropy  (old post-processing choice 103; -s k ..., default: every species)
         T_par = <n T_par>/<n>, T_perp = <n T_perp>/<n>, T_tot = (2 T_perp + T_par)/3
         tau = 1 / (iso_factor nu_aa),  iso_factor = 1.6 (--iso_factor)
 
-    Gysela-X++ (cpp_structures) saves one isotropic temperature only: this
-    diagnostic needs T_par and T_perp saved as --tpar_name, --tperp_name
+    T_par = <P_par>/<n>, T_perp = <P_perp>/<n> from parallel/perpendicular_pressure_GC
+    (Gysela-X++, December 2026 on). Older outputs save one temperature only: the
+    diagnostic then needs T_par, T_perp datasets named by --tpar_name, --tperp_name
     (default temperature_par, temperature_perp) and stops with a message otherwise.
 
 Collision frequencies (no collision output in Gysela-X++)
@@ -167,26 +168,23 @@ def species_series(field, geom, s, info, time=None, temperature="Tir", upar_unit
 
     V_par = <n Upar [- kappa Pi_par]>/<n>, / sqrt(A_s) if Upar is per species (N1)
     T     = Tir or <n T>/<n> (temperature); T_thermal = <n T>/<n> (used for nu)
-    bstar_correction: remove the B*_par offset kappa Pi_par, Pi_par = n T + n Upar^2
-                      (only if the saved moments include B*_par; A2)
+    bstar_correction: remove the B*_par offset kappa Pi_par, Pi_par = P_par + n Upar^2
+                      (the saved moments include B*_par; A2 if P_par is not saved)
     """
-    def var(key):
-        da = fx.truncate_time(fx.get_var(field, key), time)
-        return da.sel(species=s)
-
-    n, U, T = var("density"), var("Upar"), var("temperature")
+    m = fx.moments(field, lambda da: fx.truncate_time(da, time).sel(species=s))
+    n = m["n"]
     fs = geom.fs_average
     n_fs = fs(n)
-    G = n * U
+    G = m["Gpar"]
     if bstar_correction:
         if geom.mu0J_par is None:
             raise ValueError("--bstar_correction needs mu0J_contra in GyselaX_initconfig.nc")
         kappa = geom.field(fq.bstar_kappa(geom.mu0J_par, geom.B, info.As, info.Zs))
-        G = G - kappa * (n * T + n * U ** 2)
+        G = G - kappa * m["Pipar"]
     V = fx.common_velocity(fs(G) / n_fs, info.As, upar_unit)
-    T_th = fs(n * T) / n_fs
+    T_th = fs((m["Ppar"] + 2 * m["Pperp"]) / 3) / n_fs
     if temperature == "Tir":
-        T_out = T_th + fs(n * U ** 2) / (3 * n_fs)
+        T_out = T_th + fs(m["Gpar"] ** 2 / n) / (3 * n_fs)
     elif temperature == "iso":
         T_out = T_th
     else:
@@ -221,25 +219,36 @@ def relaxation_data(field, geom, a, b, info, time=None, temperature="Tir", upar_
     return out
 
 
-def anisotropy_data(field, geom, a, info, time=None, tpar_name="temperature_par",
-                    tperp_name="temperature_perp", nu_ref=None, nu_aa=None, nu_ref_is="AD_over_sqrt2"):
-    """T_par, T_perp, T_tot, <n>, nu_aa (Nt, Nrho) of species a."""
-    missing = [v for v in (tpar_name, tperp_name) if v not in field]
-    if missing:
-        raise ValueError(
-            f"--diag anisotropy needs the parallel and perpendicular temperatures, not saved "
-            f"in this run ({', '.join(missing)} missing; saved: {field.time_dep_keys}). "
-            f"Give their names with --tpar_name/--tperp_name if Gysela-X++ saves them "
-            f"under other names.")
+def anisotropy_data(field, geom, a, info, time=None, tpar_name=None,
+                    tperp_name=None, nu_ref=None, nu_aa=None, nu_ref_is="AD_over_sqrt2"):
+    """T_par, T_perp, T_tot, <n>, nu_aa (Nt, Nrho) of species a.
 
+    T_par = <P_par>/<n>, T_perp = <P_perp>/<n> from the saved pressures, or, if
+    tpar_name/tperp_name are given (or the pressures are not saved), <n T_par>/<n>
+    and <n T_perp>/<n> from temperature datasets of these names.
+    """
     def var(name):
         return fx.truncate_time(fx.get_var(field, name), time).sel(species=a)
 
     n = var("density")
     fs = geom.fs_average
     n_fs = fs(n)
-    ds = xr.Dataset(dict(Tpar=fs(n * var(tpar_name)) / n_fs, Tperp=fs(n * var(tperp_name)) / n_fs,
-                         n=n_fs)).compute()
+    pressures = fx.has_saved(field, "Ppar") and fx.has_saved(field, "Pperp")
+    if tpar_name is None and tperp_name is None and pressures:
+        P_par, P_perp = fs(var("Ppar")), fs(var("Pperp"))
+    else:
+        tpar_name = tpar_name or "temperature_par"
+        tperp_name = tperp_name or "temperature_perp"
+        missing = [v for v in (tpar_name, tperp_name) if v not in field]
+        if missing:
+            raise ValueError(
+                f"--diag anisotropy needs parallel_pressure_GC and perpendicular_pressure_GC, "
+                f"or temperatures {tpar_name}, {tperp_name}: not saved in this run "
+                f"({', '.join(missing)} missing; saved: {field.time_dep_keys}). "
+                f"Give their names with --tpar_name/--tperp_name if they are saved under "
+                f"other names.")
+        P_par, P_perp = fs(n * var(tpar_name)), fs(n * var(tperp_name))
+    ds = xr.Dataset(dict(Tpar=P_par / n_fs, Tperp=P_perp / n_fs, n=n_fs)).compute()
     tn = fx.time_name(ds["n"])
     out = {k: ds[k].transpose(tn, "tor1").values for k in ds.data_vars}
     out.update(t=ds[tn].values, rg=ds["tor1"].values, nu_note=[])
@@ -528,10 +537,12 @@ def setup_collisions_parser(parser):
                              "(only if the saved moments include B*_par)")
     parser.add_argument("--iso_factor", type=float, default=1.6,
                         help="anisotropy: tau_theo = 1/(iso_factor * nu_aa) (default 1.6)")
-    parser.add_argument("--tpar_name", default="temperature_par",
-                        help="anisotropy: dataset of T_par (default temperature_par)")
-    parser.add_argument("--tperp_name", default="temperature_perp",
-                        help="anisotropy: dataset of T_perp (default temperature_perp)")
+    parser.add_argument("--tpar_name", default=None,
+                        help="anisotropy: dataset of T_par (default: parallel_pressure_GC / n,\n"
+                             "or temperature_par for older outputs)")
+    parser.add_argument("--tperp_name", default=None,
+                        help="anisotropy: dataset of T_perp (default: perpendicular_pressure_GC / n,\n"
+                             "or temperature_perp for older outputs)")
     parser.add_argument("--As", type=float, nargs="+", default=None,
                         help="masses of the species (default: 'masses' of the initconfig)")
     parser.add_argument("--Zs", type=float, nargs="+", default=None,

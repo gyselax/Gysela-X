@@ -106,15 +106,29 @@ Each vector and tensor is saved twice: stacked, and as separate components. `Geo
 
 ## 4. `GyselaX_dNNNNN.nc` (one per diagnostic time)
 
-Fields on (species, tor1, tor2) in this 2D run, (species, tor1, tor2, tor3) in 3D. The potential has no species dimension.
+Fields on (species, tor1, tor2) in a 2D run, (species, tor1, tor2, tor3) in 3D. The potential has no species dimension. The moments changed in December 2026 (dump of `GyselaX_d01900.nc`, 128 × 128 grid): all are integrals over d³v = 2π B*∥ dv∥ dμ (B*∥ included, confirmed).
+
+| Dataset | Shape (2D, 128 × 128 run) | Shape (3D) | Meaning | Used by (`VARS` key) |
+|---|---|---|---|---|
+| `time_diag` | scalar | scalar | time (Ω_c,ref⁻¹) | time axis, `-t` |
+| `species`, `tor1`, `tor2` | (2), (128), (128) | + `tor3` | coordinates | — |
+| `density_GC` | (2, 128, 128) | (2, N_ρ, N_θ, N_φ) | n_s = ∫ f d³v (n_ref) | `density` |
+| `parallel_momentum_GC` | (2, 128, 128) | idem | n_s U∥,s = ∫ f v∥ d³v, v∥ in √(T_ref/m_s) (N1), no mass factor (confirmed) | `parallel_momentum`; U∥ = this / n (`Upar`, derived) |
+| `parallel_pressure_GC` | (2, 128, 128) | idem | P∥,s = ∫ f (v∥ − U∥)² d³v, frame of U∥ (confirmed) | `Ppar` |
+| `perpendicular_pressure_GC` | (2, 128, 128) | idem | P⊥,s = ∫ f μB d³v (confirmed) | `Pperp`; T = (P∥ + 2P⊥)/(3n) (`temperature`, derived) |
+
+Older outputs (`RH_ref`, November 2026, 64 × 64) saved instead:
+
+| Dataset | Meaning | Used by |
+|---|---|---|
+| `density` | n_s = ∫ f d³v | `density` |
+| `Upar` | U∥,s = ∫ f v∥ d³v / n_s (per-species thermal unit, N1) | `Upar`; n U∥ derived |
+| `temperature` | T_s: trace of the pressure tensor in the frame of U∥, 3nT = P∥ + 2P⊥ (N3) | `temperature`; P∥ = P⊥ = nT where needed separately (A2) |
+
+The unchanged datasets:
 
 | Dataset | Shape (2D) | Shape (3D) | Meaning | Used by (`VARS` key) |
 |---|---|---|---|---|
-| `time_diag` | scalar | scalar | time (Ω_c,ref⁻¹) | time axis, `-t` |
-| `species`, `tor1`, `tor2` | (2), (64), (64) | + `tor3` | coordinates | — |
-| `density` | (2, 64, 64) | (2, N_ρ, N_θ, N_φ) | n_s = ∫ f d³v (n_ref) | `density` |
-| `Upar` | (2, 64, 64) | idem | U∥,s = ∫ f v∥ d³v / n_s (per-species thermal unit, N1) | `Upar` |
-| `temperature` | (2, 64, 64) | idem | T_s (T_ref): trace of the pressure tensor in the frame moving with U∥, 3nT = P∥ + 2P⊥ (N3) | `temperature` |
 | `electrostatic_potential` | (64, 64) | (N_ρ, N_θ, N_φ) | Φ (T_ref/e) | `phi`: E×B drift (A1), ⟨Φ⟩ |
 | `particle_flux_GC_gradtor1` | (2, 64, 64) | idem | ∫ f v_GC·∇ρ d³v: radial particle flux of all guiding-centre drifts (E×B + magnetic) | `particle_flux`: exact V_GC = ⟨Γ⟩/⟨n⟩ |
 | `kinetic_energy_flux_GC_gradtor1` | (2, 64, 64) | idem | ∫ f E v_GC·∇ρ d³v, E = v∥²/2 + μB (N1; exact definition *to confirm*) | `energy_flux` |
@@ -145,7 +159,7 @@ Fields on (species, tor1, tor2) in this 2D run, (species, tor1, tor2, tor3) in 3
 
 ## 7. Not in the Gysela-X++ output (compared with Fortran)
 
-- P∥ and P⊥ (or T∥, T⊥) separately: Fortran `Ppar_GC_3D`, `Pperp_GC_3D`. Only their trace is saved (3nT = P∥ + 2P⊥); used separately as P∥ = P⊥ = nT (A2). **To be added** (decided).
+- ~~P∥ and P⊥ separately~~: saved since December 2026 (`parallel_pressure_GC`, `perpendicular_pressure_GC`, Fortran `Ppar_GC_3D`, `Pperp_GC_3D`). Older outputs save only their trace.
 - The split of the GC fluxes into E×B and magnetic-drift parts (Fortran `Gamma_vE_r_3D`, `Q_vE_*`, `Q_vD_*`). Only the totals are saved; the E×B part is rebuilt from Φ (A1).
 - Trapped-particle moments (`n_trap_GC_3D`, `Pperp_trap_GC_3D`).
 - J·E, the field–particle energy exchange (Joule / ohmic heating): Fortran `heatex_par`, `heatex_vD` (1D profiles of the flux-surface diagnostic). **To be added** (decided).

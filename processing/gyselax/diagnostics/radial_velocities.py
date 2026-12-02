@@ -5,26 +5,25 @@ particle_flux_GC_gradtor1 = int f v_GC.grad(tor1) d3v. This diagnostic compares
 
   exact (saved)      V_GC,eff = <Gamma_GC>/<n>,   field average <Gamma_GC / n>
 with its parts rebuilt from the fluid fields:
-  ExB (A1, N2)       V_E^rho   = (b_theta dPhi/dphi - b_phi dPhi/dtheta)/(Js B)
+  ExB (A1)           V_E^rho   = (b_theta dPhi/dphi - b_phi dPhi/dtheta)/(Js B)
                      from electrostatic_potential (derivatives computed here)
-  magnetic (A1, A2)  V_D^rho   = [ (Pipar + Pperp) V_B^rho ] / n,
+  magnetic (A1)      V_D^rho   = [ (Pipar + Pperp) V_B^rho ] / n,
                      V_B^rho   = (b_theta dB/dphi - b_phi dB/dtheta)/(Zs B^2 Js),
-                     Pipar + Pperp = 2 n T + n Upar^2 (isotropic temperature, N1, N3)
+                     Pipar = P_par + (n Upar)^2/n, P_par, P_perp saved (exact);
+                     older outputs: Pipar + Pperp = 2 n T + n Upar^2 (A2)
   sum                V_E + V_D
 
 as effective velocities <n V>/<n> and as field averages <V>. The sum should
-follow the saved total up to (A1) (J0 -> 1, B* -> B) and (A2) (isotropic
-pressure); an O(1) ratio, a constant factor or a sign shows a convention to
-fix (drift_scale or rhostar for N2, Js orientation N4), and is printed. The
-geometry summary also prints R0 and (R_max - R_min)/2, which give the length unit.
+follow the saved total up to (A1) (J0 -> 1, B* -> B), and (A2) for older
+outputs without saved pressures; a constant factor or a sign would show a
+convention not followed (drift_scale, Js orientation), and is printed.
 
 Output, in the output directory:
     radial_velocities_t<time>.nc          the profiles
     fig_radial_velocities_sp<k>_t<time>.png
 
     python radial_velocities.py -i SIMDIR                 # last time, all species
-    python radial_velocities.py -i SIMDIR -t 300. -s 0 --rhostar 0.00625   # lengths not in rho_ref
-    python radial_velocities.py -i SIMDIR --drift_scale 0.00625            # or the factor itself
+    python radial_velocities.py -i SIMDIR -t 300. -s 0    # up to t = 300, species 0
 """
 import argparse
 import os
@@ -43,9 +42,12 @@ from geometry_X import GeometryX
 def compute_velocities(field, geom, time=None, species=None, method="spline", drift_scale=1.0,
                        magnetic=True, species_info=None):
     """Profiles (species, tor1) at one time (the last kept by -t). Returns (Dataset, time)."""
-    def at(key):
-        da = fx.select_species(fx.truncate_time(fx.get_var(field, key), time), species)
+    def last(da):
+        da = fx.select_species(fx.truncate_time(da, time), species)
         return da.isel({fx.time_name(da): -1})
+
+    def at(key):
+        return last(fx.get_var(field, key))
 
     n = at("density")
     fs = geom.fs_average
@@ -59,9 +61,11 @@ def compute_velocities(field, geom, time=None, species=None, method="spline", dr
         _, vE_rho, _ = fx.exb_velocity(geom, at("phi"), method, drift_scale)
         out["V_E_eff"] = fs(n * vE_rho) / n_fs
         out["V_E_field"] = fs(vE_rho)
-    if magnetic and fx.has_var(field, "temperature") and fx.has_var(field, "Upar"):
+    exact = False
+    if magnetic and fx.has_var(field, "temperature") and fx.has_var(field, "parallel_momentum"):
         info = species_info or fx.species_table(field)
-        m = fx.isotropic_moments(n, at("Upar"), at("temperature"))
+        m = fx.moments(field, last)
+        exact = m["exact"]
         vB = xr.concat([fx.magnetic_drift_rho(geom, info[int(k)].Zs, drift_scale)
                         for k in n["species"].values], dim=n["species"])
         flux_D = (m["Pipar"] + m["Pperp"]) * vB
@@ -73,9 +77,10 @@ def compute_velocities(field, geom, time=None, species=None, method="spline", dr
     ds = xr.Dataset(out).compute()
     ds = ds.transpose(*[d for d in ("species", "tor1") if d in ds.dims])
     tn = fx.time_name(fx.truncate_time(fx.get_var(field, "density"), time))
-    t = float(fx.truncate_time(field["density"], time)[tn].values[-1])
+    t = float(fx.truncate_time(fx.get_var(field, "density"), time)[tn].values[-1])
     ds.attrs.update(time=t, derivative_method=method, drift_scale=drift_scale,
-                    conventions="A1 (J0 -> 1, B* -> B), A2 (isotropic T) for V_D, N1-N3")
+                    pressures="saved P_par, P_perp (exact)" if exact else "P_par = P_perp = n T (A2)",
+                    conventions="A1 (J0 -> 1, B* -> B); N1-N4 confirmed")
     return ds, t
 
 
@@ -101,15 +106,17 @@ def print_table(ds, species_info):
                 ratio = np.dot(a, b) / np.dot(b, b) if np.dot(b, b) > 0 else np.nan
                 row += f"   rel. diff (E+D vs GC) {rel(a, b):.2e}   best ratio {ratio:.3g}"
             print(row)
-    print("  best ratio = (V_E+V_D).V_GC / |V_GC|^2: 1 up to A1 (Phi for J0.Phi) and A2 (isotropic T),\n"
-          "  N2 and N4 being confirmed; a constant other value or a negative one means that the\n"
-          "  files do not follow the conventions (drift_scale, Js orientation).")
+    a2 = " and A2 (isotropic T)" if "A2" in ds.attrs.get("pressures", "") else ""
+    print(f"  pressures in V_D: {ds.attrs.get('pressures', '')}\n"
+          f"  best ratio = (V_E+V_D).V_GC / |V_GC|^2: 1 up to A1 (Phi for J0.Phi){a2};\n"
+          "  a constant other value or a negative one means that the files do not follow\n"
+          "  the conventions (drift_scale, Js orientation).")
 
 
 def plot_velocities(ds, species_info, output_dir, minor_radius=None):
     x, xlabel = px.radial_axis(ds["tor1"].values, minor_radius)
     lines = [("GC", "saved total (particle_flux_GC)"), ("E", "ExB from Phi (A1)"),
-             ("D", "magnetic drift from moments (A1, A2)"), ("ED", "ExB + magnetic")]
+             ("D", "magnetic drift from moments"), ("ED", "ExB + magnetic")]
     order = {"GC": 0, "ED": 1, "E": 3, "D": 2}
     for k in ds["species"].values:
         s = ds.sel(species=k)

@@ -2,15 +2,17 @@
 
 The Fortran post-processing used Tir = stress_FSavg / dens_FSavg with
 stress = c_P <int J0.f (vpar^2/2 + mu B) d3v>, c_P = 1/(1/2 + ipow)
-(gc_moments_tex, Section 16.2). Gysela-X++ saves density, Upar and temperature
-instead, so with an isotropic temperature measured in the frame of Upar
-(conventions N1, N3; J0 -> 1):
+(gc_moments_tex, Section 16.2). From the Gysela-X++ GC moments (J0 -> 1):
 
-    Pipar = n T + n Upar^2,   Pperp = n T (ipow = 1; 0 for a 4D run, ipow = 0)
+    Pipar = P_par + (n Upar)^2/n,   Pperp = P_perp (ipow = 1; 0 for ipow = 0)
     Tir   = c_P <Pipar/2 + Pperp> / <n>        (fsavg_temperature_ir)
-          = <n T>/<n> + <n Upar^2>/(3 <n>)     for ipow = 1
+          = <n T>/<n> + <n Upar^2>/(3 <n>)     for ipow = 1, 3 n T = P_par + 2 P_perp
 
-and it is compared with the two simpler averages of the saved temperature:
+with P_par, P_perp saved (parallel/perpendicular_pressure_GC); older outputs
+save temperature only, and then P_par = P_perp = n T (exact for ipow = 1, A2
+for ipow = 0).
+
+and it is compared with the two simpler averages of the temperature T:
 
     <T>          plain flux-surface average
     <n T>/<n>    density-weighted (the temperature of the pressure <n T>)
@@ -39,23 +41,24 @@ from geometry_X import GeometryX
 
 def compute_temperatures(field, geom, time=None, species=None, ipow=1):
     """Dataset of profiles (time, species, tor1): T_fs, T_n, Tir, flow_part (, T_equil)."""
-    def var(key):
-        return fx.select_species(fx.truncate_time(fx.get_var(field, key), time), species)
+    def var(da):
+        return fx.select_species(fx.truncate_time(da, time), species)
 
-    n, U, T = var("density"), var("Upar"), var("temperature")
+    m = fx.moments(field, var)
+    n, T = m["n"], m["T"]
     fs = geom.fs_average
     n_fs = fs(n)
-    m = fx.isotropic_moments(n, U, T)
     Pperp = m["Pperp"] if ipow == 1 else 0 * n
-    out = dict(T_fs=fs(T), T_n=fs(n * T) / n_fs,
+    out = dict(T_fs=fs(T), T_n=fs((m["Ppar"] + 2 * m["Pperp"]) / 3) / n_fs,
                Tir=fq.pressure_coeff(ipow) * fs(0.5 * m["Pipar"] + Pperp) / n_fs)
     out["flow_part"] = out["Tir"] - out["T_n"]
     if "temperature_equil" in field:
         out["T_equil"] = fx.select_species(geom.fs_average(field["temperature_equil"]), species)
     ds = xr.Dataset(out).compute()
     ds = ds.transpose(*[d for d in ("time_diag", "species", "tor1") if d in ds.dims])
-    ds.attrs.update(ipow=ipow, Tir="c_P <Pipar/2 + Pperp>/<n>, Pipar = nT + nU^2, Pperp = nT (ipow 1)",
-                    conventions="N1 (Upar per species), N3 (isotropic T in the frame of Upar), J0 -> 1")
+    ds.attrs.update(ipow=ipow, Tir="c_P <Pipar/2 + Pperp>/<n>, Pipar = P_par + n Upar^2",
+                    pressures="saved P_par, P_perp (exact)" if m["exact"] else "P_par = P_perp = n T",
+                    conventions="N1 (Upar per species), N3 (3 n T = P_par + 2 P_perp), J0 -> 1")
     return ds
 
 
