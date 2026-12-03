@@ -25,6 +25,18 @@ from gyselax.diagnostics.compare_slice import (
 from gyselax.diagnostics.compare_slice import (
     setup_compare_slice_parser,
 )
+from gyselax.diagnostics.conservation import (
+    main as conservation_main,
+)
+from gyselax.diagnostics.conservation import (
+    setup_conservation_parser,
+)
+from gyselax.diagnostics.conservation_2d import (
+    main as conservation_2d_main,
+)
+from gyselax.diagnostics.conservation_2d import (
+    setup_conservation_2d_parser,
+)
 from gyselax.diagnostics.extract_slice import (
     main as extract_main,
 )
@@ -74,6 +86,22 @@ def main():
     )
     setup_GAM_dynamics_parser(GAM_dynamics_parser)
     GAM_dynamics_parser.set_defaults(func=GAM_dynamics_main)
+
+    conservation_parser = subparsers.add_parser(
+        "conservation",
+        help="Conservation laws diagnostics",
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+    setup_conservation_parser(conservation_parser)
+    conservation_parser.set_defaults(func=conservation_main)
+
+    conservation_2d_parser = subparsers.add_parser(
+        "conservation_2d",
+        help="Conservation laws diagnostics in 2D poloidal plane (R,Z)",
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+    setup_conservation_2d_parser(conservation_2d_parser)
+    conservation_2d_parser.set_defaults(func=conservation_2d_main)
 
     run(parser)
 
