@@ -13,8 +13,8 @@
 
 /*
  * @file geometry_tokamak.hpp
- *   4D geometry where : 
- *   - 2D in space defined either in the toroidal system Tor2D $(\rho,\theta)$, 
+ *   4D geometry where :
+ *   - 2D in space defined either in the toroidal system Tor2D $(\rho,\theta)$,
  *     or in the cylindrical system $(R,Z)$
  *   Attention: for physicist $\theta$ is not the geometrical angle
  *   - 2D in velocity space $(v_\parallel,\mu)$
@@ -28,7 +28,7 @@ using Phi_cov = Tor3_cov;
 
 //-----------------------------------------------------
 // Define useful IdxRange
-//  to describe the wole index range (or a sub-index range)
+//  to describe the whole index range (or a sub-index range)
 //-----------------------------------------------------
 // --- Define the two domain decomposition used for distribution functions
 // ---  and deduce all the others are from them
