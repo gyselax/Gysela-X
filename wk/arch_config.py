@@ -19,13 +19,13 @@ class ArchConfig:
         "persee_v100": {
             "arch_name": "PV100",
             "submission_mode": "interactive",
-            "environment": "gyselalibxx/toolchains/persee/v100/environment.sh",
+            "environment": "spack-stack/persee/v100/environment.sh",
             "run_cmd": "mpirun -n",
         },
         "persee_xeon": {
             "arch_name": "PXEON",
             "submission_mode": "interactive",
-            "environment": "gyselalibxx/toolchains/persee/xeon/environment.sh",
+            "environment": "spack-stack/persee/xeon/environment.sh",
             "run_cmd": "mpirun -n",
         },
         "adastra_genoa": {

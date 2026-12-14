@@ -76,7 +76,7 @@ source ./bin/load_environment.sh || {
 }
 # --> Generate build system with CMake and build
 if [ ! -d "build-dbg" ]; then
-    cmake -S . -B build-dbg -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake || {
+    cmake -S . -B build-dbg -DCMAKE_TOOLCHAIN_FILE=spack-stack/common_toolchains/debug_toolchain.cmake || {
         echo "CMake configuration failed"
         exit 1
     }
