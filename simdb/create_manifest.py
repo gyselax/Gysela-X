@@ -379,16 +379,4 @@ if __name__ == "__main__":
         user_prompt=(args.userPrompt == 'True')
     )
 
-"""
-Command example:
-
-gys-simdb create-manifest \
-  -u False \
-  -s ../simdir/tokamaxi_RH_init-ref_run-small \
-  -i ../simulations/Gysela-TokamAxi/RH/init_RH_ref_64x64x256x32_q3.5_me1600.yaml \
-  -r ../simulations/Gysela-TokamAxi/RH/run_TokamAxi_RH_small.yaml \
-  -p ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml \
-  -a test \
-  -uc "test manifest"
-"""
 

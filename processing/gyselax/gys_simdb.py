@@ -5,7 +5,11 @@ import argparse
 import sys 
 import os
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../simdb")))
+current_file_path = os.path.abspath(__file__)
+current_dir = os.path.dirname(current_file_path)
+simdb_dir = os.path.join(current_dir, "../../simdb")
+simdb_abs_dir = os.path.abspath(simdb_dir)
+sys.path.append(simdb_abs_dir)
 
 from create_manifest import get_arguments, create_manifest
 
