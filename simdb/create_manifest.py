@@ -122,7 +122,12 @@ def add_descriptors(descriptors, input_data, keys, input_file, category=None):
                     descriptors[key] = value
             else:
                 category_str = f" in {category}" if category else ""
-                print_info(f"WARNING: '{key}' not found{category_str} in {input_file}", 3)
+                if category == "Mesh" and key == "npts_tor3":
+                    if key not in descriptors:
+                        descriptors[key] = 1
+                        print_info(f"WARNING: '{key}' not found{category_str} in {input_file}. Default value of '1' is used.", 3)
+                else:
+                    print_info(f"WARNING: '{key}' not found{category_str} in {input_file}", 3)
 
 def get_descriptors(init_file, run_file):
     """
