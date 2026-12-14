@@ -203,6 +203,18 @@ def get_code_info(content):
 
     return code_info
 
+def to_int(value):
+    if isinstance(value, str):
+        return int(value)
+    else:
+        return value
+
+def to_float(value):
+    if isinstance(value, str):
+        return float(value)
+    else:
+        return value
+
 def get_run_info(content):
     """
     Extract run information from the Gysela_info.out file content and return it as a dictionary.
@@ -215,9 +227,9 @@ def get_run_info(content):
         date_obj = datetime.strptime(date_str, "%a %b %d %H:%M:%S %Y")
         iso_date = date_obj.isoformat()
         run_info['date'] = iso_date
-    set_if_found(run_info, 'run_number', search_params(r'--- Run (\d+) \(\d+ \w*\) ---', content))
-    set_if_found(run_info, 'iteration_done', search_params(r'--- Run \d+ \((\d+) iterations\) ---', content))
-    set_if_found(run_info, 'total_runtime', search_params(r'Total runtime = (\d+\.\d+) s', content))
+    set_if_found(run_info, 'number_of_runs', to_int(search_params(r'--- Run (\d+) \(\d+ \w*\) ---', content)))
+    set_if_found(run_info, 'iteration_done', to_int(search_params(r'--- Run \d+ \((\d+) iterations\) ---', content)))
+    set_if_found(run_info, 'total_runtime', to_float(search_params(r'Total runtime = (\d+\.\d+) s', content)))
 
     return run_info
 
@@ -242,7 +254,7 @@ def get_metadata(output_path, init_file, run_file):
         set_if_found(values['provenance'], 'User', search_params(r'User: (\w+)', content))
         values['provenance'].update(get_code_info(content))
         values['run'].update(get_run_info(content))
-        set_if_found(values['provenance'], 'MPI', search_params(r'MPI Processes: (\d+)', content))
+        set_if_found(values['provenance'], 'MPI', to_int(search_params(r'MPI Processes: (\d+)', content)))
         set_if_found(values['provenance'], 'Host', search_params(r'Hostname: (\S+)', content))
 
     # an empty category is not written
