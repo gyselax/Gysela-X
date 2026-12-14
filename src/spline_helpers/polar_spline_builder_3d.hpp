@@ -437,4 +437,18 @@ public:
     /// @brief Batched domain with InterpolationDDim replaced by deriv_type.
     template <class IdxRangeBatchedInterpolation>
     using batched_derivs_idx_range_type = IdxRange<>;
+
+    /// @brief The type of the field containing the values to be interpolated.
+    template <class IdxRangeType>
+    using FieldMemInterpolation = FieldMem<data_type, IdxRangeType, MemorySpace>;
+
+    /// @brief The type of the field where the interpolation coefficients are saved.
+    template <class IdxRangeType>
+    using FieldMemCoeff
+            = FieldMem<data_type, batched_basis_idx_range_type<IdxRangeType>, MemorySpace>;
+
+    /// @brief The type of the field containing the derivatives at a boundary of the interpolation mesh.
+    template <class IdxRangeType>
+    using FieldMemDerivInterpolation
+            = FieldMem<data_type, batched_derivs_idx_range_type<IdxRangeType>, MemorySpace>;
 };
