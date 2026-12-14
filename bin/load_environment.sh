@@ -21,7 +21,7 @@ if [ ! -d "spack-stack" ]; then
     cd "${path_backup}"
     return 1
 fi
-list_archs=$(find spack-stack/ -type f -name environment.sh -exec dirname {} \; | cut -d/ -f2- | sort | uniq)
+list_archs=$(find spack-stack/platforms -mindepth 4 -maxdepth 4 -path '*/spack/packages.yaml' | cut -d/ -f3,4 | sort -u)
 if [ -z "${GX_ARCH}" ]; then
     echo -e "\033[0;31mError\033[0m: 'GX_ARCH' is not set"
     echo "Set it using 'export GX_ARCH=XXX' where 'XXX' is one of:"
@@ -44,8 +44,8 @@ echo
 echo -e "\033[0;35mLoading environment\033[0m"
 
 env_file="spack-stack/${GX_ARCH}/environment.sh"
-if [ ! -f "${env_file}" ]; then
-    echo -e "\033[0;31mError\033[0m: '${env_file}' was not found (is your architecture valid?)"
+if [ ! -f "spack-stack/platforms/${GX_ARCH}/spack/packages.yaml" ]; then
+    echo -e "\033[0;31mError\033[0m: '${GX_ARCH}' is not a valid architecture"
     echo "Set it using 'export GX_ARCH=XXX' where 'XXX' is one of:"
     for a in $list_archs
     do
@@ -55,7 +55,11 @@ if [ ! -f "${env_file}" ]; then
     return 1
 fi
 
-source "${env_file}"
+if ! source spack-stack/activate.sh --platform "${GX_ARCH%%/*}" --arch "${GX_ARCH#*/}" --project gysela_xpp; then
+    echo -e "\033[0;31mError\033[0m: the gyselalibxx environment for '${GX_ARCH}' could not be activated"
+    cd "${path_backup}"
+    return 1
+fi
 echo -e ".. \033[0;32mOK\033[0m"
 
 
