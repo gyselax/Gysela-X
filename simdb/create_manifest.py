@@ -298,7 +298,14 @@ def get_arguments():
     # user comment
     parser.add_argument('-uc', '--userComment', nargs='?', type=str, default='No comment', help='User comment on this simulation')
     args = parser.parse_args()
-    if args.userPrompt == 'True':
+
+    return args 
+
+def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment, user_prompt):
+    """
+    Core function to create the manifest file for a Gysela-X run.
+    """
+    if user_prompt:
         print_info("You choose user prompt entry", 2)
         print_info("Please, prepare the following information:", 3)
         print_info('   - the path of the simulation directory (containing Gysela_info.out and output files)', 3)
@@ -308,22 +315,53 @@ def get_arguments():
         print_info('   - the alias you want to give to the simulation in SimDB', 3)
         print_info('   - your comment on this simulation', 3)
         input('Press Enter to continue')
-        args.runDir = input('Give the path to the simulation directory: ')
-        args.initFile = input('Give the path to the init_*.yaml file: ')
-        args.runFile = input('Give the path to the run_*.yaml file: ')
-        args.pdiFile = input('Give the path to the pdi_*.yaml file: ')
-        args.alias = input('Give the simulation alias (default is "test"): ') or 'test'
-        args.userComment = input('Give a comment on this simulation (default is "No comment"): ') or 'No comment'
-    else:
-        print_info("You choose command line argument entry", 2)
-    print_info("Simulation directory: "+args.runDir, 3)
-    print_info("init_*.yaml file is: "+args.initFile, 3)
-    print_info("run_*.yaml file: "+args.runFile, 3)
-    print_info("pdi_*.yaml file: "+args.pdiFile, 3)
-    print_info("Simulation alias: "+args.alias, 3)
-    print_info("User comment: "+args.userComment, 3)
+        run_dir = input('Give the path to the simulation directory: ')
+        init_file = input('Give the path to the init_*.yaml file: ')
+        run_file = input('Give the path to the run_*.yaml file: ')
+        pdi_file = input('Give the path to the pdi_*.yaml file: ')
+        alias = input('Give the simulation alias (default is "test"): ') or 'test'
+        user_comment = input('Give a comment on this simulation (default is "No comment"): ') or 'No comment'
 
-    return args 
+    print(f"Simulation directory: {run_dir}")
+    print(f"init_*.yaml file: {init_file}")
+    print(f"run_*.yaml file: {run_file}")
+    print(f"pdi_*.yaml file: {pdi_file}")
+    print(f"Simulation alias: {alias}")
+    print(f"User comment: {user_comment}")
+
+    if not os.path.isdir(run_dir):
+        raise SystemExit(f"Error: Simulation directory {run_dir} does not exist")
+
+    print("#################################")
+    
+    print("#################################")
+    print_info("Get inputs", 1)
+    inputs = get_inputs([init_file, run_file, pdi_file])
+    print("#################################")
+
+    print("#################################")
+    print_info("Get metadata", 1)
+    metadata = get_metadata(run_dir, init_file, run_file)
+    metadata[0]['values']['comment'] = user_comment
+    print("#################################")
+
+    print("#################################")
+    print_info("Get outputs", 1)
+    outputs = get_outputs(run_dir)
+    print("#################################")
+    print_info('Build manifest', 1)
+    dict_file = {}
+    dict_file['manifest_version'] = 2
+    dict_file['alias'] = alias
+    dict_file['inputs'] = inputs
+    dict_file['outputs'] = outputs
+    dict_file['metadata'] = [{name: value} for name, value in metadata[0]['values'].items()]
+    #one manifest per alias
+    manifest_name = 'manifest_'+alias+'.yaml'
+    with open(manifest_name, 'w') as file:
+        yaml.dump(dict_file, file, sort_keys=False, allow_unicode=True)
+    print_info("Manifest written in "+os.path.abspath(manifest_name), 2)
+    print("#################################")
 
 if __name__ == "__main__":
     print("################################")
@@ -331,43 +369,20 @@ if __name__ == "__main__":
     print("################################")
     print_info("Get arguments", 1)
     args = get_arguments()
-    if not os.path.isdir(args.runDir):
-        raise SystemExit("Error: Simulation directory "+args.runDir+" does not exist")
-    print("#################################")
-
-    print("#################################")
-    print_info("Get inputs", 1)
-    inputs = get_inputs([args.initFile, args.runFile, args.pdiFile])
-    print("#################################")
-
-    print("#################################")
-    print_info("Get metadata", 1)
-    metadata = get_metadata(args.runDir, args.initFile, args.runFile)
-    metadata[0]['values']['comment'] = args.userComment
-    print("#################################")
-
-    print("#################################")
-    print_info("Get outputs", 1)
-    outputs = get_outputs(args.runDir)
-    print("#################################")
-    print_info('Build manifest', 1)
-    dict_file = {}
-    dict_file['manifest_version'] = 2
-    dict_file['alias'] = args.alias
-    dict_file['inputs'] = inputs
-    dict_file['outputs'] = outputs
-    dict_file['metadata'] = [{name: value} for name, value in metadata[0]['values'].items()]
-    #one manifest per alias
-    manifest_name = 'manifest_'+args.alias+'.yaml'
-    with open(manifest_name, 'w') as file:
-        yaml.dump(dict_file, file, sort_keys=False, allow_unicode=True)
-    print_info("Manifest written in "+os.path.abspath(manifest_name), 2)
-    print("#################################")
+    create_manifest(
+        run_dir=args.runDir,
+        init_file=args.initFile,
+        run_file=args.runFile,
+        pdi_file=args.pdiFile,
+        alias=args.alias,
+        user_comment=args.userComment,
+        user_prompt=(args.userPrompt == 'True')
+    )
 
 """
 Command example:
 
-python create_manifest.py \
+gys-simdb create-manifest \
   -u False \
   -s ../simdir/tokamaxi_RH_init-ref_run-small \
   -i ../simulations/Gysela-TokamAxi/RH/init_RH_ref_64x64x256x32_q3.5_me1600.yaml \
@@ -375,5 +390,5 @@ python create_manifest.py \
   -p ../simulations/Gysela-TokamAxi/pdi_tokamaxi.yaml \
   -a test \
   -uc "test manifest"
-
 """
+

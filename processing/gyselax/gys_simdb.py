@@ -1,0 +1,53 @@
+"""
+Command-line interface for Gysela-X SimDB tools.
+"""
+import argparse
+import sys 
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../simdb")))
+
+from create_manifest import get_arguments, create_manifest
+
+def main():
+    """main entry point for gys-simdb command."""
+    parser = argparse.ArgumentParser(description="Gysela-X SimDB tools", formatter_class=argparse.RawTextHelpFormatter)
+    subparsers = parser.add_subparsers(dest="command", title="Available commands", required=True)
+
+    #add sub-command create-manifest
+    manifest_parser = subparsers.add_parser(
+        "create-manifest",
+        description="Create a manifest file for a Gysela-X run",
+        help="Create a manifest file for a Gysela-X run",
+        formatter_class=argparse.RawTextHelpFormatter
+    )
+
+    # add arguments of create_manifest.py
+    manifest_parser.add_argument('-u', '--userPrompt', nargs='?', type=str, default='False', help='Use user prompt or command line. True for user prompt, False for command line')
+    manifest_parser.add_argument('-s', '--runDir', nargs='?', type=str, default=None, help='Give the path to the simulation directory (containing Gysela_info.out and output files)')
+    manifest_parser.add_argument('-i', '--initFile', nargs='?', type=str, default=None, help='Give the path to the init_*.yaml file')
+    manifest_parser.add_argument('-r', '--runFile', nargs='?', type=str, default=None, help='Give the path to the run_*.yaml file')
+    manifest_parser.add_argument('-p', '--pdiFile', nargs='?', type=str, default=None, help='Give the path to the pdi_*.yaml file')
+    manifest_parser.add_argument('-a', '--alias', nargs='?', type=str, default='test', help='Name of the gysela-x run')
+    manifest_parser.add_argument('-uc', '--userComment', nargs='?', type=str, default='No comment', help='User comment on this simulation')
+
+    # Associate the function create_manifest with this sub-command
+    manifest_parser.set_defaults(func=lambda args: create_manifest(
+        run_dir=args.runDir,
+        init_file=args.initFile,
+        run_file=args.runFile,
+        pdi_file=args.pdiFile,
+        alias=args.alias,
+        user_comment=args.userComment,
+        user_prompt=(args.userPrompt == 'True')
+    ))
+
+    # Parse the arguments and execute the associated function
+    args = parser.parse_args()
+    if hasattr(args, "func"):
+        args.func(args)
+    else:
+        parser.print_help()
+
+if __name__ == "__main__":
+    main()
