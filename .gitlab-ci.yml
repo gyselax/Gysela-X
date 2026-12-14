@@ -8,6 +8,8 @@ clean_mr_description:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: static_analysis
   needs: []
+  tags:
+    - persee
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
