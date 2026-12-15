@@ -208,18 +208,6 @@ def get_code_info(content):
 
     return code_info
 
-def to_int(value):
-    if isinstance(value, str):
-        return int(value)
-    else:
-        return value
-
-def to_float(value):
-    if isinstance(value, str):
-        return float(value)
-    else:
-        return value
-
 def get_run_info(content):
     """
     Extract run information from the Gysela_info.out file content and return it as a dictionary.
@@ -232,9 +220,9 @@ def get_run_info(content):
         date_obj = datetime.strptime(date_str, "%a %b %d %H:%M:%S %Y")
         iso_date = date_obj.isoformat()
         run_info['date'] = iso_date
-    set_if_found(run_info, 'number_of_runs', to_int(search_params(r'--- Run (\d+) \(\d+ \w*\) ---', content)))
-    set_if_found(run_info, 'iteration_done', to_int(search_params(r'--- Run \d+ \((\d+) iterations\) ---', content)))
-    set_if_found(run_info, 'total_runtime', to_float(search_params(r'Total runtime = (\d+\.\d+) s', content)))
+    set_if_found(run_info, 'number_of_runs', int(search_params(r'--- Run (\d+) \(\d+ \w*\) ---', content)))
+    set_if_found(run_info, 'iteration_done', int(search_params(r'--- Run \d+ \((\d+) iterations\) ---', content)))
+    set_if_found(run_info, 'total_runtime', float(search_params(r'Total runtime = (\d+\.\d+) s', content)))
 
     return run_info
 
@@ -259,7 +247,7 @@ def get_metadata(output_path, init_file, run_file):
         set_if_found(values['provenance'], 'User', search_params(r'User: (\w+)', content))
         values['provenance'].update(get_code_info(content))
         values['run'].update(get_run_info(content))
-        set_if_found(values['provenance'], 'MPI', to_int(search_params(r'MPI Processes: (\d+)', content)))
+        set_if_found(values['provenance'], 'MPI', int(search_params(r'MPI Processes: (\d+)', content)))
         set_if_found(values['provenance'], 'Host', search_params(r'Hostname: (\S+)', content))
 
     # an empty category is not written
@@ -281,30 +269,15 @@ def get_metadata(output_path, init_file, run_file):
 
     return [{'values': metadata}]
 
-def get_arguments():
-    parser = argparse.ArgumentParser(description='Create the manifest file for a Gysela-X run')
-    # User prompt entry (or not)
-    parser.add_argument('-u', '--userPrompt', nargs='?', type=str, default='True', help='Use user Prompt entry or command line. True for user prompt, False for command line')
-    # Simulation directory (containing Gysela_info.out and output files)
-    parser.add_argument('-s', '--runDir', nargs='?', type=str, default=None, help='Give the path to the simulation directory (containing Gysela_info.out and output files)')
-    # init yaml file
-    parser.add_argument('-i', '--initFile', nargs='?', type=str, default=None, help='Give the path to the init_*.yaml file')
-    # run yaml file
-    parser.add_argument('-r', '--runFile', nargs='?', type=str, default=None, help='Give the path to the run_*.yaml file')
-    # pdi yaml file
-    parser.add_argument('-p', '--pdiFile', nargs='?', type=str, default=None, help='Give the path to the pdi_*.yaml file')
-    # Get alias
-    parser.add_argument('-a', '--alias', nargs='?', type=str, default='test', help='Name of the gysela-x run')
-    # user comment
-    parser.add_argument('-uc', '--userComment', nargs='?', type=str, default='No comment', help='User comment on this simulation')
-    args = parser.parse_args()
-
-    return args 
-
 def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment, user_prompt):
     """
     Core function to create the manifest file for a Gysela-X run.
     """
+    print("################################")
+    print("# Create Manifest for Gysela-X #")
+    print("################################")
+    print_info("Get arguments", 1)
+    
     if user_prompt:
         print_info("You choose user prompt entry", 2)
         print_info("Please, prepare the following information:", 3)
@@ -334,21 +307,23 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
 
     print("#################################")
     
-    print("#################################")
+    print("\n#################################")
     print_info("Get inputs", 1)
     inputs = get_inputs([init_file, run_file, pdi_file])
     print("#################################")
 
-    print("#################################")
+    print("\n#################################")
     print_info("Get metadata", 1)
     metadata = get_metadata(run_dir, init_file, run_file)
     metadata[0]['values']['comment'] = user_comment
     print("#################################")
 
-    print("#################################")
+    print("\n#################################")
     print_info("Get outputs", 1)
     outputs = get_outputs(run_dir)
     print("#################################")
+    
+    print("\n#################################")
     print_info('Build manifest', 1)
     dict_file = {}
     dict_file['manifest_version'] = 2
@@ -362,21 +337,3 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
         yaml.dump(dict_file, file, sort_keys=False, allow_unicode=True)
     print_info("Manifest written in "+os.path.abspath(manifest_name), 2)
     print("#################################")
-
-if __name__ == "__main__":
-    print("################################")
-    print("# Create Manifest for Gysela-X #")
-    print("################################")
-    print_info("Get arguments", 1)
-    args = get_arguments()
-    create_manifest(
-        run_dir=args.runDir,
-        init_file=args.initFile,
-        run_file=args.runFile,
-        pdi_file=args.pdiFile,
-        alias=args.alias,
-        user_comment=args.userComment,
-        user_prompt=(args.userPrompt == 'True')
-    )
-
-
