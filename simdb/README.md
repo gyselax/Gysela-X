@@ -10,8 +10,6 @@ A Python script to generate a **manifest file** for a Gysela-X simulation run. T
 - Simulation outputs (the outputs files of the simulation)
 - Metadata 
 
----
-
 ## Usage
 
 ### As a Standalone Script
@@ -27,8 +25,6 @@ python create_manifest.py \
   -a simulation_alias \
   -uc "Your comment about the simulation"
 ```
-
----
 
 ### As a Command-Line Tool
 After installing the `gyselax` package (from the `processing/` directory), you can use the `gys-simdb` command:
@@ -49,8 +45,6 @@ To see the help for the `gys-simdb` command:
 gys-simdb --help
 gys-simdb create-manifest --help
 ```
-
----
 
 ## Output
 The script generates a **YAML manifest file** named `manifest_<alias>.yaml` in the current working directory. This file contains:
