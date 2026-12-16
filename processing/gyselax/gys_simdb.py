@@ -2,8 +2,9 @@
 Command-line interface for Gysela-X SimDB tools.
 """
 import argparse
-import sys 
+import sys
 import os
+from create_manifest import create_manifest
 
 current_file_path = os.path.abspath(__file__)
 current_dir = os.path.dirname(current_file_path)
@@ -11,14 +12,12 @@ simdb_dir = os.path.join(current_dir, "../../simdb")
 simdb_abs_dir = os.path.abspath(simdb_dir)
 sys.path.append(simdb_abs_dir)
 
-from create_manifest import create_manifest
-
 def main():
     """main entry point for gys-simdb command."""
     parser = argparse.ArgumentParser(description="Gysela-X SimDB tools")
     subparsers = parser.add_subparsers(dest="command", title="Available commands", required=True)
 
-    #add sub-command create-manifest
+    # add sub-command create-manifest
     manifest_parser = subparsers.add_parser(
         "create-manifest",
         description="Create a manifest file for a Gysela-X run",
