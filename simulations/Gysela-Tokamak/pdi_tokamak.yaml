@@ -270,8 +270,8 @@ plugins:
         id_fdistribu: ~
         fdistribu: ~
 
-    # -- Write evolution of quantities that are not distributed in GyselaX_d*.nc
-    - file: 'GyselaX_d${id_diag:05}.nc'
+    # -- Write evolution of quantities that are not distributed in diagnostics/GyselaX_d*.nc
+    - file: 'diagnostics/GyselaX_d${id_diag:05}.nc'
       on_event: [write_notdistrib_changed_quantities]
       collision_policy: write_into
       variables:
@@ -335,8 +335,8 @@ plugins:
         kinetic_energy_flux_GC_gradtor1: ~
         electrostatic_potential: ~
 
-    # -- Write the local distribution function in GyselaX_fdistribu_d*_r<mpi_rank>.nc (one file per MPI process)
-    - file: 'GyselaX_fdistribu_d${id_fdistribu:05}_r${mpi_rank:05}.nc'
+    # -- Write the local distribution function in fdistribu/GyselaX_fdistribu_d*_r<mpi_rank>.nc (one file per MPI process)
+    - file: 'fdistribu/GyselaX_fdistribu_d${id_fdistribu:05}_r${mpi_rank:05}.nc'
       on_event: [write_changed_quantities]
       collision_policy: write_into
       variables:

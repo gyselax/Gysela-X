@@ -14,6 +14,7 @@ import arch_config as arch_ut
 import xarray as xr
 import yaml  # PyYAML
 from gyselax.initialisation.init_distribution_function import fdistribu_rank_filename
+from gyselax.utils.output_layout import FDISTRIBU_DIR
 
 
 def generate_case_filename(resu_yaml: Path, nb_mpi=1, arch_name=""):
@@ -99,8 +100,8 @@ def deduce_file_suffix(IOfile_format: str):
     return IOfile_suffix
 
 
-# Prefix of the distribution function files written by gys-init
-INIT_FDISTRIBU_PREFIX = "GyselaX_fdistribu_d00000"
+# Prefix of the distribution function files written by gys-init, relative to the result directory
+INIT_FDISTRIBU_PREFIX = f"{FDISTRIBU_DIR}/GyselaX_fdistribu_d00000"
 
 
 def gys_init_command(init_YAMLfile, resudir: Path, IOfile_format="NetCDF", nmpi=1):
@@ -115,7 +116,7 @@ def prepare_inputfiles_fromYAML(init_YAMLfile, resudir: Path, IOfile_format="Net
     This generates three files containing:
       - GyselaX_initconfig.nc[or .h5]: the magnetic configuration,
       - GyselaX_d00000.nc[or .h5] the initial fluid moments (density, temperature, mean velocity) and the electrostatic potential
-      - GyselaX_fdistribu_d00000_r<rank>.nc[or .h5] the initial distribution function of each kinetic species,
+      - fdistribu/GyselaX_fdistribu_d00000_r<rank>.nc[or .h5] the initial distribution function of each kinetic species,
         one file per MPI process of the simulation (nmpi files)
     All are saved in resudir folder.
     """
@@ -177,13 +178,16 @@ def find_maxvalue(file_pattern: str, variable_name: str):
 
 
 def fdistribu_prefix(rank0_file: Path, IOfile_suffix=".nc"):
-    """Prefix of the distribution function files of a snapshot, from the file of MPI process 0."""
-    return Path(rank0_file).name.removesuffix(fdistribu_rank_filename("", 0, IOfile_suffix))
+    """
+    Prefix of the distribution function files of a snapshot, relative to the result directory,
+    from the file of MPI process 0.
+    """
+    return f"{FDISTRIBU_DIR}/{Path(rank0_file).name.removesuffix(fdistribu_rank_filename('', 0, IOfile_suffix))}"
 
 
 def fdistribu_rank_files(rank0_file: Path, IOfile_suffix=".nc"):
     """Distribution function files of all the MPI processes for the snapshot of rank0_file."""
-    prefix = Path(rank0_file).parent / fdistribu_prefix(rank0_file, IOfile_suffix)
+    prefix = Path(rank0_file).parent.parent / fdistribu_prefix(rank0_file, IOfile_suffix)
     return sorted(Path(f) for f in glob.glob(f"{prefix}_r[0-9][0-9][0-9][0-9][0-9]{IOfile_suffix}"))
 
 
@@ -191,7 +195,7 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
     """
     Find the input files (NetCDF of HDF5) needed to run Gysela, i.e:
       - GyselaX_initconfig.nc[or .h5]
-      - GyselaX_fdistribu_d<last_fdistribu>_r00000.nc[or .h5], the file of MPI process 0 of the
+      - fdistribu/GyselaX_fdistribu_d<last_fdistribu>_r00000.nc[or .h5], the file of MPI process 0 of the
         last distribution function snapshot (see fdistribu_rank_files for the files of all processes)
     """
     gysinitconfig_filename = f"GyselaX_initconfig{IOfile_suffix}"
@@ -199,7 +203,8 @@ def find_restart_files(rundir: Path, IOfile_suffix=".nc"):
     try:
         with open(gysinitconfig_file, "rb"):
             [gysfdistribu_lastfile, gysfdistribu_lasttime] = find_maxvalue(
-                f"{rundir}/{fdistribu_rank_filename('GyselaX_fdistribu_d*', 0, IOfile_suffix)}", "time_fdistribu"
+                f"{rundir}/{FDISTRIBU_DIR}/{fdistribu_rank_filename('GyselaX_fdistribu_d*', 0, IOfile_suffix)}",
+                "time_fdistribu",
             )
             id_run = extract_value_fromfile(gysfdistribu_lastfile, "id_run")
             print(f"Latest fdistribu file: {gysfdistribu_lastfile} at time {gysfdistribu_lasttime} for run {id_run}")
@@ -254,11 +259,12 @@ def prepare_restart_files(execfile, run_yaml, resudir, init_args, nmpi=1):
         print(f" -->> Copy {gysinitconfig_file} into {resudir}")
         shutil.copy(gysinitconfig_file, resudir)
         print(f" -->> Copy the {nmpi} files of {fdistribu_prefix(gysfdistribu_lastfile, IOfile_suffix)} into {resudir}")
+        (resudir / FDISTRIBU_DIR).mkdir(exist_ok=True)
         for gysfdistribu_file in gysfdistribu_files:
-            shutil.copy(gysfdistribu_file, resudir)
+            shutil.copy(gysfdistribu_file, resudir / FDISTRIBU_DIR)
 
     return [
         IOfile_suffix,
         resudir / gysinitconfig_filename,
-        resudir / gysfdistribu_lastfile.name,
+        resudir / FDISTRIBU_DIR / gysfdistribu_lastfile.name,
     ]

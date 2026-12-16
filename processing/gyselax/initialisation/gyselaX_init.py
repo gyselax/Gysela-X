@@ -28,6 +28,7 @@ from gyselax.initialisation import init_electric_potential as init_potential
 from gyselax.initialisation import init_krook, init_magnetconfig
 from gyselax.initialisation import plotting_initial_state as plotting
 from gyselax.utils.function_utils import align_chunks, save_xarray_dataset
+from gyselax.utils.output_layout import FDISTRIBU_DIR
 
 os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 
@@ -297,7 +298,7 @@ def main(args=None):
     if mpi_rank == 0:
         try:
             nprocs = init_fdistribu.resolve_nprocs(args.nprocs, mpi_size)
-            output_folder.mkdir(parents=True, exist_ok=True)  # Create folder if it doesn't exist
+            (output_folder / FDISTRIBU_DIR).mkdir(parents=True, exist_ok=True)  # Create folders if they don't exist
             state = compute_initial_state(args)
 
             # Decompose the distribution function as the simulation does
@@ -325,7 +326,7 @@ def main(args=None):
 
     init_fdistribu.write_fdistribu_per_process(
         my_files,
-        output_folder,
+        output_folder / FDISTRIBU_DIR,
         comm=comm,
         prefix="GyselaX_fdistribu_d00000",
         suffix=output_suffix,
