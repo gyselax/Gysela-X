@@ -398,7 +398,8 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
     dict_file['outputs'] = outputs
     dict_file['metadata'] = [{name: value} for name, value in metadata[0]['values'].items()]
     #one manifest per alias
-    manifest_name = 'manifest_'+alias+'.yaml'
+    manifest_name = run_dir+'/manifest_'+alias+'.yaml'
+    
     with open(manifest_name, 'w') as file:
         yaml.dump(dict_file, file, sort_keys=False, allow_unicode=True)
     print_info("Manifest written in "+os.path.abspath(manifest_name), 2)
