@@ -1,29 +1,32 @@
+"""
+Create a SimDB manifest file for a Gysela-X run.
+"""
 import os
-import fnmatch 
-import yaml
-import argparse 
+import fnmatch
 import re
 from datetime import datetime
 
+import yaml
+
 CATEGORIES = [
-    'provenance', 'run', 'Mesh', 'Geometry', 
-    'SpeciesInfo', 'Electric_perturbation', 'Algorithm', 'Output', 
+    'provenance', 'run', 'Mesh', 'Geometry',
+    'SpeciesInfo', 'Electric_perturbation', 'Algorithm', 'Output',
     'Collisions', 'Gyroaverage'
 ]
 
 DESCRIPTORS_INIT = {
     'Mesh': ['npts_tor1', 'npts_tor2', 'npts_tor3', 'npts_vpar', 'npts_mu'],
     'Geometry': [
-        'rhostar', 'aspect_ratio', 'kappa', 'delta', 
+        'rhostar', 'aspect_ratio', 'kappa', 'delta',
         'q_profile',
         'beta', 'Shafranov_shift', 'thetastar'
     ],
     'SpeciesInfo': [
-        'name', 'charge', 'mass', 
+        'name', 'charge', 'mass',
         'density_profile',
         'temperature_profile'
     ],
-    'Electric_perturbation': ['amplitude', 'radial_mode_number'],    
+    'Electric_perturbation': ['amplitude', 'radial_mode_number'],
 }
 
 DESCRIPTORS_RUN = {
@@ -34,6 +37,9 @@ DESCRIPTORS_RUN = {
 }
 
 def print_info(message, level):
+    """
+    Print a message with a prefix depending on its level (1, 2 or 3)
+    """
     prefix = ''
     if level == 1:
         prefix = '>'
@@ -54,26 +60,27 @@ def find_files(path, pattern):
     return sorted(f for f in os.listdir(path) if fnmatch.fnmatch(f, pattern))
 
 def uri(path, file):
+    """
+    Return the URI dictionary of 'file' located in 'path'
+    """
     return {'uri': 'file://'+os.path.abspath(os.path.join(path, file))}
 
-"""
-def get_inputs(input_files):
-    
- #   Get the inputs files to save
-
-    simulation_inputs = []
-    for input_file in input_files:
-        if os.path.isfile(input_file):
-            simulation_inputs.append(uri(os.path.dirname(input_file), os.path.basename(input_file)))
-        else:
-            print_info("Input file "+input_file+" does not exist", 1)
-
-    print_info("The input files found are: ", 2)
-    for item in simulation_inputs:
-        print_info('uri = '+item['uri'], 3)
-
-    return simulation_inputs
-"""
+# def get_inputs(input_files):
+#
+#  #   Get the inputs files to save
+#
+#     simulation_inputs = []
+#     for input_file in input_files:
+#         if os.path.isfile(input_file):
+#             simulation_inputs.append(uri(os.path.dirname(input_file), os.path.basename(input_file)))
+#         else:
+#             print_info("Input file "+input_file+" does not exist", 1)
+#
+#     print_info("The input files found are: ", 2)
+#     for item in simulation_inputs:
+#         print_info('uri = '+item['uri'], 3)
+#
+#     return simulation_inputs
 
 def get_inputs(output_path):
     """
@@ -151,9 +158,9 @@ def get_descriptors(init_file, run_file):
     Get the descriptors from the YAML input files.
     """
     descriptors = {cat: {} for cat in CATEGORIES}
-    
+
     # selected keys for init_*.yaml files
-    with open(init_file, 'r') as f:
+    with open(init_file, 'r', encoding='utf-8') as f:
         init_data = yaml.safe_load(f)
     for category, keys in DESCRIPTORS_INIT.items():
         if category in init_data:
@@ -162,7 +169,7 @@ def get_descriptors(init_file, run_file):
             add_descriptors(descriptors[category], init_data[category], keys, init_file, category=category)
 
     # selected keys for run_*.yaml files
-    with open(run_file, 'r') as f:
+    with open(run_file, 'r', encoding='utf-8') as f:
         run_data = yaml.safe_load(f)
     for category, keys in DESCRIPTORS_RUN.items():
         if category in run_data:
@@ -182,6 +189,9 @@ def get_descriptors(init_file, run_file):
     return descriptors
 
 def read_log(output_path):
+    """
+    Return the content of the Gysela_info*.out file, None if there is no such file
+    """
     files = find_files(output_path, 'Gysela_info*.out')
     if len(files) == 0:
         print_info("WARNING: no Gysela_info*.out file in "+output_path+": code and run information not written", 3)
@@ -190,7 +200,7 @@ def read_log(output_path):
         print_info("WARNING: several files match Gysela_info*.out, "+files[0]+" is used", 3)
 
     print_info("Out file found in "+output_path, 2)
-    with open(os.path.join(output_path, files[0]), 'r', errors='replace') as input_file:
+    with open(os.path.join(output_path, files[0]), 'r', encoding='utf-8', errors='replace') as input_file:
         return input_file.read()
 
 def set_if_found(dictionary, key, value):
@@ -267,6 +277,9 @@ def get_run_info(content):
     return run_info
 
 def find_one_file(output_path, pattern):
+    """
+    Return the path of the first file matching 'pattern', None if there is no such file
+    """
     files = find_files(output_path, pattern)
     if len(files) == 0:
         return None
@@ -280,7 +293,7 @@ def get_metadata(output_path):
     """
     Get all the metadata of a simulation, grouped by category
     SimDB flattens them into 'category.key'
-    """ 
+    """
     values = {}
     init_file = find_one_file(output_path, 'init_*.yaml')
     run_file = find_one_file(output_path, 'run_*.yaml')
@@ -332,7 +345,7 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
     print_info("Get arguments", 1)
 
     user_input = 'n'  # Default value for user_input
-    
+
     if user_prompt:
         print_info("You choose user prompt entry", 2)
         print_info("Please, prepare the following information:", 3)
@@ -366,13 +379,13 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
         print(f"init_*.yaml file: {init_file}")
         print(f"run_*.yaml file: {run_file}")
         print(f"pdi_*.yaml file: {pdi_file}")
-    
+
 
     if not os.path.isdir(run_dir):
         raise SystemExit(f"Error: Simulation directory {run_dir} does not exist")
 
     print("#################################")
-    
+
     print("\n#################################")
     print_info("Get inputs", 1)
     inputs = get_inputs(run_dir)
@@ -388,7 +401,7 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
     print_info("Get outputs", 1)
     outputs = get_outputs(run_dir)
     print("#################################")
-    
+
     print("\n#################################")
     print_info('Build manifest', 1)
     dict_file = {}
@@ -399,8 +412,8 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
     dict_file['metadata'] = [{name: value} for name, value in metadata[0]['values'].items()]
     #one manifest per alias
     manifest_name = run_dir+'/manifest_'+alias+'.yaml'
-    
-    with open(manifest_name, 'w') as file:
+
+    with open(manifest_name, 'w', encoding='utf-8') as file:
         yaml.dump(dict_file, file, sort_keys=False, allow_unicode=True)
     print_info("Manifest written in "+os.path.abspath(manifest_name), 2)
     print("#################################")
