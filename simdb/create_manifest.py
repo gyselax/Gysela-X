@@ -56,16 +56,33 @@ def find_files(path, pattern):
 def uri(path, file):
     return {'uri': 'file://'+os.path.abspath(os.path.join(path, file))}
 
+"""
 def get_inputs(input_files):
-    """
-    Get the inputs files to save
-    """
+    
+ #   Get the inputs files to save
+
     simulation_inputs = []
     for input_file in input_files:
         if os.path.isfile(input_file):
             simulation_inputs.append(uri(os.path.dirname(input_file), os.path.basename(input_file)))
         else:
             print_info("Input file "+input_file+" does not exist", 1)
+
+    print_info("The input files found are: ", 2)
+    for item in simulation_inputs:
+        print_info('uri = '+item['uri'], 3)
+
+    return simulation_inputs
+"""
+
+def get_inputs(output_path):
+    """
+    Get the input files to save
+    """
+    simulation_inputs = []
+    for  pattern in ('init_*.yaml', 'run_*.yaml', 'pdi_*.yaml'):
+        for file in find_files(output_path, pattern):
+            simulation_inputs.append(uri(output_path, file))
 
     print_info("The input files found are: ", 2)
     for item in simulation_inputs:
@@ -193,9 +210,9 @@ def search_params(reg_ex, txt):
     elif len(resi) == 1:
         res = resi[0]
     else:
-        print_info("WARNING:\n Multiple values have been found for regex "+reg_ex, 3)
+        print_info("WARNING:\n Multiple values have been found for regex "+reg_ex+", using the first one", 3)
         print_info(str(resi), 3)
-        res = resi
+        res = resi[0]
     return res
 
 def get_code_info(content):
@@ -204,7 +221,18 @@ def get_code_info(content):
     """
     code_info = {}
     set_if_found(code_info, 'branch', search_params(r'Git Branch: (\w+)', content))
-    set_if_found(code_info, 'commit', search_params(r'- GyselaX:\s*(\w+)', content))
+    # commits
+    gyselax = search_params(r'GyselaX:\s*(\w+)', content)
+    gyselalibxx = search_params(r'gyselalibxx:\s*(\w+)', content)
+    gysela_magnet_conf = search_params(r'gysela_magnet_conf:\s*(\w+)', content)
+    if gyselax or gyselalibxx or gysela_magnet_conf:
+        code_info['commits'] = {}
+        if gyselax:
+            code_info['commits']['GyselaX'] = gyselax
+        if gyselalibxx:
+            code_info['commits']['gyselalibxx'] = gyselalibxx
+        if gysela_magnet_conf:
+            code_info['commits']['gysela_magnet_conf'] = gysela_magnet_conf
 
     return code_info
 
@@ -220,18 +248,43 @@ def get_run_info(content):
         date_obj = datetime.strptime(date_str, "%a %b %d %H:%M:%S %Y")
         iso_date = date_obj.isoformat()
         run_info['date'] = iso_date
-    set_if_found(run_info, 'number_of_runs', int(search_params(r'--- Run (\d+) \(\d+ \w*\) ---', content)))
-    set_if_found(run_info, 'iteration_done', int(search_params(r'--- Run \d+ \((\d+) iterations\) ---', content)))
-    set_if_found(run_info, 'total_runtime', float(search_params(r'Total runtime = (\d+\.\d+) s', content)))
+
+    run = re.findall(r'--- Run (\d+) \(\d+ \w*\) ---', content)
+    if run:
+        run_info['number_of_runs'] = int(run[-1])
+
+    iterations = re.findall(r'--- Run \d+ \((\d+) iterations\) ---', content)
+    if iterations:
+        run_info['iterations_by_run'] = int(iterations[-1])
+
+    total_runtime = re.findall(r'Total runtime = (\d+\.\d+) s', content)
+    if total_runtime:
+        total = 0.0
+        for runtime in total_runtime:
+            total += float(runtime)
+        run_info['total_runtime'] = total
 
     return run_info
 
-def get_metadata(output_path, init_file, run_file):
+def find_one_file(output_path, pattern):
+    files = find_files(output_path, pattern)
+    if len(files) == 0:
+        return None
+    if len(files) > 1:
+        print_info("WARNING: several files match "+pattern+", "+files[0]+" is used", 3)
+    print_info(files[0]+" found in "+output_path, 2)
+
+    return os.path.join(output_path, files[0])
+
+def get_metadata(output_path):
     """
     Get all the metadata of a simulation, grouped by category
     SimDB flattens them into 'category.key'
     """ 
     values = {}
+    init_file = find_one_file(output_path, 'init_*.yaml')
+    run_file = find_one_file(output_path, 'run_*.yaml')
+
     for category in CATEGORIES:
         values[category.lower()] = {}
 
@@ -277,30 +330,43 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
     print("# Create Manifest for Gysela-X #")
     print("################################")
     print_info("Get arguments", 1)
+
+    user_input = 'n'  # Default value for user_input
     
     if user_prompt:
         print_info("You choose user prompt entry", 2)
         print_info("Please, prepare the following information:", 3)
-        print_info('   - the path of the simulation directory (containing Gysela_info.out and output files)', 3)
+        print_info('   - the path of the simulation directory', 3)
+        print_info('   - the alias you want to give to the simulation in SimDB', 3)
+        print_info('   - your comment on this simulation', 3)
+        print_info('If you want to specify yourself the input files, please prepare:', 3)
         print_info('   - the path of the init_*.yaml file', 3)
         print_info('   - the path of the run_*.yaml file', 3)
         print_info('   - the path of the pdi_*.yaml file', 3)
-        print_info('   - the alias you want to give to the simulation in SimDB', 3)
-        print_info('   - your comment on this simulation', 3)
         input('Press Enter to continue')
+
         run_dir = input('Give the path to the simulation directory: ')
-        init_file = input('Give the path to the init_*.yaml file: ')
-        run_file = input('Give the path to the run_*.yaml file: ')
-        pdi_file = input('Give the path to the pdi_*.yaml file: ')
         alias = input('Give the simulation alias (default is "test"): ') or 'test'
         user_comment = input('Give a comment on this simulation (default is "No comment"): ') or 'No comment'
+        print_info("Do you want to specify the input files yourself? (y/n) :", 2)
+        user_input = input()
+        if user_input.lower() == 'y':
+            init_file = input('Give the path to the init_*.yaml file: ')
+            run_file = input('Give the path to the run_*.yaml file: ')
+            pdi_file = input('Give the path to the pdi_*.yaml file: ')
+        else:
+            init_file = None
+            run_file = None
+            pdi_file = None
 
     print(f"Simulation directory: {run_dir}")
-    print(f"init_*.yaml file: {init_file}")
-    print(f"run_*.yaml file: {run_file}")
-    print(f"pdi_*.yaml file: {pdi_file}")
     print(f"Simulation alias: {alias}")
     print(f"User comment: {user_comment}")
+    if user_input.lower() == 'y':
+        print(f"init_*.yaml file: {init_file}")
+        print(f"run_*.yaml file: {run_file}")
+        print(f"pdi_*.yaml file: {pdi_file}")
+    
 
     if not os.path.isdir(run_dir):
         raise SystemExit(f"Error: Simulation directory {run_dir} does not exist")
@@ -309,12 +375,12 @@ def create_manifest(run_dir, init_file, run_file, pdi_file, alias, user_comment,
     
     print("\n#################################")
     print_info("Get inputs", 1)
-    inputs = get_inputs([init_file, run_file, pdi_file])
+    inputs = get_inputs(run_dir)
     print("#################################")
 
     print("\n#################################")
     print_info("Get metadata", 1)
-    metadata = get_metadata(run_dir, init_file, run_file)
+    metadata = get_metadata(run_dir)
     metadata[0]['values']['comment'] = user_comment
     print("#################################")
 

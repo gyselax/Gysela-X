@@ -94,14 +94,7 @@ Gysela-X includes tools for generating **manifest files** that can be ingested i
 
 ### Generating Manifests
 ```bash
-gys-simdb create-manifest \
-  -u False \
-  -s /path/to/simulation_directory \
-  -i /path/to/init_*.yaml \
-  -r /path/to/run_*.yaml \
-  -p /path/to/pdi_*.yaml \
-  -a simulation_alias \
-  -uc "Your comment about the simulation"
+gys-simdb create-manifest -s /path/to/simulation_directory -a simulation_alias -uc "Your comment about the simulation"
 ```
 
 This will create a YAML file named `manifest_<alias>.yaml` in the current directory. This file can then be ingested into **SimDB** to track and manage your simulation data.

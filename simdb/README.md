@@ -1,55 +1,59 @@
 # Gysela-X SimDB Tools
-This directory contains tools for managing simulation manifests in **Gysela-X**. A manifest file is a YAML file that describes the inputs, outputs, and metadata of a Gysela-X simulation run. These manifests are designed to be **ingested into SimDB**.
 
+This directory contains tools for managing **manifest files** for Gysela-X simulations. A manifest is a YAML file that describes the **inputs, outputs, and metadata** of a simulation run. These manifests are designed to be ingested into **SimDB**, the Simulation Database of ITER for fusion research.
 
 ## Available Tools
 
 ### `create_manifest.py`
-A Python script to generate a **manifest file** for a Gysela-X simulation run. The manifest file includes:
-- Simulation inputs (init_*.yaml, run_*.yaml, and pdi_*.yaml files used to do the simulation)
-- Simulation outputs (the outputs files of the simulation)
-- Metadata 
+A Python script to generate a manifest file for a Gysela-X simulation. The manifest includes:
+- **Inputs**: `init_*.yaml`, `run_*.yaml`, and `pdi_*.yaml` files used for the simulation.
+- **Outputs**: Output files produced by the simulation.
+- **Metadata**: Simulation metadata
 
 ## Usage
 
 ### As a Standalone Script
-You can run `create_manifest.py` directly:
+Run `create_manifest.py` directly with the required arguments:
 
 ```bash
-python create_manifest.py \
-  -u False \
-  -s /path/to/simulation_directory \
-  -i /path/to/init_*.yaml \
-  -r /path/to/run_*.yaml \
-  -p /path/to/pdi_*.yaml \
-  -a simulation_alias \
-  -uc "Your comment about the simulation"
+python create_manifest.py -s /path/to/simulation_directory -a simulation_alias -uc "Your description of the simulation"
 ```
+
+#### Options:
+- Use `-u True` to enable an **interactive prompt** for filling in the options:
+  ```bash
+  python create_manifest.py -u True -s /path/to/simulation_directory -a simulation_alias
+  ```
+- Explicitly specify input files:
+  ```bash
+  python create_manifest.py \
+    -s /path/to/simulation_directory \
+    -i /path/to/init_*.yaml \
+    -r /path/to/run_*.yaml \
+    -p /path/to/pdi_*.yaml \
+    -a simulation_alias \
+    -uc "Your description of the simulation"
+  ```
 
 ### As a Command-Line Tool
-After installing the `gyselax` package (from the `processing/` directory), you can use the `gys-simdb` command:
+After installing the `gyselax` package (from the `processing/` directory), use the `gys-simdb` command:
 
 ```bash
-gys-simdb create-manifest \
-  -u False \
-  -s /path/to/simulation_directory \
-  -i /path/to/init_*.yaml \
-  -r /path/to/run_*.yaml \
-  -p /path/to/pdi_*.yaml \
-  -a simulation_alias \
-  -uc "Your comment about the simulation"
+gys-simdb create-manifest -s /path/to/simulation_directory -a simulation_alias -uc "Your description of the simulation"
 ```
 
-To see the help for the `gys-simdb` command:
+To see the help:
 ```bash
 gys-simdb --help
 gys-simdb create-manifest --help
 ```
 
+---
 ## Output
-The script generates a **YAML manifest file** named `manifest_<alias>.yaml` in the current working directory. This file contains:
+The script generates a YAML file named `manifest_<alias>.yaml` in the current directory. This file contains:
 - `manifest_version`: Version of the manifest format.
 - `alias`: Simulation alias.
-- `inputs`: List of input files (init, run, PDI YAML files).
+- `inputs`: List of input files (`init_*.yaml`, `run_*.yaml`, `pdi_*.yaml`).
 - `outputs`: List of output files from the simulation.
 - `metadata`: Simulation metadata, including user comments.
+```
