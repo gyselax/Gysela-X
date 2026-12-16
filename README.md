@@ -27,7 +27,7 @@ For more details see [Spack toolchains](https://github.com/gyselax/spack-stack).
 ## Building
 
 ```bash
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=spack-stack/<MACHINE>/toolchain.cmake
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=spack-stack/platforms/<MACHINE>/toolchain.cmake
 cmake --build build -j 4
 ```
 
