@@ -2,8 +2,6 @@
 Command-line interface for Gysela-X SimDB tools.
 """
 import argparse
-import sys
-import os
 
 from gyselax.simdb.create_manifest import create_manifest
 
