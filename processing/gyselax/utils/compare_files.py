@@ -388,7 +388,8 @@ def setup_compare_fdistribu_parser(parser):
     parser.add_argument(
         "first",
         help="Distribution function in a single file (e.g. GyselaX_fdistribu_d00000.nc) or prefix of the "
-        "files per MPI process (e.g. <folder>/GyselaX_fdistribu_d00000 for <folder>/GyselaX_fdistribu_d00000_r<rank>.nc)"
+        "files per MPI process (e.g. <folder>/fdistribu/GyselaX_fdistribu_d00000 for "
+        "<folder>/fdistribu/GyselaX_fdistribu_d00000_r<rank>.nc)"
         ". A prefix also matches the single file <prefix>.nc.",
     )
     parser.add_argument(
@@ -498,9 +499,14 @@ def _open_layout(path):
 
 
 def _initconfig_shape(prefix, dims):
-    """Global shape of fdistribu from the GyselaX_initconfig.nc, None if absent."""
-    path = os.path.join(os.path.dirname(prefix), "GyselaX_initconfig.nc")
-    if not os.path.isfile(path):
+    """
+    Global shape of fdistribu from the GyselaX_initconfig.nc next to the files or in their parent folder
+    (result directory of a simulation saving them in fdistribu/), None if absent.
+    """
+    folder = os.path.dirname(prefix)
+    candidates = [os.path.join(f, "GyselaX_initconfig.nc") for f in (folder, os.path.join(folder, os.pardir))]
+    path = next((p for p in candidates if os.path.isfile(p)), None)
+    if path is None:
         return None
     with netCDF4.Dataset(path) as nc:
         if not all(d in nc.dimensions for d in dims):
@@ -666,7 +672,10 @@ def compare_fdistribu_files(
         if layout["shape"] is None:
             layout["shape"] = other["shape"] or _initconfig_shape(path, layout["dims"])
         if layout["shape"] is None:
-            print(f"ERROR: global shape of {layout['label']} unknown: no GyselaX_initconfig.nc next to the files")
+            print(
+                f"ERROR: global shape of {layout['label']} unknown: "
+                "no GyselaX_initconfig.nc next to the files or in their parent folder"
+            )
             return 1
     if first["shape"] != second["shape"]:
         print(f"ERROR: global shapes differ: {first['shape']} and {second['shape']}")

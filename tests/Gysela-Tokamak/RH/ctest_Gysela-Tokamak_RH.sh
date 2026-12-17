@@ -24,15 +24,15 @@ cd ${TMPDIR}
 
 # Comparuderesults
 COMPARISON_FAILED=0
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --relative 5.e-7 --var "density_GC, parallel_pressure_GC, perpendicular_pressure_GC" -v || {
+gys-utils compare_hdf5 D_RH_TEST_MPI4/diagnostics/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/diagnostics/GyselaX_d00002.nc --relative 5.e-7 --var "density_GC, parallel_pressure_GC, perpendicular_pressure_GC" -v || {
     echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
-gys-utils compare_hdf5 D_RH_TEST_MPI4/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/GyselaX_d00002.nc --absolute 1.e-4 --var "electrostatic_potential" -v || {
+gys-utils compare_hdf5 D_RH_TEST_MPI4/diagnostics/GyselaX_d00002.nc D_RH_TEST_MPI1_RST/diagnostics/GyselaX_d00002.nc --absolute 1.e-4 --var "electrostatic_potential" -v || {
     echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_d00002.nc"
     COMPARISON_FAILED=1
 }
-#VG#gys-utils compare_fdistribu D_RH_TEST_MPI4/GyselaX_fdistribu_d00001 D_RH_TEST_MPI1_RST/GyselaX_fdistribu_d00001 --absolute 1.e-30 || {
+#VG#gys-utils compare_fdistribu D_RH_TEST_MPI4/fdistribu/GyselaX_fdistribu_d00001 D_RH_TEST_MPI1_RST/fdistribu/GyselaX_fdistribu_d00001 --absolute 1.e-30 || {
 #VG#    echo "ERROR: MPI4 results differ from MPI1_RST results for GyselaX_fdistribu_d00001.nc"
 #VG#    COMPARISON_FAILED=1
 #VG#}

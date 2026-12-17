@@ -15,6 +15,8 @@ import psutil
 import xarray as xr
 from netCDF4 import Dataset
 
+from gyselax.utils.output_layout import DIAGNOSTICS_DIR, FDISTRIBU_DIR
+
 
 class MemoryMonitor:
     """
@@ -155,6 +157,15 @@ def create_Xarray_from_hdf5_restartfile(hdf5_restart_file):
     return ds_gysela
 
 
+def _list_output_files(simdir, suffix):
+    """Files of a result directory with the given suffix."""
+    files = []
+    for folder in (simdir, os.path.join(simdir, DIAGNOSTICS_DIR), os.path.join(simdir, FDISTRIBU_DIR)):
+        if os.path.isdir(folder):
+            files += [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith(suffix)]
+    return files
+
+
 def copy_to_netcdf(directory_path):
     """
     Converts each HDF5 file in the given directory into a NetCDF4 file.
@@ -244,11 +255,8 @@ def copy_to_netcdf(directory_path):
                 sub_ncgrp = ncgrp.createGroup(name)
                 _copy_group(item, sub_ncgrp, h5root, sim_dim)
 
-    for filename in sorted(os.listdir(directory_path)):
-        if not filename.endswith(".h5"):
-            continue
-
-        h5_path = os.path.join(directory_path, filename)
+    for h5_path in _list_output_files(directory_path, ".h5"):
+        filename = os.path.relpath(h5_path, directory_path)
         nc_path = os.path.splitext(h5_path)[0] + ".nc"
 
         with h5py.File(h5_path, "r") as h5f:
@@ -266,14 +274,10 @@ def copy_to_hdf5(simdir, output_dir=None):
     if output_dir is None:
         output_dir = simdir
 
-    os.makedirs(output_dir, exist_ok=True)
-
-    for filename in sorted(os.listdir(simdir)):
-        if not filename.endswith(".nc"):
-            continue
-
-        nc_path = os.path.join(simdir, filename)
+    for nc_path in _list_output_files(simdir, ".nc"):
+        filename = os.path.relpath(nc_path, simdir)
         h5_path = os.path.join(output_dir, os.path.splitext(filename)[0] + ".h5")
+        os.makedirs(os.path.dirname(h5_path), exist_ok=True)
 
         ds = xr.open_dataset(nc_path)
         ds.to_netcdf(h5_path, engine="h5netcdf")
