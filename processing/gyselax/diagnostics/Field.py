@@ -15,6 +15,7 @@ import xarray as xr
 from matplotlib import animation
 
 from gyselax.initialisation.init_distribution_function import MPI_DISTRIBUTED_DIMS
+from gyselax.utils.output_layout import DIAGNOSTICS_DIR, FDISTRIBU_DIR
 
 os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 
@@ -29,8 +30,8 @@ TIME_FDISTRIBU = "time_fdistribu"
 
 _FILE_PATTERNS = {
     "static": "GyselaX_initconfig.nc",
-    TIME_DIAG: "GyselaX_d*.nc",
-    TIME_FDISTRIBU: "GyselaX_fdistribu_d*.nc",
+    TIME_DIAG: f"{DIAGNOSTICS_DIR}/GyselaX_d*.nc",
+    TIME_FDISTRIBU: f"{FDISTRIBU_DIR}/GyselaX_fdistribu_d*.nc",
 }
 
 # Distribution functions saved as one file per MPI process: GyselaX_fdistribu_d<N>_r<rank>.nc

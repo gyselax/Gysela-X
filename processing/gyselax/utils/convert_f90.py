@@ -3,10 +3,10 @@
 convert_f90 — Convert f90 GYSELA results to GyselaX NetCDF.
 
 Writes three file types into OUT_DIR:
-  GyselaX_initconfig.nc          static geometry, grids, equilibrium profiles
-  GyselaX_d<N>.nc                time-resolved 2D fields (density, temperature,
-                                 parallel_momentum, electrostatic potential)
-  GyselaX_fdistribu_d<N>.nc      distribution function f(r, θ, v∥, μ)
+  GyselaX_initconfig.nc                  static geometry, grids, equilibrium profiles
+  diagnostics/GyselaX_d<N>.nc            time-resolved 2D fields (density, temperature,
+                                         parallel_momentum, electrostatic potential)
+  fdistribu/GyselaX_fdistribu_d<N>.nc    distribution function f(r, θ, v∥, μ)
 
 Distribution function sources (--source), in auto-detection order:
   f5d            per-rank files from f5D_saving=.true., all diag snapshots
@@ -28,6 +28,7 @@ import h5py
 import numpy as np
 
 from gyselax.utils.convert_utils import decomposition, sources, write_diag, write_fdistribu, write_initconfig
+from gyselax.utils.output_layout import DIAGNOSTICS_DIR, FDISTRIBU_DIR
 
 
 def setup_convert_f90_parser(parser):
@@ -199,7 +200,7 @@ def convert_diags(species_dirs, minor_radius, mesh, out_dir, phi_mode, phi_index
                 time_diag=t,
                 moment_files=[idx[t] for idx in per_species],
                 phi3d_path=phi3d_map[t],
-                out_path=os.path.join(out_dir, f"GyselaX_d{i:05d}.nc"),
+                out_path=os.path.join(out_dir, DIAGNOSTICS_DIR, f"GyselaX_d{i:05d}.nc"),
                 phi_mode=phi_mode,
                 phi_index=phi_index,
                 progress=progress,
@@ -236,7 +237,7 @@ def convert_diags(species_dirs, minor_radius, mesh, out_dir, phi_mode, phi_index
             rprof_files=[idx[t] for idx in rprof_per_species],
             phi2d_path=phi2d_map[t],
             thetag=mesh["thetag"],
-            out_path=os.path.join(out_dir, f"GyselaX_d{i:05d}.nc"),
+            out_path=os.path.join(out_dir, DIAGNOSTICS_DIR, f"GyselaX_d{i:05d}.nc"),
             phi_mode=phi_mode,
             progress=progress,
         )
@@ -336,7 +337,7 @@ def convert_fdistribu(
 
     n_written = 0
     for i, (per_species_files, time_diag) in enumerate(timesteps):
-        out_path = os.path.join(out_dir, f"GyselaX_fdistribu_d{i:05d}.nc")
+        out_path = os.path.join(out_dir, FDISTRIBU_DIR, f"GyselaX_fdistribu_d{i:05d}.nc")
 
         # Fast path: pass raw file maps; write_fdistribu does parallel reads
         # and a single bulk write per species.
@@ -383,6 +384,7 @@ def convert_f90(args):
 
     n_diag = 0
     if not args.skip_diags:
+        os.makedirs(os.path.join(args.out_dir, DIAGNOSTICS_DIR), exist_ok=True)
         print("Converting diagnostics...")
         n_diag = convert_diags(
             species_dirs,
@@ -396,6 +398,7 @@ def convert_f90(args):
 
     n_fdist = 0
     if not args.skip_fdistribu:
+        os.makedirs(os.path.join(args.out_dir, FDISTRIBU_DIR), exist_ok=True)
         print("Converting fdistribu...")
         n_read_workers = getattr(args, "read_workers", 8)
         try:
