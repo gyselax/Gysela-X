@@ -100,7 +100,7 @@ gys-simdb create-manifest -s /path/to/simulation_directory -a simulation_alias -
 This will create a YAML file named `manifest_<alias>.yaml` in the current directory. This file can then be ingested into **SimDB** to track and manage your simulation data.
 
 For more details, see:
-- [SimDB Tools Documentation](simdb/README.md) - How to use `gys-simdb` and generate manifests.
+- [SimDB Tools Documentation](processing/gyselax/simdb/README.md) - How to use `gys-simdb` and generate manifests.
 
 ***
 [^GYSELA]: <https://gyselax.github.io/>

@@ -5,13 +5,7 @@ import argparse
 import sys
 import os
 
-current_file_path = os.path.abspath(__file__)
-current_dir = os.path.dirname(current_file_path)
-simdb_dir = os.path.join(current_dir, "../../simdb")
-simdb_abs_dir = os.path.abspath(simdb_dir)
-sys.path.append(simdb_abs_dir)
-
-from create_manifest import create_manifest  # pylint: disable=wrong-import-position
+from gyselax.simdb.create_manifest import create_manifest
 
 def main():
     """main entry point for gys-simdb command."""
