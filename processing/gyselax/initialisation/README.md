@@ -45,7 +45,7 @@ python gyselaX_init.py -i <YAMLinputFileName> -o GyselaX_TokamAxi_00000.h5
 ## Distribution function files
 
 The distribution function is saved as one file per MPI process of the simulation,
-`GyselaX_fdistribu_d00000_r<rank>.nc`, each file holding the block of data read by that rank.
+`fdistribu/GyselaX_fdistribu_d00000_r<rank>.nc`, each file holding the block of data read by that rank.
 **The number of files, `-n`, must be the number of MPI processes the simulation will run with.**
 
 ```bash
