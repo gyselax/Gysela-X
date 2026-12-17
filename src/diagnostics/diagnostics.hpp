@@ -4,6 +4,7 @@
 
 #include <mpi.h>
 
+#include <filesystem>
 #include <iostream>
 
 #include <ddc/ddc.hpp>
@@ -94,6 +95,15 @@ public:
             m_next_checkpointing += dt_checkpointing;
         // Increase id regardless to avoid erasing
         m_id_checkpointing++;
+
+        // Create the output directories
+        int rank;
+        MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+        if (rank == 0) {
+            std::filesystem::create_directories("diagnostics");
+            std::filesystem::create_directories("fdistribu");
+        }
+        MPI_Barrier(MPI_COMM_WORLD);
     }
 
     ~Diagnostics() = default;
