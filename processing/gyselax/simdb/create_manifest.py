@@ -65,23 +65,6 @@ def uri(path, file):
     """
     return {'uri': 'file://'+os.path.abspath(os.path.join(path, file))}
 
-# def get_inputs(input_files):
-#
-#  #   Get the inputs files to save
-#
-#     simulation_inputs = []
-#     for input_file in input_files:
-#         if os.path.isfile(input_file):
-#             simulation_inputs.append(uri(os.path.dirname(input_file), os.path.basename(input_file)))
-#         else:
-#             print_info("Input file "+input_file+" does not exist", 1)
-#
-#     print_info("The input files found are: ", 2)
-#     for item in simulation_inputs:
-#         print_info('uri = '+item['uri'], 3)
-#
-#     return simulation_inputs
-
 def get_inputs(output_path):
     """
     Get the input files to save
