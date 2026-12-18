@@ -33,7 +33,7 @@ Further information about the subcommands can also be obtained by running:
 gyselax-tools <SUBCOMMAND> --help
 ```
 
-This will also install the `gys-init`, `gys-diags` and `gys-utils` command-line tools:
+This will also install the `gys-init`, `gys-diags`, `gys-utils` and `gys_simdb` command-line tools:
 
 ```bash
 # Initialisation shortcut
@@ -44,6 +44,9 @@ gys-diags {extract_slice, compare_slice} <command-options> --help
 
 # Utilities shortcut
 gys-utils {copy_to_netcdf, copy_to_hdf5} <command-options> --help
+
+# SimDB shortcut
+gys_simdb create_manifest <command-options> --help
 ```
 
 ## Further Documentation
@@ -52,3 +55,4 @@ For more detailed documentation, see:
 
 - [Initialisation README](gyselax/initialisation/README.md) - Detailed initialisation guide
 - [Diagnostics README](gyselax/diagnostics/README.md) - Diagnostic tools documentation
+- [SimDB README](../simdb/README.md) - SimDB and manifest tools documentation

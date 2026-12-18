@@ -21,7 +21,8 @@ dependencies = [
     "psutil",
     "pyyaml",
     "vtk",
-    "xarray[io,parallel]"
+    "xarray[io,parallel]",
+    "imas-simdb"
 ]
 
 [project.optional-dependencies]
@@ -39,6 +40,7 @@ gyselax-tools = "gyselax.cli:main"
 gys-init  = "gyselax.gys_init:main"
 gys-diags = "gyselax.gys_diags:main"
 gys-utils = "gyselax.gys_utils:main"
+gys-simdb = "gyselax.gys_simdb:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

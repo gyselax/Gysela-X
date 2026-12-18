@@ -88,6 +88,20 @@ cd wk
 python subgys.py ../build/simulations/Gysela-TokamAxi/Gysela-TokamAxi run_tokamaxi_RH_small.yaml --resudir D_RH_INIT --init=init_tokamaxi_RH_small.yaml
 ```
 
+## SimDB Integration
+
+Gysela-X includes tools for generating **manifest files** that can be ingested into **SimDB**. These manifests describe the inputs, outputs, and metadata of Gysela-X simulation runs, enabling better tracking and management of simulation data.
+
+### Generating Manifests
+```bash
+gys-simdb create-manifest -s /path/to/simulation_directory -a simulation_alias -uc "Your comment about the simulation"
+```
+
+This will create a YAML file named `manifest_<alias>.yaml` in the current directory. This file can then be ingested into **SimDB** to track and manage your simulation data.
+
+For more details, see:
+- [SimDB Tools Documentation](processing/gyselax/simdb/README.md) - How to use `gys-simdb` and generate manifests.
+
 ***
 [^GYSELA]: <https://gyselax.github.io/>
 
