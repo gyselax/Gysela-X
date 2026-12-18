@@ -86,12 +86,15 @@ def get_outputs(output_path):
     """
     simulation_outputs = []
 
-    for pattern in ('GyselaX_d*.nc', 'GyselaX_fdistribu_d*_r*.nc', 'GyselaX_initconfig*.nc'):
+    for file in find_files(output_path+'/diagnostics', 'GyselaX_d*.nc'):
+        simulation_outputs.append(uri(output_path+'/diagnostics', file))
+    
+    for file in find_files(output_path+'/fdistribu', 'GyselaX_fdistribu_d*_r*.nc'):
+        simulation_outputs.append(uri(output_path+'/fdistribu', file))
+
+    for pattern in ('GyselaX_initconfig*.nc', 'Gysela_info*.out'):
         for file in find_files(output_path, pattern):
             simulation_outputs.append(uri(output_path, file))
-
-    for file in find_files(output_path, 'Gysela_info*.out'):
-        simulation_outputs.append(uri(output_path, file))
 
     print_info("The output files found are: ", 2)
     for item in simulation_outputs:
