@@ -29,4 +29,3 @@ DESCRIPTORS_RUN = {
     'Collisions': ['nbstep_coll', 'interspecies', 'nu_ref'],
     'Gyroaverage': ['nb_points']
 }
-
