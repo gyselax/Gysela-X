@@ -33,6 +33,7 @@ private:
     ChargeDensityTokamak const& m_compute_rhs;
     GradientGyroType const& m_gradient_gyro;
     IdxRangeTor3 m_idxrange_tor3_tor3split;
+    int m_n_mu;
 
 public:
     /**
@@ -58,9 +59,8 @@ public:
             IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor3D> const& poisson_solver,
             ChargeDensityTokamak const& compute_rhs,
             GradientGyroType const& gradient_gyro,
-            IdxRangeTor3 const& idxrange_tor3_tor3split);
-
-    ~FKEQNSolverTokamak() override = default;
+            MPITransposeAllToAll<LayoutTor3DMu_Tor2DSplit, LayoutTor3DMu_MuTor3Split>
+                    transpose_tor2D_mutor3);
 
     /** @brief Compute the RHS, solve, and compute the gradient of the gyroaverage
      *

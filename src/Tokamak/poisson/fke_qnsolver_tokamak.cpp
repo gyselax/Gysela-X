@@ -38,12 +38,22 @@ FKEQNSolverTokamak::FKEQNSolverTokamak(
         IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor3D> const& poisson_solver,
         ChargeDensityTokamak const& compute_rhs,
         GradientGyroType const& gradient_gyro,
-        IdxRangeTor3 const& idxrange_tor3_tor3split)
+        MPITransposeAllToAll<LayoutTor3DMu_Tor2DSplit, LayoutTor3DMu_MuTor3Split>
+                transpose_tor3D_mutor3)
     : m_poisson_solver(poisson_solver)
     , m_compute_rhs(compute_rhs)
     , m_gradient_gyro(gradient_gyro)
-    , m_idxrange_tor3_tor3split(idxrange_tor3_tor3split)
+    , m_idxrange_tor3_tor3split(
+              transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_MuTor3Split>())
 {
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    IdxRangeMu idxrange_mu_global(
+            transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_Tor2DSplit>());
+    IdxRangeMu idxrange_mu_split(
+            transpose_tor3D_mutor3.template get_local_idx_range<LayoutTor3DMu_MuTor3Split>());
+    assert(idxrange_mu_global.size() % idxrange_mu_split.size() == 0);
+    m_n_mu = idxrange_mu_global.size() / idxrange_mu_split.size();
 }
 
 void FKEQNSolverTokamak::operator()(
@@ -83,14 +93,19 @@ void FKEQNSolverTokamak::operator()(
     // Some ranks are inactive, so MPI_Gatherv must be used
     int comm_size;
     MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
-    int n_active_ranks = idxrange_glob_tor3.size() / m_idxrange_tor3_tor3split.size();
     std::vector<int> recv_counts(comm_size, 0);
     std::vector<int> recv_displs(comm_size, 0);
     int const recv_block_size = idxrange_tor3d_tor3split.size();
-    for (int i = 0; i < n_active_ranks; ++i) {
-        recv_counts[i] = recv_block_size;
-        recv_displs[i] = i * recv_block_size;
+    int j = 0;
+    for (int i = 0; i < comm_size; ++i) {
+        if (i % m_n_mu == 0) {
+            recv_counts[i] = recv_block_size;
+            recv_displs[i] = j * recv_block_size;
+            ++j;
+        }
     }
+
+    Kokkos::fence();
 
     MPI_Allgatherv(
             MPI_IN_PLACE,

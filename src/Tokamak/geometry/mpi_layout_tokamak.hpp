@@ -13,4 +13,5 @@ using V2DSplit = MPILayout<IdxRangeSpV2DTor3D, GridMu, GridVpar>;
 using Tor3Split = MPILayout<IdxRangeSpTor3D, GridTor3>;
 
 using LayoutTor3DMu_Tor2DSplit = MPILayout<IdxRangeSpTor3DMu, GridTor2, GridTor1>;
+using LayoutTor3DMu_MuTor3Split = MPILayout<IdxRangeSpMuTor3D, GridTor3, GridMu>;
 using LayoutTor3DMu_MuSplit = MPILayout<IdxRangeSpMuTor3D, GridMu>;
