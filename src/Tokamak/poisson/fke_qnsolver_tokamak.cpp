@@ -38,10 +38,12 @@ FKEQNSolverTokamak::FKEQNSolverTokamak(
         IPolarPoissonLikeSolver<IdxRangeTor2D, IdxRangeTor3D> const& poisson_solver,
         ChargeDensityTokamak const& compute_rhs,
         GradientGyroType const& gradient_gyro,
+        Tor3Split layout_tor3,
         IdxRangeTor3 const& idxrange_tor3_tor3split)
     : m_poisson_solver(poisson_solver)
     , m_compute_rhs(compute_rhs)
     , m_gradient_gyro(gradient_gyro)
+    , m_layout_tor3(layout_tor3)
     , m_idxrange_tor3_tor3split(idxrange_tor3_tor3split)
 {
 }
@@ -83,7 +85,7 @@ void FKEQNSolverTokamak::operator()(
     // Some ranks are inactive, so MPI_Gatherv must be used
     int comm_size;
     MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
-    int n_active_ranks = idxrange_glob_tor3.size() / m_idxrange_tor3_tor3split.size();
+    int n_active_ranks = m_layout_tor3.n_active_ranks();
     std::vector<int> recv_counts(comm_size, 0);
     std::vector<int> recv_displs(comm_size, 0);
     int const recv_block_size = idxrange_tor3d_tor3split.size();

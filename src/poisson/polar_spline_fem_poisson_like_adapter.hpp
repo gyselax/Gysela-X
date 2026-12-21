@@ -262,17 +262,21 @@ PolarSplineFEMAdapter<BSplinesTor1, BSplinesTor2, SplineTor2DInterpolatorType, I
 
     MetricTensorEvaluator<PolarCurvilinear2DToRZ> get_metric_tensor(to_centre_mapping_tor2d_to_RZ);
 
-    // Create the Poisson solver based on the polar bsplines
-    m_poisson_solver = std::make_unique<PoissonSolver>(
-            to_centre_mapping_tor2d_to_RZ,
-            get_metric_tensor,
-            *m_polar_spline_interpolator_tor2d,
-            m_idx_range_batched_interpolation_grid,
-            max_iter,
-            res_tol,
-            batch_solver_logger,
-            preconditioner_max_block_size,
-            residual_norm);
+    if (m_idx_range_batched_interpolation_grid.size() > 0) {
+        // Create the Poisson solver based on the polar bsplines
+        m_poisson_solver = std::make_unique<PoissonSolver>(
+                to_centre_mapping_tor2d_to_RZ,
+                get_metric_tensor,
+                *m_polar_spline_interpolator_tor2d,
+                m_idx_range_batched_interpolation_grid,
+                max_iter,
+                res_tol,
+                batch_solver_logger,
+                preconditioner_max_block_size,
+                residual_norm);
+    } else {
+        m_poisson_solver = nullptr;
+    }
 }
 
 template <
@@ -283,6 +287,9 @@ template <
 void PolarSplineFEMAdapter<BSplinesTor1, BSplinesTor2, SplineTor2DInterpolatorType, IdxRangeFull>::
         update_coefficients(DConstField<IdxRangeFull> alpha, DConstField<IdxRangeFull> beta)
 {
+    if (m_poisson_solver == nullptr)
+        return;
+
     using IdxBatch = typename IdxRangeBatch::discrete_element_type;
     using IdxBatchedTor2 = ddc::combine_t<IdxBatch, Idx<GridTor2>>;
 
@@ -417,6 +424,9 @@ template <
 void PolarSplineFEMAdapter<BSplinesTor1, BSplinesTor2, SplineTor2DInterpolatorType, IdxRangeFull>::
 operator()(DField<IdxRangeFull> phi, DConstField<IdxRangeFull> rhs) const
 {
+    if (m_poisson_solver == nullptr)
+        return;
+
     // Get a spline representation of the rhs using the extrapolation to allow values to be
     // calculated at r<r_min
     using IdxRangeBatchedBSTor2D = ddc::combine_t<IdxRangeBatch, IdxRangeBSTor12>;
