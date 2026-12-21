@@ -8,6 +8,8 @@ clean_mr_description:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: static_analysis
   needs: []
+  tags:
+    - persee
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
@@ -91,13 +93,12 @@ cppcheck_static_analysis:
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
     ./bin/submodules_sync
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx/vendor/kokkos
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    source spack-stack/activate.sh --platform persee --arch xeon --project gysela_xpp
     export PATH=${PATH}:/data/gyselarunner/cppcheck/bin
   script: |
     python bin/ci_tools/check_alias_usage.py
-    export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/serial
     git fetch --no-recurse-submodules origin ${CI_MERGE_REQUEST_DIFF_BASE_SHA}
-    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake src simulations tests --disable-style -j 4 2> >(tee err.txt)
+    ./gyselalibxx/bin/run_cppcheck ${CI_PROJECT_DIR}/spack-stack/platforms/common/debug_toolchain.cmake src simulations tests --disable-style -j 4 2> >(tee err.txt)
     n_src_errors=$(grep "${CI_PROJECT_DIR}/src" err.txt -c || true)
     n_simu_errors=$(grep "${CI_PROJECT_DIR}/simulations" err.txt -c || true)
     n_test_errors=$(grep "${CI_PROJECT_DIR}/tests" err.txt -c || true)
@@ -126,6 +127,9 @@ cmake_debug_tests:
     - persee
   variables:
     GIT_SUBMODULE_STRATEGY: normal
+    OMP_NUM_THREADS: 16
+    OMP_PLACES: threads
+    OMP_PROC_BIND: spread
   before_script: |
     git config --global --add safe.directory ${CI_PROJECT_DIR}
     git config --global --add safe.directory ${CI_PROJECT_DIR}/gyselalibxx
@@ -138,7 +142,7 @@ cmake_debug_tests:
     rm -rf build || true
     mkdir build
     cd build
-    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/common_toolchains/debug_toolchain.cmake ..
+    cmake -DCMAKE_TOOLCHAIN_FILE=spack-stack/platforms/common/debug_toolchain.cmake ..
     cmake --build . -j 4
     ctest -E TestGyselaTokam.*_RH -j 2 --timeout 200 --output-junit tests.xml --output-on-failure
     # Test TokamAxi
@@ -182,6 +186,9 @@ cmake_gpu_debug_tests:
     - persee
   variables:
     GIT_SUBMODULE_STRATEGY: normal
+    OMP_NUM_THREADS: 8
+    OMP_PLACES: threads
+    OMP_PROC_BIND: spread
   before_script: |
     git config --global --add safe.directory ${CI_PROJECT_DIR}
     git config --global --add safe.directory ${CI_PROJECT_DIR}/.git
@@ -194,7 +201,7 @@ cmake_gpu_debug_tests:
     rm -rf build || true
     mkdir build
     cd build
-    cmake -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/persee/v100/gpu_debug.cmake ..
+    cmake -DCMAKE_TOOLCHAIN_FILE=spack-stack/platforms/persee/v100/gpu_debug.cmake ..
     cmake --build . -j 4
     ctest -E TestGyselaTokam.*_RH -j 2 --timeout 200 --output-junit tests.xml --output-on-failure
     # Test TokamAxi
@@ -231,7 +238,7 @@ python_formatting:
     - persee
   before_script: |
     ./bin/submodules_sync
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    source spack-stack/activate.sh --platform persee --arch xeon --project gysela_xpp
     rm -r venv || true
     python -m venv venv --system-site-packages
     source venv/bin/activate
@@ -265,7 +272,7 @@ python_dependencies:
     GIT_DEPTH: -1
   before_script: |
     ./bin/submodules_sync
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    source spack-stack/activate.sh --platform persee --arch xeon --project gysela_xpp
     rm -r venv || true
     python -m venv venv --system-site-packages
     source venv/bin/activate
@@ -294,7 +301,7 @@ python_best_practices:
     GIT_DEPTH: -1
   before_script: |
     ./bin/submodules_sync
-    source ${CI_PROJECT_DIR}/gyselalibxx/toolchains/persee/xeon/environment.sh
+    source spack-stack/activate.sh --platform persee --arch xeon --project gysela_xpp
     rm -r venv || true
     python -m venv venv --system-site-packages
     source venv/bin/activate
@@ -335,6 +342,9 @@ gys_init:
   interruptible: true
   variables:
     GIT_SUBMODULE_STRATEGY: normal
+    OMP_NUM_THREADS: 16
+    OMP_PLACES: threads
+    OMP_PROC_BIND: spread
   before_script: |
     export GX_ARCH=persee/xeon
     source ${CI_PROJECT_DIR}/bin/load_environment.sh

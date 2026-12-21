@@ -54,24 +54,32 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
     IdxRangeSpV2DTor2D idxrange_spv2Dtor2D_v2Dsplit(
             get_idx_range(fdistribu_buffer_spv2Dtor2D_v2Dsplit));
 
+    // Allocate buffers for the advection coefficients
+    // Warning: Recompute the coefficients if they were overwritten for another advection
+    DFieldMemSpV2DTor2D advecfield_tmp1_alloc(
+            "advecfield_tmp1 (Tor2DVparVlasovSolverTokamAxi::operator())",
+            idxrange_spv2Dtor2D_v2Dsplit);
+    DFieldMemSpV2DTor2D advecfield_tmp2_alloc(
+            "advecfield_tmp2 (Tor2DVparVlasovSolverTokamAxi::operator())",
+            idxrange_spv2Dtor2D_v2Dsplit);
+
     // Advection field for the advection in vpar direction does not need edge point in tor1
     // as distribution function is constant at tor1max
     IdxStepSpTor2DV2D npts_to_remove_tor2Dsplit_tor1min(0, 0, 0, 0, 0);
     ddc::get<GridTor1>(npts_to_remove_tor2Dsplit_tor1min) = n_local_pts_to_remove_at_tor1min;
     IdxStepSpTor2DV2D npts_to_remove_tor2Dsplit_tor1max(0, 0, 0, 0, 0);
     ddc::get<GridTor1>(npts_to_remove_tor2Dsplit_tor1max) = n_local_pts_to_remove_at_tor1max;
-    DFieldMemSpTor2DV2D advecfield_vpar_alloc(
-            "advecfield_vpar (Tor2DVparVlasovSolverTokamAxi::operator())",
+    DFieldSpTor2DV2D advecfield_vpar(
+            advecfield_tmp1_alloc.data_handle(),
             idxrange_sptor2Dv2D_tor2Dsplit.remove_first(npts_to_remove_tor2Dsplit_tor1min)
                     .remove_last(npts_to_remove_tor2Dsplit_tor1max));
-    DFieldSpTor2DV2D advecfield_vpar(get_field(advecfield_vpar_alloc));
 
     // Advection field for the advection in tor2d direction needs edge point in tor1
     // to create a 2d interpolation of the advection field
-    DVectorFieldMemSpV2DTor2D<Rho, Theta> advecfield_tor2d_alloc(
-            "advecfield_tor2d (Tor2DVparVlasovSolverTokamAxi::operator())",
-            idxrange_spv2Dtor2D_v2Dsplit);
-    DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(get_field(advecfield_tor2d_alloc));
+    DVectorFieldSpV2DTor2D<Rho, Theta> advecfield_tor2d(
+            idxrange_spv2Dtor2D_v2Dsplit,
+            advecfield_tmp1_alloc.data_handle(),
+            advecfield_tmp2_alloc.data_handle());
 
     IdxRangeSp idxrange_sp(get_idx_range(fdistribu_sptor2Dv2D_tor2Dsplit));
 
@@ -156,6 +164,13 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
         //------------------------------------------------------
         //  Advection in theta direction on dt/2 (only parallel advection)
         //------------------------------------------------------
+        // --> Computation of the advection field for the theta parallel advection
+        Kokkos::Profiling::pushRegion("(GX) Advection parallel coeffs");
+        m_advectionfield_parallel(advecfield_parallel);
+        timers.log("Vlasov equation/advection coeffs", wtime);
+        Kokkos::Profiling::popRegion();
+
+        // --> Advection in theta parallel direction on dt/2
         Kokkos::Profiling::pushRegion("(GX) Advection parallel");
         m_advection_parallel(
                 fdistribu_buffer_spv2Dtor2D_v2Dsplit[m_idx_range_tor1adv],
@@ -197,6 +212,13 @@ void Tor2DVparVlasovSolverTokamAxi::operator()(
     //---------------------------------------------------------------
     // Advection in vpar direction on dt/2
     //---------------------------------------------------------------
+    // --> Computation of the advection field for vpar advection
+    Kokkos::Profiling::pushRegion("(GX) Advection vpar coeffs");
+    m_advectionfield_vpar(advecfield_vpar, grad_gyroPhi_cov_tor2Dsplit);
+    timers.log("Vlasov equation/advection coeffs (vpar)", wtime);
+    Kokkos::Profiling::popRegion();
+
+    // --> Advection in vpar direction on dt/2
     Kokkos::Profiling::pushRegion("(GX) Advection vpar");
     m_advection_vpar(
             fdistribu_sptor2Dv2D_tor2Dsplit[idxrange_tor1split_advect],

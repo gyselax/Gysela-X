@@ -22,12 +22,12 @@ export GX_ARCH=<MACHINE>
 source bin/load_environment.sh
 ```
 
-For more details see [Gyselalib++ environment toolchains](https://gyselax.github.io/gyselalibxx/toolchains/index.html#environment-setup).
+For more details see [Spack toolchains](https://github.com/gyselax/spack-stack).
 
 ## Building
 
 ```bash
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/<MACHINE>/toolchain.cmake
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=spack-stack/platforms/<MACHINE>/toolchain.cmake
 cmake --build build -j 4
 ```
 
