@@ -532,7 +532,7 @@ int main(int argc, char** argv)
         if ((Nvpar < 128 || Nmu < 48) && (rank == 0)) {
             std::cout << "Nvpar = " << Nvpar << " must be greater than 127." << std::endl;
             std::cout << "Nmu = " << Nmu << " must be greater than 48." << std::endl;
-            std::exit(EXIT_FAILURE);
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
         }
     }
     // Create and initialise a collision operator

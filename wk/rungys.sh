@@ -20,7 +20,7 @@ PDIYAML=$(realpath "${4:-"${GYSDIR}/simulations/Gysela-TokamAxi/pdi_tokamaxi.yam
 NMPI=${5:-1}
 
 ARCH_CFG="persee/v100"
-source ${GYSDIR}/gyselalibxx/toolchains/${ARCH_CFG}/environment.sh
+source ${GYSDIR}/spack-stack/${ARCH_CFG}/environment.sh
 
 PY_GYS_ENV="${GYSDIR}/py_gyselax_env"
 if [ ! -d ${PY_GYS_ENV} ]

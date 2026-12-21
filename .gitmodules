@@ -1,3 +1,6 @@
 [submodule "vendor/gyselalibxx"]
 	path = gyselalibxx
 	url = https://github.com/gyselax/gyselalibxx.git
+[submodule "spack-stack"]
+	path = spack-stack
+	url = https://github.com/gyselax/spack-stack.git

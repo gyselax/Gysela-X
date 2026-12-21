@@ -39,4 +39,3 @@ target_link_libraries(Gysela-TokamAxi PUBLIC
 )
 
 install(TARGETS Gysela-TokamAxi)
-
