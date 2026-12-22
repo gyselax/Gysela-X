@@ -21,7 +21,8 @@ dependencies = [
     "psutil",
     "pyyaml",
     "vtk",
-    "xarray[io,parallel]"
+    "xarray[io,parallel]",
+    "iops-benchmark[bayesian]"
 ]
 
 [project.optional-dependencies]

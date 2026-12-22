@@ -1,0 +1,130 @@
+# Strong and weak scaling of Gysela-Tokamak on Adastra GENOA.
+# The build dir needs to be named build, otherwise change the $BUILD_DIR def line 58.
+#   strong: fixed mesh, increasing number of nodes
+#   weak:   mesh growing with the number of nodes (fixed size per rank)
+# The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
+# Run from the root of the repository, with the environment loaded:
+#   iops run simulations/Gysela-Tokamak/iops_scaling_timers.yaml
+
+benchmark:
+  name: "Gysela-Tokamak scaling GENOA"
+  workdir: "$SCRATCHDIR/gysela_tokamak_genoa"
+  executor: "slurm"
+  repetitions: 1
+
+vars:
+  scaling:
+    type: str
+    sweep:
+      mode: list
+      # values: ["strong", "weak"]
+      values: ["weak"]
+
+  nodes:
+    type: int
+    sweep:
+      mode: list
+      values: [1, 2, 4]
+
+  # 8 MPI ranks per node. The mesh must be divisible by the number of ranks.
+  ranks:
+    type: int
+    expr: "{{ nodes * 8 }}"
+
+  # The mesh grows in the toroidal direction, over which the QN solver is distributed.
+  npts_tor3:
+    type: int
+    expr: "{{ 8 * nodes if scaling == 'weak' else 8 }}"
+
+command:
+  template: "$BUILD_DIR/simulations/Gysela-Tokamak/Gysela-Tokamak run.yaml $SIMU_DIR/pdi_tokamak.yaml"
+
+scripts:
+  - name: "gysela_tokamak"
+    script_template: |
+      #!/bin/bash
+      #SBATCH --job-name=gysela_scaling
+      #SBATCH --account=gen2224
+      #SBATCH --constraint=GENOA
+      #SBATCH --nodes={{ nodes }}
+      #SBATCH --exclusive
+      #SBATCH --time=01:00:00
+      #SBATCH --output={{ execution_dir }}/slurm.log
+
+      set -e
+      ulimit -s unlimited
+
+      GYSELA_DIR={{ os_env.PWD }}
+      BUILD_DIR=$GYSELA_DIR/build
+      SIMU_DIR=$GYSELA_DIR/simulations/Gysela-Tokamak
+
+      export OMP_NUM_THREADS=48
+      export OMP_PROC_BIND=close
+      export OMP_PLACES=threads
+
+      cd {{ execution_dir }}
+
+      # Set the mesh size
+      sed "s/npts_tor3: [0-9]*/npts_tor3: {{ npts_tor3 }}/" \
+        $SIMU_DIR/RH/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml > init.yaml
+
+      # Synchronise the timers, so that each one only measures its own part of the code
+      sed "s/timers_sync: .*/timers_sync: true/" $SIMU_DIR/RH/run_Tokamak_RH_small.yaml > run.yaml
+
+      # Create the initial state, with one distribution function file per rank
+      gys-init -i init.yaml -o . -n {{ ranks }}
+
+      # Run the simulation
+      srun --nodes={{ nodes }} --ntasks={{ ranks }} --ntasks-per-node=8 --cpus-per-task=48 --threads-per-core=2 \
+        {{ command.template }} > gysela.out
+
+    parser:
+      file: "{{ execution_dir }}/gysela.out"
+      metrics:
+        - name: initialisation
+        - name: timestepper
+        - name: diagnostics
+        - name: advection_coeffs
+        - name: advection_1d
+        - name: advection_2d
+        - name: mpi_transpose
+        - name: qn_rhs
+        - name: qn_solver
+      parser_script: |
+        import re
+
+        TIMERS = {
+            "initialisation": "Time for initialisation",
+            "timestepper": "Time for timestepper",
+            "diagnostics": "Time for diagnostics",
+            "advection_coeffs": "advection coeffs",
+            "advection_1d": "advection vpar|advection in Phi",
+            "advection_2d": "advection 2D",
+            "mpi_transpose": "MPI transposition",
+            "qn_rhs": "RHS",
+            "qn_solver": "solve ",
+        }
+
+        def parse(file_path):
+            with open(file_path) as f:
+                text = f.read()
+            if "Total runtime" not in text:
+                raise ValueError("The simulation did not finish")
+            # Sum the timers which belong to the same category
+            return {
+                name: sum(float(time) for time in re.findall(rf"(?:{label}).*= (\S+) s", text))
+                for name, label in TIMERS.items()
+            }
+
+output:
+  sink:
+    type: csv
+    path: "{{ workdir }}/results.csv"
+
+# Plot the results once all the jobs are finished
+hooks:
+  - name: plot
+    event: finish
+    when: completed
+    command: "python {{ os_env.PWD }}/benchmark/plot_weak_scaling.py {{ workdir }}/results.csv"
+
