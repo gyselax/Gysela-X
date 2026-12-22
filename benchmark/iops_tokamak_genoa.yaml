@@ -4,11 +4,15 @@
 #   weak:   mesh growing with the number of nodes (fixed size per rank)
 # The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
 # Run from the root of the repository, with the environment loaded:
-#   iops run simulations/Gysela-Tokamak/iops_scaling_timers.yaml
+#   iops run benchmark/iops_tokamak_genoa.yaml
+#   iops run benchmark/iops_tokamak_genoa.yaml --use-cache
+#   iops run benchmark/iops_tokamak_genoa.yaml --parallel 8 
 
 benchmark:
   name: "Gysela-Tokamak scaling GENOA"
   workdir: "$SCRATCHDIR/gysela_tokamak_genoa"
+  cache_file: "{{ workdir }}/cache.db"
+  cache_exclude_vars: ["time"]
   executor: "slurm"
   repetitions: 1
 

@@ -4,11 +4,15 @@
 #   weak:   mesh growing with the number of nodes (fixed size per rank)
 # The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
 # Run from the root of the repository, with the environment loaded:
-#   iops run benchark/iops_tokamak_mi250.yaml
+#   iops run benchmark/iops_tokamak_mi250.yaml
+#   iops run benchmark/iops_tokamak_mi250.yaml --use-cache
+#   iops run benchmark/iops_tokamak_mi250.yaml --parallel 8 
 
 benchmark:
   name: "Gysela-Tokamak scaling MI250"
   workdir: "$SCRATCHDIR/gysela_tokamak_mi250"
+  cache_file: "{{ workdir }}/cache.db"
+  cache_exclude_vars: ["time"]
   executor: "slurm"
   repetitions: 1
 
