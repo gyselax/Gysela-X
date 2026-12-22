@@ -674,6 +674,11 @@ int main(int argc, char** argv)
     timers_init.log("TOTAL", wtime_init);
     Timers::sync_point();
 
+    //----------------------------------------------
+    // In situ diagnostics (pdi_tokamak_deisa.yaml): connection to the analytics
+    //----------------------------------------------
+    ddc::PdiEvent("init_deisa");
+
     //---------------------------------------------------------------------
     //-- Global algorithm in time
     //---------------------------------------------------------------------

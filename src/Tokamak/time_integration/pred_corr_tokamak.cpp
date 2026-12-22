@@ -164,5 +164,19 @@ void PredCorrTokamak::operator()(
                 get_const_field(gradPhi_cov_tor2Dsplit),
                 (iter_run == nbiter),
                 timers_diagnostics);
+
+        //--> In situ diagnostics: deisa_ready is set by the pycall once the analytics
+        //    are done with the last f send
+        int deisa_ready = 0;
+        ddc::PdiEvent("deisa_poll").with("deisa_ready", deisa_ready);
+        if (deisa_ready) {
+            auto fdistribu_host_alloc
+                    = ddc::create_mirror_view_and_copy(fdistribu_tn_sptor3Dv2D_tor2Dsplit);
+            //--> In situ diagnostics: send fdistribu and the corresponding iteration int
+            ddc::PdiEvent("deisa_send")
+                    .with("iter_glob", iter_globsimu)
+                    .with("fdistribu", get_const_field(fdistribu_host_alloc));
+        }
     }
+    ddc::PdiEvent("deisa_close").with("iter_glob", iter_globsimu);
 }

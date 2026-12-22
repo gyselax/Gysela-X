@@ -97,9 +97,12 @@ def generate_batch_script(
                 "fi",
             ]
         )
+    # Optional commands run around the simulation (e.g. in situ analytics)
+    script_lines.extend(line.format(nodes=node_count) for line in arch_config.get("pre_run", []))
+    script_lines.append(run_cmd)
+    script_lines.extend(line.format(nodes=node_count) for line in arch_config.get("post_run", []))
     script_lines.extend(
         [
-            run_cmd,
             "",
             "# Auto-restart check",
             f"cd {gyseladir}/wk",
