@@ -12,7 +12,6 @@ benchmark:
   name: "Gysela-Tokamak scaling GENOA"
   workdir: "$SCRATCHDIR/gysela_tokamak_genoa"
   cache_file: "{{ workdir }}/cache.db"
-  cache_exclude_vars: ["time"]
   executor: "slurm"
   repetitions: 1
 
