@@ -1,5 +1,5 @@
 # Strong and weak scaling of Gysela-Tokamak on Adastra MI250.
-# The build dir needs to be named build, otherwise change the $BUILD_DIR def line 70.
+# The build dir needs to be named build, otherwise change the $BUILD_DIR def line 74.
 #   strong: fixed mesh, increasing number of nodes
 #   weak:   mesh growing with the number of nodes (fixed size per rank)
 # The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
@@ -76,6 +76,9 @@ scripts:
 
       cd {{ execution_dir }}
 
+      # Delete all NetCDF files when the job ends, even if it fails
+      trap 'find "{{ execution_dir }}" -type f -name "*.nc -delete' EXIT
+
       # Set the mesh size
       sed "s/npts_tor3: [0-9]*/npts_tor3: {{ npts_tor3 }}/" \
         $SIMU_DIR/RH/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml > init.yaml
@@ -90,6 +93,8 @@ scripts:
       export MPICH_GPU_SUPPORT_ENABLED=1
       srun --nodes={{ nodes }} --ntasks={{ ranks }} --ntasks-per-node=8 --cpu-bind=none --mem-bind=none \
         ./gpu_binding.sh {{ command.template }} > gysela.out
+
+      find -type f -name "*.nc" 
 
     parser:
       file: "{{ execution_dir }}/gysela.out"
