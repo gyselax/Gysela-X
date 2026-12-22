@@ -9,6 +9,7 @@ import sys
 import tomllib
 
 module_names = {
+    "deisa-dask": "deisa",
     "h5netcdf": "h5py",
     "ipython": "IPython",
     "netcdf4": "netCDF4",

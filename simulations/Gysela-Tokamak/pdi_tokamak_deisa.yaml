@@ -1,0 +1,460 @@
+# pdi_tokamak.yaml with in situ diagnostics computed by deisa-dask (see deisa_diagnostics.py).
+# f is sent asynchronously: a new f is only sent once the analytics are done with the
+# previous one, so the diagnostic period is set by the time the analytics take.
+
+types:
+  tor1_double: &tor1_double
+    type: array
+    subtype: double
+    size: &tor1_size [ '$tor1_extents[0]' ]
+
+  tor2_double: &tor2_double
+    type: array
+    subtype: double
+    size: &tor2_size [ '$tor2_extents[0]' ]
+
+  tor3_double: &tor3_double
+    type: array
+    subtype: double
+    size: &tor3_size [ '$tor3_extents[0]' ]
+
+  tor2D_double: &tor2D_double
+    type: array
+    subtype: double
+    size: &tor2D_size [ '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  tor3D_double: &tor3D_double
+    type: array
+    subtype: double
+    size: &tor3D_size [ '$tor3_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  sptor2D_double: &sptor2D_double
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+  sptor3D_double: &sptor3D_double
+    type: array
+    subtype: double
+    size: [ '$species_extents[0]', '$tor3_extents[0]', '$tor1_extents[0]', '$tor2_extents[0]' ]
+
+metadata:
+  initconfig_filename_size: size_t
+  initconfig_filename: {type: array, subtype: char, size: "$initconfig_filename_size"}
+  fdistribu_filename_size: size_t
+  fdistribu_filename: {type: array, subtype: char, size: "$fdistribu_filename_size"}
+  field_name_size: size_t
+  field_name: {type: array, subtype: char, size: "$field_name_size"}
+  iter_glob: int64
+  time_fdistribu: double
+  time_diag: double
+  id_run: int64
+  id_diag: int64
+  id_fdistribu: int64
+
+  #-- Parallel data
+  mpi_rank: int
+  local_fdistribu_starts: { type: array, subtype: size_t, size: 6 }
+  local_fdistribu_extents: { type: array, subtype: size_t, size: 6 }
+  local_tor1: { type: array, subtype: double, size: [ '$local_fdistribu_extents[2]' ] }
+  local_tor2: { type: array, subtype: double, size: [ '$local_fdistribu_extents[3]' ] }
+
+  #-- Species info
+  species:
+    type: array
+    subtype: int64
+    size: [ '$species_extents[0]' ]
+  masses:
+    type: array
+    subtype: double
+    size: [ '$masses_extents[0]' ]
+  charges:
+    type: array
+    subtype: double
+    size: [ '$charges_extents[0]' ]
+  species_extents: { type: array, subtype: size_t, size: 1 }
+  masses_extents: { type: array, subtype: size_t, size: 1 }
+  charges_extents: { type: array, subtype: size_t, size: 1 }
+
+  #-- Mesh: breakpoints and grid
+  breakpoints_tor1_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor2_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor3_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_vpar_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_mu_extents: { type: array, subtype: size_t, size: 1 }
+  tor1_extents: { type: array, subtype: size_t, size: 1 }
+  tor2_extents: { type: array, subtype: size_t, size: 1 }
+  tor3_extents: { type: array, subtype: size_t, size: 1 }
+  vpar_extents: { type: array, subtype: size_t, size: 1 }
+  mu_extents: { type: array, subtype: size_t, size: 1 }
+  breakpoints_tor1:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_tor1_extents[0]' ]
+  breakpoints_tor2:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_tor2_extents[0]' ]
+  breakpoints_tor3:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_tor3_extents[0]' ]
+  breakpoints_vpar:
+    type: array
+    subtype: double
+    size: [ '$breakpoints_vpar_extents[0]' ]
+  tor1: tor1_double
+  tor2: tor2_double
+  tor3: tor3_double
+  vpar:
+    type: array
+    subtype: double
+    size: [ '$vpar_extents[0]' ]
+  mu:
+    type: array
+    subtype: double
+    size: [ '$mu_extents[0]' ]
+
+  #-- Magnetic config: R_coord and Z_coord
+  R_coord: tor2D_double
+  Z_coord: tor2D_double
+
+  #-- Magnetic config: B_contra
+  B_tor1_contra: tor2D_double
+  B_tor2_contra: tor2D_double
+  B_tor3_contra: tor2D_double
+
+  #-- Initial equilibrium fluid moments
+  density_equil: sptor2D_double
+  temperature_equil: sptor2D_double
+  parallel_momentum_equil: sptor2D_double
+
+data:
+  #-- Distribution function
+  fdistribu:
+    type: array
+    subtype: double
+    size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+
+  #-- Data placeholder
+  data_tor2D: tor2D_double
+
+  #-- deisa: set to 1 by deisa_poll when the analytics are ready for a new f
+  deisa_ready: int
+
+plugins:
+  mpi:
+  pycall:
+     on_event:
+       Plot_CS:
+         with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
+         exec: |
+           from gyselax.insitu import plot_poloidal_CS
+           plot_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
+       Save_CS:
+         with: {data_tor2D: $data_tor2D, R_coord: $R_coord, Z_coord: $Z_coord, data_name: $field_name}
+         exec: |
+           from gyselax.insitu.sim_utils import save_poloidal_CS
+           save_poloidal_CS(data_tor2D, R_coord, Z_coord, data_name)
+
+       #-- deisa: bridge to the analytics, created once before the time loop
+       init_deisa:
+         with:
+           starts: $local_fdistribu_starts
+           extents: $local_fdistribu_extents
+           n_species: $species_extents[0]
+           n_tor3: $tor3_extents[0]
+           n_tor1: $tor1_extents[0]
+           n_tor2: $tor2_extents[0]
+           n_vpar: $vpar_extents[0]
+           n_mu: $mu_extents[0]
+         exec: |
+           from mpi4py import MPI
+           from deisa.dask import Bridge
+
+           rank = MPI.COMM_WORLD.Get_rank()
+
+           # Each rank sends its chunk of f(species, tor3, tor1, tor2, vpar, mu)
+           global_shape = (int(n_species), int(n_tor3), int(n_tor1), int(n_tor2), int(n_vpar), int(n_mu))
+           chunk_shape = tuple(int(n) for n in extents)
+           chunk_position = tuple(int(start) // n for start, n in zip(starts, chunk_shape))
+           arrays = {
+               "fdistribu": {"global_shape": global_shape, "chunk_shape": chunk_shape, "chunk_position": chunk_position},
+           }
+
+           # The velocity grids (non-distributed arrays) are sent by rank 0
+           if rank == 0:
+               arrays["vpar"] = {"global_shape": (int(n_vpar),), "chunk_shape": (int(n_vpar),), "chunk_position": (0,)}
+               arrays["mu"] = {"global_shape": (int(n_mu),), "chunk_shape": (int(n_mu),), "chunk_position": (0,)}
+
+           # Collective: Bridge initialisation
+           bridge = Bridge(MPI.COMM_WORLD, arrays)
+           last_sent = None
+
+       #-- deisa: ready once the analytics acknowledged the last f sent with deisa.set("density_done", 1, it).
+       deisa_poll:
+         with: { ready: $deisa_ready }
+         exec: |
+           ready[...] = last_sent is None or bridge.get("density_done", timestep=last_sent) is not None
+
+       deisa_send:
+         with: { fdistribu: $fdistribu, it: $iter_glob, vpar: $vpar, mu: $mu }
+         exec: |
+           last_sent = int(it)
+           bridge.send("fdistribu", fdistribu, last_sent)
+           if rank == 0:
+               bridge.send("vpar", vpar, last_sent)
+               bridge.send("mu", mu, last_sent)
+
+       deisa_close:
+         with: { it: $iter_glob }
+         exec: |
+           bridge.close(int(it))
+  decl_netcdf:
+    #-- Read species info
+    - file: '${initconfig_filename}'
+      on_event: [read_species_extents]
+      read:
+        species_extents: {size_of: species}
+        masses_extents: {size_of: masses}
+        charges_extents: {size_of: charges}
+    - file: '${initconfig_filename}'
+      on_event: [read_species]
+      read:
+        species: ~
+        masses: ~
+        charges: ~
+
+    #-- Read mesh
+    - file: '${initconfig_filename}'
+      on_event: [read_tor1_extents]
+      read:
+        breakpoints_tor1_extents: {size_of: breakpoints_tor1}
+        tor1_extents: {size_of: tor1}
+    - file: '${initconfig_filename}'
+      on_event: [read_tor1]
+      read:
+        breakpoints_tor1: ~
+        tor1: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_tor2_extents]
+      read:
+        breakpoints_tor2_extents: {size_of: breakpoints_tor2}
+        tor2_extents: {size_of: tor2}
+    - file: '${initconfig_filename}'
+      on_event: [read_tor2]
+      read:
+        breakpoints_tor2: ~
+        tor2: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_tor3_extents]
+      read:
+        breakpoints_tor3_extents: {size_of: breakpoints_tor3}
+        tor3_extents: {size_of: tor3}
+    - file: '${initconfig_filename}'
+      on_event: [read_tor3]
+      read:
+        breakpoints_tor3: ~
+        tor3: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_vpar_extents]
+      read:
+        breakpoints_vpar_extents: {size_of: breakpoints_vpar}
+        vpar_extents: {size_of: vpar}
+    - file: '${initconfig_filename}'
+      on_event: [read_vpar]
+      read:
+        breakpoints_vpar: ~
+        vpar: ~
+    - file: '${initconfig_filename}'
+      on_event: [read_mu_extents]
+      read:
+        mu_extents: {size_of: mu}
+    - file: '${initconfig_filename}'
+      on_event: [read_mu]
+      read:
+        mu: ~
+
+    #-- Read mapping
+    - file: '${initconfig_filename}'
+      on_event: [read_mapping]
+      read:
+        R_coord: ~
+        Z_coord: ~
+  
+    #-- Read magnetic field contravariant components
+    - file: '${initconfig_filename}'
+      on_event: [read_B_contra]
+      read:
+        B_tor1_contra: ~
+        B_tor2_contra: ~
+        B_tor3_contra: ~
+
+    #-- Read norm of B
+    - file: '${initconfig_filename}'
+      on_event: [read_B_norm]
+      read:
+        B_norm: ~
+
+    #-- Read equilibrium profiles
+    - file: '${initconfig_filename}'
+      on_event: [read_equilibrium_profiles]
+      read:
+        density_equil: ~
+        temperature_equil: ~
+        parallel_momentum_equil: ~
+  
+    # -- Read the local distribution function of all kinetic species (one file per MPI process)
+    - file: '${fdistribu_filename}_r${mpi_rank:05}.nc'
+      on_event: [read_fdistribu]
+      variables:
+        iter_glob:
+          type: int64
+        time_fdistribu:
+          type: double
+        id_run:
+          type: int64
+        id_diag:
+          type: int64
+        id_fdistribu:
+          type: int64
+        fdistribu:
+          type: array
+          subtype: double
+          dimensions: ['species', 'tor3', 'tor1', 'tor2', 'vpar', 'mu']
+          size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]',  '$local_fdistribu_extents[5]' ]
+      read:
+        iter_glob: ~
+        time_fdistribu: ~
+        id_run: ~
+        id_diag: ~
+        id_fdistribu: ~
+        fdistribu: ~
+
+    # -- Write evolution of quantities that are not distributed in diagnostics/GyselaX_d*.nc
+    - file: 'diagnostics/GyselaX_d${id_diag:05}.nc'
+      on_event: [write_notdistrib_changed_quantities]
+      collision_policy: write_into
+      variables:
+        species:
+          type: array
+          subtype: int64
+          size: [ '$species_extents[0]' ]
+          dimensions: ['species']
+        tor1:
+          type: tor1_double
+          dimensions: ['tor1']
+        tor2:
+          type: tor2_double
+          dimensions: ['tor2']
+        tor3:
+          type: tor3_double
+          dimensions: ['tor3']
+        id_diag:
+          type: int64
+        time_diag:
+          type: double
+        #-- Fluid moments
+        density_GC:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        parallel_momentum_GC:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        parallel_pressure_GC:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        perpendicular_pressure_GC:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        #-- Fluxes
+        particle_flux_GC_gradtor1:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        parallel_momentum_flux_GC_gradtor1:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        kinetic_energy_flux_GC_gradtor1:
+          type: sptor3D_double
+          dimensions: ['species','tor3','tor1','tor2']
+        #-- Electrostatic potential
+        electrostatic_potential:
+          type: tor3D_double
+          dimensions: ['tor3','tor1','tor2']
+      write:
+        species: ~
+        tor1: ~
+        tor2: ~
+        tor3: ~
+        time_diag: ~
+        density_GC: ~
+        parallel_momentum_GC: ~
+        parallel_pressure_GC: ~
+        perpendicular_pressure_GC: ~
+        particle_flux_GC_gradtor1: ~
+        parallel_momentum_flux_GC_gradtor1: ~
+        kinetic_energy_flux_GC_gradtor1: ~
+        electrostatic_potential: ~
+
+    # -- Write the local distribution function in fdistribu/GyselaX_fdistribu_d*_r<mpi_rank>.nc (one file per MPI process)
+    - file: 'fdistribu/GyselaX_fdistribu_d${id_fdistribu:05}_r${mpi_rank:05}.nc'
+      on_event: [write_changed_quantities]
+      collision_policy: write_into
+      variables:
+        species:
+          type: array
+          subtype: int64
+          size: [ '$species_extents[0]' ]
+          dimensions: ['species']
+        tor1:
+          type: array
+          subtype: double
+          size: [ '$local_fdistribu_extents[2]' ]
+          dimensions: ['tor1']
+        tor2:
+          type: array
+          subtype: double
+          size: [ '$local_fdistribu_extents[3]' ]
+          dimensions: ['tor2']
+        tor3:
+          type: tor3_double
+          dimensions: ['tor3']
+        vpar:
+          type: array
+          subtype: double
+          dimensions: ['vpar']
+          size: [ '$vpar_extents[0]' ]
+        mu:
+          type: array
+          subtype: double
+          dimensions: ['mu']
+          size: [ '$mu_extents[0]' ]
+        iter_glob:
+          type: int64
+        time_fdistribu:
+          type: double
+        id_run:
+          type: int64
+        id_diag:
+          type: int64
+        id_fdistribu:
+          type: int64
+        fdistribu:
+          type: array
+          subtype: double
+          dimensions: ['species', 'tor3', 'tor1', 'tor2', 'vpar', 'mu']
+          size: [ '$local_fdistribu_extents[0]', '$local_fdistribu_extents[1]', '$local_fdistribu_extents[2]', '$local_fdistribu_extents[3]', '$local_fdistribu_extents[4]', '$local_fdistribu_extents[5]' ]
+      write:
+        species: ~
+        local_tor1: {variable: tor1}
+        local_tor2: {variable: tor2}
+        tor3: ~
+        vpar: ~
+        mu: ~
+        iter_glob: ~
+        time_fdistribu: ~
+        id_run: ~
+        id_diag: ~
+        id_fdistribu: ~
+        fdistribu: ~
+trace: ~
