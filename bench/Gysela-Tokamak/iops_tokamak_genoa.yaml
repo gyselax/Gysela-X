@@ -54,7 +54,7 @@ scripts:
       ulimit -s unlimited
 
       GYSELA_DIR={{ os_env.PWD }}
-      BUILD_DIR=$GYSELA_DIR/buildi-genoa
+      BUILD_DIR=$GYSELA_DIR/build-genoa
       SIMU_DIR=$GYSELA_DIR/simulations/Gysela-Tokamak
 
       export OMP_NUM_THREADS=48
