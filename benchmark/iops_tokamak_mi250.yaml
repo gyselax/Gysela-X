@@ -76,7 +76,7 @@ scripts:
       cd {{ execution_dir }}
 
       # Delete all NetCDF files when the job ends, even if it fails
-      trap 'find "{{ execution_dir }}" -type f -name "*.nc -delete' EXIT
+      trap 'find "{{ execution_dir }}" -type f -name "*.nc" -delete' EXIT
 
       # Set the mesh size
       sed "s/npts_tor3: [0-9]*/npts_tor3: {{ npts_tor3 }}/" \
