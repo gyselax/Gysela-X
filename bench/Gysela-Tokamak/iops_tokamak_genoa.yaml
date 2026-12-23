@@ -1,5 +1,5 @@
 # Strong and weak scaling of Gysela-Tokamak on Adastra GENOA.
-# The build dir needs to be named build, otherwise change the $BUILD_DIR def line 62.
+# The build dir needs to be named build-genoa, otherwise change the $BUILD_DIR definition below.
 #   strong: fixed mesh, increasing number of nodes
 #   weak:   mesh growing with the number of nodes (fixed size per rank)
 # The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
@@ -54,7 +54,7 @@ scripts:
       ulimit -s unlimited
 
       GYSELA_DIR={{ os_env.PWD }}
-      BUILD_DIR=$GYSELA_DIR/build
+      BUILD_DIR=$GYSELA_DIR/buildi-genoa
       SIMU_DIR=$GYSELA_DIR/simulations/Gysela-Tokamak
 
       export OMP_NUM_THREADS=48
@@ -128,5 +128,5 @@ hooks:
   - name: plot
     event: finish
     when: completed
-    command: "python {{ os_env.PWD }}/bench/plot_weak_scaling.py {{ workdir }}/results.csv"
+    command: "python {{ os_env.PWD }}/bench/Gysela-Tokamak/plot_weak_scaling.py {{ workdir }}/results.csv"
 

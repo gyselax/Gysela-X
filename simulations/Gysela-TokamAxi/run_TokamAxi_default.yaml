@@ -4,9 +4,9 @@ Input:
   max_runs: 2                                     # Maximum of restarts
 
 Collisions:
-  nbstep_coll : 1
-  interspecies : true
-  nu_ref : 0.
+  nbstep_coll: 1
+  interspecies: true
+  nu_ref: 0.
 
 Gyroaverage:
   nb_points: 0

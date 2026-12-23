@@ -1,5 +1,5 @@
 # Strong and weak scaling of Gysela-Tokamak on Adastra MI250.
-# The build dir needs to be named build, otherwise change the $BUILD_DIR def line 74.
+# The build dir needs to be named build-mi250, otherwise change the $BUILD_DIR definition below.
 #   strong: fixed mesh, increasing number of nodes
 #   weak:   mesh growing with the number of nodes (fixed size per rank)
 # The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
@@ -66,7 +66,7 @@ scripts:
       ulimit -s unlimited
 
       GYSELA_DIR={{ os_env.PWD }}
-      BUILD_DIR=$GYSELA_DIR/build
+      BUILD_DIR=$GYSELA_DIR/build-mi250
       SIMU_DIR=$GYSELA_DIR/simulations/Gysela-Tokamak
 
       cd {{ execution_dir }}
@@ -80,6 +80,12 @@ scripts:
 
       # Synchronise the timers, so that each one only measures its own part of the code
       sed "s/timers_sync: .*/timers_sync: true/" $SIMU_DIR/RH/run_Tokamak_RH_small.yaml > run.yaml
+
+      # Activate collision operator
+      sed -i \
+        -e 's/nbstep_coll: .*\+/nbstep_coll: 2/' \
+        -e 's/nu_ref: .*\+/nu_ref: 0.001/' \
+        run.yaml
 
       # Create the initial state, with one distribution function file per rank
       gys-init -i init.yaml -o . -n {{ ranks }}
@@ -139,5 +145,5 @@ hooks:
   - name: plot
     event: finish
     when: completed
-    command: "python {{ os_env.PWD }}/bench/plot_weak_scaling.py {{ workdir }}/results.csv"
+    command: "python {{ os_env.PWD }}/bench/Gysela-Tokamak/plot_weak_scaling.py {{ workdir }}/results.csv"
 

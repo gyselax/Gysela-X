@@ -5,8 +5,8 @@ Input:
 
 Collisions:
   nbstep_coll: -1
-  interspecies : true
-  nu_ref : 0.
+  interspecies: true
+  nu_ref: 0.
 
 Gyroaverage:
   nb_points: 0
