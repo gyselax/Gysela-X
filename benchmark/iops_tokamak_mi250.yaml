@@ -1,0 +1,147 @@
+# Strong and weak scaling of Gysela-Tokamak on Adastra MI250.
+# The build dir needs to be named build, otherwise change the $BUILD_DIR def line 74.
+#   strong: fixed mesh, increasing number of nodes
+#   weak:   mesh growing with the number of nodes (fixed size per rank)
+# The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
+# Run from the root of the repository, with the environment loaded:
+#   iops run benchmark/iops_tokamak_mi250.yaml
+#   iops run benchmark/iops_tokamak_mi250.yaml --use-cache
+#   iops run benchmark/iops_tokamak_mi250.yaml --parallel 8 
+
+benchmark:
+  name: "Gysela-Tokamak scaling MI250"
+  workdir: "$SCRATCHDIR/gysela_tokamak_mi250"
+  cache_file: "{{ workdir }}/cache.db"
+  executor: "slurm"
+  repetitions: 1
+
+vars:
+  scaling:
+    type: str
+    sweep:
+      mode: list
+      # values: ["strong", "weak"]
+      values: ["weak"]
+
+  nodes:
+    type: int
+    sweep:
+      mode: list
+      values: [1, 2, 4]
+
+  # 8 MPI ranks per node. The mesh must be divisible by the number of ranks.
+  ranks:
+    type: int
+    expr: "{{ nodes * 8 }}"
+
+  # The mesh grows in the toroidal direction.
+  npts_tor3:
+    type: int
+    expr: "{{ 8 * nodes if scaling == 'weak' else 8 }}"
+
+command:
+  template: "$BUILD_DIR/simulations/Gysela-Tokamak/Gysela-Tokamak run.yaml $SIMU_DIR/pdi_tokamak.yaml"
+
+scripts:
+  - name: "gysela_tokamak"
+    inputs:
+      # Bind each rank to one GPU and to the cores closest to it
+      - name: gpu_binding
+        path: "{{ execution_dir }}/gpu_binding.sh"
+        mode: "0755"
+        template: |
+          #!/bin/bash
+          CORES=('48-55,112-119' '56-63,120-127' '16-23,80-87' '24-31,88-95' '0-7,64-71' '8-15,72-79' '32-39,96-103' '40-47,104-111')
+          export ROCR_VISIBLE_DEVICES=$SLURM_LOCALID
+          exec numactl --localalloc --physcpubind=${CORES[$SLURM_LOCALID]} -- "$@"
+
+    script_template: |
+      #!/bin/bash
+      #SBATCH --job-name=gysela_scaling
+      #SBATCH --account=gen2224
+      #SBATCH --constraint=MI250
+      #SBATCH --nodes={{ nodes }}
+      #SBATCH --exclusive
+      #SBATCH --mem=0
+      #SBATCH --time=01:00:00
+      #SBATCH --output={{ execution_dir }}/slurm.log
+
+      set -e
+      ulimit -s unlimited
+
+      GYSELA_DIR={{ os_env.PWD }}
+      BUILD_DIR=$GYSELA_DIR/build
+      SIMU_DIR=$GYSELA_DIR/simulations/Gysela-Tokamak
+
+      cd {{ execution_dir }}
+
+      # Delete all NetCDF files when the job ends, even if it fails
+      trap 'find "{{ execution_dir }}" -type f -name "*.nc" -delete' EXIT
+
+      # Set the mesh size
+      sed "s/npts_tor3: [0-9]*/npts_tor3: {{ npts_tor3 }}/" \
+        $SIMU_DIR/RH/init_RH_ref_64x64x8x256x32_q3.5_me1600.yaml > init.yaml
+
+      # Synchronise the timers, so that each one only measures its own part of the code
+      sed "s/timers_sync: .*/timers_sync: true/" $SIMU_DIR/RH/run_Tokamak_RH_small.yaml > run.yaml
+
+      # Create the initial state, with one distribution function file per rank
+      gys-init -i init.yaml -o . -n {{ ranks }}
+
+      # Run the simulation, with one GPU per rank
+      export MPICH_GPU_SUPPORT_ENABLED=1
+      srun --nodes={{ nodes }} --ntasks={{ ranks }} --ntasks-per-node=8 --cpu-bind=none --mem-bind=none \
+        ./gpu_binding.sh {{ command.template }} > gysela.out
+
+      find -type f -name "*.nc" 
+
+    parser:
+      file: "{{ execution_dir }}/gysela.out"
+      metrics:
+        - name: initialisation
+        - name: timestepper
+        - name: diagnostics
+        - name: advection_coeffs
+        - name: advection_1d
+        - name: advection_2d
+        - name: mpi_transpose
+        - name: qn_rhs
+        - name: qn_solver
+      parser_script: |
+        import re
+
+        TIMERS = {
+            "initialisation": "Time for initialisation",
+            "timestepper": "Time for timestepper",
+            "diagnostics": "Time for diagnostics",
+            "advection_coeffs": "advection coeffs",
+            "advection_1d": "advection vpar|advection in Phi",
+            "advection_2d": "advection 2D",
+            "mpi_transpose": "MPI transposition",
+            "qn_rhs": "RHS",
+            "qn_solver": "solve ",
+        }
+
+        def parse(file_path):
+            with open(file_path) as f:
+                text = f.read()
+            if "Total runtime" not in text:
+                raise ValueError("The simulation did not finish")
+            # Sum the timers which belong to the same category
+            return {
+                name: sum(float(time) for time in re.findall(rf"(?:{label}).*= (\S+) s", text))
+                for name, label in TIMERS.items()
+            }
+
+output:
+  sink:
+    type: csv
+    path: "{{ workdir }}/results.csv"
+
+# Plot the results once all the jobs are finished
+hooks:
+  - name: plot
+    event: finish
+    when: completed
+    command: "python {{ os_env.PWD }}/benchmark/plot_weak_scaling.py {{ workdir }}/results.csv"
+
