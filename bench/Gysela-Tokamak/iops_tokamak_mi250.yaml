@@ -3,10 +3,6 @@
 #   strong: fixed mesh, increasing number of nodes
 #   weak:   mesh growing with the number of nodes (fixed size per rank)
 # The time of each part of the code is saved, and plotted in weak_scaling.png at the end.
-# Run from the root of the repository, with the environment loaded:
-#   iops run benchmark/iops_tokamak_mi250.yaml
-#   iops run benchmark/iops_tokamak_mi250.yaml --use-cache
-#   iops run benchmark/iops_tokamak_mi250.yaml --parallel 8 
 
 benchmark:
   name: "Gysela-Tokamak scaling MI250"
@@ -143,5 +139,5 @@ hooks:
   - name: plot
     event: finish
     when: completed
-    command: "python {{ os_env.PWD }}/benchmark/plot_weak_scaling.py {{ workdir }}/results.csv"
+    command: "python {{ os_env.PWD }}/bench/plot_weak_scaling.py {{ workdir }}/results.csv"
 
